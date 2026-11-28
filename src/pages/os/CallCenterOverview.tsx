@@ -141,7 +141,7 @@ export default function CallCenterOverview() {
 function OursOnShiftCard({ to }: { to: string }) {
   const d = useOnShift();
   if (d.loading) return <div className="h-20 skeleton rounded-card mb-4" />;
-  const rows = d.roster.filter((r) => !r.blocked && Date.parse(r.starts_at) <= d.now && d.now < Date.parse(r.ends_at)).map((r) => {
+  const rows = d.roster.filter((r) => Date.parse(r.starts_at) <= d.now && d.now < Date.parse(r.ends_at)).map((r) => {
     const e = toExpected(r);
     return { r, p: presenceOf(e, stateOf(e, d.states), d.now) };
   });

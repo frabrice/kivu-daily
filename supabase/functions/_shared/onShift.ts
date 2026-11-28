@@ -20,7 +20,7 @@ export interface Expected {
   key: string; kind: 'driver' | 'freelancer'; driverId: string | null; freelancerId: string | null;
   name: string; phone: string | null; plate: string | null; vehicleId: string | null;
   shift: ShiftKey; day: string; start: number; end: number;
-  blocked: string | null;           // not cleared to drive (e.g. unpaid): kept off the road on purpose
+  blocked: string | null;           // not cleared to drive (e.g. unpaid). Still has the car, so still expected online (MD, 28 Nov 2026)
 }
 export interface DriverState {
   platform_driver_id: number; kivu_driver_id: string | null; freelancer_id: string | null; is_online: boolean; driver_status: string | null;
@@ -120,9 +120,8 @@ export const OFFLINE_GRACE_MIN = 10;
 // Online but the app hasn't been heard from for this long: the phone may be off.
 export const STALE_MIN = 15;
 
-export type Presence = 'online' | 'stale' | 'offline' | 'not_in_app' | 'blocked';
+export type Presence = 'online' | 'stale' | 'offline' | 'not_in_app';
 export function presenceOf(e: Expected, s: DriverState | null, now: number): { presence: Presence; minutes: number } {
-  if (e.blocked) return { presence: 'blocked', minutes: 0 };
   if (!s) return { presence: 'not_in_app', minutes: 0 };
   const since = Math.max(Date.parse(s.status_since), e.start);
   const minutes = Math.max(0, Math.round((now - since) / 60000));

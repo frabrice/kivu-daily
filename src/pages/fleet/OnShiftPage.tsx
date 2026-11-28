@@ -1,6 +1,6 @@
 import { ReactNode, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Ban, Clock, Link2, Navigation, Phone, Radio, RefreshCw, Search, Settings2, Wifi, WifiOff, HelpCircle } from 'lucide-react';
+import { Clock, Link2, Navigation, Phone, Radio, RefreshCw, Search, Settings2, Wifi, WifiOff, HelpCircle } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { APP_STATUS, Presence, RosterRow, ShiftKey, kigaliDay, needsCall, onlineMinutes, presenceOf, shiftLabelOf, stateOf, toExpected, useOnShift, OFFLINE_GRACE_MIN } from '../../lib/onShift';
 import { Offer, Trip, loadActivity } from '../../lib/driverPerformance';
@@ -21,7 +21,7 @@ type View = 'now' | 'day' | 'night';
 const clock = (ms: number) => kFormat(ms, 'en-GB', { hour: '2-digit', minute: '2-digit' });
 const dur = (min: number) => (min < 60 ? `${min} min` : `${Math.floor(min / 60)}h${min % 60 ? ` ${String(min % 60).padStart(2, '0')}` : ''}`);
 const ago = (iso: string | null, now: number) => { if (!iso) return '—'; const m = Math.round((now - Date.parse(iso)) / 60000); return m < 1 ? 'just now' : `${dur(m)} ago`; };
-const ORDER: Record<Presence, number> = { offline: 0, stale: 1, not_in_app: 2, online: 3, blocked: 4 };
+const ORDER: Record<Presence, number> = { offline: 0, stale: 1, not_in_app: 2, online: 3 };
 
 export default function OnShiftPage({ embedded = false }: { embedded?: boolean }) {
   usePageTitle(embedded ? 'Under Management' : 'Ours On Shift');
@@ -45,15 +45,17 @@ export default function OnShiftPage({ embedded = false }: { embedded?: boolean }
       const e = toExpected(r);
       const s = stateOf(e, d.states);
       const started = e.start <= d.now;
-      const p = started ? presenceOf(e, s, d.now) : { presence: (e.blocked ? 'blocked' : s ? (s.is_online ? 'online' : 'offline') : 'not_in_app') as Presence, minutes: 0 };
+      const p = started ? presenceOf(e, s, d.now) : { presence: (s ? (s.is_online ? 'online' : 'offline') : 'not_in_app') as Presence, minutes: 0 };
       const online = s && started ? onlineMinutes(s.platform_driver_id, d.log, s.is_online, e.start, Math.min(d.now, e.end)) : 0;
       const length = started ? Math.round((Math.min(d.now, e.end) - e.start) / 60000) : 0;
       return { r, e, s, p, online, length, started, call: started && needsCall(p) };
     }).sort((x, y) => Number(y.call) - Number(x.call) || ORDER[x.p.presence] - ORDER[y.p.presence] || y.p.minutes - x.p.minutes || x.r.name.localeCompare(y.r.name));
   }, [d.roster, d.states, d.log, d.now, view]);
 
-  const driving = rows.filter((x) => x.p.presence !== 'blocked');
-  const kept = rows.filter((x) => x.p.presence === 'blocked');
+  // Not cleared to drive (payment) but the car is still with them: they stay on the list with
+  // their online status like everyone else (MD, 28 Nov 2026), with a tag.
+  const driving = rows;
+  const unpaid = rows.filter((x) => x.r.blocked);
   const onlineN = driving.filter((x) => x.p.presence === 'online').length;
   const toCall = driving.filter((x) => x.call);
   const missing = driving.filter((x) => x.p.presence === 'not_in_app');
@@ -107,7 +109,7 @@ export default function OnShiftPage({ embedded = false }: { embedded?: boolean }
       ]} />
 
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 mb-4">
-        <Tile label={view === 'now' ? 'Should be driving now' : 'On this shift'} icon={Radio} value={driving.length} sub={kept.length ? `+ ${kept.length} kept off the road` : 'Drivers and freelancers'} />
+        <Tile label={view === 'now' ? 'Should be driving now' : 'On this shift'} icon={Radio} value={driving.length} sub={unpaid.length ? `Incl. ${unpaid.length} not cleared (payment)` : 'Drivers and freelancers'} />
         <Tile label="Online in the app" icon={Wifi} value={onlineN} sub={driving.length ? `${Math.round((onlineN / driving.length) * 100)}% of them` : '—'} />
         <Tile label="Offline — call them" icon={WifiOff} value={toCall.length} alarm={toCall.length > 0} sub={toCall.length ? `Offline ${OFFLINE_GRACE_MIN}+ min in their shift` : 'Nobody to call'} />
         <Tile label="Not found in the app" icon={HelpCircle} value={missing.length} alarm={missing.length > 0} sub={missing.length ? 'Phone differs from the app' : 'Everyone matched'} />
@@ -128,27 +130,9 @@ export default function OnShiftPage({ embedded = false }: { embedded?: boolean }
         </>) : <EmptyState icon={Radio} title={view === 'now' ? 'Nobody should be driving right now' : 'Nobody on this shift'} body="Drivers appear here from their car, shift, rest day and approved days off, plus freelancers covering a seat." />}
       </div>
 
-      {kept.length > 0 && (
-        <div className="card p-0 mb-4">
-          <div className="px-4 py-3 border-b border-line-muted">
-            <h2 className="text-small font-semibold flex items-center gap-2"><Ban size={14} className="text-fg-subtle" /> Kept off the road <span className="text-fg-muted font-normal">· {kept.length}</span></h2>
-            <p className="text-caption text-fg-muted mt-0.5">Not cleared to drive until they pay — they are not expected online, so don't ask them to go online.</p>
-          </div>
-          <ul className="divide-y divide-line-muted">{kept.map((x) => (
-            <li key={x.r.key} className="flex flex-wrap items-center gap-3 px-4 py-2.5 text-small">
-              <DriverAvatar name={x.r.name} size={28} />
-              <span className="flex-1 min-w-[180px] font-medium">{x.r.name}</span>
-              <span className="text-caption text-fg-muted">{x.r.plate ?? '—'} · {x.r.shift === 'day' ? 'Day' : 'Night'}</span>
-              <span className="text-caption text-fg-muted">{x.r.blocked}</span>
-              {x.s?.is_online && <span className="text-caption text-fg flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full bg-attention" aria-hidden />Online anyway</span>}
-            </li>
-          ))}</ul>
-        </div>
-      )}
-
       <p className="text-caption text-fg-muted">
         Online = the driver switched themselves online in the Kivu Ride driver app. Someone offline less than {OFFLINE_GRACE_MIN} minutes isn't flagged yet (between trips, a phone restarting).
-        "No sign of the app" = shown online, but the phone hasn't reached the app for 15+ minutes (phone off, no data). Today = completed trips, and offers they let run out without answering.
+        "No sign of the app" = shown online, but the phone hasn't reached the app for 15+ minutes (phone off, no data). Today = completed trips, and offers they let run out without answering. "Not cleared · payment" = behind on payments but the car is still with them, so they are still expected online.
         {missing.length > 0 && inFleet && <> To match someone not found, make their phone in <Link to="/fleet/drivers" className="link">Drivers</Link> the same as in the app.</>}
       </p>
       {linking && <LinkModal row={linking} onClose={() => setLinking(null)} onLinked={async () => { setLinking(null); await refresh(); }} />}
@@ -188,7 +172,7 @@ function Row({ x, now, inFleet, today, onLink }: { x: { r: RosterRow; s: ReturnT
       <div className="col-span-2 lg:col-span-1 flex items-center gap-3 min-w-0">
         <DriverAvatar name={r.name} size={34} />
         <div className="min-w-0">
-          <p className="font-medium leading-snug break-words">{r.name}{r.kind === 'freelancer' && <span className="ml-1.5 text-micro font-medium text-fg-muted border border-line rounded-full px-1.5 py-px align-middle">Freelancer</span>}</p>
+          <p className="font-medium leading-snug break-words">{r.name}{r.kind === 'freelancer' && <span className="ml-1.5 text-micro font-medium text-fg-muted border border-line rounded-full px-1.5 py-px align-middle">Freelancer</span>}{r.blocked && <span title={r.blocked} className="ml-1.5 text-micro font-medium text-danger border border-danger/40 rounded-full px-1.5 py-px align-middle whitespace-nowrap">Not cleared · payment</span>}</p>
           {r.phone && <p className="text-caption text-fg-muted tabular-nums">{r.phone}</p>}
         </div>
       </div>
