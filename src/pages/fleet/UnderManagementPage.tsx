@@ -1,7 +1,7 @@
 import { ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
-  AlertTriangle, Ban, Building2, Car, CarFront, CheckCircle2, Clock, History, HelpCircle, Link2, ListChecks, Plus, Radio, RefreshCw, Search, UserMinus, UserPlus, Wifi, WifiOff, X,
+  AlertTriangle, Ban, Building2, Car, CarFront, CheckCircle2, Clock, History, Link2, ListChecks, Navigation, Plus, Radio, RefreshCw, Search, UserMinus, UserPlus, Wifi, X,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { edgeFunctionError } from '../../lib/edgeFunctions';
@@ -9,10 +9,11 @@ import { APP_STATUS, LogEntry, kigaliDay, onlineMinutes } from '../../lib/onShif
 import { REST_DAYS } from '../../lib/fleet';
 import { useAccess } from '../../os/access';
 import { usePageTitle } from '../../os/workspace';
-import { Box, EmptyState, Label, PageHeader, StatCard, StatGrid, Tone, UnderlineTabs, fmtWhen } from '../../ui/kit';
+import { Box, EmptyState, Label, PageHeader, UnderlineTabs, fmtWhen } from '../../ui/kit';
 import Modal from '../../components/Modal';
 import OnShiftPage from './OnShiftPage';
 import ExportButton from '../../components/fleet/ExportButton';
+import { DriverAvatar } from '../../components/fleet/driverUi';
 
 // Under Management (migration 20261031110000, edge function fleet-sync):
 // every car we manage (all fleet companies in the Kivu Ride app except the
@@ -216,16 +217,6 @@ function build(d: Data, now: number) {
   return { rows, company, accountOf, byPid };
 }
 
-function presence(acc: Account | null, now: number): { tone: Tone; text: string; icon: typeof Wifi } {
-  if (!acc) return { tone: 'neutral', text: 'Not in the app', icon: HelpCircle };
-  if (acc.is_online) {
-    const seen = acc.last_seen_at ? Math.round((now - Date.parse(acc.last_seen_at)) / 60000) : null;
-    if (seen !== null && seen >= 15) return { tone: 'attention', text: `No sign of the app for ${dur(seen)}`, icon: WifiOff };
-    return { tone: 'success', text: APP_STATUS[acc.driver_status ?? 'online'] ?? 'Online', icon: Wifi };
-  }
-  return { tone: 'neutral', text: `Offline${acc.last_seen_at ? ` · seen ${ago(acc.last_seen_at, now)}` : ''}`, icon: WifiOff };
-}
-
 function CarsTab({ view, d, now, openCases, onConfirm }: { view: ReturnType<typeof build>; d: Data; now: number; openCases: Case[]; onConfirm: (car: string) => void }) {
   const [q, setQ] = useState('');
   const [owner, setOwner] = useState<string>('all');
@@ -243,75 +234,122 @@ function CarsTab({ view, d, now, openCases, onConfirm }: { view: ReturnType<type
   });
   const people = view.rows.flatMap((r) => r.people);
   const online = people.filter((p) => p.account?.is_online).length;
+  const withCases = view.rows.filter((r) => casesOf(r).length).length;
+  const noDriver = view.rows.filter((r) => !r.people.length).length;
+  const chips: { key: CarFilter; label: string; n: number }[] = [{ key: 'all', label: 'All cars', n: view.rows.length }, { key: 'problems', label: 'To confirm', n: withCases }, { key: 'nodriver', label: 'No driver', n: noDriver }];
   return (
     <>
-      <StatGrid cols={4}>
-        <StatCard icon={Car} label="Cars under management" value={view.rows.length} sub={`${view.rows.filter((r) => !r.app).length} not in the app · ${view.rows.filter((r) => !r.kd).length} only in the app`} />
-        <StatCard icon={UserPlus} label="Drivers on them" value={people.length} sub={`${people.filter((p) => p.appOnly).length} only in the app`} />
-        <StatCard icon={Wifi} label="Online now" value={online} tone={online ? 'success' : undefined} sub={people.length ? `${Math.round((online / people.length) * 100)}% of them` : '—'} />
-        <StatCard icon={ListChecks} label="To confirm" value={openCases.length} tone={openCases.length ? 'attention' : 'success'} sub={openCases.length ? 'Differences to decide' : 'Kivu Daily = the app'} />
-      </StatGrid>
-      <div className="flex flex-wrap items-center gap-2 mb-3">
-        <div className="relative flex-1 min-w-[200px] max-w-sm"><Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-fg-muted" /><input value={q} onChange={(e) => setQ(e.target.value)} className="input !pl-8" placeholder="Plate, driver, phone or company" /></div>
-        <select value={owner} onChange={(e) => setOwner(e.target.value)} className="input !w-auto" aria-label="Owner">
-          <option value="all">All owners</option>
-          {managedCos.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          <option value="none">Not in a company in the app</option>
-        </select>
-        {(['all', 'problems', 'nodriver'] as CarFilter[]).map((f) => <button key={f} onClick={() => setFilter(f)} className={`h-8 px-3 rounded-full text-small border ${filter === f ? 'bg-accent/15 border-accent text-fg' : 'border-line text-fg-muted hover:bg-hover'}`}>{f === 'all' ? 'All' : f === 'problems' ? 'To confirm' : 'No driver'}</button>)}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
+        <Tile icon={Car} label="Cars under management" value={view.rows.length} sub={`${view.rows.filter((r) => !r.app).length} not in the app · ${view.rows.filter((r) => !r.kd).length} only in the app`} />
+        <Tile icon={UserPlus} label="Drivers on them" value={people.length} sub={`${people.filter((p) => p.appOnly).length} only in the app`} />
+        <Tile icon={Wifi} label="Online now" value={online} sub={people.length ? `${Math.round((online / people.length) * 100)}% of the drivers` : '—'} />
+        <Tile icon={ListChecks} label="To confirm" value={openCases.length} alarm={openCases.length > 0} sub={openCases.length ? `Differences on ${withCases} car${withCases === 1 ? '' : 's'}` : 'Kivu Daily = the app'} />
       </div>
-      <Box padded={false} className="mb-4">
-        {list.length ? (
-          <div className="overflow-x-auto">
-            <table className="w-full text-small min-w-[860px]">
-              <thead><tr className="text-caption text-fg-muted text-left bg-inset">
-                <th className="px-3 py-2 w-44">Car</th><th className="px-3 py-2 w-48">Owner (company in the app)</th><th className="px-3 py-2">Drivers · online now · online today</th><th className="px-3 py-2 w-32" />
-              </tr></thead>
-              <tbody>{list.map((r) => {
-                const cs = casesOf(r);
-                return (
-                  <tr key={r.key} className="border-t border-line-muted align-top">
-                    <td className="px-3 py-2.5">
-                      <span className="font-semibold tabular-nums">{r.plate}</span>
-                      <span className="block text-caption text-fg-muted">{[r.kd?.make ?? r.app?.make, r.kd?.model ?? r.app?.model].filter(Boolean).join(' ') || '—'}</span>
-                      <span className="flex flex-wrap gap-1 mt-1">
-                        {!r.app && <Label tone="attention">Not in the app</Label>}
-                        {!r.kd && <Label tone="attention">Only in the app</Label>}
-                        {r.app && r.app.status && r.app.status !== 'active' && <Label tone="neutral">{r.app.status}</Label>}
-                        {r.app && r.app.is_approved === false && <Label tone="attention">Not approved</Label>}
-                      </span>
-                    </td>
-                    <td className="px-3 py-2.5">
-                      {r.company ? <span>{r.company.name}{r.company.kind !== 'managed' && <span className="block"><Label tone="danger">{KIND[r.company.kind]}</Label></span>}</span> : <span className="text-fg-muted">{r.app ? "An independent driver's car" : '—'}</span>}
-                      {r.kd?.owner_id && ownerName.get(r.kd.owner_id) && <span className="block text-caption text-fg-muted">Owner in Kivu Daily: {ownerName.get(r.kd.owner_id)}</span>}
-                    </td>
-                    <td className="px-3 py-2.5">
-                      {r.people.length ? <ul className="space-y-1.5">{r.people.map((p) => {
-                        const pr = presence(p.account, now);
-                        return (
-                          <li key={p.key} className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                            <span className="font-medium min-w-[150px]">{p.name}</span>
-                            {p.shift && <span className="text-caption text-fg-muted w-20">{shiftOf(p.shift)}</span>}
-                            <Label tone={pr.tone} icon={pr.icon}>{pr.text}</Label>
-                            {p.account && <span className="text-caption text-fg-muted tabular-nums">{p.todayMin ? `${dur(p.todayMin)} online today` : 'not online today'}</span>}
-                            {p.drivingNow && <Label tone="info">Driving it in the app</Label>}
-                            {p.appOnly && <Label tone="attention">Only in the app</Label>}
-                            {!p.appOnly && p.account && r.app && !p.onCarInApp && <Label tone="attention">Not on this car in the app</Label>}
-                            {p.account?.is_approved === false && <Label tone="attention">Waiting for KivuRide approval</Label>}
-                          </li>
-                        );
-                      })}</ul> : <span className="text-fg-subtle">No driver</span>}
-                    </td>
-                    <td className="px-3 py-2.5 text-right">{cs.length ? <button onClick={() => onConfirm(r.kd?.id ?? `app:${r.app!.id}`)} className="btn-ghost h-8 text-attention inline-flex items-center gap-1 whitespace-nowrap"><AlertTriangle size={13} /> {cs.length} to confirm</button> : <span className="text-caption text-success inline-flex items-center gap-1"><CheckCircle2 size={13} /> In step</span>}</td>
-                  </tr>
-                );
-              })}</tbody>
-            </table>
+
+      <div className="card p-0 mb-4">
+        <div className="flex flex-wrap items-center gap-2 px-4 py-3 border-b border-line-muted">
+          <div className="relative flex-1 min-w-[200px] max-w-xs"><Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-fg-muted" /><input value={q} onChange={(e) => setQ(e.target.value)} className="input !pl-8 h-8" placeholder="Plate, driver, phone or company" /></div>
+          <select value={owner} onChange={(e) => setOwner(e.target.value)} className="input !w-auto h-8" aria-label="Owner">
+            <option value="all">All owners</option>
+            {managedCos.map((c) => <option key={c.id} value={c.id}>{titleCase(c.name)}</option>)}
+            <option value="none">Not in a company in the app</option>
+          </select>
+          <div className="inline-flex rounded-md border border-line p-0.5 bg-surface-2 lg:ml-auto" role="group" aria-label="Show">
+            {chips.map((c) => <button key={c.key} onClick={() => setFilter(c.key)} aria-pressed={filter === c.key}
+              className={`h-7 px-2.5 rounded text-caption font-medium inline-flex items-center gap-1.5 ${filter === c.key ? 'bg-surface text-fg shadow-sm' : 'text-fg-muted hover:text-fg'}`}>
+              {c.label}<span className="tabular-nums text-fg-subtle">{c.n}</span></button>)}
           </div>
-        ) : <EmptyState icon={Car} title="No car here" body="Change the search or the filters." />}
-      </Box>
+        </div>
+        {list.length ? (<>
+          <div className={`hidden lg:grid ${CAR_GRID} gap-4 px-4 py-2 text-micro font-medium uppercase tracking-wide text-fg-subtle border-b border-line-muted bg-surface-2`}>
+            <span>Car</span><span>Owner</span>
+            <div className={`grid ${PERSON_GRID} gap-x-3`}><span>Driver</span><span>Shift</span><span>In the app</span><span className="text-right">Online today</span></div>
+            <span className="text-right">Kivu Daily vs app</span>
+          </div>
+          <ul className="divide-y divide-line-muted">{list.map((r) => {
+            const cs = casesOf(r);
+            const carFlags = [!r.app && 'Not in the app', !r.kd && 'Only in the app', r.app?.is_approved === false && 'Not approved in the app'].filter(Boolean) as string[];
+            const appState = r.app?.status && r.app.status !== 'active' ? r.app.status : null;
+            const kdOwner = r.kd?.owner_id ? ownerName.get(r.kd.owner_id) : null;
+            return (
+              <li key={r.key} className={`grid grid-cols-2 ${CAR_GRID} gap-x-4 gap-y-3 px-4 py-3.5`}>
+                <div className="min-w-0">
+                  <p className="font-semibold tabular-nums leading-snug flex items-center gap-2"><Car size={14} className="text-fg-subtle shrink-0" />{r.plate}</p>
+                  <p className="text-caption text-fg-muted mt-0.5 pl-[22px]">{[r.kd?.make ?? r.app?.make, r.kd?.model ?? r.app?.model].filter(Boolean).join(' ') || '—'}{appState ? <> · <span className="capitalize">{appState}</span></> : null}</p>
+                  {carFlags.length > 0 && <Flags items={carFlags} className="pl-[22px]" />}
+                </div>
+                <div className="min-w-0 text-small">
+                  {r.company ? <p className="leading-snug break-words">{titleCase(r.company.name)}</p> : <p className="text-fg-muted">{r.app ? 'Independent driver' : '—'}</p>}
+                  {r.company && r.company.kind !== 'managed' && <Flags items={[KIND[r.company.kind]]} tone="danger" />}
+                  {kdOwner && <p className="text-caption text-fg-muted mt-0.5 break-words" title="Owner in Kivu Daily">In Kivu Daily: {titleCase(kdOwner)}</p>}
+                </div>
+                <div className="col-span-2 lg:col-span-1 min-w-0">
+                  {r.people.length ? <ul className="space-y-2.5">{r.people.map((p) => <PersonRow key={p.key} p={p} hasAppCar={!!r.app} now={now} />)}</ul>
+                    : <p className="text-small text-fg-subtle flex items-center gap-2 h-7"><UserMinus size={14} /> No driver on this car</p>}
+                </div>
+                <div className="col-span-2 lg:col-span-1 flex lg:justify-end items-start">
+                  {cs.length ? <button onClick={() => onConfirm(r.kd?.id ?? `app:${r.app!.id}`)} className="h-7 px-2.5 rounded-md text-caption font-medium inline-flex items-center gap-1.5 whitespace-nowrap border border-attention/40 text-attention hover:bg-attention-muted"><AlertTriangle size={12} /> {cs.length} to confirm</button>
+                    : <span className="h-7 text-caption text-fg-muted inline-flex items-center gap-1.5 whitespace-nowrap"><CheckCircle2 size={13} className="text-success" /> In step</span>}
+                </div>
+              </li>
+            );
+          })}</ul>
+        </>) : <EmptyState icon={Car} title="No car here" body="Change the search or the filters." />}
+      </div>
       <p className="text-caption text-fg-muted">Under management = our cars in Kivu Daily, plus every car of a fleet company in the app except those that run their own drivers (see Fleet companies). Drivers come from Kivu Daily (the car and shift) and from the app (the car's roster and who is driving it). Online today counts from midnight.</p>
     </>
+  );
+}
+
+const CAR_GRID = 'lg:grid-cols-[minmax(140px,0.8fr)_minmax(150px,0.9fr)_minmax(560px,3.4fr)_120px]';
+const PERSON_GRID = 'grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(170px,1.3fr)_84px_minmax(170px,1.1fr)_88px]';
+const SMALL = new Set(['of', 'and', 'the', 'de', 'du', 'la']);
+// Company and owner names come in all caps or all lower case from the app; show them calmly.
+const titleCase = (x: string) => (x === x.toUpperCase() || x === x.toLowerCase() ? x.toLowerCase().replace(/\S+/g, (w, i) => (i && SMALL.has(w) ? w : w[0].toUpperCase() + w.slice(1))) : x);
+
+function Tile({ label, value, sub, icon: Icon, alarm }: { label: string; value: ReactNode; sub: ReactNode; icon: typeof Wifi; alarm?: boolean }) {
+  return (
+    <div className="card p-3.5 min-w-0">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-caption font-medium text-fg-muted truncate flex items-center gap-1.5">{alarm && <span className="w-1.5 h-1.5 rounded-full bg-attention shrink-0" aria-hidden />}{label}</span>
+        <Icon size={14} className="text-fg-subtle shrink-0" />
+      </div>
+      <p className="mt-2 text-h2 font-semibold leading-none tabular-nums text-fg">{value}</p>
+      <p className="text-caption text-fg-muted mt-1.5 truncate">{sub}</p>
+    </div>
+  );
+}
+
+// Warnings read as one quiet line with a dot, not a row of coloured pills.
+function Flags({ items, tone = 'attention', className = '' }: { items: string[]; tone?: 'attention' | 'danger'; className?: string }) {
+  return <p className={`mt-1 text-caption flex items-start gap-1.5 ${tone === 'danger' ? 'text-danger' : 'text-attention'} ${className}`}><span className={`mt-[5px] w-1.5 h-1.5 rounded-full shrink-0 ${tone === 'danger' ? 'bg-danger' : 'bg-attention'}`} aria-hidden />{items.join(' · ')}</p>;
+}
+
+function PersonRow({ p, hasAppCar, now }: { p: Person; hasAppCar: boolean; now: number }) {
+  const acc = p.account;
+  const seen = acc?.last_seen_at ? Math.round((now - Date.parse(acc.last_seen_at)) / 60000) : null;
+  const st: { dot: string; text: string; sub: string | null } = !acc ? { dot: 'border border-fg-subtle', text: 'Not in the app', sub: null }
+    : acc.is_online && seen !== null && seen >= 15 ? { dot: 'bg-attention', text: 'No sign of the app', sub: `for ${dur(seen)}` }
+    : acc.is_online ? { dot: 'bg-success', text: APP_STATUS[acc.driver_status ?? 'online'] ?? 'Online', sub: null }
+    : { dot: 'bg-line-strong', text: 'Offline', sub: acc.last_seen_at ? `seen ${ago(acc.last_seen_at, now)}` : null };
+  const flags = [p.appOnly && 'Only in the app', !p.appOnly && acc && hasAppCar && !p.onCarInApp && 'Not on this car in the app', acc?.is_approved === false && 'Waiting for Kivu Ride approval'].filter(Boolean) as string[];
+  return (
+    <li className={`grid ${PERSON_GRID} gap-x-3 gap-y-1 items-start`}>
+      <div className="min-w-0 flex items-start gap-2.5">
+        <DriverAvatar name={p.name || '?'} size={28} />
+        <div className="min-w-0">
+          <p className="text-small font-medium leading-snug break-words">{p.name || '—'}</p>
+          {p.phone && <p className="text-caption text-fg-muted tabular-nums">{p.phone}</p>}
+          {flags.length > 0 && <Flags items={flags} />}
+        </div>
+      </div>
+      <p className="text-caption text-fg-muted lg:text-small lg:text-fg pt-0.5 text-right lg:text-left whitespace-nowrap">{shiftOf(p.shift)}</p>
+      <div className="min-w-0 pl-[38px] lg:pl-0">
+        <p className="text-small flex flex-wrap items-center gap-x-1.5"><span className={`w-2 h-2 rounded-full shrink-0 ${st.dot}`} aria-hidden />{st.text}{st.sub && <span className="text-caption text-fg-muted">· {st.sub}</span>}</p>
+        {p.drivingNow && <p className="text-caption text-fg-muted flex items-center gap-1 mt-0.5"><Navigation size={11} className="text-accent" /> At the wheel in the app</p>}
+      </div>
+      <p className="text-small tabular-nums text-right pt-0.5">{acc && p.todayMin ? <span className="font-medium">{dur(p.todayMin)}</span> : <span className="text-fg-subtle">—</span>}</p>
+    </li>
   );
 }
 
