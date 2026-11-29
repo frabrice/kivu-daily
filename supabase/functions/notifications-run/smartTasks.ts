@@ -25,6 +25,10 @@ interface ListKind {
   key: string; priority: "normal" | "high"; due: string | null;
   title: (open: number) => string; doneTitle: string; intro: string;
   compute: (ctx: Ctx) => Promise<SmartResult>;
+  // A standing duty with a live list: the items are exactly what compute
+  // returns now (done = not open), the title counts them, and only the
+  // person ticks it off.
+  live?: (left: number, total: number) => string;
 }
 interface TargetKind {
   key: string; priority: "normal" | "high"; due: string | null; target: number;
@@ -268,29 +272,48 @@ const LIST_KINDS: ListKind[] = [
     },
   },
   {
+    // Standing duty, every shift (MD, 29 Nov 2026): each agent on shift keeps
+    // ALL our drivers under management online, so they are the ones who get
+    // the clients first, from our call center and from the app. Every agent
+    // who opens a shift gets it, with the whole list (who is online, who is
+    // not, and which agent calls whom). It never ticks itself off: the agent
+    // ticks it at the end of the shift.
     key: "drivers_offline", priority: "high", due: null,
-    title: (n) => `Call ${plural(n, "driver")} offline during their shift`, doneTitle: "Every driver on shift is online",
-    intro: "You put every driver online at the start of your shift; the app puts a driver offline after 1 hour without opening it. Call each one below to open the app again (Ours On Shift). They tick off by themselves when they come back online.",
+    title: (n) => `Keep our drivers online: ${plural(n, "driver")} offline, call them`, doneTitle: "Keep our drivers online: all online",
+    live: (left, total) => (left ? `Keep our drivers online: ${left} of ${total} offline, call them` : `Keep our drivers online: all ${total} online`),
+    intro: "Every shift: keep all our drivers under management online so they get the clients first, from our call center and from the app. Call each one who is offline (Ours On Shift) and remind them: online = clients. The list updates itself every 5 minutes; tick this off at the end of your shift.",
     compute: async (ctx) => {
       const now = Date.now();
-      const [roster, states] = await Promise.all([
+      const [roster, states, agents] = await Promise.all([
         rows<{ key: string; kind: "driver" | "freelancer"; driver_id: string | null; freelancer_id: string | null; name: string; phone: string | null; plate: string | null; vehicle_id: string | null; shift: "day" | "night"; day: string; starts_at: string; ends_at: string; blocked: string | null }>(
           ctx.db.from("driver_shift_roster").select("*").lte("starts_at", new Date(now).toISOString()).gt("ends_at", new Date(now).toISOString())),
         rows<DriverState>(ctx.db.from("platform_driver_status").select("platform_driver_id, kivu_driver_id, freelancer_id, is_online, driver_status, logged_in, last_seen_at, last_location_at, status_since, app_version, vehicle_plate").or("kivu_driver_id.not.is.null,freelancer_id.not.is.null")),
+        onShiftAgents(ctx),
       ]);
-      const offline = roster.filter((r) => {
+      if (!agents.length) return { assignments: [], open: new Set<string>() };
+      const clock = (ms: number) => new Date(ms).toLocaleTimeString("en-GB", { timeZone: "Africa/Kigali", hour: "2-digit", minute: "2-digit" });
+      // A driver on both shifts appears once.
+      const unique = [...new Map(roster.map((r) => [r.driver_id ?? r.key, r])).values()].sort((a, b) => a.name.localeCompare(b.name));
+      const list = unique.map((r) => {
         const e = { key: r.key, kind: r.kind, driverId: r.driver_id, freelancerId: r.freelancer_id, name: r.name, phone: r.phone, plate: r.plate, vehicleId: r.vehicle_id, shift: r.shift, day: r.day, start: Date.parse(r.starts_at), end: Date.parse(r.ends_at), blocked: r.blocked };
-        return needsCall(presenceOf(e, stateOf(e, states), now));
-      }).sort((a, b) => a.name.localeCompare(b.name));
-      // Shared between the agents on shift, like call-backs.
-      const agents = await onShiftAgents(ctx);
-      const by = new Map<string, SmartItem[]>();
-      offline.forEach((r, i) => {
-        if (!agents.length) return;
-        const a = agents[i % agents.length];
-        by.set(a, [...(by.get(a) ?? []), { id: r.key, label: `${r.name} · ${r.plate ?? "no car"}`, detail: `${r.phone ?? "no phone"} · ${r.shift === "day" ? "day" : "night"} shift until ${new Date(r.ends_at).toLocaleTimeString("en-GB", { timeZone: "Africa/Kigali", hour: "2-digit", minute: "2-digit" })}` }]);
+        const s = stateOf(e, states);
+        return { r, s, p: presenceOf(e, s, now) };
       });
-      return { assignments: [...by].map(([userId, items]) => ({ userId, items })), open: new Set(offline.map((r) => r.key)) };
+      // The calls are shared between the agents on shift, so nobody is called twice.
+      const caller = new Map<string, string>();
+      list.filter((x) => x.p.presence !== "online").forEach((x, i) => caller.set(x.r.key, agents[i % agents.length]));
+      const first = (id: string) => ctx.profiles.find((p) => p.id === id)?.full_name.trim().split(/\s+/)[0] ?? "another agent";
+      const itemsFor = (agent: string): SmartItem[] => list.map(({ r, s, p }) => {
+        const who = caller.get(r.key) === agent ? "you call" : `${first(caller.get(r.key)!)} calls`;
+        const phone = r.phone ?? "no phone";
+        const unpaid = r.blocked ? " · not cleared (payment)" : "";
+        const detail = p.presence === "online" ? `online${unpaid}`
+          : p.presence === "stale" ? `no sign of the app for ${p.minutes} min · ${phone} · ${who}${unpaid}`
+          : p.presence === "not_in_app" ? `not found in the app · ${phone} · ${who}, and tell Fleet${unpaid}`
+          : `offline${s?.status_since ? ` since ${clock(Math.max(Date.parse(s.status_since), Date.parse(r.starts_at)))}` : ""} · ${phone} · ${who}${unpaid}`;
+        return { id: r.key, label: `${r.name} · ${r.plate ?? "no car"}`, detail };
+      });
+      return { assignments: agents.map((a) => ({ userId: a, items: itemsFor(a) })), open: new Set(list.filter((x) => x.p.presence !== "online").map((x) => x.r.key)) };
     },
   },
   {
@@ -375,6 +398,16 @@ export async function syncSmartTasks(ctx: Ctx): Promise<{ created: number; updat
       for (const a of assignments.filter((x) => active.has(x.userId))) {
         handled.add(a.userId);
         const ex = mine.find((t) => t.user_id === a.userId);
+        if (kind.live) {
+          const items = a.items.map((i) => ({ ...i, done: !open.has(i.id) }));
+          const left = items.filter((i) => !i.done).length;
+          const fields = { title: kind.live(left, items.length), description: describe(kind.intro, items), smart_items: items, smart_total: items.length, smart_done: items.length - left };
+          if (!ex) {
+            const { error } = await ctx.db.from("tasks").insert({ user_id: a.userId, date: ctx.today, smart_key: kind.key, priority: kind.priority, due_time: kind.due, ...fields });
+            if (error) out.errors.push(`${kind.key}: ${error.message}`); else out.created++;
+          } else await writeIfChanged(ctx, ex, { ...fields, ...(ex.completed && ex.auto_completed ? { completed: false, auto_completed: false, completed_at: null } : {}) }, out);
+          continue;
+        }
         if (!ex) {
           const items = a.items.map((i) => ({ ...i, done: false }));
           const { error } = await ctx.db.from("tasks").insert({
@@ -398,7 +431,8 @@ export async function syncSmartTasks(ctx: Ctx): Promise<{ created: number; updat
         }, out);
       }
       // People with no work left today: tick off what's resolved; finish if all done.
-      for (const ex of mine.filter((t) => !handled.has(t.user_id))) {
+      // A live duty stays as it was when the person's shift ended.
+      for (const ex of kind.live ? [] : mine.filter((t) => !handled.has(t.user_id))) {
         const items = (ex.smart_items ?? []).map((i) => (open.has(i.id) ? i : { ...i, done: true }));
         const left = items.filter((i) => !i.done).length;
         await writeIfChanged(ctx, ex, {
