@@ -275,7 +275,7 @@ const LIST_KINDS: ListKind[] = [
       const now = Date.now();
       const [roster, states] = await Promise.all([
         rows<{ key: string; kind: "driver" | "freelancer"; driver_id: string | null; freelancer_id: string | null; name: string; phone: string | null; plate: string | null; vehicle_id: string | null; shift: "day" | "night"; day: string; starts_at: string; ends_at: string; blocked: string | null }>(
-          ctx.db.from("driver_shift_roster").select("*").is("blocked", null).lte("starts_at", new Date(now).toISOString()).gt("ends_at", new Date(now).toISOString())),
+          ctx.db.from("driver_shift_roster").select("*").lte("starts_at", new Date(now).toISOString()).gt("ends_at", new Date(now).toISOString())),
         rows<DriverState>(ctx.db.from("platform_driver_status").select("platform_driver_id, kivu_driver_id, freelancer_id, is_online, driver_status, logged_in, last_seen_at, last_location_at, status_since, app_version, vehicle_plate").or("kivu_driver_id.not.is.null,freelancer_id.not.is.null")),
       ]);
       const offline = roster.filter((r) => {
