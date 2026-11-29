@@ -37,8 +37,11 @@ export default function TaskCard({ task, onToggle, onDelete, showTime = true, on
     }
   };
 
+  // Standing duties that complete themselves only (no tick by hand).
+  const locked = !!task.smart_key && LOCKED.has(task.smart_key);
   const handleToggle = (e: React.MouseEvent) => {
     e.stopPropagation();
+    if (locked) return;
     onToggle(task);
   };
 
@@ -60,11 +63,13 @@ export default function TaskCard({ task, onToggle, onDelete, showTime = true, on
     >
       <button
         onClick={handleToggle}
-        aria-label={task.completed ? 'Mark as incomplete' : 'Mark as complete'}
-        className={`shrink-0 w-6 h-6 rounded-full border-2 flex items-center justify-center transition-all duration-300 active:scale-90 ${
+        disabled={locked}
+        title={locked ? LOCKED.get(task.smart_key!) : undefined}
+        aria-label={locked ? LOCKED.get(task.smart_key!) : task.completed ? 'Mark as incomplete' : 'Mark as complete'}
+        className={`shrink-0 w-6 h-6 rounded-full border-2 flex items-center justify-center transition-all duration-300 ${locked ? 'cursor-default' : 'active:scale-90'} ${
           task.completed
             ? 'bg-green-500 border-green-500 animate-check'
-            : 'border-line hover:border-brand hover:scale-110'
+            : locked ? 'border-dashed border-line-strong' : 'border-line hover:border-brand hover:scale-110'
         }`}
       >
         {task.completed ? (
@@ -111,7 +116,7 @@ export default function TaskCard({ task, onToggle, onDelete, showTime = true, on
             )}
             {task.smart_key && (
               <span className="text-micro font-medium text-violet-700 bg-violet-50 dark:text-violet-300 dark:bg-violet-500/10 px-1.5 py-0.5 rounded flex items-center gap-0.5" title="Created from live data; ticks itself off as the work gets done">
-                <Zap size={9} /> Updates itself{task.due_time ? ` · by ${task.due_time}` : ''}
+                <Zap size={9} /> {locked ? 'Completes itself' : 'Updates itself'}{task.due_time ? ` · by ${task.due_time}` : ''}
               </span>
             )}
             {task.recurring_task_id && (
@@ -155,6 +160,14 @@ export default function TaskCard({ task, onToggle, onDelete, showTime = true, on
 }
 
 // What a smart task covers: progress, then each item (done ones ticked).
+const LOCKED = new Map<string, string>([
+  ['drivers_offline', 'Completes itself when every driver on shift is online or has a reason recorded'],
+]);
+// Where the work of a smart task is done.
+const SMART_LINK: Record<string, { to: string; label: string }> = {
+  drivers_offline: { to: '/call-center/on-shift', label: 'Open Ours On Shift to call or record why' },
+};
+
 function SmartDetails({ task }: { task: Task }) {
   const items = task.smart_items ?? [];
   const total = task.smart_total ?? items.length;
@@ -163,6 +176,9 @@ function SmartDetails({ task }: { task: Task }) {
   return (
     <div className="mt-1 space-y-1.5">
       {intro && !task.completed && <p className="text-caption text-fg-muted ">{intro}</p>}
+      {task.smart_key && SMART_LINK[task.smart_key] && !task.completed && (
+        <Link to={SMART_LINK[task.smart_key].to} onClick={(e) => e.stopPropagation()} className="text-caption link inline-flex">{SMART_LINK[task.smart_key].label} →</Link>
+      )}
       {total > 1 && (
         <div className="flex items-center gap-2">
           <div className="h-1.5 flex-1 max-w-[180px] rounded-full bg-inset overflow-hidden" role="progressbar" aria-valuenow={done} aria-valuemax={total}>

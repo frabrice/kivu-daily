@@ -13,6 +13,22 @@ export interface RosterRow {
 }
 export interface SyncState { last_run_at: string | null; last_ok_at: string | null; last_error: string | null }
 
+// Why a driver is offline during their shift (migration 20261129100000). A
+// recorded reason "explains" the driver for that shift: no call needed, and
+// the agents' duty "Keep our drivers online" counts them as handled.
+export type ReasonKey = 'garage' | 'sick' | 'day_off' | 'phone' | 'accident' | 'payment' | 'other';
+export const REASONS: { key: ReasonKey; label: string }[] = [
+  { key: 'garage', label: 'Car at the garage' },
+  { key: 'sick', label: 'Sick or emergency' },
+  { key: 'day_off', label: 'Day off agreed with Fleet' },
+  { key: 'phone', label: 'Phone or app problem' },
+  { key: 'accident', label: 'Accident or police' },
+  { key: 'payment', label: 'Kept off: not paid' },
+  { key: 'other', label: 'Other' },
+];
+export const REASON_LABEL = Object.fromEntries(REASONS.map((r) => [r.key, r.label])) as Record<ReasonKey, string>;
+export interface OfflineReason { roster_key: string; reason: ReasonKey; note: string | null; recorded_by: string | null; recorded_at: string; who?: { full_name: string } | null }
+
 export const APP_STATUS: Record<string, string> = { online: 'Online', busy: 'On a trip', break: 'On a break', offline: 'Offline' };
 
 let seq = 0;
@@ -22,6 +38,7 @@ export function useOnShift() {
   const [log, setLog] = useState<LogEntry[]>([]);
   const [hours, setHours] = useState<ShiftHours>(DEFAULT_HOURS);
   const [sync, setSync] = useState<SyncState | null>(null);
+  const [reasons, setReasons] = useState<Map<string, OfflineReason>>(new Map());
   const [loading, setLoading] = useState(true);
   const [now, setNow] = useState(Date.now());
   const load = useCallback(async () => {
@@ -33,6 +50,9 @@ export function useOnShift() {
     ]);
     const rows = (r.data as RosterRow[]) ?? [];
     setRoster(rows);
+    // Missing table (before the migration) = no reasons, not an error.
+    const rs = rows.length ? await supabase.from('driver_offline_reasons').select('roster_key, reason, note, recorded_by, recorded_at, who:profiles!driver_offline_reasons_recorded_by_fkey(full_name)').in('roster_key', rows.map((x) => x.key)) : { data: [] };
+    setReasons(new Map((((rs.data ?? []) as unknown) as OfflineReason[]).map((x) => [x.roster_key, x])));
     setStates((s.data as DriverState[]) ?? []);
     const next: ShiftHours = { day: { ...DEFAULT_HOURS.day }, night: { ...DEFAULT_HOURS.night } };
     for (const x of (h.data ?? []) as { shift: ShiftKey; starts: string; ends: string }[]) next[x.shift] = { starts: x.starts.slice(0, 5), ends: x.ends.slice(0, 5) };
@@ -50,6 +70,7 @@ export function useOnShift() {
     const ch = supabase.channel(`on-shift-${++seq}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'platform_driver_status' }, () => load())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'driver_shift_roster' }, () => load())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'driver_offline_reasons' }, () => load())
       .subscribe();
     // "Offline for 12 min" keeps counting between syncs.
     const t = window.setInterval(() => setNow(Date.now()), 30000);
@@ -61,7 +82,7 @@ export function useOnShift() {
     await load();
     return error ? error.message : (data as { error?: string } | null)?.error ?? null;
   }, [load]);
-  return { roster, states, log, hours, sync, loading, now, reload: load, refresh };
+  return { roster, states, log, hours, sync, reasons, loading, now, reload: load, refresh };
 }
 
 export const toExpected = (r: RosterRow): Expected => ({

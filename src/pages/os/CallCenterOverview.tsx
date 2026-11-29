@@ -147,7 +147,8 @@ function OursOnShiftCard({ to }: { to: string }) {
   });
   const unique = [...new Map(rows.map((x) => [x.r.driver_id ?? x.r.key, x])).values()];
   const online = unique.filter((x) => x.p.presence === 'online').length;
-  const call = unique.filter((x) => needsCall(x.p));
+  // Offline with a reason recorded (garage, sick…) = no call needed.
+  const call = unique.filter((x) => needsCall(x.p) && !d.reasons.has(x.r.key));
   return (
     <section className={`card p-4 mb-4 ${call.length ? 'border-danger/50' : ''}`}>
       <div className="flex flex-wrap items-center gap-3">

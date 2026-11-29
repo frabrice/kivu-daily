@@ -1,8 +1,8 @@
 import { ReactNode, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Clock, Link2, Navigation, Phone, Radio, RefreshCw, Search, Settings2, Wifi, WifiOff, HelpCircle } from 'lucide-react';
+import { Clock, MessageSquareText, Link2, Navigation, Phone, Radio, RefreshCw, Search, Settings2, Wifi, WifiOff, HelpCircle } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
-import { APP_STATUS, Presence, RosterRow, ShiftKey, kigaliDay, needsCall, onlineMinutes, presenceOf, shiftLabelOf, stateOf, toExpected, useOnShift, OFFLINE_GRACE_MIN } from '../../lib/onShift';
+import { APP_STATUS, OfflineReason, Presence, REASONS, REASON_LABEL, ReasonKey, RosterRow, ShiftKey, kigaliDay, needsCall, onlineMinutes, presenceOf, shiftLabelOf, stateOf, toExpected, useOnShift, OFFLINE_GRACE_MIN } from '../../lib/onShift';
 import { Offer, Trip, loadActivity } from '../../lib/driverPerformance';
 import { DriverAvatar } from '../../components/fleet/driverUi';
 import { useAccess } from '../../os/access';
@@ -36,6 +36,9 @@ export default function OnShiftPage({ embedded = false }: { embedded?: boolean }
   const canLink = a.isMd || a.dept === 'fleet' || a.dept === 'it';
   const [linking, setLinking] = useState<RosterRow | null>(null);
   const inFleet = a.in('fleet', 'it', 'finance');
+  // Why a driver is offline: the Call Center, Fleet and the MD record it.
+  const canReason = a.isMd || a.dept === 'call_center' || a.dept === 'fleet';
+  const [reasoning, setReasoning] = useState<RosterRow | null>(null);
 
   const rows = useMemo(() => {
     const list = d.roster.filter((r) => (view === 'now' ? Date.parse(r.starts_at) <= d.now && d.now < Date.parse(r.ends_at) : r.shift === view));
@@ -48,9 +51,11 @@ export default function OnShiftPage({ embedded = false }: { embedded?: boolean }
       const p = started ? presenceOf(e, s, d.now) : { presence: (s ? (s.is_online ? 'online' : 'offline') : 'not_in_app') as Presence, minutes: 0 };
       const online = s && started ? onlineMinutes(s.platform_driver_id, d.log, s.is_online, e.start, Math.min(d.now, e.end)) : 0;
       const length = started ? Math.round((Math.min(d.now, e.end) - e.start) / 60000) : 0;
-      return { r, e, s, p, online, length, started, call: started && needsCall(p) };
-    }).sort((x, y) => Number(y.call) - Number(x.call) || ORDER[x.p.presence] - ORDER[y.p.presence] || y.p.minutes - x.p.minutes || x.r.name.localeCompare(y.r.name));
-  }, [d.roster, d.states, d.log, d.now, view]);
+      const reason = p.presence !== 'online' ? d.reasons.get(r.key) ?? null : null;
+      // A recorded reason explains the driver for this shift: no call needed.
+      return { r, e, s, p, online, length, started, reason, call: started && needsCall(p) && !reason };
+    }).sort((x, y) => Number(y.call) - Number(x.call) || Number(!!x.reason) - Number(!!y.reason) || ORDER[x.p.presence] - ORDER[y.p.presence] || y.p.minutes - x.p.minutes || x.r.name.localeCompare(y.r.name));
+  }, [d.roster, d.states, d.log, d.reasons, d.now, view]);
 
   // Not cleared to drive (payment) but the car is still with them: they stay on the list with
   // their online status like everyone else (MD, 28 Nov 2026), with a tag.
@@ -58,6 +63,7 @@ export default function OnShiftPage({ embedded = false }: { embedded?: boolean }
   const unpaid = rows.filter((x) => x.r.blocked);
   const onlineN = driving.filter((x) => x.p.presence === 'online').length;
   const toCall = driving.filter((x) => x.call);
+  const explained = driving.filter((x) => x.reason);
   const missing = driving.filter((x) => x.p.presence === 'not_in_app');
   const lastOk = d.sync?.last_ok_at ?? null;
   const late = !lastOk || d.now - Date.parse(lastOk) > 6 * 60000;
@@ -111,7 +117,7 @@ export default function OnShiftPage({ embedded = false }: { embedded?: boolean }
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 mb-4">
         <Tile label={view === 'now' ? 'Should be driving now' : 'On this shift'} icon={Radio} value={driving.length} sub={unpaid.length ? `Incl. ${unpaid.length} not cleared (payment)` : 'Drivers and freelancers'} />
         <Tile label="Online in the app" icon={Wifi} value={onlineN} sub={driving.length ? `${Math.round((onlineN / driving.length) * 100)}% of them` : '—'} />
-        <Tile label="Offline — call them" icon={WifiOff} value={toCall.length} alarm={toCall.length > 0} sub={toCall.length ? `Offline ${OFFLINE_GRACE_MIN}+ min in their shift` : 'Nobody to call'} />
+        <Tile label="Offline — call them" icon={WifiOff} value={toCall.length} alarm={toCall.length > 0} sub={toCall.length ? `Offline ${OFFLINE_GRACE_MIN}+ min, no reason yet` : explained.length ? `${explained.length} offline with a reason` : 'Nobody to call'} />
         <Tile label="Not found in the app" icon={HelpCircle} value={missing.length} alarm={missing.length > 0} sub={missing.length ? 'Phone differs from the app' : 'Everyone matched'} />
         <Tile label="Trips today" icon={Navigation} value={today ? tripsToday : '…'} sub="By the drivers listed here" />
       </div>
@@ -126,15 +132,16 @@ export default function OnShiftPage({ embedded = false }: { embedded?: boolean }
           <div className={`hidden lg:grid ${ROW_GRID} gap-4 px-4 py-2 text-micro font-medium uppercase tracking-wide text-fg-subtle border-b border-line-muted bg-surface-2`}>
             <span>Driver</span><span>Car · shift</span><span>In the app</span><span>Online this shift</span><span>Today</span><span />
           </div>
-          <ul className="divide-y divide-line-muted">{driving.map((x) => <Row key={x.r.key} x={x} now={d.now} inFleet={inFleet} today={todayOf(x.s)} onLink={canLink ? () => setLinking(x.r) : undefined} />)}</ul>
+          <ul className="divide-y divide-line-muted">{driving.map((x) => <Row key={x.r.key} x={x} now={d.now} inFleet={inFleet} today={todayOf(x.s)} onLink={canLink ? () => setLinking(x.r) : undefined} onReason={canReason ? () => setReasoning(x.r) : undefined} />)}</ul>
         </>) : <EmptyState icon={Radio} title={view === 'now' ? 'Nobody should be driving right now' : 'Nobody on this shift'} body="Drivers appear here from their car, shift, rest day and approved days off, plus freelancers covering a seat." />}
       </div>
 
       <p className="text-caption text-fg-muted">
         Online = the driver switched themselves online in the Kivu Ride driver app. Someone offline less than {OFFLINE_GRACE_MIN} minutes isn't flagged yet (between trips, a phone restarting).
-        "No sign of the app" = shown online, but the phone hasn't reached the app for 15+ minutes (phone off, no data). Today = completed trips, and offers they let run out without answering. "Not cleared · payment" = behind on payments but the car is still with them, so they are still expected online.
+        "No sign of the app" = shown online, but the phone hasn't reached the app for 15+ minutes (phone off, no data). Today = completed trips, and offers they let run out without answering. Why offline? = the reason a driver can't be online this shift (garage, sick…): they no longer need a call, and the agents' duty counts them as handled. "Not cleared · payment" = behind on payments but the car is still with them, so they are still expected online.
         {missing.length > 0 && inFleet && <> To match someone not found, make their phone in <Link to="/fleet/drivers" className="link">Drivers</Link> the same as in the app.</>}
       </p>
+      {reasoning && <ReasonModal row={reasoning} current={d.reasons.get(reasoning.key) ?? null} onClose={() => setReasoning(null)} onSaved={async () => { setReasoning(null); await d.reload(); }} />}
       {linking && <LinkModal row={linking} onClose={() => setLinking(null)} onLinked={async () => { setLinking(null); await refresh(); }} />}
       {editing && <HoursModal hours={d.hours} onClose={() => setEditing(false)} onSaved={async () => { setEditing(false); await refresh(); }} />}
     </div>
@@ -157,7 +164,7 @@ function Tile({ label, value, sub, icon: Icon, alarm }: { label: string; value: 
 }
 
 type TodayNums = { trips: number; fare: number; ignored: number; refused: number; accepted: number } | null;
-function Row({ x, now, inFleet, today, onLink }: { x: { r: RosterRow; s: ReturnType<typeof stateOf>; p: { presence: Presence; minutes: number }; online: number; length: number; started: boolean; call: boolean }; now: number; inFleet: boolean; today: TodayNums; onLink?: () => void }) {
+function Row({ x, now, inFleet, today, onLink, onReason }: { x: { r: RosterRow; s: ReturnType<typeof stateOf>; p: { presence: Presence; minutes: number }; online: number; length: number; started: boolean; call: boolean; reason: OfflineReason | null }; now: number; inFleet: boolean; today: TodayNums; onLink?: () => void; onReason?: () => void }) {
   const { r, s, p } = x;
   const pct = x.length ? Math.min(100, Math.round((x.online / x.length) * 100)) : 0;
   // One dot carries the state; the words say it.
@@ -165,7 +172,7 @@ function Row({ x, now, inFleet, today, onLink }: { x: { r: RosterRow; s: ReturnT
     : !x.started ? { dot: 'bg-line-strong', text: `Starts ${clock(Date.parse(r.starts_at))}` }
     : p.presence === 'online' ? { dot: 'bg-success', text: `${APP_STATUS[s.driver_status ?? 'online'] ?? 'Online'}${p.minutes >= 1 ? ` · ${dur(p.minutes)}` : ''}` }
     : p.presence === 'stale' ? { dot: 'bg-attention', text: `No sign of the app for ${dur(p.minutes)}` }
-    : p.presence === 'offline' ? { dot: x.call ? 'bg-danger' : 'bg-attention', text: `Offline · ${dur(p.minutes)}` }
+    : p.presence === 'offline' ? { dot: x.call ? 'bg-danger' : x.reason ? 'bg-line-strong' : 'bg-attention', text: `Offline · ${dur(p.minutes)}` }
     : { dot: 'bg-line-strong', text: 'Not found in the app' };
   return (
     <li className={`grid grid-cols-2 ${ROW_GRID} gap-x-4 gap-y-2 px-4 py-3 items-center`}>
@@ -188,6 +195,14 @@ function Row({ x, now, inFleet, today, onLink }: { x: { r: RosterRow; s: ReturnT
         </p>
         {s?.match_method === 'plate_name' && <p className="text-caption text-fg-muted" title={`Phone in the app: ${s.phone ?? '—'}`}>Found by car &amp; name — phone differs ({s.phone ?? '—'}){onLink && <> · <button onClick={onLink} className="link">check</button></>}</p>}
         {s?.match_method === 'link' && <p className="text-caption text-fg-subtle">Linked by hand{onLink && <> · <button onClick={onLink} className="link">change</button></>}</p>}
+        {x.reason ? (
+          <p className="mt-1 text-caption text-fg flex items-start gap-1.5"><MessageSquareText size={12} className="mt-0.5 text-fg-subtle shrink-0" />
+            <span><b className="font-medium">{REASON_LABEL[x.reason.reason]}</b>{x.reason.note ? ` — ${x.reason.note}` : ''}
+              <span className="text-fg-muted"> · {x.reason.who?.full_name.split(' ')[0] ?? 'recorded'} {clock(Date.parse(x.reason.recorded_at))}</span>
+              {onReason && <> · <button onClick={onReason} className="link">change</button></>}</span></p>
+        ) : x.started && p.presence !== 'online' && onReason ? (
+          <button onClick={onReason} className="mt-1 text-caption link inline-flex items-center gap-1"><MessageSquareText size={11} /> Why offline?</button>
+        ) : null}
       </div>
       <div className="min-w-0">
         {x.started && s ? (<>
@@ -205,6 +220,56 @@ function Row({ x, now, inFleet, today, onLink }: { x: { r: RosterRow; s: ReturnT
         {r.phone && <a href={`tel:${r.phone.replace(/\s/g, '')}`} className={`${x.call ? 'btn-primary' : 'btn-ghost'} h-8 inline-flex items-center gap-1 whitespace-nowrap`}><Phone size={13} /> Call</a>}
       </div>
     </li>
+  );
+}
+
+// Why is this driver offline during their shift? One reason per driver per shift.
+function ReasonModal({ row, current, onClose, onSaved }: { row: RosterRow; current: OfflineReason | null; onClose: () => void; onSaved: () => void }) {
+  const [reason, setReason] = useState<ReasonKey | null>(current?.reason ?? null);
+  const [note, setNote] = useState(current?.note ?? '');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const needNote = reason === 'other';
+  const save = async () => {
+    if (!reason) return;
+    setBusy(true); setError('');
+    const { error: err } = await supabase.from('driver_offline_reasons').upsert({
+      roster_key: row.key, driver_id: row.driver_id, freelancer_id: row.freelancer_id, day: row.day, shift: row.shift,
+      reason, note: note.trim() || null, recorded_at: new Date().toISOString(),
+    }, { onConflict: 'roster_key' });
+    setBusy(false);
+    if (err) { setError(err.message); return; }
+    onSaved();
+  };
+  const remove = async () => {
+    setBusy(true); setError('');
+    const { error: err } = await supabase.from('driver_offline_reasons').delete().eq('roster_key', row.key);
+    setBusy(false);
+    if (err) { setError(err.message); return; }
+    onSaved();
+  };
+  return (
+    <Modal open onClose={onClose} title={`Why is ${row.name.split(' ')[0]} offline?`} subtitle={`${row.name} · ${row.plate ?? 'no car'} · ${row.shift === 'day' ? 'day' : 'night'} shift. Only for a reason they can't be online this shift — if they just didn't answer, keep calling.`} maxWidth="max-w-md">
+      <div className="space-y-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5" role="radiogroup" aria-label="Reason">
+          {REASONS.map((r) => (
+            <button key={r.key} role="radio" aria-checked={reason === r.key} onClick={() => setReason(r.key)}
+              className={`text-left px-3 py-2 rounded-md border text-small ${reason === r.key ? 'border-accent bg-accent/10 text-fg font-medium' : 'border-line text-fg-muted hover:bg-hover'}`}>{r.label}</button>
+          ))}
+        </div>
+        <div>
+          <label className="text-caption font-medium text-fg-muted" htmlFor="reason-note">{needNote ? 'What happened (needed)' : 'Note (optional)'}</label>
+          <textarea id="reason-note" value={note} onChange={(e) => setNote(e.target.value)} rows={2} className="input mt-1" placeholder="e.g. back on the road tomorrow morning" />
+        </div>
+        {error && <p className="text-caption text-danger">{error.includes('driver_offline_reasons') ? 'Reasons can be recorded once the database update is applied.' : error}</p>}
+        <div className="flex items-center gap-2 pt-1">
+          {current && <button onClick={remove} disabled={busy} className="btn-ghost text-danger">Remove the reason</button>}
+          <span className="ml-auto" />
+          <button onClick={onClose} className="btn-secondary">Cancel</button>
+          <button onClick={save} disabled={busy || !reason || (needNote && !note.trim())} className="btn-primary">{busy ? 'Saving…' : 'Save reason'}</button>
+        </div>
+      </div>
+    </Modal>
   );
 }
 
