@@ -1,18 +1,20 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
-  ChevronLeft, ChevronRight, ExternalLink, Home, Link2, Maximize2, Moon, MonitorSmartphone, MousePointerClick, RotateCcw, Sun, X,
+  ChevronDown, ChevronLeft, ChevronRight, ExternalLink, Home, Link2, Maximize2, Monitor, Moon, MonitorSmartphone, MousePointerClick, RotateCcw, Search, Sun, X,
 } from 'lucide-react';
 import { usePageTitle } from '../../os/workspace';
 import { Box, EmptyState, Label, PageHeader } from '../../ui/kit';
 
-// IT & Product → App UIs. The Kivu Ride + Kivu Explore designs, exported from
-// the design canvas into public/ui-screens/ and played live inside a phone.
+// IT & Product → App UIs. The Kivu Ride designs (rider, driver, owner), exported
+// from the design canvas into public/ui-screens/ by scripts/export-ui-screens.mjs
+// and played live inside a phone. Wider boards (web dashboard, PDF, flow maps)
+// show in a browser frame instead.
 // Each screen is a small standalone page (player.js runs its taps and states);
 // this page owns navigation, swipe-back, the phone frame and present mode.
 
-interface Screen { id: string; code: string; title: string; section: string; h: number; interactive: boolean; links: string[] }
-interface Section { id: string; title: string; subtitle: string; screens: string[]; notes: string[] }
+interface Screen { id: string; code: string; title: string; section: string; w?: number; h: number; interactive: boolean; links: string[] }
+interface Section { id: string; title: string; subtitle: string; app?: string; screens: string[]; notes: string[] }
 interface Manifest { version: string; source: string; sections: Section[]; screens: Screen[] }
 
 const BASE = `${import.meta.env.BASE_URL}ui-screens/`;
@@ -90,16 +92,36 @@ function Phone({ src, scale, top, drag, fading, iframeRef }: {
 }
 
 // Fit the phone to the space it has (never larger than 1:1).
-function useFitScale(ref: React.RefObject<HTMLElement>, padY: number, max = 1, active = true) {
+function useFitScale(ref: React.RefObject<HTMLElement>, padY: number, max = 1, active = true, boxW = PHONE_W, boxH = PHONE_H, min = 0.4) {
   const [scale, setScale] = useState(0.7);
   useLayoutEffect(() => {
     const el = ref.current; if (!el || !active) return;
-    const fit = () => setScale(Math.max(0.4, Math.min(max, (el.clientHeight - padY) / PHONE_H, (el.clientWidth - 24) / PHONE_W)));
+    const fit = () => setScale(Math.max(min, Math.min(max, (el.clientHeight - padY) / boxH, (el.clientWidth - 48) / boxW)));
     fit();
     const ro = new ResizeObserver(fit); ro.observe(el);
     return () => ro.disconnect();
-  }, [ref, padY, max, active]);
+  }, [ref, padY, max, active, boxW, boxH, min]);
   return scale;
+}
+
+// A wide board (web dashboard, PDF page, flow map) in a plain browser frame.
+const BAR_H = 34;
+function Wide({ src, w, h, scale, fading, iframeRef }: {
+  src: string; w: number; h: number; scale: number; fading: boolean; iframeRef: React.RefObject<HTMLIFrameElement>;
+}) {
+  return (
+    <div style={{ width: w * scale, height: (h + BAR_H) * scale }} className="relative shrink-0">
+      <div style={{ width: w, height: h + BAR_H, transform: `scale(${scale})`, transformOrigin: 'top left', boxShadow: '0 0 0 1px rgba(15,23,42,.12), 0 30px 60px -24px rgba(10,15,23,.45)' }} className="absolute left-0 top-0 rounded-xl overflow-hidden bg-white">
+        <div className="flex items-center gap-2 px-4" style={{ height: BAR_H, background: '#EEF0F3', borderBottom: '1px solid #E1E4E8' }} aria-hidden>
+          <span className="h-3 w-3 rounded-full" style={{ background: '#F87171' }} />
+          <span className="h-3 w-3 rounded-full" style={{ background: '#FBBF24' }} />
+          <span className="h-3 w-3 rounded-full" style={{ background: '#34D399' }} />
+        </div>
+        <iframe ref={iframeRef} key={src} src={src} title="App screen" className="block border-0 bg-white"
+          style={{ width: w, height: h, opacity: fading ? 0 : 1, transition: 'opacity .14s ease' }} />
+      </div>
+    </div>
+  );
 }
 
 // ------------------------------------------------------------------ page
@@ -118,14 +140,33 @@ export default function AppUisPage() {
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const presentRef = useRef<HTMLDivElement>(null);
-  const scale = useFitScale(stageRef, 96, 1, !presenting);
-  const presentScale = useFitScale(presentRef, 40, 1.15, presenting);
+  const [query, setQuery] = useState('');
+  const [open, setOpen] = useState<Set<string>>(new Set());
 
   const byId = useMemo(() => new Map((m?.screens ?? []).map((s) => [s.id, s])), [m]);
   const order = useMemo(() => (m?.sections ?? []).flatMap((s) => s.screens), [m]);
   const current = (params.get('s') && byId.get(params.get('s')!)) || (m ? byId.get(order[0]) : undefined);
   const section = m?.sections.find((s) => s.id === current?.section);
   const stepIdx = section && current ? section.screens.indexOf(current.id) : -1;
+  const wide = !!current && (current.w ?? SCREEN_W) > SCREEN_W;
+  const boxW = wide ? current!.w! : PHONE_W;
+  const boxH = wide ? current!.h + BAR_H : PHONE_H;
+  const scale = useFitScale(stageRef, 96, 1, !presenting, boxW, boxH, wide ? 0.2 : 0.4);
+  const presentScale = useFitScale(presentRef, 40, 1.15, presenting, boxW, boxH, wide ? 0.2 : 0.4);
+
+  // The flow you are on stays open in the list.
+  useEffect(() => { if (section) setOpen((o) => (o.has(section.id) ? o : new Set(o).add(section.id))); }, [section]);
+  const apps = useMemo(() => {
+    const out: { app: string; sections: Section[] }[] = [];
+    for (const sec of m?.sections ?? []) {
+      const app = sec.app ?? 'Kivu Ride';
+      const g = out.find((x) => x.app === app) ?? (out.push({ app, sections: [] }), out[out.length - 1]);
+      g.sections.push(sec);
+    }
+    return out;
+  }, [m]);
+  const q = query.trim().toLowerCase();
+  const matches = (s: Screen) => !q || `${s.code} ${s.title}`.toLowerCase().includes(q);
 
   useEffect(() => { try { localStorage.setItem('appuis-backdrop', dark ? 'dark' : 'light'); } catch { /* private mode */ } }, [dark]);
 
@@ -191,39 +232,64 @@ export default function AppUisPage() {
   if (!m || !current || !section) return <div className="h-[70vh] skeleton rounded-card" />;
 
   const src = `${BASE}${current.id}.html?v=${m.version}&r=${reloadKey}`;
-  const phoneEl = (sc: number) => <Phone src={src} scale={sc} top={top} drag={drag} fading={fading} iframeRef={iframeRef} />;
+  const phoneEl = (sc: number) => wide
+    ? <Wide src={src} w={current.w!} h={current.h} scale={sc} fading={fading} iframeRef={iframeRef} />
+    : <Phone src={src} scale={sc} top={top} drag={drag} fading={fading} iframeRef={iframeRef} />;
   const stepLabel = `${stepIdx + 1} of ${section.screens.length}`;
   const tb = 'h-9 w-9 inline-flex items-center justify-center rounded-lg text-fg-muted hover:bg-hover hover:text-fg disabled:opacity-35 disabled:pointer-events-none';
 
   return (
     <div className="animate-fade-in">
       <PageHeader icon={MonitorSmartphone} title="App UIs"
-        subtitle="The Kivu Ride and Kivu Explore designs, live in a phone. Tap through them like the real app; swipe from the left edge to go back."
-        meta={<><span>{m.screens.length} screens · {m.sections.length} flows</span><span>Design reference for the December build</span></>}
+        subtitle="The Kivu Ride designs for riders, drivers and owners, live in a phone. Tap through them like the real app; swipe from the left edge to go back."
+        meta={<><span>{m.screens.length} screens · {m.sections.length} flows</span><span>Updated {new Date(m.version).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</span></>}
         actions={<button className="btn-primary" onClick={() => setPresenting(true)}><Maximize2 size={14} /> Present</button>} />
 
       <div className="grid grid-cols-1 lg:grid-cols-[250px_minmax(0,1fr)] xl:grid-cols-[250px_minmax(0,1fr)_300px] gap-4">
         {/* flows */}
         <Box padded={false} className="lg:max-h-[calc(100vh-170px)] lg:overflow-y-auto">
-          <nav aria-label="Flows" className="py-2">
-            {m.sections.map((sec) => (
-              <div key={sec.id} className="pb-2">
-                <div className="px-4 pt-2 pb-1.5 flex items-baseline justify-between">
-                  <span className="text-caption font-semibold text-fg">{sec.title}</span>
-                  <span className="text-caption text-fg-subtle">{sec.screens.length}</span>
-                </div>
-                {sec.screens.map((id) => {
-                  const s = byId.get(id)!; const on = id === current.id;
+          <div className="sticky top-0 z-10 bg-surface p-2 border-b border-line">
+            <label className="relative block">
+              <span className="sr-only">Find a screen</span>
+              <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-fg-subtle" aria-hidden />
+              <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Find a screen" className="input h-9 w-full pl-8 text-body" />
+            </label>
+          </div>
+          <nav aria-label="Flows" className="py-1">
+            {apps.map((g) => (
+              <div key={g.app} className="pb-1">
+                <div className="px-4 pt-3 pb-1 text-[11px] font-semibold uppercase tracking-wide text-fg-subtle">{g.app}</div>
+                {g.sections.map((sec) => {
+                  const list = sec.screens.filter((id) => matches(byId.get(id)!));
+                  if (q && !list.length) return null;
+                  const expanded = !!q || open.has(sec.id);
+                  const here = sec.id === section.id;
                   return (
-                    <button key={id} onClick={() => show(id, 'jump')} aria-current={on ? 'page' : undefined}
-                      className={`w-full text-left flex items-center gap-2.5 px-4 py-1.5 text-body ${on ? 'bg-accent-muted text-fg font-medium' : 'text-fg-muted hover:bg-hover hover:text-fg'}`}>
-                      <span className={`w-8 shrink-0 font-mono text-caption ${on ? 'text-accent' : 'text-fg-subtle'}`}>{s.code}</span>
-                      <span className="truncate">{s.title}</span>
-                    </button>
+                    <div key={sec.id}>
+                      <button onClick={() => setOpen((o) => { const n = new Set(o); if (n.has(sec.id)) n.delete(sec.id); else n.add(sec.id); return n; })}
+                        aria-expanded={expanded}
+                        className="w-full flex items-center gap-2 px-4 py-2 text-left hover:bg-hover">
+                        <ChevronDown size={14} className={`shrink-0 text-fg-subtle transition-transform ${expanded ? '' : '-rotate-90'}`} aria-hidden />
+                        <span className={`flex-1 truncate text-body ${here ? 'font-semibold text-fg' : 'font-medium text-fg'}`}>{sec.title}</span>
+                        <span className="text-caption text-fg-subtle tabular-nums">{q ? `${list.length}/${sec.screens.length}` : sec.screens.length}</span>
+                      </button>
+                      {expanded && list.map((id) => {
+                        const s = byId.get(id)!; const on = id === current.id;
+                        return (
+                          <button key={id} onClick={() => show(id, 'jump')} aria-current={on ? 'page' : undefined}
+                            className={`w-full text-left flex items-center gap-2.5 pl-9 pr-4 py-1.5 text-body ${on ? 'bg-accent-muted text-fg font-medium' : 'text-fg-muted hover:bg-hover hover:text-fg'}`}>
+                            <span className={`w-9 shrink-0 font-mono text-caption ${on ? 'text-accent' : 'text-fg-subtle'}`}>{s.code}</span>
+                            <span className="truncate flex-1">{s.title}</span>
+                            {(s.w ?? SCREEN_W) > SCREEN_W && <Monitor size={13} className="shrink-0 text-fg-subtle" aria-label="Wide board" />}
+                          </button>
+                        );
+                      })}
+                    </div>
                   );
                 })}
               </div>
             ))}
+            {q && !m.screens.some(matches) && <p className="px-4 py-3 text-caption text-fg-muted">No screen matches “{query}”.</p>}
           </nav>
         </Box>
 
@@ -257,9 +323,10 @@ export default function AppUisPage() {
               <span className="font-mono text-caption text-fg-subtle">{current.code}</span>
               <Label>{section.title}</Label>
               {current.interactive && <Label tone="success" icon={MousePointerClick}>Tappable</Label>}
+              {wide && <Label icon={Monitor}>{current.w} px wide</Label>}
             </div>
             <h2 className="text-h3 font-semibold mt-2 leading-snug">{current.title}</h2>
-            <p className="text-caption text-fg-muted mt-1">Screen {stepLabel} in {section.title}{current.h > SCREEN_H ? ' · long page, scroll inside the phone' : ''}</p>
+            <p className="text-caption text-fg-muted mt-1">Screen {stepLabel} in {section.title}{section.app ? ` · ${section.app}` : ''}{!wide && current.h > SCREEN_H ? ' · long page, scroll inside the phone' : ''}</p>
             {current.links.length > 0 && <>
               <div className="text-caption font-semibold text-fg mt-4 mb-1.5">Goes to</div>
               <div className="flex flex-wrap gap-1.5">
@@ -279,7 +346,7 @@ export default function AppUisPage() {
               </div>
             </Box>
           )}
-          <p className="text-caption text-fg-subtle px-1">Keys: ← → move through the screens · Backspace goes back · P presents. Fares, drivers and hosts are samples.</p>
+          <p className="text-caption text-fg-subtle px-1">Keys: ← → move through the screens · Backspace goes back · P presents. Fares, drivers, owners and hosts are samples.</p>
         </div>
       </div>
 

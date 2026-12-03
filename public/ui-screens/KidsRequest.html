@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=390, initial-scale=1">
+<title>Kivu Kids: request a ride</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+html,body{overflow:hidden}
+*{scrollbar-width:none}
+*::-webkit-scrollbar{display:none}
+a{color:inherit;text-decoration:none}a:hover{color:inherit}
+.row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #F0F1F4}
+.ic{width:40px;height:40px;border-radius:12px;background:#F3F4F6;display:flex;align-items:center;justify-content:center;flex:none}
+.t{font-weight:600;font-size:14.5px;color:#141B26}
+.s{font-size:12.5px;color:#6B7280;margin-top:2px}
+.pill{font-size:11.5px;font-weight:700;border-radius:999px;padding:4px 10px;flex:none;white-space:nowrap}
+.chip{font-size:13px;font-weight:600;border-radius:999px;padding:8px 13px;background:#F3F4F6;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.chip.on{background:#14233A;color:#fff}
+.lab{font-size:12.5px;font-weight:600;color:#6B7280;letter-spacing:.2px}
+.h{font-weight:700;font-size:16px}
+.fld{border:1.5px solid #E5E7EB;border-radius:12px;padding:10px 14px;margin-top:8px}
+.fld span{display:block;font-size:11.5px;color:#6B7280;font-weight:600}
+.fld b{display:block;font-size:15px;font-weight:600;margin-top:2px}
+.btn{height:52px;border-radius:12px;background:#517A4F;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:16px}
+.btn2{height:48px;border-radius:12px;border:1.5px solid #E5E7EB;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:15px}
+.tg{width:42px;height:24px;border-radius:999px;background:#517A4F;position:relative;flex:none}
+.tg:after{content:"";position:absolute;right:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff}
+.tg.off{background:#D1D5DB}.tg.off:after{right:auto;left:3px}
+.bar{height:6px;border-radius:3px;background:#EEF0F3;overflow:hidden}
+.bar i{display:block;height:6px;border-radius:3px}
+</style>
+<style>
+html,body{margin:0;background:#fff;-webkit-tap-highlight-color:transparent}
+html[data-tall="1"],html[data-tall="1"] body{overflow-y:auto!important;overflow-x:hidden!important;height:auto}
+#dc-root{width:390px}
+a[data-missing]{cursor:default}
+</style>
+</head>
+<body>
+<div id="dc-root"></div>
+<script type="text/x-dc-template" id="dc-tpl"><div style="width: 390px; height: 844px; position: relative; overflow: hidden; font-family: Inter, sans-serif; color: #141B26; background: #fff">
+  <div style="padding: 14px 16px; display: flex; align-items: center; gap: 12px"><a href="KidsHome.html" aria-label="Back" style="width: 40px; height: 40px; border-radius: 50%; background: #F3F4F6; display: flex; align-items: center; justify-content: center; flex: none"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#141B26" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"></path></svg></a><div style="font-weight: 700; font-size: 18px; flex: 1">Request a ride</div></div>
+  <div style="padding: 0 20px">
+    <div class="lab">WHO IS RIDING?</div>
+    <div style="display: flex; gap: 10px; margin-top: 8px"><a href="KidsRequest.html" style="flex: 1; border: 2px solid #517A4F; background: #F3F7F2; border-radius: 16px; padding: 14px 10px 12px; text-align: center; position: relative"><span style="position: absolute; right: 8px; top: 8px; width: 20px; height: 20px; border-radius: 50%; background: #517A4F; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg></span><span style="width: 48px; height: 48px; border-radius: 50%; background: #E8ECF1; color: #14233A; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 17px; flex: none">EU</span><div class="t" style="margin-top: 8px">Ella</div><div class="s" style="font-size: 11.5px">P4 B</div></a><a href="KidsRequest.html" style="flex: 1; border: 2px solid #517A4F; background: #F3F7F2; border-radius: 16px; padding: 14px 10px 12px; text-align: center; position: relative"><span style="position: absolute; right: 8px; top: 8px; width: 20px; height: 20px; border-radius: 50%; background: #517A4F; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg></span><span style="width: 48px; height: 48px; border-radius: 50%; background: #E8ECF1; color: #14233A; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 17px; flex: none">NU</span><div class="t" style="margin-top: 8px">Noah</div><div class="s" style="font-size: 11.5px">P1 A</div></a><a href="KidsRequest.html" style="flex: 1; border: 1.5px solid #E5E7EB; border-radius: 16px; padding: 14px 10px 12px; text-align: center; position: relative"><span style="width: 48px; height: 48px; border-radius: 50%; background: #E8ECF1; color: #14233A; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 17px; flex: none">KU</span><div class="t" style="margin-top: 8px">Kira</div><div class="s" style="font-size: 11.5px">S2 · Lycée</div></a></div>
+    <div class="lab" style="margin-top: 16px">PICK UP FROM</div>
+    <div style="display: flex; gap: 8px; margin-top: 8px; overflow: hidden"><span style="background: #14233A; color: #fff; border-radius: 12px; padding: 10px 12px; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; white-space: nowrap"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10 12 5 2 10l10 5 10-5z"></path><path d="M6 12v5c3 2 9 2 12 0v-5"></path></svg>School</span><span style="background: #F3F4F6; border-radius: 12px; padding: 10px 12px; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; white-space: nowrap"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#374151" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><path d="M9 22V12h6v10"></path></svg>Home</span><span style="background: #F3F4F6; border-radius: 12px; padding: 10px 12px; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; white-space: nowrap"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#374151" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7z"></path></svg>Grandma's</span><span style="background: #F3F4F6; border-radius: 12px; padding: 10px 12px; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; white-space: nowrap"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#374151" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>Other</span></div>
+    <div class="lab" style="margin-top: 14px">TAKE TO</div>
+    <div style="display: flex; gap: 8px; margin-top: 8px; overflow: hidden"><span style="background: #14233A; color: #fff; border-radius: 12px; padding: 10px 12px; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; white-space: nowrap"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><path d="M9 22V12h6v10"></path></svg>Home</span><span style="background: #F3F4F6; border-radius: 12px; padding: 10px 12px; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; white-space: nowrap"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#374151" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7z"></path></svg>Grandma's</span><span style="background: #F3F4F6; border-radius: 12px; padding: 10px 12px; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; white-space: nowrap"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#374151" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.7s7 7.3 7 12.3a7 7 0 0 1-14 0c0-5 7-12.3 7-12.3z"></path></svg>Swimming</span><span style="background: #F3F4F6; border-radius: 12px; padding: 10px 12px; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; white-space: nowrap"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#374151" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>Other</span></div>
+    <div class="lab" style="margin-top: 14px">WHEN</div>
+    <div style="display: flex; gap: 8px; margin-top: 8px"><span class="chip">Now</span><span class="chip on">Today 16:30</span><span class="chip"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#374151" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m17 1 4 4-4 4"></path><path d="M3 11V9a4 4 0 0 1 4-4h14M7 23l-4-4 4-4"></path><path d="M21 13v2a4 4 0 0 1-4 4H3"></path></svg>Repeat</span></div>
+    <div style="margin-top: 16px; background: #F7F8FA; border-radius: 16px; padding: 14px">
+      <div style="display: flex; justify-content: space-between; font-size: 14px"><span style="color: #6B7280">Umucyo Primary to Home</span><b>≈ 3,800 RWF</b></div>
+      <div style="display: flex; justify-content: space-between; font-size: 13px; margin-top: 8px"><span style="color: #6B7280">Balance after</span><span>42,400 RWF</span></div>
+      <div style="display: flex; gap: 8px; align-items: center; font-size: 12.5px; color: #3E6340; margin-top: 10px"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#3E6340" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>A Kivu Kids certified driver</div>
+    </div>
+  </div>
+  <div style="position: absolute; left: 20px; right: 20px; bottom: 24px"><a href="KidsLive.html" class="btn">Request for Ella and Noah</a><div style="text-align: center; font-size: 12.5px; color: #9CA3AF; margin-top: 10px">3,800 is held now and paid to the driver when the ride ends.</div></div>
+</div></script>
+<script src="player.js"></script>
+<script>
+
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+
+</script>
+<script>DC.boot('KidsRequest', 0);</script>
+</body>
+</html>

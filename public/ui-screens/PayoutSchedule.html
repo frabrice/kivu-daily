@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=390, initial-scale=1">
+<title>Owner view: payout schedule</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+html,body{overflow:hidden}
+*{scrollbar-width:none}
+*::-webkit-scrollbar{display:none}
+a{color:inherit;text-decoration:none}a:hover{color:inherit}
+button{font-family:Inter,sans-serif;cursor:pointer}
+.row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #F0F1F4}
+.ic{width:38px;height:38px;border-radius:12px;background:#F3F4F6;display:flex;align-items:center;justify-content:center;flex:none}
+.t{font-weight:600;font-size:14.5px;color:#141B26}
+.s{font-size:12.5px;color:#6B7280;margin-top:2px}
+.pill{font-size:12px;font-weight:600;border-radius:999px;padding:4px 10px;flex:none}
+.chip{font-size:13px;font-weight:600;border-radius:999px;padding:7px 12px;background:#F3F4F6;white-space:nowrap}
+.chip.on{background:#14233A;color:#fff}
+.h{font-weight:600;font-size:16px}
+.tb{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11.5px;font-weight:600;color:#6B7280;width:72px;position:relative}
+.tb.on{color:#517A4F}
+.bd{position:absolute;top:-5px;right:14px;min-width:16px;height:16px;border-radius:999px;background:#EF4444;color:#fff;font-size:10px;line-height:16px;text-align:center}
+.ln{display:flex;justify-content:space-between;font-size:14px;color:#6B7280;padding:10px 0;border-bottom:1px solid #F0F1F4}
+.ln b{font-weight:600;color:#141B26}
+</style>
+<style>
+html,body{margin:0;background:#fff;-webkit-tap-highlight-color:transparent}
+html[data-tall="1"],html[data-tall="1"] body{overflow-y:auto!important;overflow-x:hidden!important;height:auto}
+#dc-root{width:390px}
+a[data-missing]{cursor:default}
+</style>
+</head>
+<body>
+<div id="dc-root"></div>
+<script type="text/x-dc-template" id="dc-tpl"><div style="width: 390px; height: 844px; position: relative; overflow: hidden; font-family: Inter, sans-serif; color: #141B26; background: #fff">
+  <div style="padding: 14px 16px; display: flex; align-items: center; gap: 12px"><a href="OwnerMore.html" aria-label="Back" style="width: 40px; height: 40px; border-radius: 50%; background: #F3F4F6; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#141B26" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"></path></svg></a><div style="font-weight: 600; font-size: 17px">Payouts</div></div>
+  <div style="padding: 4px 20px 0">
+    <div style="font: 700 24px/1.2 Inter, sans-serif">How often should we pay you?</div>
+    <div style="font-size: 14px; color: #6B7280; margin-top: 8px; line-height: 1.5">Kivu Ride collects from your drivers every day. You choose when it lands in your wallet.</div>
+    <div style="margin-top: 20px; border: 2px solid #517A4F; background: #F3F7F2; border-radius: 16px; padding: 16px; display: flex; gap: 14px; align-items: center">
+      <div style="flex: 1"><div class="t">Weekly · every Monday</div><div class="s">Next: Mon 30 Nov · about 574,000 RWF</div></div>
+      <span style="width: 22px; height: 22px; border-radius: 50%; border: 7px solid #517A4F; box-sizing: border-box"></span>
+    </div>
+    <div style="margin-top: 10px; border: 1.5px solid #E5E7EB; border-radius: 16px; padding: 16px; display: flex; gap: 14px; align-items: center">
+      <div style="flex: 1"><div class="t">Monthly · on the 1st</div><div class="s">Next: Tue 1 Dec · about 2.5M RWF</div></div>
+      <span style="width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid #D1D5DB; box-sizing: border-box"></span>
+    </div>
+    <div style="margin-top: 18px; display: flex; gap: 10px; align-items: flex-start; background: #F7F8FA; border-radius: 14px; padding: 12px 14px; font-size: 13px; color: #4B5563; line-height: 1.45">
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#517A4F" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h18M5 10v8M9 10v8M15 10v8M19 10v8M3 20h18M12 3l9 5H3z"></path></svg><span>On payout day, any BK loan instalment is taken first. The rest goes into your wallet, held by Bank of Kigali in your name. Withdraw any time.</span>
+    </div>
+  </div>
+  <div style="position: absolute; left: 20px; right: 20px; bottom: 24px">
+    <a href="OwnerMore.html" style="height: 52px; border-radius: 12px; background: #517A4F; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 16px">Save</a>
+  </div>
+</div></script>
+<script src="player.js"></script>
+<script>
+
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+
+</script>
+<script>DC.boot('PayoutSchedule', 0);</script>
+</body>
+</html>

@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=390, initial-scale=1">
+<title>Owner view: analytics, one car</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+html,body{overflow:hidden}
+*{scrollbar-width:none}
+*::-webkit-scrollbar{display:none}
+a{color:inherit;text-decoration:none}a:hover{color:inherit}
+button{font-family:Inter,sans-serif;cursor:pointer}
+.row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #F0F1F4}
+.ic{width:38px;height:38px;border-radius:12px;background:#F3F4F6;display:flex;align-items:center;justify-content:center;flex:none}
+.t{font-weight:600;font-size:14.5px;color:#141B26}
+.s{font-size:12.5px;color:#6B7280;margin-top:2px}
+.pill{font-size:12px;font-weight:600;border-radius:999px;padding:4px 10px;flex:none}
+.chip{font-size:13px;font-weight:600;border-radius:999px;padding:7px 12px;background:#F3F4F6;white-space:nowrap}
+.chip.on{background:#14233A;color:#fff}
+.h{font-weight:600;font-size:16px}
+.tb{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11.5px;font-weight:600;color:#6B7280;width:72px;position:relative}
+.tb.on{color:#517A4F}
+.bd{position:absolute;top:-5px;right:14px;min-width:16px;height:16px;border-radius:999px;background:#EF4444;color:#fff;font-size:10px;line-height:16px;text-align:center}
+.ln{display:flex;justify-content:space-between;font-size:14px;color:#6B7280;padding:10px 0;border-bottom:1px solid #F0F1F4}
+.ln b{font-weight:600;color:#141B26}
+</style>
+<style>
+html,body{margin:0;background:#fff;-webkit-tap-highlight-color:transparent}
+html[data-tall="1"],html[data-tall="1"] body{overflow-y:auto!important;overflow-x:hidden!important;height:auto}
+#dc-root{width:390px}
+a[data-missing]{cursor:default}
+</style>
+</head>
+<body>
+<div id="dc-root"></div>
+<script type="text/x-dc-template" id="dc-tpl"><div style="width: 390px; height: 844px; position: relative; overflow: hidden; font-family: Inter, sans-serif; color: #141B26; background: #fff">
+  <div style="background: #14233A; color: #fff; padding: 16px 20px 18px">
+    <div style="display: flex; align-items: center; justify-content: space-between">
+      <div><div style="font-weight: 700; font-size: 20px">Analytics</div><div style="font-size: 12.5px; color: #9FB0C5; margin-top: 2px">November 2027 · RAH 214 C</div></div>
+      <a href="ExportSheet.html" style="height: 36px; padding: 0 14px; border-radius: 10px; border: 1.5px solid #3A4E6B; color: #fff; display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="M7 10l5 5 5-5M12 15V3"></path></svg>Export</a>
+    </div>
+  </div>
+  <div style="padding: 14px 20px 0">
+    <div style="display: flex; gap: 8px; overflow: hidden"><a href="OwnerAnalytics.html" class="chip">All cars</a><a href="OwnerAnalyticsCar.html" class="chip on">RAH 214 C</a><a href="OwnerAnalyticsCar.html" class="chip">RAH 377 B</a><a href="OwnerAnalyticsCar.html" class="chip">RAH 509 D</a></div>
+    <div style="margin-top: 14px; border: 1px solid #E5E7EB; border-radius: 16px; padding: 14px">
+      <div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-size: 13px; color: #6B7280">Paid to you from this car</span><span style="font-size: 12.5px; font-weight: 600; color: #3E6340">Best of your cars</span></div>
+      <div style="font-size: 26px; font-weight: 700; margin-top: 4px">1,040,000 <span style="font-size: 14px; font-weight: 600">RWF</span></div>
+      <div style="display: flex; align-items: flex-end; height: 100px; margin-top: 10px">
+        <div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px"><span style="font-size: 10.5px; color: #6B7280">1.04M</span><span style="width: 26px; height: 60px; border-radius: 6px; background: #B9CDB7"></span><span style="font-size: 11.5px; color: #4B5563; font-weight: 500">Jun</span></div><div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px"><span style="font-size: 10.5px; color: #6B7280">1.04M</span><span style="width: 26px; height: 60px; border-radius: 6px; background: #B9CDB7"></span><span style="font-size: 11.5px; color: #4B5563; font-weight: 500">Jul</span></div><div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px"><span style="font-size: 10.5px; color: #6B7280">1.04M</span><span style="width: 26px; height: 60px; border-radius: 6px; background: #B9CDB7"></span><span style="font-size: 11.5px; color: #4B5563; font-weight: 500">Aug</span></div><div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px"><span style="font-size: 10.5px; color: #6B7280">1.04M</span><span style="width: 26px; height: 60px; border-radius: 6px; background: #B9CDB7"></span><span style="font-size: 11.5px; color: #4B5563; font-weight: 500">Sep</span></div><div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px"><span style="font-size: 10.5px; color: #6B7280">0.96M</span><span style="width: 26px; height: 55px; border-radius: 6px; background: #B9CDB7"></span><span style="font-size: 11.5px; color: #4B5563; font-weight: 500">Oct</span></div><div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px"><span style="font-size: 10.5px; color: #6B7280">1.04M</span><span style="width: 26px; height: 60px; border-radius: 6px; background: #517A4F"></span><span style="font-size: 11.5px; color: #4B5563; font-weight: 700">Nov</span></div>
+      </div>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px">
+      <div style="background: #F7F8FA; border-radius: 14px; padding: 10px 12px"><b style="display: block; font-size: 19px">84%</b><span style="font-size: 12px; color: #6B7280">Time on trips · your average 81%</span></div>
+      <div style="background: #F7F8FA; border-radius: 14px; padding: 10px 12px"><b style="display: block; font-size: 19px">100%</b><span style="font-size: 12px; color: #6B7280">Days paid on time</span></div>
+      <div style="background: #F7F8FA; border-radius: 14px; padding: 10px 12px"><b style="display: block; font-size: 19px">162</b><span style="font-size: 12px; color: #6B7280">Trips · 2,310 km</span></div>
+      <div style="background: #F7F8FA; border-radius: 14px; padding: 10px 12px"><b style="display: block; font-size: 19px">2</b><span style="font-size: 12px; color: #6B7280">Fines · 0 RWF to you</span></div>
+    </div>
+    <div class="h" style="margin-top: 14px; font-size: 15px">Driver</div>
+    <div class="row" style="border: 0"><span class="ic" style="background: #517A4F; color: #fff; font-weight: 700; font-size: 13px">JM</span><div style="flex: 1"><div class="t">Jean M. · ★ 4.8</div><div class="s">No complaints · 3 trainings done</div></div><a href="OwnerCarDrivers.html" style="font-size: 13px; font-weight: 600; color: #517A4F">History</a></div>
+  </div>
+  <nav aria-label="Owner menu" style="position: absolute; left: 0; right: 0; bottom: 0; height: 80px; background: #fff; border-top: 1px solid #EEF0F3; display: flex; justify-content: space-around; padding-top: 12px; box-sizing: border-box">
+    <a href="OwnerHome.html" class="tb"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect></svg>Overview</a>
+    <a href="OwnerCars.html" class="tb"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14v-5l-2-5H7l-2 5z"></path><circle cx="8" cy="17" r="1.6"></circle><circle cx="16" cy="17" r="1.6"></circle></svg>Cars</a>
+    <a href="OwnerAnalytics.html" class="tb on"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"></path><path d="M7 15v3M12 10v8M17 6v12"></path></svg>Analytics</a>
+    <a href="OwnerWallet.html" class="tb"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7H5a2 2 0 0 1 0-4h13v4"></path><path d="M3 5v14a2 2 0 0 0 2 2h15V7"></path><path d="M16 14h.01"></path></svg>Wallet</a>
+    <a href="OwnerAlerts.html" class="tb"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.27 21a2 2 0 0 0 3.46 0"></path><path d="M3.26 15.33A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.67C19.41 13.96 18 12.5 18 8A6 6 0 0 0 6 8c0 4.5-1.41 5.96-2.74 7.33"></path></svg><span class="bd">2</span>Alerts</a>
+  </nav>
+</div></script>
+<script src="player.js"></script>
+<script>
+
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+
+</script>
+<script>DC.boot('OwnerAnalyticsCar', 0);</script>
+</body>
+</html>

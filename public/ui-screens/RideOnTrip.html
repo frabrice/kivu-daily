@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=390, initial-scale=1">
+<title>Rider: on trip</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+html,body{overflow:hidden}
+*{scrollbar-width:none}
+*::-webkit-scrollbar{display:none}
+a{color:inherit;text-decoration:none}a:hover{color:inherit}
+.row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #F0F1F4}
+.ic{width:40px;height:40px;border-radius:12px;background:#F3F4F6;display:flex;align-items:center;justify-content:center;flex:none}
+.t{font-weight:600;font-size:14.5px;color:#141B26}
+.s{font-size:12.5px;color:#6B7280;margin-top:2px}
+.pill{font-size:11.5px;font-weight:700;border-radius:999px;padding:4px 10px;flex:none;white-space:nowrap}
+.chip{font-size:13px;font-weight:600;border-radius:999px;padding:8px 13px;background:#F3F4F6;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.chip.on{background:#14233A;color:#fff}
+.lab{font-size:12.5px;font-weight:600;color:#6B7280;letter-spacing:.2px}
+.h{font-weight:700;font-size:16px}
+.fld{border:1.5px solid #E5E7EB;border-radius:12px;padding:10px 14px;margin-top:8px}
+.fld span{display:block;font-size:11.5px;color:#6B7280;font-weight:600}
+.fld b{display:block;font-size:15px;font-weight:600;margin-top:2px}
+.btn{height:52px;border-radius:12px;background:#517A4F;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:16px}
+.btn2{height:48px;border-radius:12px;border:1.5px solid #E5E7EB;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:15px}
+.tg{width:42px;height:24px;border-radius:999px;background:#517A4F;position:relative;flex:none}
+.tg:after{content:"";position:absolute;right:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff}
+.tg.off{background:#D1D5DB}.tg.off:after{right:auto;left:3px}
+.bar{height:6px;border-radius:3px;background:#EEF0F3;overflow:hidden}
+.bar i{display:block;height:6px;border-radius:3px}
+</style>
+<style>
+html,body{margin:0;background:#fff;-webkit-tap-highlight-color:transparent}
+html[data-tall="1"],html[data-tall="1"] body{overflow-y:auto!important;overflow-x:hidden!important;height:auto}
+#dc-root{width:390px}
+a[data-missing]{cursor:default}
+</style>
+</head>
+<body>
+<div id="dc-root"></div>
+<script type="text/x-dc-template" id="dc-tpl"><div style="width: 390px; height: 844px; position: relative; overflow: hidden; font-family: Inter, sans-serif; color: #141B26; background: #fff">
+  <div style="position: absolute; left: 0; right: 0; top: 0; height: 844px; background: #E8EEF0; overflow: hidden">
+    <svg aria-hidden="true" width="390" height="844" viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice" style="position: absolute; inset: 0">
+      <rect x="20" y="523" width="80" height="50" rx="10" fill="#DDE8DA"></rect><rect x="290" y="151" width="80" height="60" rx="10" fill="#DDE8DA"></rect>
+      <path d="M-10 590 C 90 506, 170 633, 250 464 S 360 320, 400 354" fill="none" stroke="#fff" stroke-width="16"></path>
+      <path d="M100 -10 L 160 854" fill="none" stroke="#fff" stroke-width="11"></path>
+      <path d="M-10 185 L 400 286" fill="none" stroke="#F7F9FA" stroke-width="8"></path>
+      <path d="M300 -10 C 300 253, 260 506, 330 854" fill="none" stroke="#F7F9FA" stroke-width="8"></path>
+      <path d="M150 560 C 170 470, 220 420, 250 330 S 300 200, 320 120" fill="none" stroke="#14233A" stroke-width="5" stroke-linecap="round"></path>
+    </svg>
+    <div style="position: absolute; left: 140px; top: 545px; display: flex; align-items: center; gap: 6px"><span style="width: 34px; height: 34px; border-radius: 50%; background: #517A4F; border: 3px solid #fff; box-shadow: 0 3px 10px rgba(20,35,58,.3); display: flex; align-items: center; justify-content: center; box-sizing: border-box; flex: none"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14v-5l-2-5H7l-2 5z"></path><circle cx="8" cy="17" r="1.6"></circle><circle cx="16" cy="17" r="1.6"></circle></svg></span></div>    <div style="position: absolute; left: 262px; top: 95px; display: flex; align-items: center; gap: 6px"><span style="width: 34px; height: 34px; border-radius: 50%; background: #14233A; border: 3px solid #fff; box-shadow: 0 3px 10px rgba(20,35,58,.3); display: flex; align-items: center; justify-content: center; box-sizing: border-box; flex: none"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22V4M4 4h13l-2 4 2 4H4"></path></svg></span><span style="background: #fff; border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 700; white-space: nowrap; box-shadow: 0 2px 8px rgba(20,35,58,.15)">Airport</span></div>
+
+  </div>
+  <div style="position: absolute; left: 16px; right: 16px; top: 160px; display: flex; flex-direction: column; gap: 8px">
+    <div style="background: #fff; border-radius: 16px; padding: 12px 14px; box-shadow: 0 6px 18px rgba(20,35,58,.18); display: flex; gap: 12px; align-items: center"><span class="ic" style="background: #F3F4F6"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#14233A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 8h1a4 4 0 0 1 0 8h-1M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z"></path><path d="M6 2v2M10 2v2M14 2v2"></path></svg></span><div style="flex: 1"><div class="t" style="font-size: 14px">Soda added · 1,000 RWF</div><div class="s">Shown on your receipt</div></div><span style="font-size: 12.5px; font-weight: 700; color: #3E6340">OK</span></div>
+  </div>
+  <div style="position: absolute; left: 0; right: 0; bottom: 0; top: 470px; background: #fff; border-radius: 24px 24px 0 0; padding: 12px 20px 0; box-shadow: 0 -6px 24px rgba(20,35,58,.14)"><div style="width: 40px; height: 4px; border-radius: 2px; background: #E5E7EB; margin: 0 auto 14px"></div><div style="display: flex; justify-content: space-between; align-items: baseline"><div><div class="s" style="margin: 0">On the way to</div><div class="t" style="font-size: 16px">Kigali International Airport</div></div><b style="font-size: 15px">14:31</b></div>
+    <a href="RideReceipt.html" style="display: block; margin-top: 14px; background: #F7F8FA; border-radius: 16px; padding: 14px"><div style="display: flex; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid #F0F1F4; font-size: 14px"><span style="color: #6B7280">Fare so far</span><span style="font-weight: 500; color: #141B26">7,400</span></div><div style="display: flex; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid #F0F1F4; font-size: 14px"><span style="color: #6B7280">Waiting</span><span style="font-weight: 500; color: #141B26">2,000</span></div><div style="display: flex; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid #F0F1F4; font-size: 14px"><span style="color: #6B7280">Extras</span><span style="font-weight: 500; color: #141B26">1,500</span></div><div style="display: flex; justify-content: space-between; padding: 8px 0 0; font-size: 14.5px"><b>Now</b><b>10,900 RWF</b></div></a>
+    <div style="display: flex; gap: 10px; margin-top: 12px"><span class="btn2" style="flex: 1; font-size: 14px">Share trip</span><span class="btn2" style="flex: 1; font-size: 14px; color: #B91C1C; border-color: #F3C1C1">Safety</span></div></div>
+</div></script>
+<script src="player.js"></script>
+<script>
+
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+
+</script>
+<script>DC.boot('RideOnTrip', 0);</script>
+</body>
+</html>

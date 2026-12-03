@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=390, initial-scale=1">
+<title>Kivu Kids: live ride</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+html,body{overflow:hidden}
+*{scrollbar-width:none}
+*::-webkit-scrollbar{display:none}
+a{color:inherit;text-decoration:none}a:hover{color:inherit}
+.row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #F0F1F4}
+.ic{width:40px;height:40px;border-radius:12px;background:#F3F4F6;display:flex;align-items:center;justify-content:center;flex:none}
+.t{font-weight:600;font-size:14.5px;color:#141B26}
+.s{font-size:12.5px;color:#6B7280;margin-top:2px}
+.pill{font-size:11.5px;font-weight:700;border-radius:999px;padding:4px 10px;flex:none;white-space:nowrap}
+.chip{font-size:13px;font-weight:600;border-radius:999px;padding:8px 13px;background:#F3F4F6;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.chip.on{background:#14233A;color:#fff}
+.lab{font-size:12.5px;font-weight:600;color:#6B7280;letter-spacing:.2px}
+.h{font-weight:700;font-size:16px}
+.fld{border:1.5px solid #E5E7EB;border-radius:12px;padding:10px 14px;margin-top:8px}
+.fld span{display:block;font-size:11.5px;color:#6B7280;font-weight:600}
+.fld b{display:block;font-size:15px;font-weight:600;margin-top:2px}
+.btn{height:52px;border-radius:12px;background:#517A4F;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:16px}
+.btn2{height:48px;border-radius:12px;border:1.5px solid #E5E7EB;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:15px}
+.tg{width:42px;height:24px;border-radius:999px;background:#517A4F;position:relative;flex:none}
+.tg:after{content:"";position:absolute;right:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff}
+.tg.off{background:#D1D5DB}.tg.off:after{right:auto;left:3px}
+.bar{height:6px;border-radius:3px;background:#EEF0F3;overflow:hidden}
+.bar i{display:block;height:6px;border-radius:3px}
+</style>
+<style>
+html,body{margin:0;background:#fff;-webkit-tap-highlight-color:transparent}
+html[data-tall="1"],html[data-tall="1"] body{overflow-y:auto!important;overflow-x:hidden!important;height:auto}
+#dc-root{width:390px}
+a[data-missing]{cursor:default}
+</style>
+</head>
+<body>
+<div id="dc-root"></div>
+<script type="text/x-dc-template" id="dc-tpl"><div style="width: 390px; height: 844px; position: relative; overflow: hidden; font-family: Inter, sans-serif; color: #141B26; background: #fff">
+  <div style="position: absolute; left: 0; right: 0; top: 0; height: 340px; background: #E8EEF0">
+    <svg aria-hidden="true" width="390" height="340" viewBox="0 0 390 340" style="position: absolute; inset: 0"><path d="M-10 250 C 90 210, 160 280, 250 220 S 360 150, 400 170" fill="none" stroke="#fff" stroke-width="14"></path><path d="M90 -10 L 140 350" fill="none" stroke="#fff" stroke-width="10"></path><path d="M110 90 C 150 150, 200 200, 300 205" fill="none" stroke="#14233A" stroke-width="4"></path><circle cx="300" cy="205" r="8" fill="#14233A" stroke="#fff" stroke-width="3"></circle></svg>
+    <div style="position: absolute; left: 160px; top: 150px; width: 34px; height: 34px; border-radius: 50%; background: #517A4F; border: 3px solid #fff; box-shadow: 0 3px 10px rgba(20,35,58,.3); display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14v-5l-2-5H7l-2 5z"></path><circle cx="8" cy="17" r="1.6"></circle><circle cx="16" cy="17" r="1.6"></circle></svg></div>
+    <span style="position: absolute; left: 260px; top: 222px; background: #fff; border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 700">Home · 9 min</span>
+    <a href="KidsHome.html" aria-label="Back" style="position: absolute; left: 16px; top: 14px; width: 42px; height: 42px; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(0,0,0,.12)"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#374151" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"></path></svg></a>
+  </div>
+  <div style="position: absolute; left: 0; right: 0; bottom: 0; top: 310px; background: #fff; border-radius: 24px 24px 0 0; padding: 12px 20px 0; box-shadow: 0 -6px 24px rgba(20,35,58,.12)">
+    <div style="width: 40px; height: 4px; border-radius: 2px; background: #E5E7EB; margin: 0 auto 14px"></div>
+    <div style="display: flex; align-items: center; gap: 12px"><span style="width: 48px; height: 48px; border-radius: 50%; background: #14233A; color: #fff; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 17px; flex: none">JM</span><div style="flex: 1"><div class="t" style="font-size: 15.5px">Jean M. · ★ 4.9</div><div class="s">RAH 214 C · BYD Dolphin, white</div><span class="pill" style="display: inline-block; margin-top: 6px; background: #EDF3EC; color: #3E6340">Kivu Kids certified</span></div><a href="tel:6023" aria-label="Call" style="width: 44px; height: 44px; border-radius: 50%; background: #EDF3EC; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3E6340" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"></path></svg></a></div>
+    <div style="display: flex; gap: 8px; margin-top: 14px"><span style="width: 30px; height: 30px; border-radius: 50%; background: #E8ECF1; color: #14233A; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 10px; flex: none">EU</span><span style="width: 30px; height: 30px; border-radius: 50%; background: #E8ECF1; color: #14233A; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 10px; flex: none">NU</span><span class="s" style="margin: 6px 0 0">Ella and Noah are in the car</span></div>
+    <div style="margin-top: 16px">
+      <div style="position: relative; display: flex; gap: 12px; padding-bottom: 14px"><span style="position: absolute; left: 11px; top: 26px; bottom: -6px; width: 2px; background: #517A4F"></span><span style="width: 24px; height: 24px; border-radius: 50%; background: #517A4F; display: flex; align-items: center; justify-content: center; flex: none"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg></span><div><div class="t" style="font-size: 14px">Driver at Umucyo Primary</div><div class="s">16:38 · arrived at the gate</div></div></div>
+      <div style="position: relative; display: flex; gap: 12px; padding-bottom: 14px"><span style="position: absolute; left: 11px; top: 26px; bottom: -6px; width: 2px; background: #517A4F"></span><span style="width: 24px; height: 24px; border-radius: 50%; background: #517A4F; display: flex; align-items: center; justify-content: center; flex: none"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg></span><div><div class="t" style="font-size: 14px">Picked up Ella and Noah</div><div class="s">16:42 · the driver confirmed both children</div></div></div>
+      <div style="position: relative; display: flex; gap: 12px; padding-bottom: 14px"><span style="position: absolute; left: 11px; top: 26px; bottom: -6px; width: 2px; background: #E5E7EB"></span><span style="width: 24px; height: 24px; border-radius: 50%; background: #14233A; display: flex; align-items: center; justify-content: center; flex: none; box-shadow: 0 0 0 5px rgba(20,35,58,.12)"></span><div><div class="t" style="font-size: 14px">On the way home</div><div class="s">Arriving about 16:58</div></div></div>
+      <div style="position: relative; display: flex; gap: 12px; padding-bottom: 14px"><span style="width: 24px; height: 24px; border-radius: 50%; background: #D1D5DB; display: flex; align-items: center; justify-content: center; flex: none"></span><div><div class="t" style="font-size: 14px; color: #9CA3AF">Dropped off at Home</div><div class="s">You get a message with the time</div></div></div>
+    </div>
+  </div>
+</div></script>
+<script src="player.js"></script>
+<script>
+
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+
+</script>
+<script>DC.boot('KidsLive', 0);</script>
+</body>
+</html>

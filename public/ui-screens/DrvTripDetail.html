@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=390, initial-scale=1">
+<title>Driver: trip detail</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+html,body{overflow:hidden}
+*{scrollbar-width:none}
+*::-webkit-scrollbar{display:none}
+a{color:inherit;text-decoration:none}a:hover{color:inherit}
+.row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #F0F1F4}
+.ic{width:40px;height:40px;border-radius:12px;background:#F3F4F6;display:flex;align-items:center;justify-content:center;flex:none}
+.t{font-weight:600;font-size:14.5px;color:#141B26}
+.s{font-size:12.5px;color:#6B7280;margin-top:2px}
+.pill{font-size:11.5px;font-weight:700;border-radius:999px;padding:4px 10px;flex:none;white-space:nowrap}
+.chip{font-size:13px;font-weight:600;border-radius:999px;padding:8px 13px;background:#F3F4F6;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.chip.on{background:#14233A;color:#fff}
+.lab{font-size:12.5px;font-weight:600;color:#6B7280;letter-spacing:.2px}
+.h{font-weight:700;font-size:16px}
+.fld{border:1.5px solid #E5E7EB;border-radius:12px;padding:10px 14px;margin-top:8px}
+.fld span{display:block;font-size:11.5px;color:#6B7280;font-weight:600}
+.fld b{display:block;font-size:15px;font-weight:600;margin-top:2px}
+.btn{height:52px;border-radius:12px;background:#517A4F;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:16px}
+.btn2{height:48px;border-radius:12px;border:1.5px solid #E5E7EB;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:15px}
+.tg{width:42px;height:24px;border-radius:999px;background:#517A4F;position:relative;flex:none}
+.tg:after{content:"";position:absolute;right:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff}
+.tg.off{background:#D1D5DB}.tg.off:after{right:auto;left:3px}
+.bar{height:6px;border-radius:3px;background:#EEF0F3;overflow:hidden}
+.bar i{display:block;height:6px;border-radius:3px}
+</style>
+<style>
+html,body{margin:0;background:#fff;-webkit-tap-highlight-color:transparent}
+html[data-tall="1"],html[data-tall="1"] body{overflow-y:auto!important;overflow-x:hidden!important;height:auto}
+#dc-root{width:390px}
+a[data-missing]{cursor:default}
+</style>
+</head>
+<body>
+<div id="dc-root"></div>
+<script type="text/x-dc-template" id="dc-tpl"><div style="width: 390px; height: 844px; position: relative; overflow: hidden; font-family: Inter, sans-serif; color: #141B26; background: #fff">
+  <div style="padding: 14px 16px; display: flex; align-items: center; gap: 12px"><a href="DrvHistory.html" aria-label="Back" style="width: 40px; height: 40px; border-radius: 50%; background: #F3F4F6; display: flex; align-items: center; justify-content: center; flex: none"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#141B26" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"></path></svg></a><div style="font-weight: 700; font-size: 18px; flex: 1">Trip #1062</div><span class="pill" style="background: #EDF3EC; color: #3E6340">Completed</span></div>
+  <div style="padding: 0 20px">
+    <div style="display: flex; gap: 8px"><span class="pill" style="background: #F4F1EA; color: #8A6D2F">Prestige · Uwase Family</span><span class="pill" style="background: #F3F4F6; color: #4B5563">Guest: Daniel Okafor</span></div>
+    <div style="margin-top: 14px">
+      <div style="display: flex; gap: 12px; position: relative; padding-bottom: 10px"><span style="width: 46px; font-size: 12.5px; font-weight: 700; color: #6B7280; flex: none">13:58</span><span style="width: 10px; height: 10px; border-radius: 50%; background: #517A4F; margin-top: 4px; flex: none"></span><span style="position: absolute; left: 62px; top: 16px; bottom: 0; width: 2px; background: #E5E7EB"></span><div><div class="t" style="font-size: 13.5px">Request accepted</div><div class="s">1.8 km away</div></div></div><div style="display: flex; gap: 12px; position: relative; padding-bottom: 10px"><span style="width: 46px; font-size: 12.5px; font-weight: 700; color: #6B7280; flex: none">14:04</span><span style="width: 10px; height: 10px; border-radius: 50%; background: #517A4F; margin-top: 4px; flex: none"></span><span style="position: absolute; left: 62px; top: 16px; bottom: 0; width: 2px; background: #E5E7EB"></span><div><div class="t" style="font-size: 13.5px">Arrived at pickup</div><div class="s">Kigali Convention Centre</div></div></div><div style="display: flex; gap: 12px; position: relative; padding-bottom: 10px"><span style="width: 46px; font-size: 12.5px; font-weight: 700; color: #6B7280; flex: none">14:09</span><span style="width: 10px; height: 10px; border-radius: 50%; background: #517A4F; margin-top: 4px; flex: none"></span><span style="position: absolute; left: 62px; top: 16px; bottom: 0; width: 2px; background: #E5E7EB"></span><div><div class="t" style="font-size: 13.5px">Code 4718 matched · ride started</div><div class="s">5 min at pickup, free</div></div></div><div style="display: flex; gap: 12px; position: relative; padding-bottom: 10px"><span style="width: 46px; font-size: 12.5px; font-weight: 700; color: #6B7280; flex: none">14:12</span><span style="width: 10px; height: 10px; border-radius: 50%; background: #517A4F; margin-top: 4px; flex: none"></span><span style="position: absolute; left: 62px; top: 16px; bottom: 0; width: 2px; background: #E5E7EB"></span><div><div class="t" style="font-size: 13.5px">Waiting started</div><div class="s">Stop at Kigali Heights · 32 min</div></div></div><div style="display: flex; gap: 12px; position: relative; padding-bottom: 10px"><span style="width: 46px; font-size: 12.5px; font-weight: 700; color: #6B7280; flex: none">14:44</span><span style="width: 10px; height: 10px; border-radius: 50%; background: #517A4F; margin-top: 4px; flex: none"></span><span style="position: absolute; left: 62px; top: 16px; bottom: 0; width: 2px; background: #E5E7EB"></span><div><div class="t" style="font-size: 13.5px">Soda and parking added</div><div class="s">1,500 RWF</div></div></div><div style="display: flex; gap: 12px; position: relative; padding-bottom: 10px"><span style="width: 46px; font-size: 12.5px; font-weight: 700; color: #6B7280; flex: none">15:07</span><span style="width: 10px; height: 10px; border-radius: 50%; background: #517A4F; margin-top: 4px; flex: none"></span><div><div class="t" style="font-size: 13.5px">Ride ended</div><div class="s">Kigali International Airport</div></div></div>
+    </div>
+    <div style="border: 1px solid #EEF0F3; border-radius: 16px; padding: 4px 14px 8px; margin-top: 6px"><div style="display: flex; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid #F0F1F4; font-size: 14px"><span style="color: #6B7280">Fare · 9.4 km</span><span style="font-weight: 500; color: #141B26">9,800</span></div><div style="display: flex; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid #F0F1F4; font-size: 14px"><span style="color: #6B7280">Waiting</span><span style="font-weight: 500; color: #141B26">2,000</span></div><div style="display: flex; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid #F0F1F4; font-size: 14px"><span style="color: #6B7280">Extras</span><span style="font-weight: 500; color: #141B26">1,500</span></div><div style="display: flex; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid #F0F1F4; font-size: 14px"><span style="color: #6B7280">Kivu Ride 10%</span><span style="font-weight: 500; color: #141B26">−1,330</span></div><div style="display: flex; justify-content: space-between; padding: 10px 0 2px; font-size: 14.5px"><b>You earned</b><b style="color: #3E6340">11,970 RWF</b></div></div>
+    <a href="tel:6023" style="display: block; text-align: center; font-size: 13.5px; font-weight: 600; color: #3E6340; margin-top: 14px">Problem with this trip? Call 6023</a>
+  </div>
+</div></script>
+<script src="player.js"></script>
+<script>
+
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+
+</script>
+<script>DC.boot('DrvTripDetail', 0);</script>
+</body>
+</html>

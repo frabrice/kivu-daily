@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=390, initial-scale=1">
+<title>Kivu Prestige: home</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+html,body{overflow:hidden}
+*{scrollbar-width:none}
+*::-webkit-scrollbar{display:none}
+a{color:inherit;text-decoration:none}a:hover{color:inherit}
+.row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #F0F1F4}
+.ic{width:40px;height:40px;border-radius:12px;background:#F3F4F6;display:flex;align-items:center;justify-content:center;flex:none}
+.t{font-weight:600;font-size:14.5px;color:#141B26}
+.s{font-size:12.5px;color:#6B7280;margin-top:2px}
+.pill{font-size:11.5px;font-weight:700;border-radius:999px;padding:4px 10px;flex:none;white-space:nowrap}
+.chip{font-size:13px;font-weight:600;border-radius:999px;padding:8px 13px;background:#F3F4F6;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.chip.on{background:#14233A;color:#fff}
+.lab{font-size:12.5px;font-weight:600;color:#6B7280;letter-spacing:.2px}
+.h{font-weight:700;font-size:16px}
+.fld{border:1.5px solid #E5E7EB;border-radius:12px;padding:10px 14px;margin-top:8px}
+.fld span{display:block;font-size:11.5px;color:#6B7280;font-weight:600}
+.fld b{display:block;font-size:15px;font-weight:600;margin-top:2px}
+.btn{height:52px;border-radius:12px;background:#517A4F;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:16px}
+.btn2{height:48px;border-radius:12px;border:1.5px solid #E5E7EB;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:15px}
+.tg{width:42px;height:24px;border-radius:999px;background:#517A4F;position:relative;flex:none}
+.tg:after{content:"";position:absolute;right:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff}
+.tg.off{background:#D1D5DB}.tg.off:after{right:auto;left:3px}
+.bar{height:6px;border-radius:3px;background:#EEF0F3;overflow:hidden}
+.bar i{display:block;height:6px;border-radius:3px}
+</style>
+<style>
+html,body{margin:0;background:#fff;-webkit-tap-highlight-color:transparent}
+html[data-tall="1"],html[data-tall="1"] body{overflow-y:auto!important;overflow-x:hidden!important;height:auto}
+#dc-root{width:390px}
+a[data-missing]{cursor:default}
+</style>
+</head>
+<body>
+<div id="dc-root"></div>
+<script type="text/x-dc-template" id="dc-tpl"><div style="width: 390px; height: 844px; position: relative; overflow: hidden; font-family: Inter, sans-serif; color: #141B26; background: #fff">
+  <div style="padding: 14px 16px 6px; display: flex; align-items: center; gap: 12px">
+    <a href="Menu.html" aria-label="Back" style="width: 40px; height: 40px; border-radius: 50%; background: #F3F4F6; display: flex; align-items: center; justify-content: center; flex: none"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#374151" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"></path></svg></a>
+    <div style="flex: 1"><div style="display: flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 700; letter-spacing: 1.2px; color: #6B7280"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6B7280" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2 18 2-11 5 5 3-7 3 7 5-5 2 11z"></path><path d="M2 21h20"></path></svg>KIVU PRESTIGE</div><div style="font-weight: 700; font-size: 19px; margin-top: 2px">Uwase Family</div></div>
+    <a href="PrestigeSettings.html" aria-label="Account settings" style="width: 40px; height: 40px; border-radius: 50%; background: #F3F4F6; display: flex; align-items: center; justify-content: center; flex: none"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#374151" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"></path></svg></a>
+  </div>
+  <div style="margin: 10px 20px 0; background: #14233A; color: #fff; border-radius: 20px; padding: 18px">
+    <div style="font-size: 12.5px; color: #9FB0C5">Shared balance</div>
+    <div style="font-size: 32px; font-weight: 700; letter-spacing: -0.5px; margin-top: 4px">84,500 <span style="font-size: 15px; font-weight: 600; color: #C9D3E0">RWF</span></div>
+    <div style="font-size: 12.5px; color: #9FB0C5; margin-top: 2px">Auto top-up on · 50,000 from MoMo below 10,000</div>
+    <div style="display: flex; gap: 10px; margin-top: 16px"><a href="PrestigeTopUp.html" style="flex: 1; height: 44px; border-radius: 12px; background: #517A4F; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 15px">Top up</a><a href="PrestigeGuest.html" style="flex: 1; height: 44px; border-radius: 12px; background: rgba(255,255,255,.1); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 15px">Book for a guest</a></div>
+  </div>
+  <div style="padding: 20px 20px 0">
+    <div style="display: flex; justify-content: space-between; align-items: baseline"><span class="h">December budget</span><span style="font-size: 13px; color: #6B7280">41,800 of 120,000</span></div>
+    <div class="bar" style="margin-top: 10px"><i style="width: 35%; background: #517A4F"></i></div>
+    <div style="margin-top: 14px">
+    <a href="PrestigeMembers.html" class="row"><span class="ic" style="background: #F3F4F6"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#14233A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"></path></svg></span><div style="flex: 1"><div class="t">Members</div><div class="s">4 people · Grace is at 80% of her limit</div></div><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#C4C8CF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg></a>
+    <a href="PrestigeWallet.html" class="row"><span class="ic" style="background: #F3F4F6"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#14233A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7H5a2 2 0 0 1 0-4h13v4"></path><path d="M3 5v14a2 2 0 0 0 2 2h15V7"></path><path d="M16 14h.01"></path></svg></span><div style="flex: 1"><div class="t">Wallet and history</div><div class="s">Top-ups, rides, refunds</div></div><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#C4C8CF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg></a>
+    <a href="PrestigeAddMember.html" class="row"><span class="ic" style="background: #F3F4F6"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#14233A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><path d="m9 12 2 2 4-4"></path></svg></span><div style="flex: 1"><div class="t">Ride rules</div><div class="s">When, where, which car</div></div><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#C4C8CF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg></a>
+    <a href="PrestigeReports.html" class="row" style="border: 0"><span class="ic" style="background: #F3F4F6"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#14233A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"></path><path d="M7 15v3M12 10v8M17 6v12"></path></svg></span><div style="flex: 1"><div class="t">Reports</div><div class="s">By member, by month, invoices</div></div><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#C4C8CF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg></a>
+    </div>
+  </div>
+</div></script>
+<script src="player.js"></script>
+<script>
+
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+
+</script>
+<script>DC.boot('PrestigeHome', 0);</script>
+</body>
+</html>

@@ -1,11 +1,12 @@
 {
- "version": "2026-11-21",
+ "version": "2026-12-03",
  "source": "Kivu Explore App Screens (Claude Design canvas)",
  "sections": [
   {
    "id": "ride",
    "title": "Kivu Ride",
    "subtitle": "The home screen first, then a ride in 3 taps",
+   "app": "Rider app",
    "screens": [
     "Main",
     "WhereTo",
@@ -25,25 +26,27 @@
    "id": "explore",
    "title": "Kivu Explore",
    "subtitle": "Landing: the only screens with the bottom menu",
+   "app": "Rider app",
    "screens": [
     "ExploreHome",
-    "ExploreFull",
-    "JourneysTab",
-    "AttractionsTab",
     "Story",
     "MrKivu",
-    "Menu"
+    "Menu",
+    "ExploreFull",
+    "JourneysTab",
+    "AttractionsTab"
    ],
    "notes": [
-    "Navigation rule\n\nThe bottom menu (Kivu Ride · Mr. Kivu · Kivu Explore) shows ONLY on the landing screens: 01, 02 and 04 (and 01b, which is the home screen while typing).\n\nOnce a rider opens a story or a listing, the menu disappears. The screen has a back button at the top and one action bar at the bottom. The menu comes back when they return to Explore home.",
-    "Sample content\n\nListing names, photos and base prices come from the live Tahura platform (shown in RWF at 1,300 per USD; locals see RWF, a USD switch is in the menu). Kigali to Musanze ride = 93,600 RWF return, from Transport Zones.\n\nHost names, story text and the Passport are placeholders until real hosts are signed.",
-    "Explore in the Kivu Ride brand\n\nSame layout as before: Local · Journeys · Attractions tabs, search with mic, category chips, sections with See all, the same cards.\nNow in Kivu colours only: navy and the logo green #517A4F. One font (Inter). No orange or blue.\n\nAdded, one each, nothing crowded:\n1. Stories from locals (the innovation).\n2. One 'This Saturday' pick.\n3. Within reach today: 1 h / 2 h / 3 h by EV.\n4. Meet the creators + Become a creator.\n5. Homestays as 'opening soon' until verified.\n\nTap a tab to switch: 02 Local, 02c Journeys, 02d Attractions."
+    "Navigation rule\n\nThe bottom menu (Kivu Ride · Mr. Kivu · Kivu Explore) shows ONLY on the landing screens: 01, 02 and 04 (and 01b, which is the home screen while typing).\n\nOnce a rider opens a story or a listing, the menu disappears. The screen has a back button at the top and one action bar at the bottom. The menu comes back when they return to Explore home.\n\nSwitching views: Menu → Settings and views (10a) opens Owner or School. Every Owner and School screen has a Rider view button top right. Prestige and Kids open from the Menu and go back to it.",
+    "Explore in the Kivu Ride brand\n\nSame layout as before: Local · Journeys · Attractions tabs, search with mic, category chips, sections with See all, the same cards.\nNow in Kivu colours only: navy and the logo green #517A4F. One font (Inter). No orange or blue.\n\nAdded, one each, nothing crowded:\n1. Stories from locals (the innovation).\n2. One 'This Saturday' pick.\n3. Within reach today: 1 h / 2 h / 3 h by EV.\n4. Meet the creators + Become a creator.\n5. Homestays as 'opening soon' until verified.\n\nTap a tab to switch: 02 Local, 02c Journeys, 02d Attractions.",
+    "Sample content\n\nListing names, photos and base prices come from the live Tahura platform (shown in RWF at 1,300 per USD; locals see RWF, a USD switch is in the menu). Kigali to Musanze ride = 93,600 RWF return, from Transport Zones.\n\nHost names, story text and the Passport are placeholders until real hosts are signed."
    ]
   },
   {
    "id": "listings",
    "title": "Listings",
    "subtitle": "The story first, no bottom menu",
+   "app": "Rider app",
    "screens": [
     "ExperienceDetail",
     "JourneyDetail",
@@ -59,6 +62,7 @@
    "id": "booking",
    "title": "Booking",
    "subtitle": "The visit and the ride, one payment",
+   "app": "Rider app",
    "screens": [
     "BookSheet",
     "PickupEdit",
@@ -66,7 +70,8 @@
     "Approve",
     "Booked",
     "PayFailed",
-    "SplitPay"
+    "SplitPay",
+    "BookingFlow"
    ],
    "notes": [
     "Booking in 3 taps\n\nTap 1 · Reserve on the listing (or Book this place on a story).\nTap 2 · Pick a date in ONE sheet. Everything else is already filled in: guests from last time, pickup from saved places, ride on, pickup time worked out from the start time, your MoMo number from your Kivu Ride account.\nTap 3 · Pay. Approve the MoMo prompt on your phone. The app moves on by itself when InTouch confirms; no 'I paid' button.\n\nThe places are held for 10 minutes while you pay, so nobody else takes them.\nOnly dates the host's calendar allows are shown, so there is no waiting for the host to accept.\n\nToday on Tahura: 2 steps, a full calendar, a map pin, a zone dropdown, a fee breakdown and a payment method choice. About 12 taps."
@@ -76,6 +81,7 @@
    "id": "after",
    "title": "After booking",
    "subtitle": "Never left wondering",
+   "app": "Rider app",
    "screens": [
     "Trips",
     "TripEve",
@@ -94,6 +100,7 @@
    "id": "creator",
    "title": "Plan a day & creators",
    "subtitle": "One driver all day · Become a creator",
+   "app": "Rider app",
    "screens": [
     "PlanDay",
     "CreateStart",
@@ -105,6 +112,192 @@
     "CreateSent"
    ],
    "notes": []
+  },
+  {
+   "id": "prestige",
+   "title": "Kivu Prestige",
+   "subtitle": "Was Smart Account: one balance, many riders",
+   "app": "Rider app",
+   "screens": [
+    "PrestigeHome",
+    "PrestigeMembers",
+    "PrestigeAddMember",
+    "PrestigeWallet",
+    "PrestigeTopUp",
+    "PrestigeCheckout",
+    "PrestigeReports",
+    "PrestigeSettings",
+    "PrestigeCreate"
+   ],
+   "notes": [
+    "Kivu Prestige: one balance, many riders\n\nReplaces Smart Account. Opened from the Menu (05). Top up once (MoMo, Airtel, card, bank transfer, or auto top-up). Add family, a partner, staff or guests by phone number.\n\nEach member gets a monthly limit and ride rules: when, which cars, Explore trips, approval above an amount. Members never see the balance.\nAt checkout (11f) Prestige is one payment option, with nothing to approve. Reports by member and purpose; business accounts get one monthly EBM invoice."
+   ]
+  },
+  {
+   "id": "kids",
+   "title": "Kivu Kids",
+   "subtitle": "Rides for children",
+   "app": "Rider app",
+   "screens": [
+    "KidsWelcome",
+    "KidsAddChild",
+    "KidsPlaces",
+    "KidsHome",
+    "KidsRequest",
+    "KidsSavePlace",
+    "KidsLive",
+    "KidsDone",
+    "KidsTopUp",
+    "KidsRepeat"
+   ],
+   "notes": [
+    "Kivu Kids: the school run, handled\n\nParents add each child once (name, photo, school, class); the school confirms the child. Saved places make requests one tap: home, school, Grandma's, church, sport, pool. A new address asks to be saved (12f).\n\nRequest = child(ren) + from + to + when (now, later, repeat). The fare estimate is held from the Kivu Kids balance; too little balance means top up first (12i).\nWhen the driver ends the ride inside the drop-off area, the fare goes straight to the driver's wallet. No extra confirmation."
+   ]
+  },
+  {
+   "id": "school",
+   "title": "School view",
+   "subtitle": "See only, no work",
+   "app": "Rider app",
+   "screens": [
+    "SchoolToday",
+    "SchoolRide",
+    "SchoolHistory",
+    "SchoolStudents",
+    "SchoolStudent"
+   ],
+   "notes": [
+    "School view: see only, no work\n\nSchool staff open School view from Settings (10a), like the Owner view. It is view only: nothing to approve, verify or hand over, so it adds no work to what the school already records.\n\nThey see today's rides (13a), each ride (13b): the children, the parent who booked and when, and the driver Kivu Ride assigned. Plus History (13c) and Students (13d, 13e). Every row opens.\n\nAt pickup the driver matches each child to their photo; the parent is told at once.\n\nTop right: Rider view takes them back to the Kivu Ride home."
+   ]
+  },
+  {
+   "id": "guest",
+   "title": "Prestige: ride for a guest",
+   "subtitle": "The guest needs no app",
+   "app": "Rider app",
+   "screens": [
+    "PrestigeGuest",
+    "PrestigeGuestConfirm",
+    "PrestigeGuestSMS",
+    "PrestigeGuestLive",
+    "PrestigeGuestDone"
+   ],
+   "notes": [
+    "Guest rides\n\nFrom Prestige home: Book a ride for a guest. Enter the guest's name and phone, pickup, drop-off and when. The guest needs no app: they get an SMS with the driver, car, live link and trip code.\n\nThe estimated fare is held; at the end the real total (fare, waiting, extras up to the limit you allow) is charged to the Prestige wallet. The host follows the ride and gets the receipt. Guests appear in reports and can be rebooked in one tap."
+   ]
+  },
+  {
+   "id": "rider-trip",
+   "title": "On the trip",
+   "subtitle": "Trip code, waiting and extras",
+   "app": "Rider app",
+   "screens": [
+    "RideCode",
+    "RideOnTrip",
+    "RideReceipt"
+   ],
+   "notes": [
+    "Rider side of the same rules\n\nWhen the driver arrives, the rider sees the trip code and the free-waiting countdown. Every extra appears as it is added and can be questioned. The receipt lists fare, waiting and each extra."
+   ]
+  },
+  {
+   "id": "driver-pay",
+   "title": "Daily car payment",
+   "subtitle": "Pay any way, in one tap",
+   "app": "Driver app",
+   "screens": [
+    "DriverHome",
+    "DriverPay",
+    "DriverPaid"
+   ],
+   "notes": [
+    "Drivers: pay any way, in one tap\n\nToday's payment sits on the driver's home screen. MoMo is remembered from last time; Airtel, a BK account or a card also work. Approve with a PIN and it's done.\n\nThe payment provider settles everything into Kivu Ride's collection account at BK.\nThe owner and Kivu Ride see it at once, so nobody calls the driver.\nKivu Explore trips (Tahura) show up as well-paid rides."
+   ]
+  },
+  {
+   "id": "driver-app",
+   "title": "Driver app",
+   "subtitle": "Every state, from going online to the wallet",
+   "app": "Driver app",
+   "screens": [
+    "DrvOffline",
+    "DrvOnline",
+    "DrvRequest",
+    "DrvPickup",
+    "DrvArrived",
+    "DrvOnTrip",
+    "DrvWaiting",
+    "DrvAddFee",
+    "DrvEnd",
+    "DrvTrips",
+    "DrvHistory",
+    "DrvTripDetail",
+    "DrvWallet",
+    "DrvSettings",
+    "DriverKidsJob",
+    "DriverKidsCode",
+    "DriverKidsEnd",
+    "DriverFlow"
+   ],
+   "notes": [
+    "Driver app: one clean flow\n\nTabs: Requests · Trips · Wallet · Settings.\nOffline → Go online → request (15 s) → navigate to pickup → I've arrived → enter the rider's 4-digit code → Start ride.\n\nOn the trip: Start waiting (first 15 min free, then 1,000 RWF per 15 min started), Add a fee (drink from the car's price list, parking with ticket photo, toll), End ride.\n\nTotal = fare + waiting + extras. Kivu Ride keeps 10% of the whole trip value; 90% goes to the driver's wallet. Cash trips: the 10% is taken from the wallet. The daily car payment stays separate."
+   ]
+  },
+  {
+   "id": "owner-wallet",
+   "title": "Owner wallet",
+   "subtitle": "Powered by Bank of Kigali",
+   "app": "Owners",
+   "screens": [
+    "OwnerHome",
+    "OwnerCar",
+    "Withdraw",
+    "WithdrawCode",
+    "WithdrawDone",
+    "OpenBK",
+    "OpenBKDone"
+   ],
+   "notes": [
+    "Owner wallet, powered by Bank of Kigali\n\nBK holds every owner's money in a client account, with a sub-account in the owner's name. Kivu Ride only shows it.\n\nKivu Ride collects from drivers every day and follows up on late payments. Owners are paid into the wallet weekly (every Monday) or monthly (on the 1st), as they choose. Any BK loan instalment is taken first.\nWithdraw in 3 taps: amount, Send to (BK is the default: free and instant), confirm with a code.\nNo BK account? Open one inside the app in about 2 minutes (to confirm with BK)."
+   ]
+  },
+  {
+   "id": "owner-web",
+   "title": "Owners on the web",
+   "subtitle": "The same view in a browser",
+   "app": "Owners",
+   "screens": [
+    "OwnerWeb"
+   ],
+   "notes": []
+  },
+  {
+   "id": "owner-view",
+   "title": "Owner view",
+   "subtitle": "Cars, money, analytics and alerts in the Kivu Ride app",
+   "app": "Owners",
+   "screens": [
+    "OwnerSwitch",
+    "OwnerFound",
+    "OwnerCars",
+    "OwnerWallet",
+    "OwnerLoan",
+    "OwnerAlerts",
+    "OwnerMonth",
+    "OwnerMore",
+    "OwnerAnalytics",
+    "PayoutSchedule",
+    "OwnerCarsMap",
+    "OwnerCarMoney",
+    "OwnerCarDrivers",
+    "OwnerCarFines",
+    "OwnerAnalyticsCar",
+    "ExportSheet",
+    "ReportPDF"
+   ],
+   "notes": [
+    "Owner view: one app, two views\n\nOwners use the same Kivu Ride app and login. From the Menu (05) they open Settings (10a), switch to Owner view and confirm their cars once (10b).\n\nMenu: Overview (O1) · Cars (list 10c, live map 10k) · Analytics (all cars 10i, one car 10o) · Wallet (10d) · Alerts (10f).\nCar statuses: Working, In garage, No driver, Off today, Contract ended.\nEach car (O2) has four tabs: Overview and history · Money (10l) · Drivers, current and past (10m) · Fines (10n).\nExport (10p) makes a Kivu Ride branded PDF (10q) or Excel file.\n\nPayments and wallet come from BK, location, speed and fines from Sawa, drivers and service from Kivu Ride."
+   ]
   }
  ],
  "screens": [
@@ -113,11 +306,11 @@
    "code": "01",
    "title": "Kivu Ride home",
    "section": "ride",
+   "w": 390,
    "h": 844,
    "interactive": true,
    "links": [
     "ExploreHome",
-    "Main",
     "Menu",
     "MrKivu",
     "WhereTo"
@@ -128,6 +321,7 @@
    "code": "01b",
    "title": "Typed \"Kimironko\": fares + what starts there",
    "section": "ride",
+   "w": 390,
    "h": 844,
    "interactive": true,
    "links": [
@@ -143,6 +337,7 @@
    "code": "R1",
    "title": "Change pickup",
    "section": "ride",
+   "w": 390,
    "h": 844,
    "interactive": true,
    "links": [
@@ -154,9 +349,11 @@
    "code": "R2",
    "title": "Choose ride: Economy or Comfort",
    "section": "ride",
+   "w": 390,
    "h": 844,
    "interactive": true,
    "links": [
+    "PrestigeCheckout",
     "RideChoose",
     "RideFinding",
     "RideLater",
@@ -168,6 +365,7 @@
    "code": "R3",
    "title": "Book now: finding the nearest driver",
    "section": "ride",
+   "w": 390,
    "h": 844,
    "interactive": true,
    "links": [
@@ -179,11 +377,13 @@
    "code": "R4",
    "title": "Driver on the way",
    "section": "ride",
+   "w": 390,
    "h": 844,
    "interactive": true,
    "links": [
     "Chat",
-    "Main"
+    "Main",
+    "RideCode"
    ]
   },
   {
@@ -191,6 +391,7 @@
    "code": "R5",
    "title": "Choose driver",
    "section": "ride",
+   "w": 390,
    "h": 844,
    "interactive": true,
    "links": [
@@ -202,6 +403,7 @@
    "code": "R6",
    "title": "Book for later",
    "section": "ride",
+   "w": 390,
    "h": 844,
    "interactive": true,
    "links": [
@@ -214,6 +416,7 @@
    "code": "R7",
    "title": "Ride scheduled",
    "section": "ride",
+   "w": 390,
    "h": 844,
    "interactive": true,
    "links": [
@@ -226,12 +429,12 @@
    "code": "02",
    "title": "Kivu Explore home",
    "section": "explore",
+   "w": 390,
    "h": 844,
    "interactive": true,
    "links": [
     "AttractionsTab",
     "ExperienceDetail",
-    "ExploreHome",
     "JourneysTab",
     "Main",
     "Menu",
@@ -244,6 +447,7 @@
    "code": "02b",
    "title": "Local tab, scroll inside",
    "section": "explore",
+   "w": 390,
    "h": 844,
    "interactive": true,
    "links": [
@@ -265,13 +469,13 @@
    "code": "02c",
    "title": "Journeys tab",
    "section": "explore",
+   "w": 390,
    "h": 844,
    "interactive": true,
    "links": [
     "AttractionsTab",
     "ExploreHome",
     "JourneyDetail",
-    "JourneysTab",
     "Main",
     "Menu",
     "MrKivu"
@@ -282,11 +486,11 @@
    "code": "02d",
    "title": "Attractions tab",
    "section": "explore",
+   "w": 390,
    "h": 844,
    "interactive": true,
    "links": [
     "AttractionDetail",
-    "AttractionsTab",
     "ExploreHome",
     "JourneysTab",
     "Main",
@@ -299,6 +503,7 @@
    "code": "03",
    "title": "A local's story",
    "section": "explore",
+   "w": 390,
    "h": 844,
    "interactive": true,
    "links": [
@@ -312,28 +517,33 @@
    "code": "04",
    "title": "Mr. Kivu plans the day",
    "section": "explore",
+   "w": 390,
    "h": 844,
    "interactive": true,
    "links": [
     "BookSheet",
     "ExploreHome",
-    "Main",
-    "MrKivu"
+    "Main"
    ]
   },
   {
    "id": "Menu",
    "code": "05",
-   "title": "Menu",
+   "title": "Menu: wallets, rides, explore, account",
    "section": "explore",
+   "w": 390,
    "h": 844,
    "interactive": true,
    "links": [
     "CreateStart",
     "ExploreHome",
     "Inbox",
+    "KidsHome",
+    "Main",
+    "OwnerSwitch",
     "Passport",
     "PlanDay",
+    "PrestigeHome",
     "Trips"
    ]
   },
@@ -342,6 +552,7 @@
    "code": "06",
    "title": "Experience page",
    "section": "listings",
+   "w": 390,
    "h": 2600,
    "interactive": true,
    "links": [
@@ -356,6 +567,7 @@
    "code": "07",
    "title": "Journey page",
    "section": "listings",
+   "w": 390,
    "h": 2050,
    "interactive": true,
    "links": [
@@ -369,6 +581,7 @@
    "code": "08",
    "title": "Attraction page",
    "section": "listings",
+   "w": 390,
    "h": 2000,
    "interactive": true,
    "links": [
@@ -382,6 +595,7 @@
    "code": "09",
    "title": "Host / guide profile",
    "section": "listings",
+   "w": 390,
    "h": 2140,
    "interactive": true,
    "links": [
@@ -397,6 +611,7 @@
    "code": "09b",
    "title": "Homestay page",
    "section": "listings",
+   "w": 390,
    "h": 2100,
    "interactive": true,
    "links": [
@@ -410,6 +625,7 @@
    "code": "10",
    "title": "Book: date, guests, getting there",
    "section": "booking",
+   "w": 390,
    "h": 844,
    "interactive": true,
    "links": [
@@ -423,6 +639,7 @@
    "code": "10b",
    "title": "Change pickup",
    "section": "booking",
+   "w": 390,
    "h": 844,
    "interactive": true,
    "links": [
@@ -430,23 +647,11 @@
    ]
   },
   {
-   "id": "Checkout",
-   "code": "11a",
-   "title": "Payment: MoMo, Airtel or card",
-   "section": "booking",
-   "h": 844,
-   "interactive": true,
-   "links": [
-    "Approve",
-    "BookSheet",
-    "Booked"
-   ]
-  },
-  {
    "id": "Approve",
    "code": "11b",
    "title": "Approve on your phone",
    "section": "booking",
+   "w": 390,
    "h": 844,
    "interactive": true,
    "links": [
@@ -459,6 +664,7 @@
    "code": "12",
    "title": "Payment successful: 3 next steps",
    "section": "booking",
+   "w": 390,
    "h": 844,
    "interactive": true,
    "links": [
@@ -468,10 +674,24 @@
    ]
   },
   {
+   "id": "SplitPay",
+   "code": "10c",
+   "title": "Split with friends",
+   "section": "booking",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "Approve",
+    "BookSheet"
+   ]
+  },
+  {
    "id": "PayFailed",
    "code": "11c",
    "title": "If payment fails",
    "section": "booking",
+   "w": 390,
    "h": 844,
    "interactive": true,
    "links": [
@@ -481,22 +701,21 @@
    ]
   },
   {
-   "id": "SplitPay",
-   "code": "10c",
-   "title": "Split with friends",
+   "id": "BookingFlow",
+   "code": "Booking flow map",
+   "title": "for the IT team",
    "section": "booking",
+   "w": 1320,
    "h": 844,
-   "interactive": true,
-   "links": [
-    "Approve",
-    "BookSheet"
-   ]
+   "interactive": false,
+   "links": []
   },
   {
    "id": "Trips",
    "code": "12b",
    "title": "My trips",
    "section": "after",
+   "w": 390,
    "h": 844,
    "interactive": true,
    "links": [
@@ -504,6 +723,7 @@
     "ExperienceDetail",
     "Menu",
     "SplitPay",
+    "TripEve",
     "TripManage"
    ]
   },
@@ -512,11 +732,12 @@
    "code": "12c",
    "title": "The evening before",
    "section": "after",
+   "w": 390,
    "h": 844,
    "interactive": true,
    "links": [
-    "TripManage",
-    "Trips"
+    "TripLive",
+    "TripManage"
    ]
   },
   {
@@ -524,6 +745,7 @@
    "code": "13",
    "title": "Trip day, live",
    "section": "after",
+   "w": 390,
    "h": 844,
    "interactive": true,
    "links": [
@@ -536,6 +758,7 @@
    "code": "14",
    "title": "Rate + your impact",
    "section": "after",
+   "w": 390,
    "h": 844,
    "interactive": true,
    "links": [
@@ -547,6 +770,7 @@
    "code": "15",
    "title": "Rwanda Passport",
    "section": "after",
+   "w": 390,
    "h": 844,
    "interactive": true,
    "links": [
@@ -559,6 +783,7 @@
    "code": "16",
    "title": "Change, cancel or get help",
    "section": "after",
+   "w": 390,
    "h": 844,
    "interactive": true,
    "links": [
@@ -569,10 +794,64 @@
    ]
   },
   {
+   "id": "PlanDay",
+   "code": "16",
+   "title": "Plan a day: one driver, one price",
+   "section": "creator",
+   "w": 390,
+   "h": 1000,
+   "interactive": true,
+   "links": [
+    "BookSheet",
+    "Menu"
+   ]
+  },
+  {
+   "id": "CreateStory",
+   "code": "18b",
+   "title": "Step 2: tell your story",
+   "section": "creator",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "CreateAbout",
+    "CreateDetails"
+   ]
+  },
+  {
+   "id": "CreateDraft",
+   "code": "18e",
+   "title": "Step 5: check and send",
+   "section": "creator",
+   "w": 390,
+   "h": 1000,
+   "interactive": true,
+   "links": [
+    "CreatePayout",
+    "CreateSent"
+   ]
+  },
+  {
+   "id": "Checkout",
+   "code": "11a",
+   "title": "Payment: MoMo, Airtel or card",
+   "section": "booking",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "Approve",
+    "BookSheet",
+    "Booked"
+   ]
+  },
+  {
    "id": "Inbox",
    "code": "17",
    "title": "Messages",
    "section": "after",
+   "w": 390,
    "h": 844,
    "interactive": true,
    "links": [
@@ -585,6 +864,7 @@
    "code": "17b",
    "title": "Chat linked to the booking",
    "section": "after",
+   "w": 390,
    "h": 844,
    "interactive": true,
    "links": [
@@ -594,22 +874,11 @@
    ]
   },
   {
-   "id": "PlanDay",
-   "code": "16",
-   "title": "Plan a day: one driver, one price",
-   "section": "creator",
-   "h": 1000,
-   "interactive": true,
-   "links": [
-    "BookSheet",
-    "Menu"
-   ]
-  },
-  {
    "id": "CreateStart",
    "code": "18",
    "title": "Become a creator: start",
    "section": "creator",
+   "w": 390,
    "h": 844,
    "interactive": true,
    "links": [
@@ -622,6 +891,7 @@
    "code": "18a",
    "title": "Step 1: about you",
    "section": "creator",
+   "w": 390,
    "h": 1000,
    "interactive": true,
    "links": [
@@ -630,22 +900,11 @@
    ]
   },
   {
-   "id": "CreateStory",
-   "code": "18b",
-   "title": "Step 2: tell your story",
-   "section": "creator",
-   "h": 844,
-   "interactive": true,
-   "links": [
-    "CreateAbout",
-    "CreateDetails"
-   ]
-  },
-  {
    "id": "CreateDetails",
    "code": "18c",
    "title": "Step 3: your offer",
    "section": "creator",
+   "w": 390,
    "h": 1150,
    "interactive": true,
    "links": [
@@ -658,6 +917,7 @@
    "code": "18d",
    "title": "Step 4: availability and payout",
    "section": "creator",
+   "w": 390,
    "h": 1000,
    "interactive": true,
    "links": [
@@ -666,27 +926,1091 @@
    ]
   },
   {
-   "id": "CreateDraft",
-   "code": "18e",
-   "title": "Step 5: check and send",
-   "section": "creator",
-   "h": 1000,
-   "interactive": true,
-   "links": [
-    "CreatePayout",
-    "CreateSent"
-   ]
-  },
-  {
    "id": "CreateSent",
    "code": "18f",
    "title": "Sent: what happens next",
    "section": "creator",
+   "w": 390,
    "h": 844,
    "interactive": true,
    "links": [
     "ExploreHome",
     "Inbox"
+   ]
+  },
+  {
+   "id": "OwnerHome",
+   "code": "O1",
+   "title": "Owner view: overview",
+   "section": "owner-wallet",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "Main",
+    "OwnerAlerts",
+    "OwnerAnalytics",
+    "OwnerCars",
+    "OwnerCarsMap",
+    "OwnerMore",
+    "OwnerWallet",
+    "Withdraw"
+   ]
+  },
+  {
+   "id": "OwnerCar",
+   "code": "O2",
+   "title": "One car: overview and history",
+   "section": "owner-wallet",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "ExportSheet",
+    "OwnerCarDrivers",
+    "OwnerCarFines",
+    "OwnerCarMoney",
+    "OwnerCars",
+    "OwnerCarsMap"
+   ]
+  },
+  {
+   "id": "Withdraw",
+   "code": "O3",
+   "title": "Withdraw: BK is free and instant",
+   "section": "owner-wallet",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "OpenBK",
+    "OwnerHome",
+    "WithdrawCode"
+   ]
+  },
+  {
+   "id": "WithdrawCode",
+   "code": "O4",
+   "title": "Confirm with a code",
+   "section": "owner-wallet",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "Withdraw",
+    "WithdrawDone"
+   ]
+  },
+  {
+   "id": "WithdrawDone",
+   "code": "O5",
+   "title": "Sent",
+   "section": "owner-wallet",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "OwnerHome"
+   ]
+  },
+  {
+   "id": "OpenBK",
+   "code": "O6",
+   "title": "Open a BK account in 2 minutes",
+   "section": "owner-wallet",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "OpenBKDone",
+    "Withdraw"
+   ]
+  },
+  {
+   "id": "OpenBKDone",
+   "code": "O7",
+   "title": "BK account ready",
+   "section": "owner-wallet",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "Withdraw"
+   ]
+  },
+  {
+   "id": "DriverHome",
+   "code": "D1",
+   "title": "Driver home: today's payment",
+   "section": "driver-pay",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "DriverPay"
+   ]
+  },
+  {
+   "id": "DriverPay",
+   "code": "D2",
+   "title": "Pay any way",
+   "section": "driver-pay",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "DriverHome",
+    "DriverPaid"
+   ]
+  },
+  {
+   "id": "DriverPaid",
+   "code": "D3",
+   "title": "Paid for today",
+   "section": "driver-pay",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "DriverHome"
+   ]
+  },
+  {
+   "id": "OwnerWeb",
+   "code": "W1",
+   "title": "Owner dashboard on the web",
+   "section": "owner-web",
+   "w": 1280,
+   "h": 1000,
+   "interactive": true,
+   "links": [
+    "Withdraw"
+   ]
+  },
+  {
+   "id": "OwnerSwitch",
+   "code": "10a",
+   "title": "Settings (from Menu): your views, by role",
+   "section": "owner-view",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "Main",
+    "Menu",
+    "OwnerFound",
+    "SchoolToday"
+   ]
+  },
+  {
+   "id": "OwnerFound",
+   "code": "10b",
+   "title": "First time: we found your cars",
+   "section": "owner-view",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "OwnerHome",
+    "OwnerSwitch"
+   ]
+  },
+  {
+   "id": "OwnerCars",
+   "code": "10c",
+   "title": "Cars: list view with statuses",
+   "section": "owner-view",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "Main",
+    "OwnerAlerts",
+    "OwnerAnalytics",
+    "OwnerCar",
+    "OwnerCarsMap",
+    "OwnerHome",
+    "OwnerWallet"
+   ]
+  },
+  {
+   "id": "OwnerWallet",
+   "code": "10d",
+   "title": "Wallet tab: every credit, instalment, withdrawal",
+   "section": "owner-view",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "OwnerAlerts",
+    "OwnerAnalytics",
+    "OwnerCars",
+    "OwnerHome",
+    "OwnerMonth",
+    "Withdraw"
+   ]
+  },
+  {
+   "id": "OwnerLoan",
+   "code": "10e",
+   "title": "BK car loan",
+   "section": "owner-view",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "OwnerHome",
+    "OwnerMore"
+   ]
+  },
+  {
+   "id": "OwnerAlerts",
+   "code": "10f",
+   "title": "Alerts tab: only what needs you",
+   "section": "owner-view",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "Main",
+    "OwnerAnalytics",
+    "OwnerCars",
+    "OwnerHome",
+    "OwnerWallet"
+   ]
+  },
+  {
+   "id": "OwnerMonth",
+   "code": "10g",
+   "title": "Monthly report",
+   "section": "owner-view",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "OwnerHome",
+    "OwnerWallet"
+   ]
+  },
+  {
+   "id": "OwnerMore",
+   "code": "10h",
+   "title": "Owner settings: switch back to rider",
+   "section": "owner-view",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "Main",
+    "OwnerAlerts",
+    "OwnerAnalytics",
+    "OwnerCars",
+    "OwnerHome",
+    "OwnerLoan",
+    "OwnerMonth",
+    "OwnerWallet",
+    "PayoutSchedule"
+   ]
+  },
+  {
+   "id": "OwnerAnalytics",
+   "code": "10i",
+   "title": "Analytics tab: performance of cars and drivers",
+   "section": "owner-view",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "ExportSheet",
+    "OwnerAlerts",
+    "OwnerAnalyticsCar",
+    "OwnerCars",
+    "OwnerHome",
+    "OwnerWallet"
+   ]
+  },
+  {
+   "id": "PayoutSchedule",
+   "code": "10j",
+   "title": "Payouts: weekly or monthly, the owner's choice",
+   "section": "owner-view",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "OwnerMore"
+   ]
+  },
+  {
+   "id": "OwnerCarsMap",
+   "code": "10k",
+   "title": "Cars: live map view",
+   "section": "owner-view",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "Main",
+    "OwnerAlerts",
+    "OwnerAnalytics",
+    "OwnerCar",
+    "OwnerCars",
+    "OwnerHome",
+    "OwnerWallet"
+   ]
+  },
+  {
+   "id": "OwnerCarMoney",
+   "code": "10l",
+   "title": "One car: money",
+   "section": "owner-view",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "ExportSheet",
+    "OwnerCar",
+    "OwnerCarDrivers",
+    "OwnerCarFines",
+    "OwnerCars"
+   ]
+  },
+  {
+   "id": "OwnerCarDrivers",
+   "code": "10m",
+   "title": "One car: current and past drivers",
+   "section": "owner-view",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "OwnerCar",
+    "OwnerCarFines",
+    "OwnerCarMoney",
+    "OwnerCars"
+   ]
+  },
+  {
+   "id": "OwnerCarFines",
+   "code": "10n",
+   "title": "One car: fines",
+   "section": "owner-view",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "OwnerCar",
+    "OwnerCarDrivers",
+    "OwnerCarMoney",
+    "OwnerCars"
+   ]
+  },
+  {
+   "id": "OwnerAnalyticsCar",
+   "code": "10o",
+   "title": "Analytics for one car",
+   "section": "owner-view",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "ExportSheet",
+    "OwnerAlerts",
+    "OwnerAnalytics",
+    "OwnerCarDrivers",
+    "OwnerCars",
+    "OwnerHome",
+    "OwnerWallet"
+   ]
+  },
+  {
+   "id": "ExportSheet",
+   "code": "10p",
+   "title": "Export a report",
+   "section": "owner-view",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "OwnerAnalytics",
+    "ReportPDF"
+   ]
+  },
+  {
+   "id": "ReportPDF",
+   "code": "10q",
+   "title": "Kivu Ride branded statement",
+   "section": "owner-view",
+   "w": 794,
+   "h": 1123,
+   "interactive": false,
+   "links": []
+  },
+  {
+   "id": "PrestigeHome",
+   "code": "11a",
+   "title": "Kivu Prestige home",
+   "section": "prestige",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "Menu",
+    "PrestigeAddMember",
+    "PrestigeGuest",
+    "PrestigeMembers",
+    "PrestigeReports",
+    "PrestigeSettings",
+    "PrestigeTopUp",
+    "PrestigeWallet"
+   ]
+  },
+  {
+   "id": "PrestigeMembers",
+   "code": "11b",
+   "title": "Members: roles and monthly limits",
+   "section": "prestige",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "PrestigeAddMember",
+    "PrestigeHome"
+   ]
+  },
+  {
+   "id": "PrestigeAddMember",
+   "code": "11c",
+   "title": "Add a member, with ride rules",
+   "section": "prestige",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "PrestigeMembers"
+   ]
+  },
+  {
+   "id": "PrestigeWallet",
+   "code": "11d",
+   "title": "Wallet: top-ups, rides, auto top-up",
+   "section": "prestige",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "PrestigeHome",
+    "PrestigeReports",
+    "PrestigeTopUp"
+   ]
+  },
+  {
+   "id": "PrestigeTopUp",
+   "code": "11e",
+   "title": "Top up: amount and method",
+   "section": "prestige",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "PrestigeWallet"
+   ]
+  },
+  {
+   "id": "PrestigeCheckout",
+   "code": "11f",
+   "title": "Booking a ride: pay with Kivu Prestige",
+   "section": "prestige",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "Main",
+    "PrestigeGuest",
+    "RideFinding"
+   ]
+  },
+  {
+   "id": "PrestigeReports",
+   "code": "11g",
+   "title": "Reports: by member, export with invoice",
+   "section": "prestige",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "PrestigeHome"
+   ]
+  },
+  {
+   "id": "PrestigeSettings",
+   "code": "11h",
+   "title": "Account settings: alerts, auto top-up, invoices",
+   "section": "prestige",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "PrestigeHome"
+   ]
+  },
+  {
+   "id": "PrestigeCreate",
+   "code": "11i",
+   "title": "First time: create a Prestige account",
+   "section": "prestige",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "Menu",
+    "PrestigeHome"
+   ]
+  },
+  {
+   "id": "KidsWelcome",
+   "code": "12a",
+   "title": "Kivu Kids: first time",
+   "section": "kids",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "KidsAddChild",
+    "Menu"
+   ]
+  },
+  {
+   "id": "KidsAddChild",
+   "code": "12b",
+   "title": "Add a child: school and class",
+   "section": "kids",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "KidsHome",
+    "KidsPlaces"
+   ]
+  },
+  {
+   "id": "KidsPlaces",
+   "code": "12c",
+   "title": "Saved places for the kids",
+   "section": "kids",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "KidsHome",
+    "KidsSavePlace"
+   ]
+  },
+  {
+   "id": "KidsHome",
+   "code": "12d",
+   "title": "Kivu Kids home: balance, kids, next rides",
+   "section": "kids",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "KidsAddChild",
+    "KidsLive",
+    "KidsPlaces",
+    "KidsRepeat",
+    "KidsRequest",
+    "KidsTopUp",
+    "Menu"
+   ]
+  },
+  {
+   "id": "KidsRequest",
+   "code": "12e",
+   "title": "Request: which child, from, to, when",
+   "section": "kids",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "KidsHome",
+    "KidsLive"
+   ]
+  },
+  {
+   "id": "KidsSavePlace",
+   "code": "12f",
+   "title": "New address: save it for next time?",
+   "section": "kids",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "KidsPlaces"
+   ]
+  },
+  {
+   "id": "KidsLive",
+   "code": "12g",
+   "title": "Live ride: picked up, on the way home",
+   "section": "kids",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "KidsHome"
+   ]
+  },
+  {
+   "id": "KidsDone",
+   "code": "12h",
+   "title": "Dropped off: fare paid from the balance",
+   "section": "kids",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "KidsHome"
+   ]
+  },
+  {
+   "id": "KidsTopUp",
+   "code": "12i",
+   "title": "Balance too low: top up before requesting",
+   "section": "kids",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "KidsHome",
+    "KidsRequest"
+   ]
+  },
+  {
+   "id": "KidsRepeat",
+   "code": "12j",
+   "title": "Repeating rides: set once for the term",
+   "section": "kids",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "KidsHome",
+    "KidsRequest"
+   ]
+  },
+  {
+   "id": "SchoolToday",
+   "code": "13a",
+   "title": "Today: rides for your students",
+   "section": "school",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "Main",
+    "SchoolHistory",
+    "SchoolRide",
+    "SchoolStudents"
+   ]
+  },
+  {
+   "id": "SchoolStudents",
+   "code": "13d",
+   "title": "Students: everyone using Kivu Kids",
+   "section": "school",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "Main",
+    "SchoolHistory",
+    "SchoolStudent",
+    "SchoolToday"
+   ]
+  },
+  {
+   "id": "SchoolStudent",
+   "code": "13e",
+   "title": "One student: parent and recent rides",
+   "section": "school",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "SchoolRide",
+    "SchoolStudents"
+   ]
+  },
+  {
+   "id": "DriverKidsJob",
+   "code": "14o",
+   "title": "Kivu Kids ride offered",
+   "section": "driver-app",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "DriverKidsCode"
+   ]
+  },
+  {
+   "id": "DriverKidsCode",
+   "code": "14p",
+   "title": "At the school: match the children",
+   "section": "driver-app",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "DriverKidsEnd",
+    "DriverKidsJob"
+   ]
+  },
+  {
+   "id": "DriverKidsEnd",
+   "code": "14q",
+   "title": "Kivu Kids drop-off and end ride",
+   "section": "driver-app",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "KidsDone"
+   ]
+  },
+  {
+   "id": "DrvOffline",
+   "code": "14a",
+   "title": "Driver: offline",
+   "section": "driver-app",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "DriverPay",
+    "DrvOnline",
+    "DrvSettings",
+    "DrvTrips",
+    "DrvWallet"
+   ]
+  },
+  {
+   "id": "DrvOnline",
+   "code": "14b",
+   "title": "Driver: online, waiting for requests",
+   "section": "driver-app",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "DrvOffline",
+    "DrvRequest",
+    "DrvSettings",
+    "DrvTrips",
+    "DrvWallet"
+   ]
+  },
+  {
+   "id": "DrvRequest",
+   "code": "14c",
+   "title": "New request: 15 seconds to accept",
+   "section": "driver-app",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "DrvOnline",
+    "DrvPickup"
+   ]
+  },
+  {
+   "id": "DrvPickup",
+   "code": "14d",
+   "title": "Navigate to pickup",
+   "section": "driver-app",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "DrvArrived"
+   ]
+  },
+  {
+   "id": "DrvArrived",
+   "code": "14e",
+   "title": "Arrived: enter the rider's trip code",
+   "section": "driver-app",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "DrvOnTrip",
+    "DrvPickup"
+   ]
+  },
+  {
+   "id": "DrvOnTrip",
+   "code": "14f",
+   "title": "On the trip: wait, add a fee, end",
+   "section": "driver-app",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "DrvAddFee",
+    "DrvEnd",
+    "DrvPickup",
+    "DrvWaiting"
+   ]
+  },
+  {
+   "id": "DrvWaiting",
+   "code": "14g",
+   "title": "Waiting: first 15 min free, then 1,000 per 15 min",
+   "section": "driver-app",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "DrvAddFee",
+    "DrvOnTrip"
+   ]
+  },
+  {
+   "id": "DrvAddFee",
+   "code": "14h",
+   "title": "Add a fee: drink, parking, toll",
+   "section": "driver-app",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "DrvOnTrip"
+   ]
+  },
+  {
+   "id": "DrvEnd",
+   "code": "14i",
+   "title": "Ride ended: breakdown and the driver's share",
+   "section": "driver-app",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "DrvOnline"
+   ]
+  },
+  {
+   "id": "DrvTrips",
+   "code": "14j",
+   "title": "Trips: active and upcoming",
+   "section": "driver-app",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "DriverKidsJob",
+    "DrvHistory",
+    "DrvOnTrip",
+    "DrvOnline",
+    "DrvSettings",
+    "DrvTripDetail",
+    "DrvWallet"
+   ]
+  },
+  {
+   "id": "DrvHistory",
+   "code": "14k",
+   "title": "Trip history",
+   "section": "driver-app",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "DrvOnline",
+    "DrvSettings",
+    "DrvTripDetail",
+    "DrvTrips",
+    "DrvWallet"
+   ]
+  },
+  {
+   "id": "DrvTripDetail",
+   "code": "14l",
+   "title": "Trip detail: timeline, fare, commission",
+   "section": "driver-app",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "DrvHistory"
+   ]
+  },
+  {
+   "id": "DrvWallet",
+   "code": "14m",
+   "title": "Wallet: earnings, cash, car payment, withdraw",
+   "section": "driver-app",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "DriverPay",
+    "DrvOnline",
+    "DrvSettings",
+    "DrvTrips"
+   ]
+  },
+  {
+   "id": "DrvSettings",
+   "code": "14n",
+   "title": "Driver settings",
+   "section": "driver-app",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "DrvOnline",
+    "DrvTrips",
+    "DrvWallet"
+   ]
+  },
+  {
+   "id": "DriverFlow",
+   "code": "Trip flow map",
+   "title": "for the IT team",
+   "section": "driver-app",
+   "w": 1320,
+   "h": 900,
+   "interactive": false,
+   "links": []
+  },
+  {
+   "id": "PrestigeGuest",
+   "code": "15a",
+   "title": "Book for a guest: who, where, when",
+   "section": "guest",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "PrestigeGuestConfirm",
+    "PrestigeHome"
+   ]
+  },
+  {
+   "id": "PrestigeGuestConfirm",
+   "code": "15b",
+   "title": "Confirm: paid by Prestige after the ride",
+   "section": "guest",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "PrestigeGuestLive"
+   ]
+  },
+  {
+   "id": "PrestigeGuestSMS",
+   "code": "15c",
+   "title": "What the guest gets: SMS, no app needed",
+   "section": "guest",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "PrestigeGuestLive"
+   ]
+  },
+  {
+   "id": "PrestigeGuestLive",
+   "code": "15d",
+   "title": "Host follows the guest's ride",
+   "section": "guest",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "PrestigeGuestDone",
+    "PrestigeGuestSMS",
+    "PrestigeHome"
+   ]
+  },
+  {
+   "id": "PrestigeGuestDone",
+   "code": "15e",
+   "title": "Guest arrived: charged to the Prestige wallet",
+   "section": "guest",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "PrestigeHome",
+    "PrestigeReports"
+   ]
+  },
+  {
+   "id": "RideCode",
+   "code": "16a",
+   "title": "Rider: driver arrived, give your trip code",
+   "section": "rider-trip",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "RideOnTrip"
+   ]
+  },
+  {
+   "id": "RideOnTrip",
+   "code": "16b",
+   "title": "Rider: on the trip, waiting and a fee shown live",
+   "section": "rider-trip",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "RideReceipt"
+   ]
+  },
+  {
+   "id": "RideReceipt",
+   "code": "16c",
+   "title": "Rider: receipt with every line",
+   "section": "rider-trip",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "Main"
+   ]
+  },
+  {
+   "id": "SchoolRide",
+   "code": "13b",
+   "title": "One ride: who booked, when, which driver",
+   "section": "school",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "SchoolToday"
+   ]
+  },
+  {
+   "id": "SchoolHistory",
+   "code": "13c",
+   "title": "History: past rides by day",
+   "section": "school",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "Main",
+    "SchoolRide",
+    "SchoolStudents",
+    "SchoolToday"
    ]
   }
  ]

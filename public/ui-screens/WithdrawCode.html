@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=390, initial-scale=1">
+<title>Confirm withdrawal</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+html,body{overflow:hidden}
+*{scrollbar-width:none}
+*::-webkit-scrollbar{display:none}
+a{color:inherit;text-decoration:none}a:hover{color:inherit}
+.bx{width:46px;height:56px;border-radius:12px;border:1.5px solid #D1D5DB;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700}
+.k{height:56px;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:500}
+</style>
+<style>
+html,body{margin:0;background:#fff;-webkit-tap-highlight-color:transparent}
+html[data-tall="1"],html[data-tall="1"] body{overflow-y:auto!important;overflow-x:hidden!important;height:auto}
+#dc-root{width:390px}
+a[data-missing]{cursor:default}
+</style>
+</head>
+<body>
+<div id="dc-root"></div>
+<script type="text/x-dc-template" id="dc-tpl"><div style="width: 390px; height: 844px; position: relative; overflow: hidden; font-family: Inter, sans-serif; color: #141B26; background: #fff">
+  <div style="padding: 14px 16px; display: flex; align-items: center; gap: 12px">
+    <a href="Withdraw.html" aria-label="Back" style="width: 40px; height: 40px; border-radius: 50%; background: #F3F4F6; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#141B26" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"></path></svg></a>
+  </div>
+  <div style="padding: 10px 24px 0">
+    <div style="font: 700 26px/1.2 Inter, sans-serif">Enter the code we sent</div>
+    <div style="font-size: 14px; color: #6B7280; margin-top: 8px; line-height: 1.5">To 078 ••• 171, to send 574,000 RWF to your BK account ••• 2041.</div>
+    <div style="display: flex; justify-content: space-between; margin-top: 28px">
+      <span class="bx" style="border-color: #517A4F">4</span><span class="bx" style="border-color: #517A4F">8</span><span class="bx" style="border-color: #517A4F">2</span><span class="bx" style="border: 2px solid #517A4F; box-shadow: 0 0 0 4px #EDF3EC"></span><span class="bx"></span><span class="bx"></span>
+    </div>
+    <div style="font-size: 13px; color: #6B7280; margin-top: 16px">No code? <span style="color: #517A4F; font-weight: 600">Send again in 0:42</span></div>
+  </div>
+
+  <div style="position: absolute; left: 24px; right: 24px; bottom: 112px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px">
+    <span class="k">1</span><span class="k">2</span><span class="k">3</span>
+    <span class="k">4</span><span class="k">5</span><span class="k">6</span>
+    <span class="k">7</span><span class="k">8</span><span class="k">9</span>
+    <span class="k"></span><span class="k">0</span><span class="k"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#141B26" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 5H9l-7 7 7 7h12z"></path><path d="m15 10-4 4M11 10l4 4"></path></svg></span>
+  </div>
+  <div style="position: absolute; left: 20px; right: 20px; bottom: 28px">
+    <a href="WithdrawDone.html" style="height: 52px; border-radius: 12px; background: #517A4F; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 16px">Confirm</a>
+  </div>
+</div></script>
+<script src="player.js"></script>
+<script>
+
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+
+</script>
+<script>DC.boot('WithdrawCode', 0);</script>
+</body>
+</html>

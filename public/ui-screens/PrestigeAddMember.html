@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=390, initial-scale=1">
+<title>Kivu Prestige: add member</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+html,body{overflow:hidden}
+*{scrollbar-width:none}
+*::-webkit-scrollbar{display:none}
+a{color:inherit;text-decoration:none}a:hover{color:inherit}
+.row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #F0F1F4}
+.ic{width:40px;height:40px;border-radius:12px;background:#F3F4F6;display:flex;align-items:center;justify-content:center;flex:none}
+.t{font-weight:600;font-size:14.5px;color:#141B26}
+.s{font-size:12.5px;color:#6B7280;margin-top:2px}
+.pill{font-size:11.5px;font-weight:700;border-radius:999px;padding:4px 10px;flex:none;white-space:nowrap}
+.chip{font-size:13px;font-weight:600;border-radius:999px;padding:8px 13px;background:#F3F4F6;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.chip.on{background:#14233A;color:#fff}
+.lab{font-size:12.5px;font-weight:600;color:#6B7280;letter-spacing:.2px}
+.h{font-weight:700;font-size:16px}
+.fld{border:1.5px solid #E5E7EB;border-radius:12px;padding:10px 14px;margin-top:8px}
+.fld span{display:block;font-size:11.5px;color:#6B7280;font-weight:600}
+.fld b{display:block;font-size:15px;font-weight:600;margin-top:2px}
+.btn{height:52px;border-radius:12px;background:#517A4F;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:16px}
+.btn2{height:48px;border-radius:12px;border:1.5px solid #E5E7EB;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:15px}
+.tg{width:42px;height:24px;border-radius:999px;background:#517A4F;position:relative;flex:none}
+.tg:after{content:"";position:absolute;right:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff}
+.tg.off{background:#D1D5DB}.tg.off:after{right:auto;left:3px}
+.bar{height:6px;border-radius:3px;background:#EEF0F3;overflow:hidden}
+.bar i{display:block;height:6px;border-radius:3px}
+</style>
+<style>
+html,body{margin:0;background:#fff;-webkit-tap-highlight-color:transparent}
+html[data-tall="1"],html[data-tall="1"] body{overflow-y:auto!important;overflow-x:hidden!important;height:auto}
+#dc-root{width:390px}
+a[data-missing]{cursor:default}
+</style>
+</head>
+<body>
+<div id="dc-root"></div>
+<script type="text/x-dc-template" id="dc-tpl"><div style="width: 390px; height: 844px; position: relative; overflow: hidden; font-family: Inter, sans-serif; color: #141B26; background: #fff">
+  <div style="padding: 14px 16px; display: flex; align-items: center; gap: 12px"><a href="PrestigeMembers.html" aria-label="Back" style="width: 40px; height: 40px; border-radius: 50%; background: #F3F4F6; display: flex; align-items: center; justify-content: center; flex: none"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#141B26" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"></path></svg></a><div style="font-weight: 700; font-size: 18px; flex: 1">Add a member</div></div>
+  <div style="padding: 0 20px">
+    <div style="display: flex; gap: 8px"><span class="chip on">Family</span><span class="chip">Partner</span><span class="chip">Employee</span><span class="chip">Guest</span></div>
+    <div class="fld" style="margin-top: 14px"><span>Phone number</span><b>078 ••• 640</b></div>
+    <div class="fld"><span>Name</span><b>Grace Uwase</b></div>
+    <div style="display: flex; gap: 10px"><div class="fld" style="flex: 1"><span>Monthly limit</span><b>30,000 RWF</b></div><div class="fld" style="flex: 1"><span>Role</span><b>Member</b></div></div>
+    <div class="lab" style="margin-top: 18px">RIDE RULES</div>
+    <div class="row"><div style="flex: 1"><div class="t" style="font-weight: 500">When</div><div class="s">Weekdays 06:00–22:00, weekends any time</div></div><span class="tg"></span></div>
+    <div class="row"><div style="flex: 1"><div class="t" style="font-weight: 500">Cars</div><div style="display: flex; gap: 6px; margin-top: 8px"><span class="chip on" style="padding: 6px 11px; font-size: 12px">Electric</span><span class="chip on" style="padding: 6px 11px; font-size: 12px">Standard</span><span class="chip" style="padding: 6px 11px; font-size: 12px">Premium</span></div></div></div>
+    <div class="row"><div style="flex: 1"><div class="t" style="font-weight: 500">Kivu Explore trips</div><div class="s">Needs your approval</div></div><span class="tg off"></span></div>
+    <div class="row"><div style="flex: 1"><div class="t" style="font-weight: 500">Approve rides above 10,000 RWF</div><div class="s">You get a tap-to-approve message</div></div><span class="tg"></span></div>
+  </div>
+  <div style="position: absolute; left: 20px; right: 20px; bottom: 24px"><a href="PrestigeMembers.html" class="btn">Send invite to Grace</a><div style="text-align: center; font-size: 12.5px; color: #9CA3AF; margin-top: 10px">She accepts by SMS. She never sees the balance.</div></div>
+</div></script>
+<script src="player.js"></script>
+<script>
+
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+
+</script>
+<script>DC.boot('PrestigeAddMember', 0);</script>
+</body>
+</html>

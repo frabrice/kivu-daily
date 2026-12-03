@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=390, initial-scale=1">
+<title>BK account ready</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+html,body{overflow:hidden}
+*{scrollbar-width:none}
+*::-webkit-scrollbar{display:none}
+a{color:inherit;text-decoration:none}a:hover{color:inherit}
+.nx{display:flex;gap:12px;align-items:center;font-size:14px;padding:8px 0;color:#374151}
+.dot{width:24px;height:24px;border-radius:50%;background:#EDF3EC;display:flex;align-items:center;justify-content:center;flex:none}
+</style>
+<style>
+html,body{margin:0;background:#fff;-webkit-tap-highlight-color:transparent}
+html[data-tall="1"],html[data-tall="1"] body{overflow-y:auto!important;overflow-x:hidden!important;height:auto}
+#dc-root{width:390px}
+a[data-missing]{cursor:default}
+</style>
+</head>
+<body>
+<div id="dc-root"></div>
+<script type="text/x-dc-template" id="dc-tpl"><div style="width: 390px; height: 844px; position: relative; overflow: hidden; font-family: Inter, sans-serif; color: #141B26; background: #fff">
+  <div style="text-align: center; padding: 70px 24px 0">
+    <span style="width: 76px; height: 76px; margin: 0 auto; border-radius: 50%; background: #517A4F; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 10px #EDF3EC"><svg aria-hidden="true" width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg></span>
+    <div style="font: 700 26px Inter, sans-serif; margin-top: 26px">Your BK account is ready</div>
+    <div style="font-size: 14px; color: #6B7280; margin-top: 6px">Account ••• 2041 · Bank of Kigali</div>
+  </div>
+  <div style="margin: 34px 22px 0">
+    <div class="nx"><span class="dot"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#3E6340" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg></span>Saved as your default for withdrawals</div>
+    <div class="nx"><span class="dot"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#3E6340" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg></span>Withdrawals to it are free and instant</div>
+    <div class="nx"><span class="dot"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#3E6340" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg></span>BK will text you how to use your new account</div>
+  </div>
+  <div style="position: absolute; left: 20px; right: 20px; bottom: 24px">
+    <a href="Withdraw.html" style="height: 52px; border-radius: 12px; background: #517A4F; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 16px">Back to withdraw</a>
+  </div>
+</div></script>
+<script src="player.js"></script>
+<script>
+
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+
+</script>
+<script>DC.boot('OpenBKDone', 0);</script>
+</body>
+</html>

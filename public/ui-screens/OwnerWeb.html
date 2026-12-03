@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1280, initial-scale=1">
+<title>Owner dashboard on the web</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}a:hover{color:inherit}
+.nav{display:flex;align-items:center;gap:10px;height:44px;padding:0 12px;border-radius:10px;font-size:14.5px;font-weight:500;color:#4B5563}
+.card{background:#fff;border:1px solid #EEF0F3;border-radius:18px;padding:22px}
+.h{font-weight:600;font-size:16px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-weight:500;color:#6B7280;font-size:13px;padding:10px 8px;border-bottom:1px solid #EEF0F3}
+td{padding:14px 8px;border-bottom:1px solid #F3F4F6}
+.pill{font-size:12px;font-weight:600;border-radius:999px;padding:4px 10px;white-space:nowrap}
+.act{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid #F3F4F6;font-size:14px}
+.act span{color:#6B7280;font-size:13px}
+</style>
+<style>
+html,body{margin:0;background:#fff;-webkit-tap-highlight-color:transparent}
+html[data-tall="1"],html[data-tall="1"] body{overflow-y:auto!important;overflow-x:hidden!important;height:auto}
+#dc-root{width:1280px}
+a[data-missing]{cursor:default}
+</style>
+</head>
+<body>
+<div id="dc-root"></div>
+<script type="text/x-dc-template" id="dc-tpl"><div style="min-height: 800px; box-sizing: border-box; background: #F7F8FA; font-family: Inter, sans-serif; color: #141B26">
+  <div style="height: 64px; background: #fff; border-bottom: 1px solid #EEF0F3; display: flex; align-items: center; justify-content: space-between; padding: 0 28px">
+    <div style="font-weight: 800; font-size: 18px">Kivu Ride <span style="font-weight: 500; color: #6B7280">· Owners</span></div>
+    <div style="display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 500">Aline Uwase <span style="width: 34px; height: 34px; border-radius: 50%; background: #14233A; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px">AU</span></div>
+  </div>
+  <div style="display: flex; flex-wrap: wrap; gap: 24px; padding: 24px 28px; max-width: 1320px; margin: 0 auto; box-sizing: border-box">
+    <div style="flex: 1 1 200px; max-width: 220px; display: flex; flex-direction: column; gap: 4px">
+      <a href="OwnerWeb.html" class="nav" style="background: #EDF3EC; color: #3E6340; font-weight: 600">Wallet</a>
+      <a href="OwnerWeb.html" class="nav">Cars</a>
+      <a href="OwnerWeb.html" class="nav">Statements</a>
+      <a href="OwnerWeb.html" class="nav">Loan</a>
+      <a href="OwnerWeb.html" class="nav">Settings</a>
+    </div>
+    <div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+      <div style="display: flex; flex-wrap: wrap; gap: 20px">
+        <div style="flex: 1 1 320px; background: #14233A; color: #fff; border-radius: 18px; padding: 24px">
+          <div style="display: flex; justify-content: space-between; font-size: 13px"><span style="color: #9FB0C5">Your wallet</span><span style="color: #9DBF9A; font-weight: 600">Powered by Bank of Kigali</span></div>
+          <div style="font-size: 38px; font-weight: 700; margin-top: 10px; letter-spacing: -0.5px">574,000 <span style="font-size: 18px; font-weight: 600">RWF</span></div>
+          <div style="font-size: 13px; color: #9FB0C5; margin-top: 4px">Next payout Mon 30 Nov · weekly · loan instalment taken first</div>
+          <a href="Withdraw.html" style="margin-top: 20px; height: 48px; width: 200px; border-radius: 12px; background: #517A4F; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 15px">Withdraw</a>
+        </div>
+        <div class="card" style="flex: 1 1 260px">
+          <div class="h">This month</div>
+          <div style="display: flex; gap: 28px; margin-top: 14px; flex-wrap: wrap">
+            <div><div style="font-size: 26px; font-weight: 700">3.12M</div><div style="font-size: 13px; color: #6B7280">Credited, RWF</div></div>
+            <div><div style="font-size: 26px; font-weight: 700">98%</div><div style="font-size: 13px; color: #6B7280">Days paid on time</div></div>
+            <div><div style="font-size: 26px; font-weight: 700">3</div><div style="font-size: 13px; color: #6B7280">Cars working</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: baseline"><div class="h">Your cars</div><span style="font-size: 13px; color: #6B7280">Live location from Sawa</span></div>
+        <div style="overflow-x: auto; margin-top: 8px">
+          <table>
+            <thead><tr><th>Car</th><th>Driver</th><th>Where now</th><th>Driver paid today</th><th>This month</th></tr></thead>
+            <tbody>
+              <tr><td><b>RAH 214 C</b></td><td>Jean</td><td>On a trip · Kimironko</td><td><span class="pill" style="background: #EDF3EC; color: #3E6340">Paid</span></td><td>1,040,000</td></tr>
+              <tr><td><b>RAH 377 B</b></td><td>Eric</td><td>Explore trip · Musanze</td><td><span class="pill" style="background: #EDF3EC; color: #3E6340">Paid</span></td><td>1,040,000</td></tr>
+              <tr><td><b>RAH 509 D</b></td><td>Claude</td><td>Partner garage · Gikondo</td><td><span class="pill" style="background: #FEF3E2; color: #B45309">In garage</span></td><td>1,040,000</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <div class="h">Wallet activity</div>
+        <div style="margin-top: 6px">
+          <div class="act"><div>Weekly payout · 3 cars<br><span>Mon 23 Nov</span></div><b style="color: #3E6340">+720,000</b></div>
+          <div class="act"><div>BK loan instalment · RAH 509 D<br><span>Mon 23 Nov, taken before the payout</span></div><b>−146,000</b></div>
+          <div class="act" style="border: 0"><div>Withdrawal to BK ••• 2041<br><span>Mon 16 Nov · free</span></div><b>−574,000</b></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div></script>
+<script src="player.js"></script>
+<script>
+
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+
+</script>
+<script>DC.boot('OwnerWeb', 0);</script>
+</body>
+</html>

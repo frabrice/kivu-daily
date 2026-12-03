@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1320, initial-scale=1">
+<title>Booking flow map</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+html,body{overflow:hidden}
+*{scrollbar-width:none}
+*::-webkit-scrollbar{display:none}
+.lane{display:flex;align-items:stretch;gap:0}
+.lt{width:150px;flex:none;font-size:11px;font-weight:700;color:#6B7280;padding-top:14px}
+.bx{border-radius:14px;padding:10px 12px;font-size:13px;line-height:1.35;background:#fff;border:1.5px solid #D9DCE1}
+.bx b{display:block;font-size:14px;margin-bottom:2px}
+.ar{display:flex;align-items:center;justify-content:center;width:34px;flex:none;color:#9CA3AF;font-size:22px;font-weight:700}
+.tap{display:inline-block;background:#517A4F;color:#fff;font-size:10.5px;font-weight:700;border-radius:999px;padding:2px 8px;margin-bottom:4px}
+code{font-family:'JetBrains Mono',monospace;font-size:11.5px;background:#EEF1F4;border-radius:5px;padding:1px 5px}
+.ent{font-size:12.5px;padding:6px 10px;border-radius:10px;background:#F6F7F9;border:1px solid #E5E7EB}
+</style>
+<style>
+html,body{margin:0;background:#fff;-webkit-tap-highlight-color:transparent}
+html[data-tall="1"],html[data-tall="1"] body{overflow-y:auto!important;overflow-x:hidden!important;height:auto}
+#dc-root{width:1320px}
+a[data-missing]{cursor:default}
+</style>
+</head>
+<body>
+<div id="dc-root"></div>
+<script type="text/x-dc-template" id="dc-tpl"><div style="width: 1320px; height: 844px; box-sizing: border-box; padding: 36px 40px; font-family: Inter, sans-serif; color: #141B26; background: #FFFFFF">
+  <div style="display: flex; justify-content: space-between; align-items: flex-end">
+    <div><div style="font-size: 12px; font-weight: 700; color: #517A4F">Booking flow · Stage 1</div><div style="font: 700 32px Inter, sans-serif; margin-top: 4px">Three taps for the rider. The server does the rest.</div></div>
+    <div style="font-size: 13px; color: #6B7280; text-align: right">Function names are the proposed Tahura API<br>from the technical guide, not built yet</div>
+  </div>
+  <div class="lane" style="margin-top: 28px">
+    <div class="lt">Way in</div>
+    <div style="display: flex; flex-direction: column; gap: 6px; width: 190px">
+      <span class="ent">Listing · Reserve</span><span class="ent">Story · Book this place</span><span class="ent">Where to · activity card</span><span class="ent">Mr. Kivu · Book it</span><span class="ent">Plan a day · Book the day</span>
+    </div>
+    <div class="ar">→</div>
+    <div class="bx" style="width: 230px; border-color: #517A4F; background: #F3F7F2"><span class="tap">Tap 2</span><b>Booking sheet</b>Date chips from the host calendar; time, guests, ride, pickup and MoMo number already filled. Pickup time worked out from the start time.</div>
+    <div class="ar">→</div>
+    <div class="bx" style="width: 200px; border-color: #517A4F; background: #F3F7F2"><span class="tap">Tap 3</span><b>Pay</b>One button with the full price. Places held for 10 minutes.</div>
+    <div class="ar">→</div>
+    <div class="bx" style="width: 190px"><b>Approve on phone</b>MoMo PIN prompt. The screen waits on its own; no "I paid" button.</div>
+    <div class="ar">→</div>
+    <div class="bx" style="width: 170px; border-color: #517A4F; background: #F3F7F2"><b>Booked</b>Trip pass, SMS receipt, host sees it.</div>
+  </div>
+  <div class="lane" style="margin-top: 14px">
+    <div class="lt">Side paths</div>
+    <div style="width: 190px"></div>
+    <div class="ar"></div>
+    <div style="display: flex; flex-direction: column; gap: 8px; width: 230px">
+      <div class="bx" style="border-style: dashed"><b>Change pickup</b>Saved places, fare updates, back to the sheet.</div>
+      <div class="bx" style="border-style: dashed"><b>Split the cost</b>Friends get MoMo requests; hold up to 2 h.</div>
+    </div>
+    <div class="ar"></div>
+    <div style="width: 200px"></div>
+    <div class="ar"></div>
+    <div class="bx" style="width: 190px; border-color: #517A4F; background: #F6F7F9; align-self: flex-start"><b>Payment failed</b>Try again, Airtel, another number, or ask someone to pay. Hold keeps running.</div>
+    <div class="ar"></div>
+    <div class="bx" style="width: 170px; border-style: dashed; align-self: flex-start"><b>Hold runs out</b>Places go back on the host's calendar.</div>
+  </div>
+  <div class="lane" style="margin-top: 22px; background: #14233A; color: #fff; border-radius: 16px; padding: 16px 18px">
+    <div class="lt" style="color: #9DBF9A; width: 132px">What the server does</div>
+    <div style="flex: 1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; font-size: 13px; line-height: 1.5; color: #C9D3E0">
+      <div><b style="color: #fff; display: block">1 · Hold</b><code style="background: #22344D; color: #fff">kr-create-booking</code> checks the calendar, sets every price on the server, writes the booking as held with a 10-minute expiry.</div>
+      <div><b style="color: #fff; display: block">2 · Charge</b><code style="background: #22344D; color: #fff">kr-pay</code> reads the amount from the booking (never from the app) and asks InTouch to send the MoMo prompt.</div>
+      <div><b style="color: #fff; display: block">3 · Confirm</b>The InTouch callback is verified, once only. Booking becomes paid; ledger row written; host gets the "Seen" alert; Dispatch gets the ride.</div>
+      <div><b style="color: #fff; display: block">4 · Tell the app</b>Supabase Realtime (or polling <code style="background: #22344D; color: #fff">kr-booking-status</code>) moves the rider to Booked. An SMS receipt is sent.</div>
+    </div>
+  </div>
+  <div style="display: flex; gap: 26px; margin-top: 16px; font-size: 12.5px; color: #6B7280">
+    <span>Tahura today: about 12 taps over 2 steps</span><span>New: 3 taps on the normal path</span><span>Expired holds are cleared by a scheduled job</span><span>Split payments: Stage 2, after the gate</span>
+  </div>
+</div></script>
+<script src="player.js"></script>
+<script>
+
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+
+</script>
+<script>DC.boot('BookingFlow', 0);</script>
+</body>
+</html>
