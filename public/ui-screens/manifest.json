@@ -23,6 +23,25 @@
    ]
   },
   {
+   "id": "rider-trip",
+   "title": "On the trip",
+   "subtitle": "Trip code, waiting, extras and paying at the end",
+   "app": "Rider app",
+   "screens": [
+    "RideCode",
+    "RideOnTrip",
+    "RidePay",
+    "RidePayMethod",
+    "RidePayMoMo",
+    "RidePayCash",
+    "RidePaid",
+    "RideReceipt"
+   ],
+   "notes": [
+    "Rider side of the same rules\n\nWhen the driver arrives, the rider sees the trip code and the free-waiting countdown. Every extra appears as it is added and can be questioned. The receipt lists fare, waiting and each extra.\n\nPaying at the end: the rider sees the total and pays with the default method (MoMo). Change opens MoMo, Airtel, card, Kivu Prestige or cash. Cash is confirmed by the driver in his app. Kivu Kids rides are paid automatically from the Kids balance."
+   ]
+  },
+  {
    "id": "explore",
    "title": "Kivu Explore",
    "subtitle": "Landing: the only screens with the bottom menu",
@@ -114,6 +133,32 @@
    "notes": []
   },
   {
+   "id": "signup",
+   "title": "Opening an account",
+   "subtitle": "Kivu Prestige and Kivu Kids sign-up",
+   "app": "Rider app",
+   "screens": [
+    "MenuMember",
+    "PrestigeCreate",
+    "PrestigeSetupName",
+    "PrestigeTerms",
+    "PrestigeSetupTopUp",
+    "PrestigeSetupMembers",
+    "PrestigeReady",
+    "KidsHomeNew",
+    "KidsWelcome",
+    "KidsSetupName",
+    "KidsTerms",
+    "KidsSetupChild",
+    "KidsSetupPlaces",
+    "KidsSetupTopUp",
+    "KidsReady"
+   ],
+   "notes": [
+    "How sign-up works\n\nMain → Menu → the Prestige or Kids tile. A rider with no account goes straight into sign-up.\n\nEach sign-up is one tappable flow. The account card at the top fills in as you go: the type you pick, the name you type, the amount you top up, the people you add, the children you add. Nothing reaches the home page without a name and the terms ticked.\n\nEach board here opens the same flow at a later step, so you can see every step at once and still tap from there.\n\nWhen sign-up ends, the Menu remembers it: the tile then shows the account and opens the home page. Sign out in Settings resets this for a new demo."
+   ]
+  },
+  {
    "id": "prestige",
    "title": "Kivu Prestige",
    "subtitle": "Was Smart Account: one balance, many riders",
@@ -126,48 +171,10 @@
     "PrestigeTopUp",
     "PrestigeCheckout",
     "PrestigeReports",
-    "PrestigeSettings",
-    "PrestigeCreate"
+    "PrestigeSettings"
    ],
    "notes": [
     "Kivu Prestige: one balance, many riders\n\nReplaces Smart Account. Opened from the Menu (05). Top up once (MoMo, Airtel, card, bank transfer, or auto top-up). Add family, a partner, staff or guests by phone number.\n\nEach member gets a monthly limit and ride rules: when, which cars, Explore trips, approval above an amount. Members never see the balance.\nAt checkout (11f) Prestige is one payment option, with nothing to approve. Reports by member and purpose; business accounts get one monthly EBM invoice."
-   ]
-  },
-  {
-   "id": "kids",
-   "title": "Kivu Kids",
-   "subtitle": "Rides for children",
-   "app": "Rider app",
-   "screens": [
-    "KidsWelcome",
-    "KidsAddChild",
-    "KidsPlaces",
-    "KidsHome",
-    "KidsRequest",
-    "KidsSavePlace",
-    "KidsLive",
-    "KidsDone",
-    "KidsTopUp",
-    "KidsRepeat"
-   ],
-   "notes": [
-    "Kivu Kids: the school run, handled\n\nParents add each child once (name, photo, school, class); the school confirms the child. Saved places make requests one tap: home, school, Grandma's, church, sport, pool. A new address asks to be saved (12f).\n\nRequest = child(ren) + from + to + when (now, later, repeat). The fare estimate is held from the Kivu Kids balance; too little balance means top up first (12i).\nWhen the driver ends the ride inside the drop-off area, the fare goes straight to the driver's wallet. No extra confirmation."
-   ]
-  },
-  {
-   "id": "school",
-   "title": "School view",
-   "subtitle": "See only, no work",
-   "app": "Rider app",
-   "screens": [
-    "SchoolToday",
-    "SchoolRide",
-    "SchoolHistory",
-    "SchoolStudents",
-    "SchoolStudent"
-   ],
-   "notes": [
-    "School view: see only, no work\n\nSchool staff open School view from Settings (10a), like the Owner view. It is view only: nothing to approve, verify or hand over, so it adds no work to what the school already records.\n\nThey see today's rides (13a), each ride (13b): the children, the parent who booked and when, and the driver Kivu Ride assigned. Plus History (13c) and Students (13d, 13e). Every row opens.\n\nAt pickup the driver matches each child to their photo; the parent is told at once.\n\nTop right: Rider view takes them back to the Kivu Ride home."
    ]
   },
   {
@@ -187,31 +194,59 @@
    ]
   },
   {
-   "id": "rider-trip",
-   "title": "On the trip",
-   "subtitle": "Trip code, waiting and extras",
+   "id": "kids",
+   "title": "Kivu Kids",
+   "subtitle": "Rides for children",
    "app": "Rider app",
    "screens": [
-    "RideCode",
-    "RideOnTrip",
-    "RideReceipt"
+    "KidsHome",
+    "KidsHomeIdle",
+    "KidsHomeEmpty",
+    "KidsRequest",
+    "KidsLive",
+    "KidsDone",
+    "KidsTopUp",
+    "KidsAddChild",
+    "KidsPlaces",
+    "KidsSavePlace"
    ],
    "notes": [
-    "Rider side of the same rules\n\nWhen the driver arrives, the rider sees the trip code and the free-waiting countdown. Every extra appears as it is added and can be questioned. The receipt lists fare, waiting and each extra."
+    "Kivu Kids: the school run, handled\n\nParents add each child once (name, photo, school, class); the school confirms the child. Saved places make requests one tap: home, school, Grandma's, church, sport, pool. A new address asks to be saved (12f).\n\nRequest = child(ren) + from + to + when (now, later, repeat). The fare estimate is held from the Kivu Kids balance; too little balance means top up first (12i).\nWhen the driver ends the ride inside the drop-off area, the fare goes straight to the driver's wallet. No extra confirmation."
    ]
   },
   {
-   "id": "driver-pay",
-   "title": "Daily car payment",
-   "subtitle": "Pay any way, in one tap",
-   "app": "Driver app",
+   "id": "kids-schedule",
+   "title": "Kivu Kids schedule",
+   "subtitle": "The week, repeating rides and one-off bookings",
+   "app": "Rider app",
    "screens": [
-    "DriverHome",
-    "DriverPay",
-    "DriverPaid"
+    "KidsSchedule",
+    "KidsRepeat",
+    "KidsRepeatNew",
+    "KidsRepeatReview",
+    "KidsRepeatSaved",
+    "KidsRepeatDetail",
+    "KidsScheduleOne",
+    "KidsScheduled"
    ],
    "notes": [
-    "Drivers: pay any way, in one tap\n\nToday's payment sits on the driver's home screen. MoMo is remembered from last time; Airtel, a BK account or a card also work. Approve with a PIN and it's done.\n\nThe payment provider settles everything into Kivu Ride's collection account at BK.\nThe owner and Kivu Ride see it at once, so nobody calls the driver.\nKivu Explore trips (Tahura) show up as well-paid rides."
+    "How Kids scheduling works\n\nHome → Schedule shows the week. Each ride is a repeat or a one-off.\n\nRepeating: set who, route, time, days and the term once. Each ride is booked the evening before and the parent gets a message with the driver. Skip any day for free until 20:00 the evening before.\n\nPayment is automatic: the driver ends the ride and the fare comes off the Kids balance. No step for the parent."
+   ]
+  },
+  {
+   "id": "school",
+   "title": "School view",
+   "subtitle": "See only, no work",
+   "app": "Rider app",
+   "screens": [
+    "SchoolToday",
+    "SchoolRide",
+    "SchoolHistory",
+    "SchoolStudents",
+    "SchoolStudent"
+   ],
+   "notes": [
+    "School view: see only, no work\n\nSchool staff open School view from Settings (10a), like the Owner view. It is view only: nothing to approve, verify or hand over, so it adds no work to what the school already records.\n\nThey see today's rides (13a), each ride (13b): the children, the parent who booked and when, and the driver Kivu Ride assigned. Plus History (13c) and Students (13d, 13e). Every row opens.\n\nAt pickup the driver matches each child to their photo; the parent is told at once.\n\nTop right: Rider view takes them back to the Kivu Ride home."
    ]
   },
   {
@@ -244,32 +279,18 @@
    ]
   },
   {
-   "id": "owner-wallet",
-   "title": "Owner wallet",
-   "subtitle": "Powered by Bank of Kigali",
-   "app": "Owners",
+   "id": "driver-pay",
+   "title": "Daily car payment",
+   "subtitle": "Pay any way, in one tap",
+   "app": "Driver app",
    "screens": [
-    "OwnerHome",
-    "OwnerCar",
-    "Withdraw",
-    "WithdrawCode",
-    "WithdrawDone",
-    "OpenBK",
-    "OpenBKDone"
+    "DriverHome",
+    "DriverPay",
+    "DriverPaid"
    ],
    "notes": [
-    "Owner wallet, powered by Bank of Kigali\n\nBK holds every owner's money in a client account, with a sub-account in the owner's name. Kivu Ride only shows it.\n\nKivu Ride collects from drivers every day and follows up on late payments. Owners are paid into the wallet weekly (every Monday) or monthly (on the 1st), as they choose. Any BK loan instalment is taken first.\nWithdraw in 3 taps: amount, Send to (BK is the default: free and instant), confirm with a code.\nNo BK account? Open one inside the app in about 2 minutes (to confirm with BK)."
+    "Drivers: pay any way, in one tap\n\nToday's payment sits on the driver's home screen. MoMo is remembered from last time; Airtel, a BK account or a card also work. Approve with a PIN and it's done.\n\nThe payment provider settles everything into Kivu Ride's collection account at BK.\nThe owner and Kivu Ride see it at once, so nobody calls the driver.\nKivu Explore trips (Tahura) show up as well-paid rides."
    ]
-  },
-  {
-   "id": "owner-web",
-   "title": "Owners on the web",
-   "subtitle": "The same view in a browser",
-   "app": "Owners",
-   "screens": [
-    "OwnerWeb"
-   ],
-   "notes": []
   },
   {
    "id": "owner-view",
@@ -298,6 +319,34 @@
    "notes": [
     "Owner view: one app, two views\n\nOwners use the same Kivu Ride app and login. From the Menu (05) they open Settings (10a), switch to Owner view and confirm their cars once (10b).\n\nMenu: Overview (O1) · Cars (list 10c, live map 10k) · Analytics (all cars 10i, one car 10o) · Wallet (10d) · Alerts (10f).\nCar statuses: Working, In garage, No driver, Off today, Contract ended.\nEach car (O2) has four tabs: Overview and history · Money (10l) · Drivers, current and past (10m) · Fines (10n).\nExport (10p) makes a Kivu Ride branded PDF (10q) or Excel file.\n\nPayments and wallet come from BK, location, speed and fines from Sawa, drivers and service from Kivu Ride."
    ]
+  },
+  {
+   "id": "owner-wallet",
+   "title": "Owner wallet",
+   "subtitle": "Powered by Bank of Kigali",
+   "app": "Owners",
+   "screens": [
+    "OwnerHome",
+    "OwnerCar",
+    "Withdraw",
+    "WithdrawCode",
+    "WithdrawDone",
+    "OpenBK",
+    "OpenBKDone"
+   ],
+   "notes": [
+    "Owner wallet, powered by Bank of Kigali\n\nBK holds every owner's money in a client account, with a sub-account in the owner's name. Kivu Ride only shows it.\n\nKivu Ride collects from drivers every day and follows up on late payments. Owners are paid into the wallet weekly (every Monday) or monthly (on the 1st), as they choose. Any BK loan instalment is taken first.\nWithdraw in 3 taps: amount, Send to (BK is the default: free and instant), confirm with a code.\nNo BK account? Open one inside the app in about 2 minutes (to confirm with BK)."
+   ]
+  },
+  {
+   "id": "owner-web",
+   "title": "Owners on the web",
+   "subtitle": "The same view in a browser",
+   "app": "Owners",
+   "screens": [
+    "OwnerWeb"
+   ],
+   "notes": []
   }
  ],
  "screens": [
@@ -529,7 +578,7 @@
   {
    "id": "Menu",
    "code": "05",
-   "title": "Menu: wallets, rides, explore, account",
+   "title": "Menu: remembers your accounts. New: tiles start sign-up. After: they open home",
    "section": "explore",
    "w": 390,
    "h": 844,
@@ -538,11 +587,13 @@
     "CreateStart",
     "ExploreHome",
     "Inbox",
-    "KidsHome",
+    "KidsHomeNew",
+    "KidsWelcome",
     "Main",
     "OwnerSwitch",
     "Passport",
     "PlanDay",
+    "PrestigeCreate",
     "PrestigeHome",
     "Trips"
    ]
@@ -1090,15 +1141,19 @@
   {
    "id": "OwnerSwitch",
    "code": "10a",
-   "title": "Settings (from Menu): your views, by role",
+   "title": "Settings (dark): views, Kivu accounts, preferences, sign out",
    "section": "owner-view",
    "w": 390,
-   "h": 844,
+   "h": 1060,
    "interactive": true,
    "links": [
+    "KidsHomeNew",
+    "KidsWelcome",
     "Main",
     "Menu",
     "OwnerFound",
+    "PrestigeCreate",
+    "PrestigeSettings",
     "SchoolToday"
    ]
   },
@@ -1349,13 +1404,13 @@
   {
    "id": "PrestigeHome",
    "code": "11a",
-   "title": "Kivu Prestige home",
+   "title": "Kivu Prestige home: account card, balance with Top up, 3 actions",
    "section": "prestige",
    "w": 390,
    "h": 844,
    "interactive": true,
    "links": [
-    "Menu",
+    "MenuMember",
     "PrestigeAddMember",
     "PrestigeGuest",
     "PrestigeMembers",
@@ -1456,34 +1511,37 @@
   },
   {
    "id": "PrestigeCreate",
-   "code": "11i",
-   "title": "First time: create a Prestige account",
-   "section": "prestige",
+   "code": "17b",
+   "title": "Prestige sign-up, tap through: welcome, pick who it is for",
+   "section": "signup",
    "w": 390,
    "h": 844,
    "interactive": true,
    "links": [
     "Menu",
+    "PrestigeGuest",
     "PrestigeHome"
    ]
   },
   {
    "id": "KidsWelcome",
-   "code": "12a",
-   "title": "Kivu Kids: first time",
-   "section": "kids",
+   "code": "17h",
+   "title": "Kids sign-up, tap through: welcome",
+   "section": "signup",
    "w": 390,
    "h": 844,
    "interactive": true,
    "links": [
-    "KidsAddChild",
+    "KidsHomeEmpty",
+    "KidsHomeNew",
+    "KidsRepeatNew",
     "Menu"
    ]
   },
   {
    "id": "KidsAddChild",
-   "code": "12b",
-   "title": "Add a child: school and class",
+   "code": "12g",
+   "title": "Add a child",
    "section": "kids",
    "w": 390,
    "h": 844,
@@ -1495,7 +1553,7 @@
   },
   {
    "id": "KidsPlaces",
-   "code": "12c",
+   "code": "12h",
    "title": "Saved places for the kids",
    "section": "kids",
    "w": 390,
@@ -1508,8 +1566,8 @@
   },
   {
    "id": "KidsHome",
-   "code": "12d",
-   "title": "Kivu Kids home: balance, kids, next rides",
+   "code": "12a",
+   "title": "Kivu Kids home: account card, live ride, request or schedule",
    "section": "kids",
    "w": 390,
    "h": 844,
@@ -1518,15 +1576,16 @@
     "KidsAddChild",
     "KidsLive",
     "KidsPlaces",
-    "KidsRepeat",
+    "KidsRepeatDetail",
     "KidsRequest",
+    "KidsSchedule",
     "KidsTopUp",
-    "Menu"
+    "MenuMember"
    ]
   },
   {
    "id": "KidsRequest",
-   "code": "12e",
+   "code": "12b",
    "title": "Request: which child, from, to, when",
    "section": "kids",
    "w": 390,
@@ -1534,12 +1593,14 @@
    "interactive": true,
    "links": [
     "KidsHome",
-    "KidsLive"
+    "KidsLive",
+    "KidsRepeatNew",
+    "KidsScheduleOne"
    ]
   },
   {
    "id": "KidsSavePlace",
-   "code": "12f",
+   "code": "12i",
    "title": "New address: save it for next time?",
    "section": "kids",
    "w": 390,
@@ -1551,7 +1612,7 @@
   },
   {
    "id": "KidsLive",
-   "code": "12g",
+   "code": "12c",
    "title": "Live ride: picked up, on the way home",
    "section": "kids",
    "w": 390,
@@ -1563,19 +1624,19 @@
   },
   {
    "id": "KidsDone",
-   "code": "12h",
-   "title": "Dropped off: fare paid from the balance",
+   "code": "12d",
+   "title": "Dropped off: fare paid, Done opens home",
    "section": "kids",
    "w": 390,
    "h": 844,
    "interactive": true,
    "links": [
-    "KidsHome"
+    "KidsHomeIdle"
    ]
   },
   {
    "id": "KidsTopUp",
-   "code": "12i",
+   "code": "12e",
    "title": "Balance too low: top up before requesting",
    "section": "kids",
    "w": 390,
@@ -1588,15 +1649,17 @@
   },
   {
    "id": "KidsRepeat",
-   "code": "12j",
-   "title": "Repeating rides: set once for the term",
-   "section": "kids",
+   "code": "18b",
+   "title": "Repeating rides: one card per plan",
+   "section": "kids-schedule",
    "w": 390,
    "h": 844,
    "interactive": true,
    "links": [
     "KidsHome",
-    "KidsRequest"
+    "KidsRepeatDetail",
+    "KidsRepeatNew",
+    "KidsSchedule"
    ]
   },
   {
@@ -1965,19 +2028,19 @@
   {
    "id": "RideOnTrip",
    "code": "16b",
-   "title": "Rider: on the trip, waiting and a fee shown live",
+   "title": "Rider: on the trip, total so far opens payment",
    "section": "rider-trip",
    "w": 390,
    "h": 844,
    "interactive": true,
    "links": [
-    "RideReceipt"
+    "RidePay"
    ]
   },
   {
    "id": "RideReceipt",
-   "code": "16c",
-   "title": "Rider: receipt with every line",
+   "code": "16h",
+   "title": "Receipt with every line",
    "section": "rider-trip",
    "w": 390,
    "h": 844,
@@ -2011,6 +2074,399 @@
     "SchoolRide",
     "SchoolStudents",
     "SchoolToday"
+   ]
+  },
+  {
+   "id": "PrestigeSetupName",
+   "code": "17c",
+   "title": "Step 1 of 4: type the name, the card updates live",
+   "section": "signup",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "Menu",
+    "PrestigeGuest",
+    "PrestigeHome"
+   ]
+  },
+  {
+   "id": "PrestigeSetupTopUp",
+   "code": "17e",
+   "title": "Step 3 of 4: pick an amount and how to pay",
+   "section": "signup",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "Menu",
+    "PrestigeGuest",
+    "PrestigeHome"
+   ]
+  },
+  {
+   "id": "PrestigeSetupMembers",
+   "code": "17f",
+   "title": "Step 4 of 4: tap to add people",
+   "section": "signup",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "Menu",
+    "PrestigeGuest",
+    "PrestigeHome"
+   ]
+  },
+  {
+   "id": "PrestigeReady",
+   "code": "17g",
+   "title": "Welcome: your finished account card",
+   "section": "signup",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "Menu",
+    "PrestigeGuest",
+    "PrestigeHome"
+   ]
+  },
+  {
+   "id": "KidsSetupChild",
+   "code": "17k",
+   "title": "Step 3 of 5: add Ella, then Noah",
+   "section": "signup",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "KidsHomeEmpty",
+    "KidsHomeNew",
+    "KidsRepeatNew",
+    "Menu"
+   ]
+  },
+  {
+   "id": "KidsSetupPlaces",
+   "code": "17l",
+   "title": "Step 4 of 5: home, school, tap to add more",
+   "section": "signup",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "KidsHomeEmpty",
+    "KidsHomeNew",
+    "KidsRepeatNew",
+    "Menu"
+   ]
+  },
+  {
+   "id": "KidsSetupTopUp",
+   "code": "17m",
+   "title": "Step 5 of 5: balance shown in rides",
+   "section": "signup",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "KidsHomeEmpty",
+    "KidsHomeNew",
+    "KidsRepeatNew",
+    "Menu"
+   ]
+  },
+  {
+   "id": "KidsReady",
+   "code": "17n",
+   "title": "Ready: set the school runs or open Kids home",
+   "section": "signup",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "KidsHomeEmpty",
+    "KidsHomeNew",
+    "KidsRepeatNew",
+    "Menu"
+   ]
+  },
+  {
+   "id": "KidsHomeIdle",
+   "code": "12a2",
+   "title": "Kivu Kids home with no live ride: next ride booked",
+   "section": "kids",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "KidsAddChild",
+    "KidsPlaces",
+    "KidsRepeatDetail",
+    "KidsRequest",
+    "KidsSchedule",
+    "KidsTopUp",
+    "MenuMember"
+   ]
+  },
+  {
+   "id": "PrestigeTerms",
+   "code": "17d",
+   "title": "Step 2 of 4: our promises, tick to continue",
+   "section": "signup",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "Menu",
+    "PrestigeGuest",
+    "PrestigeHome"
+   ]
+  },
+  {
+   "id": "KidsSetupName",
+   "code": "17i",
+   "title": "Step 1 of 5: name it, invite who can pick up",
+   "section": "signup",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "KidsHomeEmpty",
+    "KidsHomeNew",
+    "KidsRepeatNew",
+    "Menu"
+   ]
+  },
+  {
+   "id": "KidsTerms",
+   "code": "17j",
+   "title": "Step 2 of 5: our promises, tick to continue",
+   "section": "signup",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "KidsHomeEmpty",
+    "KidsHomeNew",
+    "KidsRepeatNew",
+    "Menu"
+   ]
+  },
+  {
+   "id": "MenuMember",
+   "code": "17a",
+   "title": "Menu after sign-up: tiles open the home pages",
+   "section": "signup",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "CreateStart",
+    "ExploreHome",
+    "Inbox",
+    "KidsHome",
+    "Main",
+    "OwnerSwitch",
+    "Passport",
+    "PlanDay",
+    "PrestigeHome",
+    "Trips"
+   ]
+  },
+  {
+   "id": "KidsHomeEmpty",
+   "code": "12a3",
+   "title": "Kivu Kids home for a new parent: no child, no rides yet",
+   "section": "kids",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "KidsAddChild",
+    "KidsPlaces",
+    "KidsTopUp",
+    "MenuMember"
+   ]
+  },
+  {
+   "id": "RidePay",
+   "code": "16c",
+   "title": "Trip ended: total and pay",
+   "section": "rider-trip",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "RidePayMethod",
+    "RidePayMoMo"
+   ]
+  },
+  {
+   "id": "RidePayMethod",
+   "code": "16d",
+   "title": "Choose: MoMo, Airtel, card, Prestige or cash",
+   "section": "rider-trip",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "RidePaid",
+    "RidePay",
+    "RidePayCash"
+   ]
+  },
+  {
+   "id": "RidePayMoMo",
+   "code": "16e",
+   "title": "Approve on your phone with the MoMo PIN",
+   "section": "rider-trip",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "RidePaid",
+    "RidePay",
+    "RidePayMethod"
+   ]
+  },
+  {
+   "id": "RidePayCash",
+   "code": "16f",
+   "title": "Cash: driver confirms in his app",
+   "section": "rider-trip",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "RidePaid",
+    "RidePay",
+    "RidePayMethod"
+   ]
+  },
+  {
+   "id": "RidePaid",
+   "code": "16g",
+   "title": "Paid, rate the driver",
+   "section": "rider-trip",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "Main",
+    "RideReceipt"
+   ]
+  },
+  {
+   "id": "KidsSchedule",
+   "code": "18a",
+   "title": "Schedule, this week: every ride by day",
+   "section": "kids-schedule",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "KidsHome",
+    "KidsRepeat",
+    "KidsRepeatDetail",
+    "KidsRepeatNew",
+    "KidsScheduleOne",
+    "KidsScheduled"
+   ]
+  },
+  {
+   "id": "KidsRepeatNew",
+   "code": "18c",
+   "title": "New repeating ride: who, route, time, days, term",
+   "section": "kids-schedule",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "KidsRepeat",
+    "KidsRepeatReview"
+   ]
+  },
+  {
+   "id": "KidsRepeatReview",
+   "code": "18d",
+   "title": "Review: rides this term, cost, how it is paid",
+   "section": "kids-schedule",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "KidsRepeatNew",
+    "KidsRepeatSaved"
+   ]
+  },
+  {
+   "id": "KidsRepeatSaved",
+   "code": "18e",
+   "title": "Repeating ride set",
+   "section": "kids-schedule",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "KidsSchedule"
+   ]
+  },
+  {
+   "id": "KidsRepeatDetail",
+   "code": "18f",
+   "title": "One plan: skip a day, change, pause, end",
+   "section": "kids-schedule",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "KidsRepeat",
+    "KidsRepeatNew"
+   ]
+  },
+  {
+   "id": "KidsScheduleOne",
+   "code": "18g",
+   "title": "Schedule one ride for later",
+   "section": "kids-schedule",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "KidsSchedule",
+    "KidsScheduled"
+   ]
+  },
+  {
+   "id": "KidsScheduled",
+   "code": "18h",
+   "title": "One ride scheduled",
+   "section": "kids-schedule",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "KidsSchedule"
+   ]
+  },
+  {
+   "id": "KidsHomeNew",
+   "code": "17h0",
+   "title": "Kids home on day one: set the school runs",
+   "section": "signup",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "KidsAddChild",
+    "KidsPlaces",
+    "KidsRepeatNew",
+    "KidsRequest",
+    "KidsSchedule",
+    "KidsTopUp",
+    "MenuMember"
    ]
   }
  ]

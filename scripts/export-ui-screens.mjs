@@ -26,10 +26,12 @@ const SECTIONS = {
   4: { id: 'booking', title: 'Booking', subtitle: 'The visit and the ride, one payment', app: 'Rider app' },
   5: { id: 'after', title: 'After booking', subtitle: 'Never left wondering', app: 'Rider app' },
   6: { id: 'creator', title: 'Plan a day & creators', subtitle: 'One driver all day · Become a creator', app: 'Rider app' },
-  16: { id: 'rider-trip', title: 'On the trip', subtitle: 'Trip code, waiting and extras', app: 'Rider app' },
+  16: { id: 'rider-trip', title: 'On the trip', subtitle: 'Trip code, waiting, extras and paying at the end', app: 'Rider app' },
+  17: { id: 'signup', title: 'Opening an account', subtitle: 'Kivu Prestige and Kivu Kids sign-up', app: 'Rider app' },
   11: { id: 'prestige', title: 'Kivu Prestige', subtitle: 'Was Smart Account: one balance, many riders', app: 'Rider app' },
   15: { id: 'guest', title: 'Prestige: ride for a guest', subtitle: 'The guest needs no app', app: 'Rider app' },
   12: { id: 'kids', title: 'Kivu Kids', subtitle: 'Rides for children', app: 'Rider app' },
+  18: { id: 'kids-schedule', title: 'Kivu Kids schedule', subtitle: 'The week, repeating rides and one-off bookings', app: 'Rider app' },
   13: { id: 'school', title: 'School view', subtitle: 'See only, no work', app: 'Rider app' },
   14: { id: 'driver-app', title: 'Driver app', subtitle: 'Every state, from going online to the wallet', app: 'Driver app' },
   8: { id: 'driver-pay', title: 'Daily car payment', subtitle: 'Pay any way, in one tap', app: 'Driver app' },
@@ -38,6 +40,9 @@ const SECTIONS = {
   9: { id: 'owner-web', title: 'Owners on the web', subtitle: 'The same view in a browser', app: 'Owners' },
 };
 const APP_ORDER = ['Rider app', 'Driver app', 'Owners'];
+// Flow order in the list, by canvas title number; rows not listed go last.
+const RANK = [1, 16, 2, 3, 4, 5, 6, 17, 11, 15, 12, 18, 13, 14, 8, 10, 7, 9];
+const rank = (n) => (RANK.indexOf(n) + 1) || 1000 + n;
 
 // ---------------------------------------------------------------- rows
 const titles = Object.entries(canvas.notes)
@@ -128,7 +133,7 @@ ${logic}
 }
 
 // ---------------------------------------------------------------- manifest
-const ordered = [...sections.values()].sort((a, b) => APP_ORDER.indexOf(a.app) - APP_ORDER.indexOf(b.app) || a.num - b.num);
+const ordered = [...sections.values()].sort((a, b) => APP_ORDER.indexOf(a.app) - APP_ORDER.indexOf(b.app) || rank(a.num) - rank(b.num));
 const keep = new Set(screens.map((s) => `${s.id}.html`));
 for (const f of fs.readdirSync(out)) {
   if (f.endsWith('.html') && !keep.has(f)) { fs.unlinkSync(path.join(out, f)); console.log(`  removed ${f}`); }

@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=390, initial-scale=1">
+<title>Kivu Kids: schedule one ride</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+html,body{overflow:hidden}
+*{scrollbar-width:none}
+*::-webkit-scrollbar{display:none}
+a{color:inherit;text-decoration:none}a:hover{color:inherit}
+.row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #F0F1F4}
+.ic{width:40px;height:40px;border-radius:12px;background:#F3F4F6;display:flex;align-items:center;justify-content:center;flex:none}
+.t{font-weight:600;font-size:14.5px;color:#141B26}
+.s{font-size:12.5px;color:#6B7280;margin-top:2px}
+.pill{font-size:11.5px;font-weight:700;border-radius:999px;padding:4px 10px;flex:none;white-space:nowrap}
+.chip{font-size:13px;font-weight:600;border-radius:999px;padding:8px 13px;background:#F3F4F6;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.chip.on{background:#14233A;color:#fff}
+.lab{font-size:12.5px;font-weight:600;color:#6B7280;letter-spacing:.2px}
+.h{font-weight:700;font-size:16px}
+.fld{border:1.5px solid #E5E7EB;border-radius:12px;padding:10px 14px;margin-top:8px}
+.fld span{display:block;font-size:11.5px;color:#6B7280;font-weight:600}
+.fld b{display:block;font-size:15px;font-weight:600;margin-top:2px}
+.btn{height:52px;border-radius:12px;background:#517A4F;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:16px}
+.btn2{height:48px;border-radius:12px;border:1.5px solid #E5E7EB;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:15px}
+.tg{width:42px;height:24px;border-radius:999px;background:#517A4F;position:relative;flex:none}
+.tg:after{content:"";position:absolute;right:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff}
+.tg.off{background:#D1D5DB}.tg.off:after{right:auto;left:3px}
+.bar{height:6px;border-radius:3px;background:#EEF0F3;overflow:hidden}
+.bar i{display:block;height:6px;border-radius:3px}
+input{font-family:Inter,sans-serif}input:focus{outline:none}
+</style>
+<style>
+html,body{margin:0;background:#fff;-webkit-tap-highlight-color:transparent}
+html[data-tall="1"],html[data-tall="1"] body{overflow-y:auto!important;overflow-x:hidden!important;height:auto}
+#dc-root{width:390px}
+a[data-missing]{cursor:default}
+</style>
+</head>
+<body>
+<div id="dc-root"></div>
+<script type="text/x-dc-template" id="dc-tpl"><div style="width: 390px; height: 844px; position: relative; overflow: hidden; font-family: Inter, sans-serif; color: #141B26; background: #fff">
+  <div style="padding: 14px 16px; display: flex; align-items: center; gap: 12px"><a href="KidsSchedule.html" aria-label="Back" style="width: 40px; height: 40px; border-radius: 50%; background: #F3F4F6; display: flex; align-items: center; justify-content: center; flex: none"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#141B26" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"></path></svg></a><div style="font-weight: 700; font-size: 18px; flex: 1">Schedule one ride</div></div>
+  <div style="padding: 0 20px">
+    <div class="lab" style="margin-top: 0px">WHO</div>
+    <div style="display: flex; gap: 8px; margin-top: 8px"><span onClick="{{ c_who_0 }}" style="cursor: pointer; border-radius: 999px; padding: 5px 12px 5px 5px; display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; {{ s_who_0 }}"><span style="width: 28px; height: 28px; border-radius: 50%; background: #E8ECF1; color: #14233A; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 10px; flex: none">EU</span>Ella<sc-if value="{{ w_who_0 }}" hint-placeholder-val="{{ true }}"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#517A4F" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg></sc-if></span><span onClick="{{ c_who_1 }}" style="cursor: pointer; border-radius: 999px; padding: 5px 12px 5px 5px; display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; {{ s_who_1 }}"><span style="width: 28px; height: 28px; border-radius: 50%; background: #E8ECF1; color: #14233A; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 10px; flex: none">NU</span>Noah<sc-if value="{{ w_who_1 }}" hint-placeholder-val="{{ true }}"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#517A4F" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg></sc-if></span></div>
+    <div class="lab" style="margin-top: 16px">ROUTE</div>
+    <div style="border: 1px solid #E9ECF0; border-radius: 16px; padding: 4px 14px; margin-top: 8px; position: relative">
+      <div style="display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #F0F1F4"><span class="ic" style="background: #F3F4F6"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#14233A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10 12 5 2 10l10 5 10-5z"></path><path d="M6 12v5c3 2 9 2 12 0v-5"></path></svg></span><div style="flex: 1"><div class="s" style="margin: 0">From</div><div class="t">School <span style="font-weight: 400; color: #6B7280">· Umucyo Primary</span></div></div></div>
+      <div style="display: flex; align-items: center; gap: 12px; padding: 10px 0"><span class="ic" style="background: #F3F4F6"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#14233A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7z"></path></svg></span><div style="flex: 1"><div class="s" style="margin: 0">To</div><div class="t">Grandma's <span style="font-weight: 400; color: #6B7280">· Kicukiro</span></div></div></div>
+      <span style="position: absolute; right: 14px; top: 50%; margin-top: -17px; width: 34px; height: 34px; border-radius: 50%; background: #fff; border: 1px solid #E5E7EB; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#14233A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16M3 8l4-4 4 4M17 20V4M21 16l-4 4-4-4"></path></svg></span>
+    </div>
+    <div class="lab" style="margin-top: 16px">DAY</div>
+    <div style="margin-top: 8px"><div style="display: flex; gap: 2px; border: 1px solid #EEF0F3; border-radius: 18px; padding: 4px"><div onClick="{{ c_day_0 }}" style="cursor: pointer; flex: 1; border-radius: 14px; padding: 8px 0; text-align: center; {{ s_day_0 }}"><div style="font-size: 11.5px; opacity: .7">Mon</div><div style="font-size: 16px; font-weight: 700; margin-top: 2px">7</div></div><div onClick="{{ c_day_1 }}" style="cursor: pointer; flex: 1; border-radius: 14px; padding: 8px 0; text-align: center; {{ s_day_1 }}"><div style="font-size: 11.5px; opacity: .7">Tue</div><div style="font-size: 16px; font-weight: 700; margin-top: 2px">8</div></div><div onClick="{{ c_day_2 }}" style="cursor: pointer; flex: 1; border-radius: 14px; padding: 8px 0; text-align: center; {{ s_day_2 }}"><div style="font-size: 11.5px; opacity: .7">Wed</div><div style="font-size: 16px; font-weight: 700; margin-top: 2px">9</div></div><div onClick="{{ c_day_3 }}" style="cursor: pointer; flex: 1; border-radius: 14px; padding: 8px 0; text-align: center; {{ s_day_3 }}"><div style="font-size: 11.5px; opacity: .7">Thu</div><div style="font-size: 16px; font-weight: 700; margin-top: 2px">10</div></div><div onClick="{{ c_day_4 }}" style="cursor: pointer; flex: 1; border-radius: 14px; padding: 8px 0; text-align: center; {{ s_day_4 }}"><div style="font-size: 11.5px; opacity: .7">Fri</div><div style="font-size: 16px; font-weight: 700; margin-top: 2px">11</div></div><div onClick="{{ c_day_5 }}" style="cursor: pointer; flex: 1; border-radius: 14px; padding: 8px 0; text-align: center; {{ s_day_5 }}"><div style="font-size: 11.5px; opacity: .7">Sat</div><div style="font-size: 16px; font-weight: 700; margin-top: 2px">12</div></div><div onClick="{{ c_day_6 }}" style="cursor: pointer; flex: 1; border-radius: 14px; padding: 8px 0; text-align: center; {{ s_day_6 }}"><div style="font-size: 11.5px; opacity: .7">Sun</div><div style="font-size: 16px; font-weight: 700; margin-top: 2px">13</div></div></div></div>
+    <div class="lab" style="margin-top: 16px">PICK-UP TIME</div>
+    <div style="display: flex; gap: 8px; margin-top: 8px"><span onClick="{{ c_time_0 }}" style="cursor: pointer; font-size: 13.5px; font-weight: 600; border-radius: 999px; padding: 9px 14px; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; {{ s_time_0 }}">16:15</span><span onClick="{{ c_time_1 }}" style="cursor: pointer; font-size: 13.5px; font-weight: 600; border-radius: 999px; padding: 9px 14px; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; {{ s_time_1 }}">16:30</span><span onClick="{{ c_time_2 }}" style="cursor: pointer; font-size: 13.5px; font-weight: 600; border-radius: 999px; padding: 9px 14px; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; {{ s_time_2 }}">16:45</span><span onClick="{{ c_time_3 }}" style="cursor: pointer; font-size: 13.5px; font-weight: 600; border-radius: 999px; padding: 9px 14px; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; {{ s_time_3 }}">17:00</span></div>
+    <div style="margin-top: 16px; background: #F7F8FA; border-radius: 16px; padding: 12px 14px">
+      <div style="display: flex; justify-content: space-between; font-size: 14px"><span style="color: #6B7280">School to Grandma's</span><b>≈ 4,200 RWF</b></div>
+      <div style="font-size: 12.5px; color: #6B7280; margin-top: 6px">Paid from the Kids balance when the ride ends</div>
+    </div>
+  </div>
+  <div style="position: absolute; left: 20px; right: 20px; bottom: 24px"><a href="KidsScheduled.html" class="btn">Schedule for {{ t_day }}, {{ t_time }}</a></div>
+</div></script>
+<script src="player.js"></script>
+<script>
+
+class Component extends DCLogic {
+  constructor(...a) {
+    super(...a);
+    this.state = Object.assign({}, this.state || {}, {"who": [1], "day": 2, "time": 1});
+    try { for (const f of []) this.state['f_' + f] = window.localStorage.getItem('kivu_' + f) === '1'; } catch (e) {}
+  }
+  renderVals() {
+    const G = {"who": {"n": 2, "multi": true}, "day": {"n": 7, "multi": false}, "time": {"n": 4, "multi": false}}, ST = {"who_0": ["border: 1.5px solid #517A4F; background: #F3F7F2", "border: 1.5px solid #E5E7EB; background: #fff"], "who_1": ["border: 1.5px solid #517A4F; background: #F3F7F2", "border: 1.5px solid #E5E7EB; background: #fff"], "day_0": ["background: #14233A; color: #fff", "background: transparent; color: #141B26"], "day_1": ["background: #14233A; color: #fff", "background: transparent; color: #141B26"], "day_2": ["background: #14233A; color: #fff", "background: transparent; color: #141B26"], "day_3": ["background: #14233A; color: #fff", "background: transparent; color: #141B26"], "day_4": ["background: #14233A; color: #fff", "background: transparent; color: #141B26"], "day_5": ["background: #14233A; color: #fff", "background: transparent; color: #141B26"], "day_6": ["background: #14233A; color: #fff", "background: transparent; color: #141B26"], "time_0": ["background: #14233A; color: #fff", "background: #F3F4F6; color: #141B26"], "time_1": ["background: #14233A; color: #fff", "background: #F3F4F6; color: #141B26"], "time_2": ["background: #14233A; color: #fff", "background: #F3F4F6; color: #141B26"], "time_3": ["background: #14233A; color: #fff", "background: #F3F4F6; color: #141B26"]}, L = {"day": {"": ["Mon 7 Dec", "Tue 8 Dec", "Wed 9 Dec", "Thu 10 Dec", "Fri 11 Dec", "Sat 12 Dec", "Sun 13 Dec"]}, "time": {"": ["16:15", "16:30", "16:45", "17:00"]}}, IN = {}, SUG = {}, FL = [];
+    const s = this.state, v = {};
+    const on = (g, i) => G[g].multi ? (s[g] || []).indexOf(i) >= 0 : (G[g].toggle ? (i === 1) === (s[g] === 1) : s[g] === i);
+    for (const g in G) {
+      const c = G[g];
+      for (let i = 0; i < c.n; i++) {
+        const o = on(g, i);
+        v['w_' + g + '_' + i] = o;
+        v['x_' + g + '_' + i] = !o;
+        const st = ST[g + '_' + i];
+        if (st) v['s_' + g + '_' + i] = o ? st[0] : st[1];
+        v['c_' + g + '_' + i] = () => {
+          if (c.multi) { const a = (this.state[g] || []).slice(); const k = a.indexOf(i); if (k >= 0) a.splice(k, 1); else a.push(i); this.setState({ [g]: a }); }
+          else if (c.toggle) this.setState({ [g]: this.state[g] === 1 ? 0 : 1 });
+          else this.setState({ [g]: i });
+          if (c.flag && i === c.flagAt) { try { window.localStorage.setItem('kivu_' + c.flag, '1'); } catch (e) {} }
+        };
+      }
+      if (c.toggle) v['tc_' + g] = s[g] === 1 ? '' : ' off';
+      const n = c.multi ? (s[g] || []).length : s[g];
+      v['n_' + g] = n;
+      if (L[g]) for (const k in L[g]) { const arr = L[g][k]; v['t_' + g + (k ? '_' + k : '')] = arr[Math.min(n, arr.length - 1)]; }
+    }
+    for (const k in IN) {
+      const val = s['in_' + k] || '';
+      v['in_' + k] = val;
+      v['dn_' + k] = val || IN[k];
+      v['set_' + k] = (e) => this.setState({ ['in_' + k]: e.target.value });
+      (SUG[k] || []).forEach((t, j) => { v['sug_' + k + '_' + j] = () => this.setState({ ['in_' + k]: t }); });
+    }
+    for (const f of FL) { v['f_' + f] = !!s['f_' + f]; v['nf_' + f] = !s['f_' + f]; }
+    v.signout = () => { try { for (const f of ['prestige', 'kids']) window.localStorage.removeItem('kivu_' + f); } catch (e) {} };
+    return v;
+  }
+}
+
+</script>
+<script>DC.boot('KidsScheduleOne', 0);</script>
+</body>
+</html>

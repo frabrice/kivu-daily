@@ -1,6 +1,6 @@
 /* Kivu Daily · App UIs screen player.
-   Runs one exported design screen on its own: {{ holes }}, onClick, style
-   objects, <sc-if> blocks and setState. Talks to the App UIs page around it
+   Runs one exported design screen on its own: {{ holes }}, onClick, onChange,
+   style objects, nested <sc-if> blocks and setState. Talks to the App UIs page around it
    (postMessage) for navigation, swipe-back and the status-bar colour. */
 (function () {
   var MSG = 'kd-app-ui';
@@ -28,15 +28,26 @@
 
   function render() {
     var vals = inst ? inst.renderVals() || {} : {};
-    var html = tpl.replace(/<sc-if value="\{\{\s*(\w+)\s*\}\}"[^>]*>([\s\S]*?)<\/sc-if>/g, function (_, k, inner) { return vals[k] ? inner : ''; });
+    // <sc-if> blocks can sit inside each other: resolve the innermost first.
+    var IF = /<sc-if value="\{\{\s*(\w+)\s*\}\}"[^>]*>((?:(?!<sc-if[\s>])[\s\S])*?)<\/sc-if>/g, html = tpl, prev;
+    do { prev = html; html = html.replace(IF, function (_, k, inner) { return vals[k] ? inner : ''; }); } while (html !== prev);
     html = html.replace(/style="\{\{\s*(\w+)\s*\}\}"/g, function (_, k) { return 'style="' + esc(css(vals[k])) + '"'; });
     html = html.replace(/onClick="\{\{\s*(\w+)\s*\}\}"/g, function (_, k) { return 'data-dc-on="' + k + '"'; });
+    html = html.replace(/onChange="\{\{\s*(\w+)\s*\}\}"/g, function (_, k) { return 'data-dc-change="' + k + '"'; });
     html = html.replace(/\{\{\s*(\w+)\s*\}\}/g, function (_, k) { return vals[k] == null ? '' : esc(vals[k]); });
-    // keep inner scroll positions across re-renders
-    var scrolls = [];
+    // keep inner scroll positions, and the field being typed in, across re-renders
+    var scrolls = [], focus = null, act = document.activeElement;
     if (root.firstChild) root.querySelectorAll('*').forEach(function (el, i) { if (el.scrollTop) scrolls.push([i, el.scrollTop]); });
+    if (act && root.contains(act) && /INPUT|TEXTAREA/.test(act.tagName)) {
+      focus = [Array.prototype.indexOf.call(root.querySelectorAll('input,textarea'), act), act.selectionStart, act.selectionEnd];
+    }
     root.innerHTML = html;
     if (scrolls.length) { var all = root.querySelectorAll('*'); scrolls.forEach(function (s) { if (all[s[0]]) all[s[0]].scrollTop = s[1]; }); }
+    if (focus) { var f = root.querySelectorAll('input,textarea')[focus[0]]; if (f) { f.focus(); try { f.setSelectionRange(focus[1], focus[2]); } catch (e) {} } }
+    root.querySelectorAll('[data-dc-change]').forEach(function (el) {
+      var fn = vals[el.getAttribute('data-dc-change')];
+      if (typeof fn === 'function') el.addEventListener('input', function (e) { fn(e); });
+    });
     root.querySelectorAll('[data-dc-on]').forEach(function (el) {
       var fn = vals[el.getAttribute('data-dc-on')];
       if (typeof fn === 'function') el.addEventListener('click', function (e) { e.preventDefault(); fn(); });
