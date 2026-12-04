@@ -61,7 +61,7 @@ a[data-missing]{cursor:default}
   </div>
 
 </div></script>
-<script src="player.js"></script>
+<script src="player.js?v=2026-12-04T15:18Z"></script>
 <script>
 
 class Component extends DCLogic {
@@ -92,15 +92,18 @@ class Component extends DCLogic {
       if (c.toggle) v['tc_' + g] = s[g] === 1 ? '' : ' off';
       const n = c.multi ? (s[g] || []).length : s[g];
       v['n_' + g] = n;
-      if (L[g]) for (const k in L[g]) { const arr = L[g][k]; v['t_' + g + (k ? '_' + k : '')] = arr[Math.min(n, arr.length - 1)]; }
+      if (L[g]) for (const k in L[g]) { const arr = L[g][k].v; v['t_' + g + (k ? '_' + k : '')] = (n < 0 || n === undefined) ? L[g][k].none : arr[Math.min(n, arr.length - 1)]; }
     }
     for (const k in IN) {
       const val = s['in_' + k] || '';
       v['in_' + k] = val;
       v['dn_' + k] = val || IN[k];
+      v['has_' + k] = !!val; v['no_' + k] = !val;
       v['set_' + k] = (e) => this.setState({ ['in_' + k]: e.target.value });
       (SUG[k] || []).forEach((t, j) => { v['sug_' + k + '_' + j] = () => this.setState({ ['in_' + k]: t }); });
     }
+    const CONDS = {};
+    for (const c in CONDS) { const r = !!CONDS[c](s); v[c] = r; v['not_' + c] = !r; }
     for (const f of FL) { v['f_' + f] = !!s['f_' + f]; v['nf_' + f] = !s['f_' + f]; }
     v.signout = () => { try { for (const f of ['prestige', 'kids']) window.localStorage.removeItem('kivu_' + f); } catch (e) {} };
     return v;

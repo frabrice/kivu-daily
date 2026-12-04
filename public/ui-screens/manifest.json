@@ -1,5 +1,5 @@
 {
- "version": "2026-12-03",
+ "version": "2026-12-04T15:18Z",
  "source": "Kivu Explore App Screens (Claude Design canvas)",
  "sections": [
   {
@@ -143,19 +143,16 @@
     "PrestigeSetupName",
     "PrestigeTerms",
     "PrestigeSetupTopUp",
-    "PrestigeSetupMembers",
     "PrestigeReady",
     "KidsHomeNew",
     "KidsWelcome",
-    "KidsSetupName",
-    "KidsTerms",
     "KidsSetupChild",
     "KidsSetupPlaces",
-    "KidsSetupTopUp",
+    "KidsTerms",
     "KidsReady"
    ],
    "notes": [
-    "How sign-up works\n\nMain → Menu → the Prestige or Kids tile. A rider with no account goes straight into sign-up.\n\nEach sign-up is one tappable flow. The account card at the top fills in as you go: the type you pick, the name you type, the amount you top up, the people you add, the children you add. Nothing reaches the home page without a name and the terms ticked.\n\nEach board here opens the same flow at a later step, so you can see every step at once and still tap from there.\n\nWhen sign-up ends, the Menu remembers it: the tile then shows the account and opens the home page. Sign out in Settings resets this for a new demo."
+    "How sign-up works\n\nMain → Menu → the Kivu Prestige or Kivu Kids tile. A rider with no account goes straight into sign-up.\n\nThree steps each, shown as Step 1 of 3 at the top. Nothing is filled in for you: the account card starts empty and fills in as you pick and type. Continue stays grey until the step is done (a type and a name, a child, the terms ticked).\n\nPrestige: who it is for + name → terms → first top-up. Add people after, from the home page.\nKids: your children → home and who picks up → terms. Then set the school runs.\n\nEach board opens the same flow at a later step, so you can see every step and still tap from there. When sign-up ends, the Menu remembers it; Sign out in Settings resets it for a new demo."
    ]
   },
   {
@@ -246,7 +243,7 @@
     "SchoolStudent"
    ],
    "notes": [
-    "School view: see only, no work\n\nSchool staff open School view from Settings (10a), like the Owner view. It is view only: nothing to approve, verify or hand over, so it adds no work to what the school already records.\n\nThey see today's rides (13a), each ride (13b): the children, the parent who booked and when, and the driver Kivu Ride assigned. Plus History (13c) and Students (13d, 13e). Every row opens.\n\nAt pickup the driver matches each child to their photo; the parent is told at once.\n\nTop right: Rider view takes them back to the Kivu Ride home."
+    "Kivu Places: see only, no work\n\nKivu Places is the app for any location whose people come and go by Kivu: schools first, later hotels, hospitals, offices, venues. The header shows the place type (here: School). Staff open it from Settings → Switch Kivu app → Kivu Places. It is view only: nothing to approve, verify or hand over, so it adds no work to what the school already records.\n\nThey see today's rides (13a), each ride (13b): the children, the parent who booked and when, and the driver Kivu Ride assigned. Plus History (13c) and Students (13d, 13e). Every row opens.\n\nAt pickup the driver matches each child to their photo; the parent is told at once.\n\nTop right: Rider view takes them back to the Kivu Ride home."
    ]
   },
   {
@@ -1147,6 +1144,7 @@
    "h": 1060,
    "interactive": true,
    "links": [
+    "DrvOffline",
     "KidsHomeNew",
     "KidsWelcome",
     "Main",
@@ -1411,7 +1409,6 @@
    "interactive": true,
    "links": [
     "MenuMember",
-    "PrestigeAddMember",
     "PrestigeGuest",
     "PrestigeMembers",
     "PrestigeReports",
@@ -1512,21 +1509,21 @@
   {
    "id": "PrestigeCreate",
    "code": "17b",
-   "title": "Prestige sign-up, tap through: welcome, pick who it is for",
+   "title": "Prestige sign-up, tap through: welcome, no name yet",
    "section": "signup",
    "w": 390,
    "h": 844,
    "interactive": true,
    "links": [
     "Menu",
-    "PrestigeGuest",
+    "PrestigeAddMember",
     "PrestigeHome"
    ]
   },
   {
    "id": "KidsWelcome",
    "code": "17h",
-   "title": "Kids sign-up, tap through: welcome",
+   "title": "Kids sign-up, tap through: how it works",
    "section": "signup",
    "w": 390,
    "h": 844,
@@ -1936,7 +1933,8 @@
    "links": [
     "DrvOnline",
     "DrvTrips",
-    "DrvWallet"
+    "DrvWallet",
+    "OwnerSwitch"
    ]
   },
   {
@@ -2079,48 +2077,34 @@
   {
    "id": "PrestigeSetupName",
    "code": "17c",
-   "title": "Step 1 of 4: type the name, the card updates live",
+   "title": "Step 1 of 3: pick who it is for, type the name",
    "section": "signup",
    "w": 390,
    "h": 844,
    "interactive": true,
    "links": [
     "Menu",
-    "PrestigeGuest",
+    "PrestigeAddMember",
     "PrestigeHome"
    ]
   },
   {
    "id": "PrestigeSetupTopUp",
    "code": "17e",
-   "title": "Step 3 of 4: pick an amount and how to pay",
+   "title": "Step 3 of 3: first top-up",
    "section": "signup",
    "w": 390,
    "h": 844,
    "interactive": true,
    "links": [
     "Menu",
-    "PrestigeGuest",
-    "PrestigeHome"
-   ]
-  },
-  {
-   "id": "PrestigeSetupMembers",
-   "code": "17f",
-   "title": "Step 4 of 4: tap to add people",
-   "section": "signup",
-   "w": 390,
-   "h": 844,
-   "interactive": true,
-   "links": [
-    "Menu",
-    "PrestigeGuest",
+    "PrestigeAddMember",
     "PrestigeHome"
    ]
   },
   {
    "id": "PrestigeReady",
-   "code": "17g",
+   "code": "17f",
    "title": "Welcome: your finished account card",
    "section": "signup",
    "w": 390,
@@ -2128,14 +2112,14 @@
    "interactive": true,
    "links": [
     "Menu",
-    "PrestigeGuest",
+    "PrestigeAddMember",
     "PrestigeHome"
    ]
   },
   {
    "id": "KidsSetupChild",
-   "code": "17k",
-   "title": "Step 3 of 5: add Ella, then Noah",
+   "code": "17i",
+   "title": "Step 1 of 3: add Ella, then Noah",
    "section": "signup",
    "w": 390,
    "h": 844,
@@ -2149,23 +2133,8 @@
   },
   {
    "id": "KidsSetupPlaces",
-   "code": "17l",
-   "title": "Step 4 of 5: home, school, tap to add more",
-   "section": "signup",
-   "w": 390,
-   "h": 844,
-   "interactive": true,
-   "links": [
-    "KidsHomeEmpty",
-    "KidsHomeNew",
-    "KidsRepeatNew",
-    "Menu"
-   ]
-  },
-  {
-   "id": "KidsSetupTopUp",
-   "code": "17m",
-   "title": "Step 5 of 5: balance shown in rides",
+   "code": "17j",
+   "title": "Step 2 of 3: home and who can pick up",
    "section": "signup",
    "w": 390,
    "h": 844,
@@ -2179,7 +2148,7 @@
   },
   {
    "id": "KidsReady",
-   "code": "17n",
+   "code": "17l",
    "title": "Ready: set the school runs or open Kids home",
    "section": "signup",
    "w": 390,
@@ -2213,36 +2182,21 @@
   {
    "id": "PrestigeTerms",
    "code": "17d",
-   "title": "Step 2 of 4: our promises, tick to continue",
+   "title": "Step 2 of 3: our promises, tick to continue",
    "section": "signup",
    "w": 390,
    "h": 844,
    "interactive": true,
    "links": [
     "Menu",
-    "PrestigeGuest",
+    "PrestigeAddMember",
     "PrestigeHome"
    ]
   },
   {
-   "id": "KidsSetupName",
-   "code": "17i",
-   "title": "Step 1 of 5: name it, invite who can pick up",
-   "section": "signup",
-   "w": 390,
-   "h": 844,
-   "interactive": true,
-   "links": [
-    "KidsHomeEmpty",
-    "KidsHomeNew",
-    "KidsRepeatNew",
-    "Menu"
-   ]
-  },
-  {
    "id": "KidsTerms",
-   "code": "17j",
-   "title": "Step 2 of 5: our promises, tick to continue",
+   "code": "17k",
+   "title": "Step 3 of 3: our promise, tick to finish",
    "section": "signup",
    "w": 390,
    "h": 844,

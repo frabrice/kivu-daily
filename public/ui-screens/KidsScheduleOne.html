@@ -63,7 +63,7 @@ a[data-missing]{cursor:default}
   </div>
   <div style="position: absolute; left: 20px; right: 20px; bottom: 24px"><a href="KidsScheduled.html" class="btn">Schedule for {{ t_day }}, {{ t_time }}</a></div>
 </div></script>
-<script src="player.js"></script>
+<script src="player.js?v=2026-12-04T15:18Z"></script>
 <script>
 
 class Component extends DCLogic {
@@ -73,7 +73,7 @@ class Component extends DCLogic {
     try { for (const f of []) this.state['f_' + f] = window.localStorage.getItem('kivu_' + f) === '1'; } catch (e) {}
   }
   renderVals() {
-    const G = {"who": {"n": 2, "multi": true}, "day": {"n": 7, "multi": false}, "time": {"n": 4, "multi": false}}, ST = {"who_0": ["border: 1.5px solid #517A4F; background: #F3F7F2", "border: 1.5px solid #E5E7EB; background: #fff"], "who_1": ["border: 1.5px solid #517A4F; background: #F3F7F2", "border: 1.5px solid #E5E7EB; background: #fff"], "day_0": ["background: #14233A; color: #fff", "background: transparent; color: #141B26"], "day_1": ["background: #14233A; color: #fff", "background: transparent; color: #141B26"], "day_2": ["background: #14233A; color: #fff", "background: transparent; color: #141B26"], "day_3": ["background: #14233A; color: #fff", "background: transparent; color: #141B26"], "day_4": ["background: #14233A; color: #fff", "background: transparent; color: #141B26"], "day_5": ["background: #14233A; color: #fff", "background: transparent; color: #141B26"], "day_6": ["background: #14233A; color: #fff", "background: transparent; color: #141B26"], "time_0": ["background: #14233A; color: #fff", "background: #F3F4F6; color: #141B26"], "time_1": ["background: #14233A; color: #fff", "background: #F3F4F6; color: #141B26"], "time_2": ["background: #14233A; color: #fff", "background: #F3F4F6; color: #141B26"], "time_3": ["background: #14233A; color: #fff", "background: #F3F4F6; color: #141B26"]}, L = {"day": {"": ["Mon 7 Dec", "Tue 8 Dec", "Wed 9 Dec", "Thu 10 Dec", "Fri 11 Dec", "Sat 12 Dec", "Sun 13 Dec"]}, "time": {"": ["16:15", "16:30", "16:45", "17:00"]}}, IN = {}, SUG = {}, FL = [];
+    const G = {"who": {"n": 2, "multi": true}, "day": {"n": 7, "multi": false}, "time": {"n": 4, "multi": false}}, ST = {"who_0": ["border: 1.5px solid #517A4F; background: #F3F7F2", "border: 1.5px solid #E5E7EB; background: #fff"], "who_1": ["border: 1.5px solid #517A4F; background: #F3F7F2", "border: 1.5px solid #E5E7EB; background: #fff"], "day_0": ["background: #14233A; color: #fff", "background: transparent; color: #141B26"], "day_1": ["background: #14233A; color: #fff", "background: transparent; color: #141B26"], "day_2": ["background: #14233A; color: #fff", "background: transparent; color: #141B26"], "day_3": ["background: #14233A; color: #fff", "background: transparent; color: #141B26"], "day_4": ["background: #14233A; color: #fff", "background: transparent; color: #141B26"], "day_5": ["background: #14233A; color: #fff", "background: transparent; color: #141B26"], "day_6": ["background: #14233A; color: #fff", "background: transparent; color: #141B26"], "time_0": ["background: #14233A; color: #fff", "background: #F3F4F6; color: #141B26"], "time_1": ["background: #14233A; color: #fff", "background: #F3F4F6; color: #141B26"], "time_2": ["background: #14233A; color: #fff", "background: #F3F4F6; color: #141B26"], "time_3": ["background: #14233A; color: #fff", "background: #F3F4F6; color: #141B26"]}, L = {"day": {"": {"v": ["Mon 7 Dec", "Tue 8 Dec", "Wed 9 Dec", "Thu 10 Dec", "Fri 11 Dec", "Sat 12 Dec", "Sun 13 Dec"], "none": "Mon 7 Dec"}}, "time": {"": {"v": ["16:15", "16:30", "16:45", "17:00"], "none": "16:15"}}}, IN = {}, SUG = {}, FL = [];
     const s = this.state, v = {};
     const on = (g, i) => G[g].multi ? (s[g] || []).indexOf(i) >= 0 : (G[g].toggle ? (i === 1) === (s[g] === 1) : s[g] === i);
     for (const g in G) {
@@ -94,15 +94,18 @@ class Component extends DCLogic {
       if (c.toggle) v['tc_' + g] = s[g] === 1 ? '' : ' off';
       const n = c.multi ? (s[g] || []).length : s[g];
       v['n_' + g] = n;
-      if (L[g]) for (const k in L[g]) { const arr = L[g][k]; v['t_' + g + (k ? '_' + k : '')] = arr[Math.min(n, arr.length - 1)]; }
+      if (L[g]) for (const k in L[g]) { const arr = L[g][k].v; v['t_' + g + (k ? '_' + k : '')] = (n < 0 || n === undefined) ? L[g][k].none : arr[Math.min(n, arr.length - 1)]; }
     }
     for (const k in IN) {
       const val = s['in_' + k] || '';
       v['in_' + k] = val;
       v['dn_' + k] = val || IN[k];
+      v['has_' + k] = !!val; v['no_' + k] = !val;
       v['set_' + k] = (e) => this.setState({ ['in_' + k]: e.target.value });
       (SUG[k] || []).forEach((t, j) => { v['sug_' + k + '_' + j] = () => this.setState({ ['in_' + k]: t }); });
     }
+    const CONDS = {};
+    for (const c in CONDS) { const r = !!CONDS[c](s); v[c] = r; v['not_' + c] = !r; }
     for (const f of FL) { v['f_' + f] = !!s['f_' + f]; v['nf_' + f] = !s['f_' + f]; }
     v.signout = () => { try { for (const f of ['prestige', 'kids']) window.localStorage.removeItem('kivu_' + f); } catch (e) {} };
     return v;

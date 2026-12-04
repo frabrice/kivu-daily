@@ -15,6 +15,8 @@ if (!src || !fs.existsSync(path.join(src, 'canvas.json'))) {
 }
 const out = path.resolve('public/ui-screens');
 const canvas = JSON.parse(fs.readFileSync(path.join(src, 'canvas.json'), 'utf8'));
+// Unique per export, so browsers fetch fresh screens and player after every update.
+const VERSION = new Date().toISOString().slice(0, 16) + 'Z';
 const PHONE_W = 390;
 const PHONE_H = 844;
 
@@ -120,7 +122,7 @@ a[data-missing]{cursor:default}
 <body>
 <div id="dc-root"></div>
 <script type="text/x-dc-template" id="dc-tpl">${body.replace(/<\/script/gi, '<\\/script')}</script>
-<script src="player.js"></script>
+<script src="player.js?v=${VERSION}"></script>
 <script>
 ${logic}
 </script>
@@ -139,7 +141,7 @@ for (const f of fs.readdirSync(out)) {
   if (f.endsWith('.html') && !keep.has(f)) { fs.unlinkSync(path.join(out, f)); console.log(`  removed ${f}`); }
 }
 const manifest = {
-  version: new Date().toISOString().slice(0, 10),
+  version: VERSION,
   source: `${canvas.title} (Claude Design canvas)`,
   sections: ordered.map((s) => ({
     id: s.id, title: s.title, subtitle: s.subtitle, app: s.app,
