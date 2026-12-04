@@ -188,7 +188,11 @@ export default function AppUisPage() {
     const i = order.indexOf(current.id) + d;
     if (i >= 0 && i < order.length) show(order[i], 'jump');
   }, [current, order, show]);
-  const restart = () => { history.current = []; setReloadKey((k) => k + 1); };
+  // Restart is a fresh demo: forget the Prestige and Kids sign-ups so the Menu tiles open sign-up again.
+  const restart = () => {
+    try { ['kivu_prestige', 'kivu_kids'].forEach((k) => localStorage.removeItem(k)); } catch { /* private mode */ }
+    history.current = []; setReloadKey((k) => k + 1);
+  };
   const goHome = () => section && show(section.screens[0], 'jump');
 
   // messages from the screen inside the phone
@@ -302,7 +306,7 @@ export default function AppUisPage() {
             <div className={`inline-flex items-center gap-0.5 rounded-xl border px-1.5 py-1 shadow-raised ${dark ? 'bg-[#151C27] border-[#263042]' : 'bg-surface-2 border-line'}`}>
               <button className={tb} onClick={back} disabled={!history.current.length} title="Back (Backspace)" aria-label="Back"><ChevronLeft size={17} /></button>
               <button className={tb} onClick={goHome} title={`First screen of ${section.title}`} aria-label="First screen of this flow"><Home size={16} /></button>
-              <button className={tb} onClick={restart} title="Restart this screen" aria-label="Restart this screen"><RotateCcw size={15} /></button>
+              <button className={tb} onClick={restart} title="Restart (also resets the Prestige and Kids sign-ups)" aria-label="Restart"><RotateCcw size={15} /></button>
               <span className="w-px h-5 bg-line mx-1" />
               <button className={tb} onClick={() => step(-1)} disabled={order.indexOf(current.id) === 0} title="Previous screen (Left arrow)" aria-label="Previous screen"><ChevronLeft size={17} /></button>
               <span className="text-caption text-fg-muted tabular-nums px-1.5 min-w-[64px] text-center">{stepLabel}</span>
