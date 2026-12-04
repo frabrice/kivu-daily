@@ -13,6 +13,9 @@ import { EntityType } from './workspace';
 
 function PageRoute({ Component, title }: { Component: React.ComponentType; title: string }) {
   usePageTitle(title);
+  const { pathname } = useLocation();
+  // IT & Product wears the app's own design identity (see .kivu-app in index.css).
+  if (pathname === '/product' || pathname.startsWith('/product/')) return <div className="kivu-app contents"><Component /></div>;
   return <Component />;
 }
 

@@ -178,6 +178,8 @@ export const MODULES: ModuleDef[] = [
     id: 'product', label: 'IT & Product', icon: Package, base: '/product', shortcut: 'g p',
     pages: [
       { id: 'it-overview', path: '/product', label: 'Overview', icon: Gauge, component: L(() => import('../pages/it/ItPages').then((m) => ({ default: m.ItOverview }))), can: (a) => a.in('it'), keywords: 'it product roadmap engineering', description: 'Milestones now, who is on what, what needs attention.' },
+      { id: 'it-products', path: '/product/products', label: 'Products', icon: Package, component: L(() => import('../pages/it/ItProductPages').then((m) => ({ default: m.ItProducts }))), can: (a) => a.in('it'), keywords: 'products rider driver prestige kids explore owner platform features progress', description: 'Every product: its features, how far each is, and the work on it.' },
+      { id: 'it-product', path: '/product/products/:key', label: 'Product', icon: Package, component: L(() => import('../pages/it/ItProductPages').then((m) => ({ default: m.ItProductPage }))), can: (a) => a.in('it'), hidden: true },
       { id: 'product-issues', path: '/product/issues', label: 'Issues', icon: AlertTriangle, component: L(() => import('../pages/it/ItPages').then((m) => ({ default: m.ItIssues }))), can: (a) => a.in('it'), keywords: 'it stories bugs tasks board kanban', description: 'All IT work on a board or a table.' },
       { id: 'it-milestones', path: '/product/milestones', label: 'Milestones', icon: Flag, component: L(() => import('../pages/it/ItPages').then((m) => ({ default: m.ItMilestones }))), can: (a) => a.in('it'), keywords: 'sprint milestone release plan', description: 'Time-boxed delivery with progress by area.' },
       { id: 'it-inbox', path: '/product/inbox', label: 'Inbox', icon: Inbox, component: L(() => import('../pages/it/ItPages').then((m) => ({ default: m.ItInbox }))), can: (a) => a.in('it'), badge: 'itInbox', keywords: 'requests flags ideas triage', description: 'Requests from the company, triaged by the head of IT.' },
@@ -190,7 +192,6 @@ export const MODULES: ModuleDef[] = [
       { id: 'it-review', path: '/product/review', label: 'Weekly review', icon: CalendarCheck, component: L(() => import('../pages/it/ItShipPages').then((m) => ({ default: m.ItReview }))), can: (a) => a.in('it'), group: 'Ship', keywords: 'meeting weekly report retro pdf', description: 'The IT meeting on one page, with notes and a PDF.' },
       { id: 'it-decisions', path: '/product/decisions', label: 'Decisions', icon: Gavel, component: L(() => import('../pages/it/ItShipPages').then((m) => ({ default: m.ItDecisions }))), can: (a) => a.in('it'), group: 'Ship', keywords: 'decision log adr why architecture', description: 'Why things are the way they are.' },
       { id: 'it-team', path: '/product/team', label: 'Team', icon: Users2, component: L(() => import('../pages/it/ItPages').then((m) => ({ default: m.ItTeam }))), can: (a) => a.in('it'), keywords: 'check-in working on developers', description: 'What everyone is working on, and the daily check-ins.' },
-      { id: 'product-products', path: '/product/products', label: 'Products (old)', icon: Package, component: LS(() => import('../pages/itHub/ProductsPage'), 'ProductStrip'), can: (a) => a.in('it'), hidden: true },
     ],
   },
   {

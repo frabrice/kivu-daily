@@ -8,13 +8,15 @@ import { useAuth } from '../../lib/auth';
 import { supabase } from '../../lib/supabase';
 import {
   ACTIVE, FORECAST, ItData, ItMilestone, IssueStatus, PRIORITIES, PRIORITY_OF, STATUSES, SOURCE_LABEL, TYPES, TYPE_LABEL, addDays, ago, dayLabel, daysSince, isOpen, keyOf,
-  kigaliToday, milestoneStats, pointsOf, useItData, useMyIt, when, workOf,
+  kigaliToday, milestoneStats, pointsOf, productStats, useItData, useMyIt, when, workOf,
 } from '../../lib/it';
 import { usePageTitle } from '../../os/workspace';
 import { Box, EmptyState, Label, PageHeader, StatCard, StatGrid, Tagged, UnderlineTabs } from '../../ui/kit';
 import { Pager, usePaged } from '../../ui/Pager';
 import { ChartCard, DailyBars, DailyLines, RankBars, usePalette } from '../../components/charts/kit';
 import IssuePanel from '../../components/it/IssuePanel';
+import { Band, K, Pill, bandMain, bandSecond } from '../../components/it/brand';
+import { ProductCard } from '../../components/it/ProductCard';
 import Modal from '../../components/Modal';
 import { CheckInModal, IssueFormModal, MilestoneFormModal, StatusLabel, TriageModal } from '../../components/it/ItModals';
 
@@ -74,6 +76,7 @@ export function ItOverview() {
     const doneIn = data.issues.filter((x) => x.status === 'done' && x.completed_at && x.completed_at.slice(0, 10) >= from && x.completed_at.slice(0, 10) <= to);
     return { day: from, done: doneIn.length, unplanned: doneIn.filter((x) => !x.planned).length };
   }), [data.issues, today]);
+  const products = useMemo(() => data.products.filter((p) => !p.page_only).map((p) => ({ p, s: productStats(p, data.features, data.ticks, data.issues) })), [data.products, data.features, data.ticks, data.issues]);
   if (data.loading) return <Loading />;
 
   const openIssues = data.issues.filter(isOpen);
@@ -89,13 +92,22 @@ export function ItOverview() {
 
   return (
     <div className="animate-fade-in">
-      <PageHeader icon={Rocket} title="IT & Product" subtitle="Milestones, the work and who is doing what — the plan for building the best ride-hailing technology in Africa."
+      <Band icon={Rocket} title="IT & Product" subtitle="Our products, the work on them and who is doing what: the plan for building the best ride-hailing technology in Africa."
         actions={<>
-          {member?.checks_in && <button onClick={() => setCheckin(true)} className="btn-secondary"><Clock size={14} /> Check in</button>}
-          {isLead && <button onClick={() => setNewMilestone(true)} className="btn-secondary"><MilestoneIcon size={14} /> New milestone</button>}
-          <button onClick={() => setNewIssue(true)} className="btn-primary"><Plus size={14} /> New issue</button>
+          {member?.checks_in && <button onClick={() => setCheckin(true)} className={bandSecond}><Clock size={15} /> Check in</button>}
+          {isLead && <button onClick={() => setNewMilestone(true)} className={bandSecond}><MilestoneIcon size={15} /> New milestone</button>}
+          <button onClick={() => setNewIssue(true)} className={bandMain}><Plus size={15} /> New issue</button>
         </>} />
       <CheckInBanner ctx={ctx} onOpen={() => setCheckin(true)} />
+
+      {products.length > 0 && (
+        <>
+          <div className="flex items-center justify-between mb-2"><h2 className="section-title">Products</h2><Link to="/product/products" className="text-caption link">All products</Link></div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-3 mb-5">
+            {products.map(({ p, s }) => <ProductCard key={p.key} p={p} s={s} compact />)}
+          </div>
+        </>
+      )}
 
       <StatGrid cols={6}>
         <StatCard icon={Gauge} label="In progress now" value={inProgress.length} sub={`${data.members.filter((m) => m.checks_in && !workOf(m.profile_id, data.issues).active.length).length} people with nothing`} to="/product/team" />
@@ -135,9 +147,9 @@ export function ItOverview() {
 
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 mb-4">
         <ChartCard title="Finished per week" subtitle="Last 8 weeks · planned and unplanned">
-          <DailyBars data={weekly.map((w) => ({ day: w.day, planned: w.done - w.unplanned, unplanned: w.unplanned }))} series={[{ key: 'planned', label: 'Planned', color: c.blue }, { key: 'unplanned', label: 'Unplanned', color: c.yellow }]} c={c} height={200} />
+          <DailyBars data={weekly.map((w) => ({ day: w.day, planned: w.done - w.unplanned, unplanned: w.unplanned }))} series={[{ key: 'planned', label: 'Planned', color: K.green }, { key: 'unplanned', label: 'Unplanned', color: c.yellow }]} c={c} height={200} />
         </ChartCard>
-        <Box title="Open issues by area" icon={LayoutList}><RankBars rows={byArea.map((a) => ({ key: a.key, label: a.label, n: a.n }))} color={c.blue} empty="No open issues." /></Box>
+        <Box title="Open issues by area" icon={LayoutList}><RankBars rows={byArea.map((a) => ({ key: a.key, label: a.label, n: a.n }))} color={K.navy} empty="No open issues." /></Box>
         <Box title="Needs attention" icon={Flag} padded={false}>
           <ul className="divide-y divide-line-muted max-h-72 overflow-y-auto">
             {[...p0.map((i) => ({ i, why: 'P0 · urgent', tone: 'danger' as const })), ...blocked.map((i) => ({ i, why: `Blocked${i.blocked_reason ? `: ${i.blocked_reason}` : ''}`, tone: 'danger' as const })),
@@ -159,7 +171,7 @@ export function ItOverview() {
   );
 }
 
-function MilestoneCard({ data, m }: { data: ItData; m: ItMilestone }) {
+export function MilestoneCard({ data, m }: { data: ItData; m: ItMilestone }) {
   const s = milestoneStats(m, data.issues, data.areas);
   const f = FORECAST[s.forecast];
   const left = Math.round((Date.parse(m.end_date) - Date.parse(kigaliToday())) / 86400000);
@@ -168,6 +180,7 @@ function MilestoneCard({ data, m }: { data: ItData; m: ItMilestone }) {
       <div className="flex flex-wrap items-center gap-2 mb-2">
         <span className="font-mono text-caption text-fg-muted">M{m.number}</span>
         <span className="text-body font-semibold flex-1 min-w-0 truncate">{m.name}</span>
+        {m.product_key && <span className="text-caption text-accent-fg font-medium">{data.productName(m.product_key)}</span>}
         <Label tone={f.tone}>{f.label}</Label>
         <span className="text-caption text-fg-muted">{dayLabel(m.start_date)} – {dayLabel(m.end_date)} · {left >= 0 ? `${left} days left` : `${-left} days over`}</span>
       </div>
@@ -198,6 +211,7 @@ export function ItIssues() {
   const [q, setQ] = useState('');
   const [milestone, setMilestone] = useState(params.get('milestone') ?? '');
   const [area, setArea] = useState('');
+  const [product, setProduct] = useState(params.get('product') ?? '');
   const [person, setPerson] = useState(params.get('assignee') ?? '');
   const [priority, setPriority] = useState(params.get('priority') ?? '');
   const [type, setType] = useState('');
@@ -213,14 +227,15 @@ export function ItIssues() {
       if (!closed && !isOpen(i) && !(i.status === 'done' && i.completed_at && daysSince(i.completed_at) < 14 && view === 'board')) return false;
       if (milestone === 'none' ? !!i.milestone_id : milestone && i.milestone_id !== milestone) return false;
       if (area && !i.areas.includes(area)) return false;
+      if (product && i.product_key !== product) return false;
       if (person === 'me' ? i.assignee_id !== me : person === 'none' ? !!i.assignee_id : person && i.assignee_id !== person) return false;
       if (person === 'unplanned' && i.planned) return false;
       if (priority && i.priority !== priority) return false;
       if (type && i.type !== type) return false;
       return !n || `${keyOf(i.id)} ${i.title} ${i.labels.join(' ')}`.toLowerCase().includes(n);
     }).sort((a, b) => a.priority.localeCompare(b.priority) || b.last_activity_at.localeCompare(a.last_activity_at));
-  }, [data.issues, q, milestone, area, person, priority, type, closed, me, view]);
-  const paged = usePaged(list, { key: 'it-issues', reset: `${q}${milestone}${area}${person}${priority}${type}${closed}` });
+  }, [data.issues, q, milestone, area, product, person, priority, type, closed, me, view]);
+  const paged = usePaged(list, { key: 'it-issues', reset: `${q}${milestone}${area}${product}${person}${priority}${type}${closed}` });
   if (data.loading) return <Loading />;
   const issue = open ? data.issues.find((i) => i.id === open) : null;
   const columns: IssueStatus[] = ['backlog', 'ready', 'in_progress', 'in_review', 'testing', 'done'];
@@ -230,6 +245,10 @@ export function ItIssues() {
       <PageHeader icon={ListChecks} title="Issues" subtitle="All IT work. Requests from other teams come in through the Inbox first."
         actions={<button onClick={() => setNewIssue(true)} className="btn-primary"><Plus size={14} /> New issue</button>} />
       <CheckInBanner ctx={ctx} />
+      <div className="flex gap-1.5 overflow-x-auto pb-1 mb-2.5">
+        <Pill on={!product} onClick={() => setProduct('')} count={data.issues.filter(isOpen).length}>All products</Pill>
+        {data.products.map((p) => <Pill key={p.key} on={product === p.key} onClick={() => setProduct(product === p.key ? '' : p.key)} count={data.issues.filter((i) => isOpen(i) && i.product_key === p.key).length}>{p.name}</Pill>)}
+      </div>
       <div className="flex flex-wrap items-center gap-2 mb-3">
         <label className="relative block w-56"><Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-fg-subtle" /><input value={q} onChange={(e) => setQ(e.target.value)} className="input !pl-8" placeholder="Search KR- or words" /></label>
         <select value={milestone} onChange={(e) => setMilestone(e.target.value)} className="input !w-auto" aria-label="Milestone"><option value="">Any milestone</option><option value="none">Backlog (no milestone)</option>{data.milestones.map((m) => <option key={m.id} value={m.id}>M{m.number} · {m.name}</option>)}</select>
@@ -259,6 +278,7 @@ export function ItIssues() {
                         <Label tone={PRIORITY_OF[i.priority].tone}>{i.priority.toUpperCase()}</Label>
                         {i.type === 'bug' && <Label tone="danger">Bug</Label>}{!i.planned && <Label tone="attention">Unplanned</Label>}{i.blocked && <Label tone="danger" icon={Ban}>Blocked</Label>}</p>
                       <p className="text-small font-medium mt-1 line-clamp-2">{i.title}</p>
+                      {!product && i.product_key && <p className="text-micro text-accent-fg font-medium mt-0.5">{data.productName(i.product_key)}</p>}
                       <div className="flex items-center justify-between gap-2 mt-1.5">
                         <AreaChips data={data} areas={i.areas.slice(0, 2)} />
                         {i.assignee_id ? <Avatar name={data.nameOf(i.assignee_id)} size={22} /> : <UserX size={14} className="text-fg-subtle" />}
@@ -279,7 +299,7 @@ export function ItIssues() {
                 {paged.rows.map((i) => (
                   <tr key={i.id} onClick={() => setOpen(i.id)} className="border-t border-line-muted cursor-pointer hover:bg-hover/60">
                     <td className={`${td} max-w-[360px]`}><span className="font-mono text-caption text-fg-muted">{keyOf(i.id)}</span> <span className="font-medium">{i.title}</span>
-                      <span className="block text-caption text-fg-muted">{TYPE_LABEL[i.type]}{!i.planned ? ' · unplanned' : ''}{i.blocked ? ' · blocked' : ''}</span></td>
+                      <span className="block text-caption text-fg-muted">{i.product_key ? `${data.productName(i.product_key)} · ` : ''}{TYPE_LABEL[i.type]}{!i.planned ? ' · unplanned' : ''}{i.blocked ? ' · blocked' : ''}</span></td>
                     <td className={td}><StatusLabel status={i.status} /></td>
                     <td className={td}><Label tone={PRIORITY_OF[i.priority].tone}>{i.priority.toUpperCase()}</Label></td>
                     <td className={td}><AreaChips data={data} areas={i.areas} /></td>
@@ -308,26 +328,32 @@ export function ItMilestones() {
   const { data, me, isLead } = useItContext();
   const [params, setParams] = useSearchParams();
   const [creating, setCreating] = useState(false);
+  const [product, setProduct] = useState(params.get('product') ?? '');
   const openId = params.get('m');
   if (data.loading) return <Loading />;
   const m = openId ? data.milestones.find((x) => x.id === openId) : null;
   if (m) return <MilestoneDetail data={data} m={m} me={me} isLead={isLead} onBack={() => setParams({})} />;
+  const shown = data.milestones.filter((x) => !product || x.product_key === product);
   const groups: [string, ItMilestone[]][] = [
-    ['Active', data.milestones.filter((x) => x.status === 'active')],
-    ['Planned', data.milestones.filter((x) => x.status === 'planned').sort((a, b) => a.start_date.localeCompare(b.start_date))],
-    ['Finished', data.milestones.filter((x) => x.status === 'completed' || x.status === 'cancelled')],
+    ['Active', shown.filter((x) => x.status === 'active')],
+    ['Planned', shown.filter((x) => x.status === 'planned').sort((a, b) => a.start_date.localeCompare(b.start_date))],
+    ['Finished', shown.filter((x) => x.status === 'completed' || x.status === 'cancelled')],
   ];
   return (
     <div className="animate-fade-in">
       <PageHeader icon={MilestoneIcon} title="Milestones" subtitle="Time-boxed delivery: a goal, a start and an end date (2 weeks by default), and the issues that make it."
         actions={isLead && <button onClick={() => setCreating(true)} className="btn-primary"><Plus size={14} /> New milestone</button>} />
-      {data.milestones.length ? groups.map(([g, ms]) => ms.length > 0 && (
+      <div className="flex gap-1.5 overflow-x-auto pb-1 mb-4">
+        <Pill on={!product} onClick={() => setProduct('')} count={data.milestones.length}>All products</Pill>
+        {data.products.filter((p) => data.milestones.some((x) => x.product_key === p.key)).map((p) => <Pill key={p.key} on={product === p.key} onClick={() => setProduct(product === p.key ? '' : p.key)} count={data.milestones.filter((x) => x.product_key === p.key).length}>{p.name}</Pill>)}
+      </div>
+      {shown.length ? groups.map(([g, ms]) => ms.length > 0 && (
         <section key={g} className="mb-5">
           <h2 className="section-title mb-2">{g} <span className="text-fg-muted font-normal">· {ms.length}</span></h2>
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-3">{ms.map((x) => <MilestoneCard key={x.id} data={data} m={x} />)}</div>
         </section>
       )) : <EmptyState icon={MilestoneIcon} title="No milestones yet" />}
-      {creating && <MilestoneFormModal data={data} milestone={null} onClose={() => setCreating(false)} onSaved={(id) => { data.reload(); setParams({ m: id }); }} />}
+      {creating && <MilestoneFormModal data={data} milestone={null} productKey={product || undefined} onClose={() => setCreating(false)} onSaved={(id) => { data.reload(); setParams({ m: id }); }} />}
     </div>
   );
 }
@@ -375,7 +401,7 @@ function MilestoneDetail({ data, m, me, isLead, onBack }: { data: ItData; m: ItM
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 mb-4">
         <div className="xl:col-span-2">
           <ChartCard title="Burn-up" subtitle="Points done (green) against the scope (grey) · yellow is the even pace">
-            {s.burn.length > 1 ? <DailyLines data={s.burn} series={[{ key: 'scope', label: 'Scope', color: c.other }, { key: 'ideal', label: 'Even pace', color: c.yellow }, { key: 'done', label: 'Done', color: c.aqua }]} c={c} height={220} />
+            {s.burn.length > 1 ? <DailyLines data={s.burn} series={[{ key: 'scope', label: 'Scope', color: c.other }, { key: 'ideal', label: 'Even pace', color: c.yellow }, { key: 'done', label: 'Done', color: K.green }]} c={c} height={220} />
               : <p className="text-small text-fg-muted py-10 text-center">{s.daysGone === 0 ? `Starts ${dayLabel(m.start_date)}.` : 'The chart fills in day by day.'}</p>}
           </ChartCard>
         </div>

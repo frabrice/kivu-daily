@@ -3,7 +3,7 @@ import { CheckCircle2, Lightbulb, Loader2, Plus, Search, Send, Sparkles, X } fro
 import { DraftIssue, askAi, useAiStatus } from '../../lib/itHealth';
 import { supabase } from '../../lib/supabase';
 import {
-  ItArea, ItData, ItInboxItem, ItIssue, ItMilestone, IssueStatus, IssueType, PRIORITIES, Priority, SIZES, STATUSES, Size, TYPES, addDays, isOpen, keyOf, kigaliToday,
+  ItArea, ItData, ItInboxItem, ItIssue, ItMilestone, IssueStatus, IssueType, PRIORITIES, Priority, SIZES, STAGE_OF, STATUSES, Size, Stage, TYPES, addDays, isOpen, keyOf, kigaliToday,
 } from '../../lib/it';
 import Modal from '../Modal';
 import { Label } from '../../ui/kit';
@@ -44,11 +44,14 @@ export function IssueFormModal({ data, issue, isLead, me, defaults, onClose, onS
     priority: (base.priority ?? 'p2') as Priority, size: (base.size ?? '') as Size | '', status: (base.status ?? (isLead ? 'backlog' : 'in_progress')) as IssueStatus,
     assignee_id: base.assignee_id ?? (isLead ? '' : me), milestone_id: base.milestone_id ?? '', due_date: base.due_date ?? '', labels: (base.labels ?? []).join(', '),
     github_url: base.github_url ?? '', criteria: (base.acceptance_criteria ?? []).map((c) => c.text),
+    product_key: base.product_key ?? '', feature_id: base.feature_id ? String(base.feature_id) : '', stage: (base.stage ?? '') as Stage | '',
   });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((x) => ({ ...x, [k]: v }));
-  const openMilestones = data.milestones.filter((m) => m.status === 'planned' || m.status === 'active' || m.id === f.milestone_id);
+  const openMilestones = data.milestones.filter((m) => (m.status === 'planned' || m.status === 'active' || m.id === f.milestone_id) && (!f.product_key || !m.product_key || m.product_key === f.product_key || m.id === f.milestone_id));
+  const product = data.products.find((p) => p.key === f.product_key);
+  const productFeatures = data.features.filter((x) => x.product_key === f.product_key);
   const ai = useAiStatus();
   const [drafting, setDrafting] = useState(false);
   // AI turns a rough title/description into a full issue; everything stays editable.
@@ -70,11 +73,13 @@ export function IssueFormModal({ data, issue, isLead, me, defaults, onClose, onS
   const save = async () => {
     if (!f.title.trim()) { setError('Give the issue a short title.'); return; }
     if (!f.areas.length) { setError('Choose at least one area it touches.'); return; }
+    if (!f.product_key) { setError('Choose the product this work is for.'); return; }
     setBusy(true); setError('');
     const payload: Record<string, unknown> = {
       title: f.title.trim(), description: f.description.trim() || null, type: f.type, areas: f.areas, size: f.size || null, status: f.status,
       assignee_id: f.assignee_id || null, due_date: f.due_date || null, labels: f.labels.split(',').map((x) => x.trim()).filter(Boolean),
-      github_url: f.github_url.trim() || null, acceptance_criteria: f.criteria.map((t) => t.trim()).filter(Boolean).map((text) => ({ text, done: (issue?.acceptance_criteria ?? []).find((c) => c.text === text)?.done ?? false })),
+      github_url: f.github_url.trim() || null, product_key: f.product_key || null, feature_id: f.feature_id ? Number(f.feature_id) : null, stage: f.feature_id && f.stage ? f.stage : null,
+      acceptance_criteria: f.criteria.map((t) => t.trim()).filter(Boolean).map((text) => ({ text, done: (issue?.acceptance_criteria ?? []).find((c) => c.text === text)?.done ?? false })),
     };
     if (isLead || !issue) { payload.priority = f.priority; payload.milestone_id = f.milestone_id || null; }
     const res = issue ? await supabase.from('it_issues').update(payload).eq('id', issue.id).select('id').single() : await supabase.from('it_issues').insert(payload).select('id').single();
@@ -94,6 +99,24 @@ export function IssueFormModal({ data, issue, isLead, me, defaults, onClose, onS
           <label className="block"><span className={lbl}>Priority</span><select value={f.priority} disabled={!!issue && !isLead} onChange={(e) => set('priority', e.target.value as Priority)} className="input disabled:opacity-60">{PRIORITIES.map((p) => <option key={p.key} value={p.key} title={p.help}>{p.label}</option>)}</select></label>
           <label className="block"><span className={lbl}>Size</span><select value={f.size} onChange={(e) => set('size', e.target.value as Size | '')} className="input"><option value="">Not sized</option>{SIZES.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}</select></label>
           <label className="block"><span className={lbl}>Status</span><select value={f.status} onChange={(e) => set('status', e.target.value as IssueStatus)} className="input">{STATUSES.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}</select></label>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <label className="block"><span className={lbl}>Product *</span>
+            <select value={f.product_key} onChange={(e) => setF((x) => ({ ...x, product_key: e.target.value, feature_id: '', stage: '' }))} className="input">
+              <option value="">Choose…</option>{data.products.map((p) => <option key={p.key} value={p.key}>{p.name}</option>)}
+            </select>
+          </label>
+          <label className="block"><span className={lbl}>Feature it moves forward</span>
+            <select value={f.feature_id} disabled={!productFeatures.length} onChange={(e) => set('feature_id', e.target.value)} className="input disabled:opacity-60">
+              <option value="">{productFeatures.length ? 'None' : 'No features'}</option>
+              {[...new Set(productFeatures.map((x) => x.grp))].map((g) => <optgroup key={g} label={g}>{productFeatures.filter((x) => x.grp === g).map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}</optgroup>)}
+            </select>
+          </label>
+          <label className="block"><span className={lbl}>Stage</span>
+            <select value={f.stage} disabled={!f.feature_id} onChange={(e) => set('stage', e.target.value as Stage | '')} className="input disabled:opacity-60" title="When the last open issue for this feature and stage is done, the stage ticks itself.">
+              <option value="">None</option>{(product?.stages ?? []).map((s) => <option key={s} value={s}>{STAGE_OF[s].label}</option>)}
+            </select>
+          </label>
         </div>
         <div><span className={lbl}>Areas it touches *</span><AreaPicker areas={data.areas} value={f.areas} onChange={(v) => set('areas', v)} /></div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -135,7 +158,7 @@ export function IssueFormModal({ data, issue, isLead, me, defaults, onClose, onS
 }
 
 // ------------------------------------------------------------ milestone
-export function MilestoneFormModal({ data, milestone, initiativeId, onClose, onSaved }: { data: ItData; milestone: ItMilestone | null; initiativeId?: string; onClose: () => void; onSaved: (id: string) => void }) {
+export function MilestoneFormModal({ data, milestone, initiativeId, productKey, onClose, onSaved }: { data: ItData; milestone: ItMilestone | null; initiativeId?: string; productKey?: string; onClose: () => void; onSaved: (id: string) => void }) {
   const [projects, setProjects] = useState<{ id: string; number: number; name: string }[]>([]);
   useEffect(() => { supabase.from('it_initiatives').select('id, number, name').not('status', 'in', '(declined,cancelled)').order('number').then(({ data: d }) => setProjects(d ?? [])); }, []);
   const last = data.milestones.filter((m) => m.status !== 'cancelled').sort((a, b) => b.end_date.localeCompare(a.end_date))[0];
@@ -143,7 +166,7 @@ export function MilestoneFormModal({ data, milestone, initiativeId, onClose, onS
   const [f, setF] = useState({
     name: milestone?.name ?? '', goal: milestone?.goal ?? '', start_date: start0, end_date: milestone?.end_date ?? addDays(start0, 13),
     status: milestone?.status ?? 'planned', owner_id: milestone?.owner_id ?? (data.members.find((m) => m.role === 'head')?.profile_id ?? ''),
-    initiative_id: milestone?.initiative_id ?? initiativeId ?? '',
+    initiative_id: milestone?.initiative_id ?? initiativeId ?? '', product_key: milestone?.product_key ?? productKey ?? '',
   });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -153,7 +176,7 @@ export function MilestoneFormModal({ data, milestone, initiativeId, onClose, onS
     if (!f.name.trim()) { setError('Give the milestone a name.'); return; }
     if (f.end_date < f.start_date) { setError('The end date is before the start.'); return; }
     setBusy(true); setError('');
-    const payload = { name: f.name.trim(), goal: f.goal.trim() || null, start_date: f.start_date, end_date: f.end_date, status: f.status, owner_id: f.owner_id || null, initiative_id: f.initiative_id || null, updated_at: new Date().toISOString(),
+    const payload = { name: f.name.trim(), goal: f.goal.trim() || null, start_date: f.start_date, end_date: f.end_date, status: f.status, owner_id: f.owner_id || null, initiative_id: f.initiative_id || null, product_key: f.product_key || null, updated_at: new Date().toISOString(),
       ...(f.status === 'completed' && milestone?.status !== 'completed' ? { completed_at: new Date().toISOString() } : {}) };
     const res = milestone ? await supabase.from('it_milestones').update(payload).eq('id', milestone.id).select('id').single() : await supabase.from('it_milestones').insert(payload).select('id').single();
     setBusy(false);
@@ -171,6 +194,7 @@ export function MilestoneFormModal({ data, milestone, initiativeId, onClose, onS
           <label className="block"><span className={lbl}>Status</span><select value={f.status} onChange={(e) => set('status', e.target.value as ItMilestone['status'])} className="input"><option value="planned">Planned</option><option value="active">Active</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option></select></label>
           <label className="block"><span className={lbl}>Owner</span><select value={f.owner_id} onChange={(e) => set('owner_id', e.target.value)} className="input"><option value="">—</option>{data.members.map((m) => <option key={m.profile_id} value={m.profile_id}>{m.name}</option>)}</select></label>
         </div>
+        <label className="block"><span className={lbl}>Product</span><select value={f.product_key} onChange={(e) => set('product_key', e.target.value)} className="input"><option value="">More than one product</option>{data.products.map((p) => <option key={p.key} value={p.key}>{p.name}</option>)}</select></label>
         <label className="block"><span className={lbl}>Project (roadmap)</span><select value={f.initiative_id} onChange={(e) => set('initiative_id', e.target.value)} className="input"><option value="">Not part of a project</option>{projects.map((p) => <option key={p.id} value={p.id}>I{p.number} · {p.name}</option>)}</select></label>
         <p className="text-caption text-fg-muted">{days > 0 ? `${days} days · ${Math.round(days / 7 * 10) / 10} weeks` : ''}
           {[7, 14, 21, 28].map((n) => <button key={n} type="button" onClick={() => set('end_date', addDays(f.start_date, n - 1))} className="ml-2 link">{n / 7} wk</button>)}</p>

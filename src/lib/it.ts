@@ -17,7 +17,7 @@ export interface ItArea { key: string; label: string; hint: string | null; sort:
 export interface ItMilestone {
   id: string; number: number; name: string; goal: string | null; start_date: string; end_date: string;
   status: 'planned' | 'active' | 'completed' | 'cancelled'; owner_id: string | null; created_at: string; completed_at: string | null;
-  initiative_id: string | null;
+  initiative_id: string | null; product_key?: string | null;
 }
 export interface ItIssue {
   id: number; title: string; description: string | null; type: IssueType; areas: string[]; priority: Priority; size: Size | null; status: IssueStatus;
@@ -25,6 +25,7 @@ export interface ItIssue {
   source: 'md' | 'head' | 'it' | 'department' | 'incident' | 'migrated'; planned: boolean; labels: string[]; acceptance_criteria: { text: string; done: boolean }[];
   blocked: boolean; blocked_reason: string | null; github_url: string | null; inbox_id: string | null; release_id?: string | null;
   created_by: string | null; created_at: string; updated_at: string; started_at: string | null; completed_at: string | null; last_activity_at: string;
+  product_key?: string | null; feature_id?: number | null; stage?: Stage | null;
 }
 export interface ItInboxItem {
   id: string; title: string; details: string | null; persona: string | null; entity_type: string | null; entity_label: string | null;
@@ -35,6 +36,62 @@ export interface ItCheckin { id: number; profile_id: string; day: string; slot: 
 export interface ItEvent { id: number; issue_id: number; actor: string | null; kind: string; from_value: string | null; to_value: string | null; body: string | null; at: string }
 
 export const keyOf = (id: number) => `KR-${id}`;
+
+// ------------------------------------------------------------ products (migration 20261204100000)
+export type Stage = 'design' | 'build' | 'logic' | 'tested' | 'live';
+export interface ItProduct {
+  key: string; name: string; tagline: string | null; status: 'live' | 'building' | 'planned' | 'later'; stages: Stage[]; ui_sections: string[];
+  page_only: boolean; owner_id: string | null; target_date: string | null; sort: number;
+}
+export interface ItFeature { id: number; product_key: string; key: string; grp: string; title: string; description: string | null; size: 's' | 'm' | 'l'; screens: string[]; sort: number }
+export interface ItTick { feature_id: number; stage: Stage; done_by: string | null; done_at: string; issue_id: number | null; auto: boolean }
+export const STAGES: { key: Stage; label: string; help: string }[] = [
+  { key: 'design', label: 'Designed', help: 'The screens are designed in App UIs' },
+  { key: 'build', label: 'Built', help: 'The screens or the work are built' },
+  { key: 'logic', label: 'Logic', help: 'Backend and rules work end to end' },
+  { key: 'tested', label: 'Tested', help: 'Tested, and the problems fixed' },
+  { key: 'live', label: 'Live', help: "In people's hands" },
+];
+export const STAGE_OF = Object.fromEntries(STAGES.map((s) => [s.key, s])) as Record<Stage, (typeof STAGES)[number]>;
+export const PRODUCT_STATUS: Record<ItProduct['status'], string> = { live: 'Live', building: 'Building', planned: 'Planned', later: 'Later' };
+export const FEATURE_SIZE = { s: { label: 'S', weight: 1 }, m: { label: 'M', weight: 2 }, l: { label: 'L', weight: 3 } } as const;
+// The ticks put in when products started (4 Dec 2026) are the starting point, not work done that week.
+export const isSeedTick = (t: ItTick) => t.auto && !t.issue_id;
+
+export interface ProductStats {
+  pct: number; features: number; featuresDone: number; stageBars: { stage: Stage; pct: number; done: number }[];
+  open: number; active: number; doneIssues: number; weekly: { day: string; ticks: number }[];
+  remaining: number; perWeek: number; finish: string | null; groups: { grp: string; pct: number; done: number; total: number }[];
+}
+export function productStats(p: ItProduct, features: ItFeature[], ticks: ItTick[], issues: ItIssue[]): ProductStats {
+  const fs = features.filter((f) => f.product_key === p.key);
+  const fid = new Set(fs.map((f) => f.id));
+  const tk = ticks.filter((t) => fid.has(t.feature_id) && p.stages.includes(t.stage));
+  const has = new Set(tk.map((t) => `${t.feature_id}:${t.stage}`));
+  const n = p.stages.length || 1;
+  const w = (f: ItFeature) => FEATURE_SIZE[f.size].weight;
+  const frac = (f: ItFeature) => p.stages.filter((s) => has.has(`${f.id}:${s}`)).length / n;
+  const share = (list: ItFeature[], val: (f: ItFeature) => number) => { const ws = list.reduce((a, f) => a + w(f), 0); return ws ? Math.round((list.reduce((a, f) => a + w(f) * val(f), 0) / ws) * 100) : 0; };
+  const stageBars = p.stages.map((s) => ({ stage: s, done: fs.filter((f) => has.has(`${f.id}:${s}`)).length, pct: share(fs, (f) => (has.has(`${f.id}:${s}`) ? 1 : 0)) }));
+  const groups = [...new Set(fs.map((f) => f.grp))].map((g) => {
+    const gf = fs.filter((f) => f.grp === g);
+    return { grp: g, total: gf.length, done: gf.filter((f) => frac(f) === 1).length, pct: share(gf, frac) };
+  });
+  const mine = issues.filter((i) => i.product_key === p.key && i.status !== 'wont_do');
+  const today = kigaliToday();
+  const weekly = Array.from({ length: 8 }, (_, i) => {
+    const from = addDays(today, -7 * (8 - i) + 1), to = addDays(today, -7 * (7 - i));
+    return { day: from, ticks: tk.filter((t) => !isSeedTick(t) && t.done_at.slice(0, 10) >= from && t.done_at.slice(0, 10) <= to).length };
+  });
+  const remaining = fs.length * n - tk.length;
+  const perWeek = weekly.slice(-4).reduce((a, x) => a + x.ticks, 0) / 4;
+  const finish = remaining === 0 ? null : perWeek > 0 ? addDays(today, Math.ceil((remaining / perWeek) * 7)) : null;
+  return {
+    pct: share(fs, frac), features: fs.length, featuresDone: fs.filter((f) => frac(f) === 1).length, stageBars, groups,
+    open: mine.filter(isOpen).length, active: mine.filter((i) => ACTIVE.includes(i.status)).length, doneIssues: mine.filter((i) => i.status === 'done').length,
+    weekly, remaining, perWeek, finish,
+  };
+}
 export const STATUSES: { key: IssueStatus; label: string; tone: Tone; open: boolean }[] = [
   { key: 'backlog', label: 'Backlog', tone: 'neutral', open: true },
   { key: 'ready', label: 'Ready', tone: 'info', open: true },
@@ -87,12 +144,15 @@ export function useItData() {
   const [issues, setIssues] = useState<ItIssue[]>([]);
   const [inbox, setInbox] = useState<ItInboxItem[]>([]);
   const [checkins, setCheckins] = useState<ItCheckin[]>([]);
+  const [products, setProducts] = useState<ItProduct[]>([]);
+  const [features, setFeatures] = useState<ItFeature[]>([]);
+  const [ticks, setTicks] = useState<ItTick[]>([]);
   const [names, setNames] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const load = useCallback(async () => {
     const since = addDays(kigaliToday(), -14);
-    const [m, a, ms, is, inb, ch, ppl] = await Promise.all([
+    const [m, a, ms, is, inb, ch, ppl, pr, fe, tk] = await Promise.all([
       supabase.from('it_members').select('*'),
       supabase.from('it_areas').select('*').order('sort'),
       supabase.from('it_milestones').select('*').order('start_date', { ascending: false }),
@@ -100,7 +160,13 @@ export function useItData() {
       fetchAll<ItInboxItem>(() => supabase.from('it_inbox').select('*').order('submitted_at', { ascending: false }).order('id')),
       supabase.from('it_checkins').select('*').gte('day', since).order('day', { ascending: false }),
       supabase.from('profiles').select('id, full_name'),
+      supabase.from('it_products').select('*').order('sort'),
+      fetchAll<ItFeature>(() => supabase.from('it_features').select('*').order('product_key').order('sort').order('id')),
+      fetchAll<ItTick>(() => supabase.from('it_feature_ticks').select('*').order('feature_id').order('stage')),
     ]);
+    setProducts((pr.data as ItProduct[]) ?? []);
+    setFeatures(fe.data ?? []);
+    setTicks(tk.data ?? []);
     const nm = Object.fromEntries(((ppl.data as { id: string; full_name: string }[]) ?? []).map((p) => [p.id, p.full_name.trim()]));
     setNames(nm);
     const order = { md: 0, head: 1, member: 2 } as const;
@@ -119,12 +185,16 @@ export function useItData() {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'it_issues' }, soon)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'it_inbox' }, soon)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'it_checkins' }, soon)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'it_products' }, soon)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'it_features' }, soon)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'it_feature_ticks' }, soon)
       .subscribe();
     return () => { supabase.removeChannel(ch); if (timer.current) clearTimeout(timer.current); };
   }, [load]);
   const nameOf = useCallback((id: string | null | undefined) => (id ? names[id] ?? 'Someone' : 'Nobody'), [names]);
   const areaLabel = useCallback((k: string) => areas.find((a) => a.key === k)?.label ?? k, [areas]);
-  return { members, areas, milestones, issues, inbox, checkins, loading, reload: load, nameOf, areaLabel };
+  const productName = useCallback((k: string | null | undefined) => (k ? products.find((p) => p.key === k)?.name ?? k : 'No product'), [products]);
+  return { members, areas, milestones, issues, inbox, checkins, products, features, ticks, loading, reload: load, nameOf, areaLabel, productName };
 }
 export type ItData = ReturnType<typeof useItData>;
 
