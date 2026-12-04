@@ -43,11 +43,10 @@ const SECTIONS = {
 };
 const APP_ORDER = ['Rider app', 'Driver app', 'Owners'];
 // Account journeys start with opening the account: the sign-up screens lead their flow,
-// whatever row they sit in on the canvas. `after` places a screen next to another one.
+// whatever row they sit in on the canvas. `after` would place screens next to another one.
 const MOVES = [
   { to: 'prestige', notesFrom: 'signup', start: ['PrestigeCreate', 'PrestigeSetupName', 'PrestigeTerms', 'PrestigeSetupTopUp', 'PrestigeReady'] },
   { to: 'kids', notesFrom: 'signup', start: ['KidsWelcome', 'KidsSetupChild', 'KidsSetupPlaces', 'KidsTerms', 'KidsReady', 'KidsHomeNew'] },
-  { after: 'Menu', ids: ['MenuMember'] },
 ];
 // Flow order in the list, by canvas title number; rows not listed go last.
 const RANK = [1, 16, 2, 3, 4, 5, 6, 17, 11, 15, 12, 18, 13, 14, 8, 10, 7, 9];
