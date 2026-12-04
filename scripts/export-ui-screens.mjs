@@ -30,9 +30,9 @@ const SECTIONS = {
   6: { id: 'creator', title: 'Plan a day & creators', subtitle: 'One driver all day · Become a creator', app: 'Rider app' },
   16: { id: 'rider-trip', title: 'On the trip', subtitle: 'Trip code, waiting, extras and paying at the end', app: 'Rider app' },
   17: { id: 'signup', title: 'Opening an account', subtitle: 'Kivu Prestige and Kivu Kids sign-up', app: 'Rider app' },
-  11: { id: 'prestige', title: 'Kivu Prestige', subtitle: 'Was Smart Account: one balance, many riders', app: 'Rider app' },
+  11: { id: 'prestige', title: 'Kivu Prestige', subtitle: 'Open the account, then one balance for many riders', app: 'Rider app' },
   15: { id: 'guest', title: 'Prestige: ride for a guest', subtitle: 'The guest needs no app', app: 'Rider app' },
-  12: { id: 'kids', title: 'Kivu Kids', subtitle: 'Rides for children', app: 'Rider app' },
+  12: { id: 'kids', title: 'Kivu Kids', subtitle: 'Open the account, then rides for children', app: 'Rider app' },
   18: { id: 'kids-schedule', title: 'Kivu Kids schedule', subtitle: 'The week, repeating rides and one-off bookings', app: 'Rider app' },
   13: { id: 'school', title: 'School view', subtitle: 'See only, no work', app: 'Rider app' },
   14: { id: 'driver-app', title: 'Driver app', subtitle: 'Every state, from going online to the wallet', app: 'Driver app' },
@@ -42,6 +42,13 @@ const SECTIONS = {
   9: { id: 'owner-web', title: 'Owners on the web', subtitle: 'The same view in a browser', app: 'Owners' },
 };
 const APP_ORDER = ['Rider app', 'Driver app', 'Owners'];
+// Account journeys start with opening the account: the sign-up screens lead their flow,
+// whatever row they sit in on the canvas. `after` places a screen next to another one.
+const MOVES = [
+  { to: 'prestige', notesFrom: 'signup', start: ['PrestigeCreate', 'PrestigeSetupName', 'PrestigeTerms', 'PrestigeSetupTopUp', 'PrestigeReady'] },
+  { to: 'kids', notesFrom: 'signup', start: ['KidsWelcome', 'KidsSetupChild', 'KidsSetupPlaces', 'KidsTerms', 'KidsReady', 'KidsHomeNew'] },
+  { after: 'Menu', ids: ['MenuMember'] },
+];
 // Flow order in the list, by canvas title number; rows not listed go last.
 const RANK = [1, 16, 2, 3, 4, 5, 6, 17, 11, 15, 12, 18, 13, 14, 8, 10, 7, 9];
 const rank = (n) => (RANK.indexOf(n) + 1) || 1000 + n;
@@ -135,6 +142,22 @@ ${logic}
 }
 
 // ---------------------------------------------------------------- manifest
+for (const sec of sections.values()) { sec.list = sec.items.sort((a, b) => a.y - b.y || a.x - b.x).map((i) => i.id); sec.notes.sort((a, b) => a.y - b.y || a.x - b.x); }
+const secOf = (id) => [...sections.values()].find((s) => s.list.includes(id));
+const byId = new Map(screens.map((s) => [s.id, s]));
+for (const mv of MOVES) {
+  const ids = (mv.start ?? mv.ids).filter((id) => byId.has(id));
+  const dest = mv.to ? [...sections.values()].find((s) => s.id === mv.to) : secOf(mv.after);
+  if (!dest || !ids.length) continue;
+  for (const s of sections.values()) s.list = s.list.filter((id) => !ids.includes(id));
+  if (mv.start) dest.list.unshift(...ids);
+  else dest.list.splice(dest.list.indexOf(mv.after) + 1, 0, ...ids);
+  for (const id of ids) byId.get(id).section = dest.id;
+  // the sign-up flow's notes explain these screens, so they lead the flow's notes too
+  const src = mv.notesFrom && [...sections.values()].find((s) => s.id === mv.notesFrom);
+  if (src) dest.notes.unshift(...src.notes);
+}
+for (const [k, s] of sections) if (!s.list.length) sections.delete(k);
 const ordered = [...sections.values()].sort((a, b) => APP_ORDER.indexOf(a.app) - APP_ORDER.indexOf(b.app) || rank(a.num) - rank(b.num));
 const keep = new Set(screens.map((s) => `${s.id}.html`));
 for (const f of fs.readdirSync(out)) {
@@ -145,8 +168,8 @@ const manifest = {
   source: `${canvas.title} (Claude Design canvas)`,
   sections: ordered.map((s) => ({
     id: s.id, title: s.title, subtitle: s.subtitle, app: s.app,
-    screens: s.items.sort((a, b) => a.y - b.y || a.x - b.x).map((i) => i.id),
-    notes: s.notes.sort((a, b) => a.y - b.y || a.x - b.x).map((n) => n.text),
+    screens: s.list,
+    notes: s.notes.map((n) => n.text),
   })),
   screens: screens.map(({ file, ...s }) => s),
 };

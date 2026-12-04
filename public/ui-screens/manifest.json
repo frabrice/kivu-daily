@@ -1,5 +1,5 @@
 {
- "version": "2026-12-04T15:18Z",
+ "version": "2026-12-04T18:12Z",
  "source": "Kivu Explore App Screens (Claude Design canvas)",
  "sections": [
   {
@@ -51,6 +51,7 @@
     "Story",
     "MrKivu",
     "Menu",
+    "MenuMember",
     "ExploreFull",
     "JourneysTab",
     "AttractionsTab"
@@ -133,34 +134,16 @@
    "notes": []
   },
   {
-   "id": "signup",
-   "title": "Opening an account",
-   "subtitle": "Kivu Prestige and Kivu Kids sign-up",
+   "id": "prestige",
+   "title": "Kivu Prestige",
+   "subtitle": "Open the account, then one balance for many riders",
    "app": "Rider app",
    "screens": [
-    "MenuMember",
     "PrestigeCreate",
     "PrestigeSetupName",
     "PrestigeTerms",
     "PrestigeSetupTopUp",
     "PrestigeReady",
-    "KidsHomeNew",
-    "KidsWelcome",
-    "KidsSetupChild",
-    "KidsSetupPlaces",
-    "KidsTerms",
-    "KidsReady"
-   ],
-   "notes": [
-    "How sign-up works\n\nMain → Menu → the Kivu Prestige or Kivu Kids tile. A rider with no account goes straight into sign-up.\n\nThree steps each, shown as Step 1 of 3 at the top. Nothing is filled in for you: the account card starts empty and fills in as you pick and type. Continue stays grey until the step is done (a type and a name, a child, the terms ticked).\n\nPrestige: who it is for + name → terms → first top-up. Add people after, from the home page.\nKids: your children → home and who picks up → terms. Then set the school runs.\n\nEach board opens the same flow at a later step, so you can see every step and still tap from there. When sign-up ends, the Menu remembers it; Sign out in Settings resets it for a new demo."
-   ]
-  },
-  {
-   "id": "prestige",
-   "title": "Kivu Prestige",
-   "subtitle": "Was Smart Account: one balance, many riders",
-   "app": "Rider app",
-   "screens": [
     "PrestigeHome",
     "PrestigeMembers",
     "PrestigeAddMember",
@@ -171,6 +154,7 @@
     "PrestigeSettings"
    ],
    "notes": [
+    "How sign-up works\n\nMain → Menu → the Kivu Prestige or Kivu Kids tile. A rider with no account goes straight into sign-up.\n\nThree steps each, shown as Step 1 of 3 at the top. Nothing is filled in for you: the account card starts empty and fills in as you pick and type. Continue stays grey until the step is done (a type and a name, a child, the terms ticked).\n\nPrestige: who it is for + name → terms → first top-up. Add people after, from the home page.\nKids: your children → home and who picks up → terms. Then set the school runs.\n\nEach board opens the same flow at a later step, so you can see every step and still tap from there. When sign-up ends, the Menu remembers it; Sign out in Settings resets it for a new demo.",
     "Kivu Prestige: one balance, many riders\n\nReplaces Smart Account. Opened from the Menu (05). Top up once (MoMo, Airtel, card, bank transfer, or auto top-up). Add family, a partner, staff or guests by phone number.\n\nEach member gets a monthly limit and ride rules: when, which cars, Explore trips, approval above an amount. Members never see the balance.\nAt checkout (11f) Prestige is one payment option, with nothing to approve. Reports by member and purpose; business accounts get one monthly EBM invoice."
    ]
   },
@@ -193,9 +177,15 @@
   {
    "id": "kids",
    "title": "Kivu Kids",
-   "subtitle": "Rides for children",
+   "subtitle": "Open the account, then rides for children",
    "app": "Rider app",
    "screens": [
+    "KidsWelcome",
+    "KidsSetupChild",
+    "KidsSetupPlaces",
+    "KidsTerms",
+    "KidsReady",
+    "KidsHomeNew",
     "KidsHome",
     "KidsHomeIdle",
     "KidsHomeEmpty",
@@ -208,6 +198,7 @@
     "KidsSavePlace"
    ],
    "notes": [
+    "How sign-up works\n\nMain → Menu → the Kivu Prestige or Kivu Kids tile. A rider with no account goes straight into sign-up.\n\nThree steps each, shown as Step 1 of 3 at the top. Nothing is filled in for you: the account card starts empty and fills in as you pick and type. Continue stays grey until the step is done (a type and a name, a child, the terms ticked).\n\nPrestige: who it is for + name → terms → first top-up. Add people after, from the home page.\nKids: your children → home and who picks up → terms. Then set the school runs.\n\nEach board opens the same flow at a later step, so you can see every step and still tap from there. When sign-up ends, the Menu remembers it; Sign out in Settings resets it for a new demo.",
     "Kivu Kids: the school run, handled\n\nParents add each child once (name, photo, school, class); the school confirms the child. Saved places make requests one tap: home, school, Grandma's, church, sport, pool. A new address asks to be saved (12f).\n\nRequest = child(ren) + from + to + when (now, later, repeat). The fare estimate is held from the Kivu Kids balance; too little balance means top up first (12i).\nWhen the driver ends the ride inside the drop-off area, the fare goes straight to the driver's wallet. No extra confirmation."
    ]
   },
@@ -1510,7 +1501,7 @@
    "id": "PrestigeCreate",
    "code": "17b",
    "title": "Prestige sign-up, tap through: welcome, no name yet",
-   "section": "signup",
+   "section": "prestige",
    "w": 390,
    "h": 844,
    "interactive": true,
@@ -1524,7 +1515,7 @@
    "id": "KidsWelcome",
    "code": "17h",
    "title": "Kids sign-up, tap through: how it works",
-   "section": "signup",
+   "section": "kids",
    "w": 390,
    "h": 844,
    "interactive": true,
@@ -2078,7 +2069,7 @@
    "id": "PrestigeSetupName",
    "code": "17c",
    "title": "Step 1 of 3: pick who it is for, type the name",
-   "section": "signup",
+   "section": "prestige",
    "w": 390,
    "h": 844,
    "interactive": true,
@@ -2092,7 +2083,7 @@
    "id": "PrestigeSetupTopUp",
    "code": "17e",
    "title": "Step 3 of 3: first top-up",
-   "section": "signup",
+   "section": "prestige",
    "w": 390,
    "h": 844,
    "interactive": true,
@@ -2106,7 +2097,7 @@
    "id": "PrestigeReady",
    "code": "17f",
    "title": "Welcome: your finished account card",
-   "section": "signup",
+   "section": "prestige",
    "w": 390,
    "h": 844,
    "interactive": true,
@@ -2120,7 +2111,7 @@
    "id": "KidsSetupChild",
    "code": "17i",
    "title": "Step 1 of 3: add Ella, then Noah",
-   "section": "signup",
+   "section": "kids",
    "w": 390,
    "h": 844,
    "interactive": true,
@@ -2135,7 +2126,7 @@
    "id": "KidsSetupPlaces",
    "code": "17j",
    "title": "Step 2 of 3: home and who can pick up",
-   "section": "signup",
+   "section": "kids",
    "w": 390,
    "h": 844,
    "interactive": true,
@@ -2150,7 +2141,7 @@
    "id": "KidsReady",
    "code": "17l",
    "title": "Ready: set the school runs or open Kids home",
-   "section": "signup",
+   "section": "kids",
    "w": 390,
    "h": 844,
    "interactive": true,
@@ -2183,7 +2174,7 @@
    "id": "PrestigeTerms",
    "code": "17d",
    "title": "Step 2 of 3: our promises, tick to continue",
-   "section": "signup",
+   "section": "prestige",
    "w": 390,
    "h": 844,
    "interactive": true,
@@ -2197,7 +2188,7 @@
    "id": "KidsTerms",
    "code": "17k",
    "title": "Step 3 of 3: our promise, tick to finish",
-   "section": "signup",
+   "section": "kids",
    "w": 390,
    "h": 844,
    "interactive": true,
@@ -2212,7 +2203,7 @@
    "id": "MenuMember",
    "code": "17a",
    "title": "Menu after sign-up: tiles open the home pages",
-   "section": "signup",
+   "section": "explore",
    "w": 390,
    "h": 844,
    "interactive": true,
@@ -2409,7 +2400,7 @@
    "id": "KidsHomeNew",
    "code": "17h0",
    "title": "Kids home on day one: set the school runs",
-   "section": "signup",
+   "section": "kids",
    "w": 390,
    "h": 844,
    "interactive": true,
