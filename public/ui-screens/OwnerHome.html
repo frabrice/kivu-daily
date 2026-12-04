@@ -13,12 +13,12 @@ html,body{overflow:hidden}
 a{color:inherit;text-decoration:none}a:hover{color:inherit}
 button{font-family:Inter,sans-serif;cursor:pointer}
 .row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #F0F1F4}
-.ic{width:38px;height:38px;border-radius:12px;background:#F3F4F6;display:flex;align-items:center;justify-content:center;flex:none}
+.ic{width:38px;height:38px;border-radius:12px;background: #F3F5F8;display:flex;align-items:center;justify-content:center;flex:none}
 .t{font-weight:600;font-size:14.5px;color:#141B26}
 .s{font-size:12.5px;color:#6B7280;margin-top:2px}
 .pill{font-size:12px;font-weight:600;border-radius:999px;padding:4px 10px;flex:none}
-.chip{font-size:13px;font-weight:600;border-radius:999px;padding:7px 12px;background:#F3F4F6;white-space:nowrap}
-.chip.on{background:#14233A;color:#fff}
+.chip{font-size:13px;font-weight:600;border-radius:999px;padding:7px 12px;background: #F3F5F8;white-space:nowrap}
+.chip.on{background:#F3F7F2;color:#3E6340;box-shadow:inset 0 0 0 1.5px #517A4F}
 .h{font-weight:600;font-size:16px}
 .tb{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11.5px;font-weight:600;color:#6B7280;width:72px;position:relative}
 .tb.on{color:#517A4F}
@@ -36,7 +36,7 @@ a[data-missing]{cursor:default}
 <body>
 <div id="dc-root"></div>
 <script type="text/x-dc-template" id="dc-tpl"><div style="width: 390px; height: 844px; position: relative; overflow: hidden; font-family: Inter, sans-serif; color: #141B26; background: #fff">
-  <div style="background: #14233A; color: #fff; padding: 14px 20px; display: flex; align-items: center; gap: 10px">
+  <div style="background: #14233A; color: #fff; padding: 14px 20px; display: flex; align-items: center; gap: 10px; border-radius: 0 0 24px 24px; box-shadow: 0 10px 26px rgba(20,35,58,.22); position: relative; z-index: 2">
     <span style="width: 36px; height: 36px; border-radius: 50%; background: #517A4F; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px">AU</span>
     <div style="flex: 1"><div style="font-weight: 600; font-size: 15px">Good morning, Aline</div><div style="font-size: 12px; color: #9FB0C5">3 active cars with Kivu Ride</div></div>
     <a href="Main.html" style="display: flex; margin-right: 8px; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; color: #fff; background: #1B2D47; border-radius: 999px; padding: 8px 12px"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 1 4 4-4 4"></path><path d="M3 11V9a4 4 0 0 1 4-4h14M7 23l-4-4 4-4"></path><path d="M21 13v2a4 4 0 0 1-4 4H3"></path></svg>Rider</a><a href="OwnerMore.html" aria-label="Owner settings" style="width: 36px; height: 36px; border-radius: 50%; background: #1B2D47; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"></path></svg></a>
@@ -66,7 +66,7 @@ a[data-missing]{cursor:default}
     <span style="position: absolute; right: 12px; bottom: 12px; background: #14233A; color: #fff; border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 600">Full map</span>
   </a>
   <div style="margin: 12px 16px 0; background: #14233A; color: #fff; border-radius: 18px; padding: 16px">
-    <div style="display: flex; justify-content: space-between; font-size: 12.5px"><span style="color: #9FB0C5">Your wallet</span><span style="color: #9DBF9A; font-weight: 600">Powered by Bank of Kigali</span></div>
+    <div style="display: flex; justify-content: space-between; font-size: 12.5px"><span style="color: #9FB0C5">Your wallet</span><span style="color: #9DCB99; font-weight: 600">Powered by Bank of Kigali</span></div>
     <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 8px">
       <div><div style="font-size: 28px; font-weight: 700; letter-spacing: -0.5px">574,000 <span style="font-size: 14px; font-weight: 600">RWF</span></div><div style="font-size: 12.5px; color: #9FB0C5; margin-top: 2px">Next payout Mon 30 Nov</div></div>
       <a href="Withdraw.html" style="height: 46px; padding: 0 20px; border-radius: 12px; background: #517A4F; color: #fff; display: flex; align-items: center; font-weight: 600; font-size: 15px">Withdraw</a>
@@ -92,7 +92,7 @@ a[data-missing]{cursor:default}
     <a href="OwnerAlerts.html" class="tb"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.27 21a2 2 0 0 0 3.46 0"></path><path d="M3.26 15.33A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.67C19.41 13.96 18 12.5 18 8A6 6 0 0 0 6 8c0 4.5-1.41 5.96-2.74 7.33"></path></svg><span class="bd">2</span>Alerts</a>
   </nav>
 </div></script>
-<script src="player.js?v=2026-12-04T18:20Z"></script>
+<script src="player.js?v=2026-12-04T19:06Z"></script>
 <script>
 
 class Component extends DCLogic {

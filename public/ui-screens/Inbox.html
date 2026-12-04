@@ -11,14 +11,14 @@ html,body{overflow:hidden}
 *{scrollbar-width:none}
 *::-webkit-scrollbar{display:none}
 a{color:inherit;text-decoration:none}a:hover{color:inherit}
-.chip{height:34px;padding:0 14px;border-radius:999px;border:1px solid #E5E7EB;background:#fff;font-size:13.5px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;flex:none}
+.chip{height:34px;padding:0 14px;border-radius:999px;border:1px solid #E6E8EC;background:#fff;font-size:13.5px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;flex:none}
 .cv{display:flex;gap:12px;padding:14px 18px;align-items:flex-start}
 .cv+.cv{border-top:1px solid #F3F4F6}
 .av{width:48px;height:48px;border-radius:50%;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;flex:none;position:relative}
 .nm{font-weight:700;font-size:15px}
 .role{font-size:10.5px;font-weight:700;border-radius:6px;padding:2px 6px;margin-left:6px;vertical-align:2px}
 .pv{font-size:13.5px;color:#4B5563;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bk{display:inline-flex;align-items:center;gap:5px;margin-top:6px;font-size:11.5px;font-weight:600;color:#374151;background:#F3F4F6;border-radius:999px;padding:3px 9px}
+.bk{display:inline-flex;align-items:center;gap:5px;margin-top:6px;font-size:11.5px;font-weight:600;color:#374151;background: #F3F5F8;border-radius:999px;padding:3px 9px}
 .tm{font-size:12px;color:#9CA3AF;white-space:nowrap}
 .un{min-width:20px;height:20px;border-radius:999px;background:#517A4F;color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;margin-top:6px;margin-left:auto}
 .gh{font-size:12px;font-weight:700;color:#9CA3AF;padding:16px 18px 4px}
@@ -33,7 +33,7 @@ a[data-missing]{cursor:default}
 <body>
 <div id="dc-root"></div>
 <script type="text/x-dc-template" id="dc-tpl"><div style="width: 390px; height: 844px; position: relative; overflow: hidden; font-family: Inter, sans-serif; color: #141B26; background: #fff">
-  <div style="background: #14233A; color: #fff; padding: 16px 16px 16px">
+  <div style="background: #14233A; color: #fff; padding: 16px 16px 16px; border-radius: 0 0 24px 24px; box-shadow: 0 10px 26px rgba(20,35,58,.22); position: relative; z-index: 2">
     <div style="display: flex; align-items: center; gap: 12px">
       <a href="Menu.html" aria-label="Back" style="width: 42px; height: 42px; border-radius: 11px; background: #1C2D45; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"></path></svg></a>
       <div style="flex: 1; font: 700 22px Inter, sans-serif">Messages</div>
@@ -41,11 +41,11 @@ a[data-missing]{cursor:default}
     <label style="margin-top: 14px; height: 44px; border-radius: 12px; background: #1C2D45; display: flex; align-items: center; gap: 10px; padding: 0 14px"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#9FB0C5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg><input placeholder="Search messages" style="border: 0; outline: none; background: transparent; font: 15px Inter; color: #fff; flex: 1"></label>
   </div>
   <div style="display: flex; gap: 8px; padding: 12px 18px 0; overflow: hidden">
-    <span class="chip" style="background: #14233A; border-color: #14233A; color: #fff; font-weight: 700">All</span><span class="chip">Hosts &amp; guides</span><span class="chip">Upcoming trips</span><span class="chip">Support</span>
+    <span class="chip" style="background: #F3F7F2; border-color: #517A4F; color: #3E6340; font-weight: 700">All</span><span class="chip">Hosts &amp; guides</span><span class="chip">Upcoming trips</span><span class="chip">Support</span>
   </div>
 
   <div class="gh">Upcoming trips</div>
-  <a href="Chat.html" class="cv" style="background: #F9FAFB">
+  <a href="Chat.html" class="cv" style="background: #F3F5F8">
     <span class="av" style="background: #517A4F">JM<span style="position: absolute; right: 0; bottom: 0; width: 12px; height: 12px; border-radius: 50%; background: #517A4F; border: 2px solid #fff"></span></span>
     <div style="flex: 1; min-width: 0"><div style="display: flex; justify-content: space-between"><div class="nm">Jean M.<span class="role" style="background: #EDF3EC; color: #3E6340">Host</span></div><span class="tm">10:24</span></div><div class="pv" style="color: #141B26; font-weight: 600">Murakoze! I'll wait for you at the gate at 09:30.</div><div style="display: flex; align-items: center"><span class="bk">Sat 28 Nov · Forest walk</span><span class="un">2</span></div></div>
   </a>
@@ -71,7 +71,7 @@ a[data-missing]{cursor:default}
   </a>
   <div style="position: absolute; left: 0; right: 0; bottom: 16px; text-align: center; font-size: 11.5px; color: #9CA3AF">Phone numbers stay private. Every chat is linked to its booking.</div>
 </div></script>
-<script src="player.js?v=2026-12-04T18:20Z"></script>
+<script src="player.js?v=2026-12-04T19:06Z"></script>
 <script>
 
 class Component extends DCLogic {

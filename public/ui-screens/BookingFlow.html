@@ -17,7 +17,7 @@ html,body{overflow:hidden}
 .ar{display:flex;align-items:center;justify-content:center;width:34px;flex:none;color:#9CA3AF;font-size:22px;font-weight:700}
 .tap{display:inline-block;background:#517A4F;color:#fff;font-size:10.5px;font-weight:700;border-radius:999px;padding:2px 8px;margin-bottom:4px}
 code{font-family:'JetBrains Mono',monospace;font-size:11.5px;background:#EEF1F4;border-radius:5px;padding:1px 5px}
-.ent{font-size:12.5px;padding:6px 10px;border-radius:10px;background:#F6F7F9;border:1px solid #E5E7EB}
+.ent{font-size:12.5px;padding:6px 10px;border-radius:10px;background: #F3F5F8;border:1px solid #E6E8EC}
 </style>
 <style>
 html,body{margin:0;background:#fff;-webkit-tap-highlight-color:transparent}
@@ -58,12 +58,12 @@ a[data-missing]{cursor:default}
     <div class="ar"></div>
     <div style="width: 200px"></div>
     <div class="ar"></div>
-    <div class="bx" style="width: 190px; border-color: #517A4F; background: #F6F7F9; align-self: flex-start"><b>Payment failed</b>Try again, Airtel, another number, or ask someone to pay. Hold keeps running.</div>
+    <div class="bx" style="width: 190px; border-color: #517A4F; background: #F3F5F8; align-self: flex-start"><b>Payment failed</b>Try again, Airtel, another number, or ask someone to pay. Hold keeps running.</div>
     <div class="ar"></div>
     <div class="bx" style="width: 170px; border-style: dashed; align-self: flex-start"><b>Hold runs out</b>Places go back on the host's calendar.</div>
   </div>
   <div class="lane" style="margin-top: 22px; background: #14233A; color: #fff; border-radius: 16px; padding: 16px 18px">
-    <div class="lt" style="color: #9DBF9A; width: 132px">What the server does</div>
+    <div class="lt" style="color: #9DCB99; width: 132px">What the server does</div>
     <div style="flex: 1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; font-size: 13px; line-height: 1.5; color: #C9D3E0">
       <div><b style="color: #fff; display: block">1 · Hold</b><code style="background: #22344D; color: #fff">kr-create-booking</code> checks the calendar, sets every price on the server, writes the booking as held with a 10-minute expiry.</div>
       <div><b style="color: #fff; display: block">2 · Charge</b><code style="background: #22344D; color: #fff">kr-pay</code> reads the amount from the booking (never from the app) and asks InTouch to send the MoMo prompt.</div>
@@ -75,7 +75,7 @@ a[data-missing]{cursor:default}
     <span>Tahura today: about 12 taps over 2 steps</span><span>New: 3 taps on the normal path</span><span>Expired holds are cleared by a scheduled job</span><span>Split payments: Stage 2, after the gate</span>
   </div>
 </div></script>
-<script src="player.js?v=2026-12-04T18:20Z"></script>
+<script src="player.js?v=2026-12-04T19:06Z"></script>
 <script>
 
 class Component extends DCLogic {

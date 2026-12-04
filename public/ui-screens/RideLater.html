@@ -56,10 +56,10 @@ a[data-missing]{cursor:default}
       <button class="dc" onClick="{{ d0 }}" style="{{ s0 }}">Today<b>Thu 19</b></button>
       <button class="dc" onClick="{{ d1 }}" style="{{ s1 }}">Tomorrow<b>Fri 20</b></button>
       <button class="dc" onClick="{{ d2 }}" style="{{ s2 }}">Saturday<b>Sat 21</b></button>
-      <button class="dc" style="border: 1.5px solid #E5E7EB; background: #fff; color: #6B7280">Other<b>…</b></button>
+      <button class="dc" style="border: 1.5px solid #E6E8EC; background: #fff; color: #6B7280">Other<b>…</b></button>
     </div>
     <div class="lab" style="margin-top: 24px">Pickup time</div>
-    <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 12px; background: #fff; border: 1.5px solid #E5E7EB; border-radius: 16px; padding: 14px 16px">
+    <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 12px; background: #fff; border: 1.5px solid #E6E8EC; border-radius: 16px; padding: 14px 16px">
       <button class="st" aria-label="15 minutes earlier" onClick="{{ earlier }}">−</button>
       <div style="text-align: center"><div style="font-size: 40px; font-weight: 700; letter-spacing: -1px">{{ time }}</div><div style="font-size: 12.5px; color: #6B7280">arrive around {{ arrive }}</div></div>
       <button class="st" aria-label="15 minutes later" onClick="{{ later }}">+</button>
@@ -73,7 +73,7 @@ a[data-missing]{cursor:default}
     <a href="RideScheduled.html" class="cta">Schedule for {{ when }}</a>
   </div>
 </div></script>
-<script src="player.js?v=2026-12-04T18:20Z"></script>
+<script src="player.js?v=2026-12-04T19:06Z"></script>
 <script>
 
 class Component extends DCLogic {
@@ -82,7 +82,7 @@ class Component extends DCLogic {
     const s = this.state;
     const f = (m) => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
     const on = { border: '2px solid #517A4F', background: '#F3F7F2', color: '#3E6340' };
-    const off = { border: '1.5px solid #E5E7EB', background: '#fff', color: '#6B7280' };
+    const off = { border: '1.5px solid #E6E8EC', background: '#fff', color: '#6B7280' };
     const days = ['today', 'tomorrow', 'Saturday'];
     return {
       d0: () => this.setState({ day: 0 }), d1: () => this.setState({ day: 1 }), d2: () => this.setState({ day: 2 }),

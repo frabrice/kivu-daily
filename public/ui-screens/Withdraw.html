@@ -13,7 +13,7 @@ html,body{overflow:hidden}
 a{color:inherit;text-decoration:none}a:hover{color:inherit}
 button{font-family:Inter,sans-serif;cursor:pointer}
 .m{width:100%;display:flex;gap:14px;align-items:center;padding:0 16px;height:68px;background:#fff;border:0;text-align:left}
-.ic{width:36px;height:36px;border-radius:50%;background:#F3F4F6;display:flex;align-items:center;justify-content:center;flex:none}
+.ic{width:36px;height:36px;border-radius:50%;background: #F3F5F8;display:flex;align-items:center;justify-content:center;flex:none}
 .rd{width:20px;height:20px;border-radius:50%;flex:none;box-sizing:border-box}
 .t{font-weight:600;font-size:15px;color:#141B26;display:flex;align-items:center;gap:8px}
 .s{font-size:13px;color:#6B7280;margin-top:2px}
@@ -30,7 +30,7 @@ a[data-missing]{cursor:default}
 <div id="dc-root"></div>
 <script type="text/x-dc-template" id="dc-tpl"><div style="width: 390px; height: 844px; position: relative; overflow: hidden; font-family: Inter, sans-serif; color: #141B26; background: #fff">
   <div style="padding: 14px 16px; display: flex; align-items: center; gap: 12px">
-    <a href="OwnerHome.html" aria-label="Back" style="width: 40px; height: 40px; border-radius: 50%; background: #F3F4F6; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#141B26" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"></path></svg></a>
+    <a href="OwnerHome.html" aria-label="Back" style="width: 40px; height: 40px; border-radius: 50%; background: #F3F5F8; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#141B26" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"></path></svg></a>
     <div style="font-weight: 600; font-size: 17px">Withdraw</div>
   </div>
 
@@ -38,15 +38,15 @@ a[data-missing]{cursor:default}
     <div style="font-size: 13px; color: #6B7280">Amount</div>
     <div style="font-size: 38px; font-weight: 700; letter-spacing: -0.5px; margin-top: 4px">574,000 <span style="font-size: 18px; font-weight: 600">RWF</span></div>
     <div style="display: flex; gap: 8px; margin-top: 12px">
-      <span style="font-size: 13px; font-weight: 600; border-radius: 999px; padding: 7px 12px; background: #14233A; color: #fff">All</span>
-      <span style="font-size: 13px; font-weight: 600; border-radius: 999px; padding: 7px 12px; background: #F3F4F6">200,000</span>
-      <span style="font-size: 13px; font-weight: 600; border-radius: 999px; padding: 7px 12px; background: #F3F4F6">Other amount</span>
+      <span style="font-size: 13px; font-weight: 600; border-radius: 999px; padding: 7px 12px; background: #F3F7F2; color: #3E6340; box-shadow: inset 0 0 0 1.5px #517A4F">All</span>
+      <span style="font-size: 13px; font-weight: 600; border-radius: 999px; padding: 7px 12px; background: #F3F5F8">200,000</span>
+      <span style="font-size: 13px; font-weight: 600; border-radius: 999px; padding: 7px 12px; background: #F3F5F8">Other amount</span>
     </div>
   </div>
 
   <div style="padding: 28px 20px 0">
     <div style="font-weight: 600; font-size: 15px">Send to</div>
-    <div style="margin-top: 12px; border: 1px solid #E5E7EB; border-radius: 14px; overflow: hidden">
+    <div style="margin-top: 12px; border: 1px solid #E6E8EC; border-radius: 14px; overflow: hidden">
       <button class="m" onClick="{{ pickBk }}"><span class="ic"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#374151" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h18M5 10v8M9 10v8M15 10v8M19 10v8M3 20h18M12 3l9 5H3z"></path></svg></span><div style="flex: 1"><div class="t">BK account ••• 2041</div><div class="s" style="display: flex; align-items: center; gap: 8px">Bank of Kigali <span class="tag">Free · instant</span></div></div><span class="rd" style="{{ bkDot }}"></span></button>
       <button class="m" onClick="{{ pickMomo }}" style="border-top: 1px solid #F0F1F4"><span class="ic"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#374151" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"></rect><path d="M12 18h.01"></path></svg></span><div style="flex: 1"><div class="t">MTN MoMo</div><div class="s">078 ••• 171 · small fee</div></div><span class="rd" style="{{ momoDot }}"></span></button>
       <button class="m" onClick="{{ pickBank }}" style="border-top: 1px solid #F0F1F4"><span class="ic"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#374151" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"></path></svg></span><div style="flex: 1"><div class="t">Another bank or Airtel</div><div class="s">Add it once · small fee</div></div><span class="rd" style="{{ bankDot }}"></span></button>
@@ -59,7 +59,7 @@ a[data-missing]{cursor:default}
     <div style="text-align: center; font-size: 12.5px; color: #9CA3AF; margin-top: 12px">{{ note }}</div>
   </div>
 </div></script>
-<script src="player.js?v=2026-12-04T18:20Z"></script>
+<script src="player.js?v=2026-12-04T19:06Z"></script>
 <script>
 
 class Component extends DCLogic {

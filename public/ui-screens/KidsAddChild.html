@@ -12,23 +12,23 @@ html,body{overflow:hidden}
 *::-webkit-scrollbar{display:none}
 a{color:inherit;text-decoration:none}a:hover{color:inherit}
 .row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #F0F1F4}
-.ic{width:40px;height:40px;border-radius:12px;background:#F3F4F6;display:flex;align-items:center;justify-content:center;flex:none}
+.ic{width:40px;height:40px;border-radius:12px;background: #F3F5F8;display:flex;align-items:center;justify-content:center;flex:none}
 .t{font-weight:600;font-size:14.5px;color:#141B26}
 .s{font-size:12.5px;color:#6B7280;margin-top:2px}
 .pill{font-size:11.5px;font-weight:700;border-radius:999px;padding:4px 10px;flex:none;white-space:nowrap}
-.chip{font-size:13px;font-weight:600;border-radius:999px;padding:8px 13px;background:#F3F4F6;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
-.chip.on{background:#14233A;color:#fff}
+.chip{font-size:13px;font-weight:600;border-radius:999px;padding:8px 13px;background: #F3F5F8;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.chip.on{background:#F3F7F2;color:#3E6340;box-shadow:inset 0 0 0 1.5px #517A4F}
 .lab{font-size:12.5px;font-weight:600;color:#6B7280;letter-spacing:.2px}
 .h{font-weight:700;font-size:16px}
-.fld{border:1.5px solid #E5E7EB;border-radius:12px;padding:10px 14px;margin-top:8px}
+.fld{border:1.5px solid #E6E8EC;border-radius:12px;padding:10px 14px;margin-top:8px}
 .fld span{display:block;font-size:11.5px;color:#6B7280;font-weight:600}
 .fld b{display:block;font-size:15px;font-weight:600;margin-top:2px}
 .btn{height:52px;border-radius:12px;background:#517A4F;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:16px}
-.btn2{height:48px;border-radius:12px;border:1.5px solid #E5E7EB;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:15px}
+.btn2{height:48px;border-radius:12px;border:1.5px solid #E6E8EC;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:15px}
 .tg{width:42px;height:24px;border-radius:999px;background:#517A4F;position:relative;flex:none}
 .tg:after{content:"";position:absolute;right:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff}
 .tg.off{background:#D1D5DB}.tg.off:after{right:auto;left:3px}
-.bar{height:6px;border-radius:3px;background:#EEF0F3;overflow:hidden}
+.bar{height:6px;border-radius:3px;background: #F3F5F8;overflow:hidden}
 .bar i{display:block;height:6px;border-radius:3px}
 </style>
 <style>
@@ -41,7 +41,7 @@ a[data-missing]{cursor:default}
 <body>
 <div id="dc-root"></div>
 <script type="text/x-dc-template" id="dc-tpl"><div style="width: 390px; height: 844px; position: relative; overflow: hidden; font-family: Inter, sans-serif; color: #141B26; background: #fff">
-  <div style="padding: 14px 16px; display: flex; align-items: center; gap: 12px"><a href="KidsHome.html" aria-label="Back" style="width: 40px; height: 40px; border-radius: 50%; background: #F3F4F6; display: flex; align-items: center; justify-content: center; flex: none"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#141B26" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"></path></svg></a><div style="font-weight: 700; font-size: 18px; flex: 1">Add a child</div></div>
+  <div style="padding: 14px 16px; display: flex; align-items: center; gap: 12px"><a href="KidsHome.html" aria-label="Back" style="width: 40px; height: 40px; border-radius: 50%; background: #F3F5F8; display: flex; align-items: center; justify-content: center; flex: none"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#141B26" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"></path></svg></a><div style="font-weight: 700; font-size: 18px; flex: 1">Add a child</div></div>
   <div style="padding: 0 20px">
     <div style="display: flex; align-items: center; gap: 14px">
       <span style="width: 72px; height: 72px; border-radius: 50%; background: #EDF3EC; display: flex; align-items: center; justify-content: center; flex: none; border: 2px dashed #517A4F"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#3E6340" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg></span>
@@ -52,11 +52,11 @@ a[data-missing]{cursor:default}
     <div style="display: flex; gap: 10px"><div class="fld" style="flex: 1"><span>Class</span><b>P4 B</b></div><div class="fld" style="flex: 1"><span>School ends</span><b>16:15</b></div></div>
     <div class="fld"><span>Who can receive Ella at home</span><b>Aline, Patrick, Mama Uwase</b></div>
     <div class="fld"><span>Note for the driver (optional)</span><b style="font-weight: 500; color: #4B5563">Sits in the back. Shy at first.</b></div>
-    <div style="margin-top: 14px; display: flex; gap: 10px; align-items: flex-start; background: #F7F8FA; border-radius: 14px; padding: 12px 14px; font-size: 13px; color: #4B5563; line-height: 1.45"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3E6340" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg><span>We only keep what is needed for Ella's rides. Her school can see her rides, nothing else.</span></div>
+    <div style="margin-top: 14px; display: flex; gap: 10px; align-items: flex-start; background: #F3F5F8; border-radius: 14px; padding: 12px 14px; font-size: 13px; color: #4B5563; line-height: 1.45"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3E6340" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg><span>We only keep what is needed for Ella's rides. Her school can see her rides, nothing else.</span></div>
   </div>
   <div style="position: absolute; left: 20px; right: 20px; bottom: 24px"><a href="KidsPlaces.html" class="btn">Save Ella</a></div>
 </div></script>
-<script src="player.js?v=2026-12-04T18:20Z"></script>
+<script src="player.js?v=2026-12-04T19:06Z"></script>
 <script>
 
 class Component extends DCLogic {

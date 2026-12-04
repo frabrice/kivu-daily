@@ -12,23 +12,23 @@ html,body{overflow:hidden}
 *::-webkit-scrollbar{display:none}
 a{color:inherit;text-decoration:none}a:hover{color:inherit}
 .row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #F0F1F4}
-.ic{width:40px;height:40px;border-radius:12px;background:#F3F4F6;display:flex;align-items:center;justify-content:center;flex:none}
+.ic{width:40px;height:40px;border-radius:12px;background: #F3F5F8;display:flex;align-items:center;justify-content:center;flex:none}
 .t{font-weight:600;font-size:14.5px;color:#141B26}
 .s{font-size:12.5px;color:#6B7280;margin-top:2px}
 .pill{font-size:11.5px;font-weight:700;border-radius:999px;padding:4px 10px;flex:none;white-space:nowrap}
-.chip{font-size:13px;font-weight:600;border-radius:999px;padding:8px 13px;background:#F3F4F6;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
-.chip.on{background:#14233A;color:#fff}
+.chip{font-size:13px;font-weight:600;border-radius:999px;padding:8px 13px;background: #F3F5F8;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.chip.on{background:#F3F7F2;color:#3E6340;box-shadow:inset 0 0 0 1.5px #517A4F}
 .lab{font-size:12.5px;font-weight:600;color:#6B7280;letter-spacing:.2px}
 .h{font-weight:700;font-size:16px}
-.fld{border:1.5px solid #E5E7EB;border-radius:12px;padding:10px 14px;margin-top:8px}
+.fld{border:1.5px solid #E6E8EC;border-radius:12px;padding:10px 14px;margin-top:8px}
 .fld span{display:block;font-size:11.5px;color:#6B7280;font-weight:600}
 .fld b{display:block;font-size:15px;font-weight:600;margin-top:2px}
 .btn{height:52px;border-radius:12px;background:#517A4F;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:16px}
-.btn2{height:48px;border-radius:12px;border:1.5px solid #E5E7EB;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:15px}
+.btn2{height:48px;border-radius:12px;border:1.5px solid #E6E8EC;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:15px}
 .tg{width:42px;height:24px;border-radius:999px;background:#517A4F;position:relative;flex:none}
 .tg:after{content:"";position:absolute;right:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff}
 .tg.off{background:#D1D5DB}.tg.off:after{right:auto;left:3px}
-.bar{height:6px;border-radius:3px;background:#EEF0F3;overflow:hidden}
+.bar{height:6px;border-radius:3px;background: #F3F5F8;overflow:hidden}
 .bar i{display:block;height:6px;border-radius:3px}
 </style>
 <style>
@@ -41,7 +41,7 @@ a[data-missing]{cursor:default}
 <body>
 <div id="dc-root"></div>
 <script type="text/x-dc-template" id="dc-tpl"><div style="width: 390px; height: 844px; position: relative; overflow: hidden; font-family: Inter, sans-serif; color: #141B26; background: #fff">
-  <div style="background: #14233A; color: #fff; padding: 16px 20px 20px">
+  <div style="background: #14233A; color: #fff; padding: 16px 20px 20px; border-radius: 0 0 24px 24px; box-shadow: 0 10px 26px rgba(20,35,58,.22); position: relative; z-index: 2">
     <div style="font-weight: 700; font-size: 20px">Wallet</div>
     <div style="font-size: 12.5px; color: #9FB0C5; margin-top: 14px">Available to withdraw</div>
     <div style="font-size: 34px; font-weight: 700; letter-spacing: -0.5px; margin-top: 2px">46,450 <span style="font-size: 16px; color: #C9D3E0">RWF</span></div>
@@ -49,12 +49,12 @@ a[data-missing]{cursor:default}
   </div>
   <div style="padding: 14px 20px 0">
     <div style="display: flex; gap: 10px">
-      <div style="flex: 1; background: #F7F8FA; border-radius: 14px; padding: 12px"><div class="s" style="margin: 0">Paid in the app today</div><div style="font-size: 19px; font-weight: 700; color: #3E6340; margin-top: 4px">48,200</div><div class="s">Prestige, Kids, MoMo, card</div></div>
-      <div style="flex: 1; background: #F7F8FA; border-radius: 14px; padding: 12px"><div class="s" style="margin: 0">Cash in hand today</div><div style="font-size: 19px; font-weight: 700; margin-top: 4px">13,300</div><div class="s">10% taken from wallet</div></div>
+      <div style="flex: 1; background: #F3F5F8; border-radius: 14px; padding: 12px"><div class="s" style="margin: 0">Paid in the app today</div><div style="font-size: 19px; font-weight: 700; color: #3E6340; margin-top: 4px">48,200</div><div class="s">Prestige, Kids, MoMo, card</div></div>
+      <div style="flex: 1; background: #F3F5F8; border-radius: 14px; padding: 12px"><div class="s" style="margin: 0">Cash in hand today</div><div style="font-size: 19px; font-weight: 700; margin-top: 4px">13,300</div><div class="s">10% taken from wallet</div></div>
     </div>
     <div class="h" style="margin-top: 18px">Activity</div>
     <div class="row"><span class="ic" style="background: #EDF3EC; border-radius: 50%"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3E6340" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14v-5l-2-5H7l-2 5z"></path><circle cx="8" cy="17" r="1.6"></circle><circle cx="16" cy="17" r="1.6"></circle></svg></span><div style="flex: 1"><div class="t" style="font-size: 14px">Trip #1062 · Prestige</div><div class="s">Today 15:07 · 13,300 less 10%</div></div><b style="font-size: 14px; color: #3E6340">+11,970</b></div>
-    <div class="row"><span class="ic" style="background: #F3F4F6; border-radius: 50%"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4B5563" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"></rect><circle cx="12" cy="12" r="2.5"></circle></svg></span><div style="flex: 1"><div class="t" style="font-size: 14px">10% on cash trip #1059</div><div class="s">Today 12:40 · 13,300 collected in cash</div></div><b style="font-size: 14px; color: #141B26">−1,330</b></div>
+    <div class="row"><span class="ic" style="background: #F3F5F8; border-radius: 50%"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4B5563" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"></rect><circle cx="12" cy="12" r="2.5"></circle></svg></span><div style="flex: 1"><div class="t" style="font-size: 14px">10% on cash trip #1059</div><div class="s">Today 12:40 · 13,300 collected in cash</div></div><b style="font-size: 14px; color: #141B26">−1,330</b></div>
     <div class="row"><span class="ic" style="background: #FEF3E2; border-radius: 50%"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#B45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14v-5l-2-5H7l-2 5z"></path><circle cx="8" cy="17" r="1.6"></circle><circle cx="16" cy="17" r="1.6"></circle></svg></span><div style="flex: 1"><div class="t" style="font-size: 14px">Car payment · RAH 214 C</div><div class="s">Today 08:00 · paid from wallet</div></div><b style="font-size: 14px; color: #141B26">−45,000</b></div>
     <div class="row"><span class="ic" style="background: #EAF0F7; border-radius: 50%"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3D5A80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"></path></svg></span><div style="flex: 1"><div class="t" style="font-size: 14px">Withdrawal to MoMo</div><div class="s">Yesterday 19:10 · free</div></div><b style="font-size: 14px; color: #141B26">−40,000</b></div>
   </div>
@@ -65,7 +65,7 @@ a[data-missing]{cursor:default}
     <a href="DrvSettings.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11.5px; font-weight: 600; width: 76px; color: #6B7280"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"></path></svg>Settings</a>
   </nav>
 </div></script>
-<script src="player.js?v=2026-12-04T18:20Z"></script>
+<script src="player.js?v=2026-12-04T19:06Z"></script>
 <script>
 
 class Component extends DCLogic {
