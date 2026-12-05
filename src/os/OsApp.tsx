@@ -8,6 +8,8 @@ import { WorkspaceProvider, usePageTitle } from './workspace';
 import { PeekProvider, ENTITY_VIEW } from './peek';
 import Shell from './shell/Shell';
 import UpdateBanner from './UpdateBanner';
+import NotificationPopups from '../components/NotificationPopups';
+import { legacyPath } from './legacyLinks';
 import { EntityType } from './workspace';
 
 // Kivu OS: one app for the MD and every department, with real addresses.
@@ -31,31 +33,10 @@ function LegacyLinks({ access }: { access: Access }) {
   const loc = useLocation();
   const nav = useNavigate();
   useEffect(() => {
-    const p = new URLSearchParams(loc.search);
-    const ticket = p.get('ticket');
-    const page = p.get('page');
-    if (loc.pathname !== '/' || (!ticket && !page)) return;
-    if (page === 'fleet_branding') { nav('/fleet/branding', { replace: true }); return; }
-    if (page === 'whats_new') { nav('/docs/whats-new', { replace: true }); return; }
-    if (page === 'it_checkin') { nav('/product/team?checkin=1', { replace: true }); return; }
-    if (page === 'it_inbox') { nav('/product/inbox', { replace: true }); return; }
-    if (page === 'tasks') { nav('/me/tasks', { replace: true }); return; }
-    if (page === 'people_today') { nav('/people/today', { replace: true }); return; }
-    if (page === 'meeting') { nav(`/meetings${p.get('m') ? `?m=${encodeURIComponent(p.get('m')!)}` : p.get('tab') ? `?tab=${encodeURIComponent(p.get('tab')!)}` : ''}`, { replace: true }); return; }
-    if (page === 'company_review') { nav(`/company/review${p.get('month') ? `?month=${encodeURIComponent(p.get('month')!)}` : ''}`, { replace: true }); return; }
-    if (page === 'company_budget') { nav(`/company/budgets${p.get('b') ? `?b=${encodeURIComponent(p.get('b')!)}` : ''}`, { replace: true }); return; }
-    if (page === 'it_health') { nav(`/product/health${p.get('tab') ? `?tab=${encodeURIComponent(p.get('tab')!)}` : ''}`, { replace: true }); return; }
-    if (page === 'it_review') { nav(`/product/review${p.get('week') ? `?week=${encodeURIComponent(p.get('week')!)}` : ''}`, { replace: true }); return; }
-    if (page === 'it_release') { nav(`/product/releases${p.get('r') ? `?r=${encodeURIComponent(p.get('r')!)}` : ''}`, { replace: true }); return; }
-    if (page === 'it_roadmap') { nav(`/product/roadmap${p.get('i') ? `?i=${encodeURIComponent(p.get('i')!)}` : ''}`, { replace: true }); return; }
-    if (page === 'it_issue') { nav(`/product/issues${p.get('issue') ? `?issue=${encodeURIComponent(p.get('issue')!)}` : ''}`, { replace: true }); return; }
-    if (ticket) {
-      const own = page === 'from_call_center' || access.dept !== 'call_center';
-      nav(`${own ? '/me/cases' : '/call-center/cases'}?ticket=${encodeURIComponent(ticket)}`, { replace: true });
-      return;
-    }
-    if (page === 'from_call_center') nav('/me/cases', { replace: true });
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    if (loc.pathname !== '/') return;
+    const to = legacyPath(loc.search, access.dept);
+    if (to) nav(to, { replace: true });
+  }, [loc.pathname, loc.search]); // eslint-disable-line react-hooks/exhaustive-deps
   return null;
 }
 
@@ -80,6 +61,7 @@ function OsRoutes() {
       <PeekProvider>
         <LegacyLinks access={access} />
         <UpdateBanner />
+        <NotificationPopups />
         <Shell access={access}>
           <Routes>
             {routes.map((p) => <Route key={p.path} path={p.path} element={<PageRoute Component={p.component} title={p.label} />} />)}

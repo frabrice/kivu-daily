@@ -60,7 +60,7 @@ const CATCH_UP = 180;
 
 // delivery: instant = its own email; digest = listed in the next morning email;
 // bundled = a section of the morning email; off = not sent.
-interface RuleRow { key: string; audience: string[]; enabled: boolean; in_app: boolean; preference_key: string | null; delivery: "instant" | "digest" | "bundled" | "off" }
+interface RuleRow { key: string; audience: string[]; enabled: boolean; in_app: boolean; email: boolean; preference_key: string | null; delivery: "instant" | "digest" | "bundled" | "off" }
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -104,25 +104,45 @@ function resolveRecipients(rule: RuleRow, built: Built, a: Audience, payload: Re
 // ------------------------------------------------------------------
 // Rendering & outbox
 // ------------------------------------------------------------------
+// Email only for rules worth an inbox (rule.email); everything else becomes
+// a notification in Kivu Daily carrying what the email would have said,
+// where it opens and the action to take (MD, 6 Dec 2026). Tests always email the MD.
 async function enqueue(ctx: Ctx, rule: RuleRow, dedupeBase: string, built: Built, recipients: Recipient[], isTest = false) {
   let queued = 0;
+  const email = isTest || rule.email !== false;
+  const inApp = !isTest && (rule.in_app || !email);
   for (const r of recipients) {
-    const { html, text } = renderEmail(built, r.name, appUrl, longDay(ctx.today));
-    const { data, error } = await ctx.db.from("notification_outbox").upsert({
-      rule_key: rule.key,
-      dedupe_key: `${dedupeBase}:${r.id}`,
-      recipient_id: r.id,
-      recipient_email: r.email,
-      subject: isTest ? `[Test] ${built.subject}` : built.subject,
-      html,
-      text_body: text,
-      in_app_message: built.inApp,
-      is_test: isTest,
-    }, { onConflict: "dedupe_key", ignoreDuplicates: true }).select("id");
-    if (!error && data && data.length > 0) {
-      queued++;
-      if (!isTest && rule.in_app) await ctx.db.from("notifications").insert({ user_id: r.id, type: rule.key, message: built.inApp, link: null, read: false });
+    const dedupe = `${dedupeBase}:${r.id}`;
+    let fresh = true;
+    if (email) {
+      const { html, text } = renderEmail(built, r.name, appUrl, longDay(ctx.today));
+      const { data, error } = await ctx.db.from("notification_outbox").upsert({
+        rule_key: rule.key,
+        dedupe_key: dedupe,
+        recipient_id: r.id,
+        recipient_email: r.email,
+        subject: isTest ? `[Test] ${built.subject}` : built.subject,
+        html,
+        text_body: text,
+        in_app_message: built.inApp,
+        is_test: isTest,
+      }, { onConflict: "dedupe_key", ignoreDuplicates: true }).select("id");
+      fresh = !error && !!data && data.length > 0;
     }
+    if (inApp && fresh) {
+      const { data } = await ctx.db.from("notifications").upsert({
+        user_id: r.id, type: rule.key, read: false,
+        title: built.heading || built.subject,
+        message: built.inApp,
+        details: { intro: built.intro, stats: built.stats ?? null, alert: built.alert ?? null, table: built.table ?? null, blocks: built.blocks ?? null, footnote: built.footnote ?? null },
+        link: built.cta ? `/?${built.cta.query}` : null,
+        action_label: built.cta?.label ?? null,
+        tone: built.alert?.tone ?? null,
+        dedupe_key: dedupe,
+      }, { onConflict: "dedupe_key", ignoreDuplicates: true }).select("id");
+      if (!email) fresh = !!data && data.length > 0;
+    }
+    if (fresh) queued++;
   }
   return queued;
 }
@@ -217,7 +237,7 @@ Deno.serve(async (req: Request) => {
 
     const clock = kigaliNow();
     const ctx = await loadContext(db, clock.today);
-    const { data: ruleRows } = await db.from("notification_rules").select("key, audience, enabled, in_app, preference_key, delivery");
+    const { data: ruleRows } = await db.from("notification_rules").select("key, audience, enabled, in_app, email, preference_key, delivery");
     const ruleMap = new Map((ruleRows ?? []).map((r) => [r.key as string, r as RuleRow]));
 
     // ---- Test: build one rule from live data, send to the MD only ----
@@ -365,7 +385,12 @@ Deno.serve(async (req: Request) => {
             const to = resolveRecipients(rule, built, audience, payload);
             if (to.length) {
               await db.from("notification_digest_items").insert(to.map((r) => ({ recipient_id: r.id, rule_key: ev.rule_key, line: built.inApp, detail: built.subject })));
-              if (rule.in_app) await db.from("notifications").insert(to.map((r) => ({ user_id: r.id, type: ev.rule_key, message: built.inApp, link: null, read: false })));
+              if (rule.in_app || !rule.email) await db.from("notifications").upsert(to.map((r) => ({
+                user_id: r.id, type: ev.rule_key, read: false, title: built.heading || built.subject, message: built.inApp,
+                details: { intro: built.intro, stats: built.stats ?? null, alert: built.alert ?? null, table: built.table ?? null, blocks: built.blocks ?? null, footnote: built.footnote ?? null },
+                link: built.cta ? `/?${built.cta.query}` : null, action_label: built.cta?.label ?? null, tone: built.alert?.tone ?? null,
+                dedupe_key: `${ev.rule_key}:${ev.id}:${r.id}`,
+              })), { onConflict: "dedupe_key", ignoreDuplicates: true });
             }
           } else if (built) summary.queued += await enqueue(ctx, rule, `${ev.rule_key}:${ev.id}`, built, resolveRecipients(rule, built, audience, payload));
         }

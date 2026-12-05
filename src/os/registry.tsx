@@ -1,5 +1,5 @@
 import { lazy, LazyExoticComponent, ComponentType } from 'react';
-import { Contact, Eye,
+import { Bell, Contact, Eye,
   Activity, AlertTriangle, ArrowLeftRight, BarChart3, BookOpen, Calendar, CalendarClock, CalendarOff, Car, CarFront, ClipboardCheck,
   Route, Flag, Inbox, FileSignature, FileText, Gauge, Headphones, HelpCircle, Home, Image as ImageIcon, Landmark, LayoutDashboard, ListTodo, LucideIcon, Mail,
   Megaphone, MessageSquare, Package, Paintbrush, PhoneCall, PhoneIncoming, Radio, Receipt, Rocket, Search, Settings, Shield, ShieldCheck,
@@ -79,6 +79,7 @@ export const MODULES: ModuleDef[] = [
       { id: 'my-tasks', path: '/me/tasks', label: 'My tasks', icon: ListTodo, component: A.StaffTasks, can: staff, badge: 'myOpenTasks', description: 'Your tasks for today, including the ones that update themselves.' },
       { id: 'md-tasks', path: '/me/tasks', label: 'Tasks', icon: ListTodo, component: L(() => import('../pages/MDTasksPage')), can: md, description: 'Your own tasks and tasks you gave the team.' },
       { id: 'my-calendar', path: '/me/calendar', label: 'Calendar', icon: Calendar, component: A.StaffCalendar, can: staff },
+      { id: 'my-notifications', path: '/me/notifications', label: 'Notifications', icon: Bell, component: L(() => import('../pages/NotificationsPage')), keywords: 'alerts inbox updates reminders', description: 'Everything Kivu Daily tells you, with the details and what to do.' },
       { id: 'my-cases', path: '/me/cases', label: 'Cases for me', icon: Headphones, component: A.MyCases, badge: 'myCases', keywords: 'from call center tickets', description: 'Callers the Call Center handed to you.' },
       { id: 'my-analytics', path: '/me/analytics', label: 'My analytics', icon: TrendingUp, component: A.StaffAnalytics, can: staff },
       { id: 'md-comments', path: '/me/comments', label: 'Comments', icon: MessageSquare, component: L(() => import('../pages/MDCommentsPage')), can: md, badge: 'unreadComments' },

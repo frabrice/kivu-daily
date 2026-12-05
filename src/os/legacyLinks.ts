@@ -1,0 +1,45 @@
+import { LEGACY_PATH } from './registry';
+
+// Links in emails and notifications use the old addresses: /?page=<key>&…
+// and /?ticket=<id>. This turns them into the app's real addresses, for the
+// first load (OsApp) and for every notification that is clicked.
+export function legacyPath(search: string, dept: string | null): string | null {
+  const p = new URLSearchParams(search);
+  const ticket = p.get('ticket');
+  const page = p.get('page');
+  const q = (k: string, name = k) => (p.get(k) ? `?${name}=${encodeURIComponent(p.get(k)!)}` : '');
+  if (!ticket && !page) return null;
+  switch (page) {
+    case 'fleet_branding': return '/fleet/branding';
+    case 'whats_new': return '/docs/whats-new';
+    case 'it_checkin': return '/product/team?checkin=1';
+    case 'it_inbox': return '/product/inbox';
+    case 'tasks': return '/me/tasks';
+    case 'people_today': return '/people/today';
+    case 'settings': return '/settings';
+    case 'meeting': return `/meetings${p.get('m') ? q('m') : q('tab')}`;
+    case 'company_review': return `/company/review${q('month')}`;
+    case 'company_budget': return `/company/budgets${q('b')}`;
+    case 'it_health': return `/product/health${q('tab')}`;
+    case 'it_review': return `/product/review${q('week')}`;
+    case 'it_release': return `/product/releases${q('r')}`;
+    case 'it_roadmap': return `/product/roadmap${q('i')}`;
+    case 'it_issue': return `/product/issues${q('issue')}`;
+  }
+  if (ticket) {
+    const own = page === 'from_call_center' || dept !== 'call_center';
+    return `${own ? '/me/cases' : '/call-center/cases'}?ticket=${encodeURIComponent(ticket)}`;
+  }
+  if (page === 'from_call_center') return '/me/cases';
+  return (page && LEGACY_PATH[page]) || null;
+}
+
+/** Where a notification's link really goes inside the app. */
+export function notificationTarget(link: string | null | undefined, dept: string | null): string | null {
+  if (!link) return null;
+  if (/^https?:\/\//.test(link)) {
+    try { const u = new URL(link); if (u.origin !== window.location.origin) return null; link = u.pathname + u.search; } catch { return null; }
+  }
+  if (link.startsWith('/?') || link.startsWith('?')) return legacyPath(link.slice(link.indexOf('?')), dept) ?? '/';
+  return link.startsWith('/') ? link : null;
+}

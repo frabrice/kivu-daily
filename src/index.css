@@ -245,6 +245,34 @@
   animation: slideInLeft 0.18s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+/* New-notification popup: its time bar empties, and pauses while hovered. */
+@keyframes toastTime {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+.toast-timer {
+  transform-origin: left;
+  animation: toastTime var(--toast-ms, 10s) linear forwards;
+}
+.toast:hover .toast-timer, .toast:focus-within .toast-timer {
+  animation-play-state: paused;
+}
+@keyframes bellRing {
+  0%, 100% { transform: rotate(0); }
+  15% { transform: rotate(14deg); }
+  30% { transform: rotate(-12deg); }
+  45% { transform: rotate(9deg); }
+  60% { transform: rotate(-6deg); }
+  75% { transform: rotate(3deg); }
+}
+.animate-bell {
+  animation: bellRing 0.9s ease-in-out;
+  transform-origin: 50% 10%;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-bell { animation: none; }
+}
+
 /* ------------------------------------------------------------------
    Entry room: the door into Kivu Daily (src/pages/EntryPage.tsx)
    ------------------------------------------------------------------ */

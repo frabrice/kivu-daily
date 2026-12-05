@@ -80,7 +80,7 @@ export async function sendWithResend(
 // a white card, and a quiet footer. Every Kivu Daily email uses it.
 // ---------------------------------------------------------------------
 export const BRAND = {
-  navy: "#17263A", teal: "#2F8C86", ink: "#1f2937", body: "#374151", muted: "#6b7280",
+  navy: "#14233A", teal: "#517A4F", ink: "#1f2937", body: "#374151", muted: "#6b7280",
   line: "#e5e7eb", soft: "#f8fafc", page: "#eef1f4", headerMuted: "#aebcc9",
 };
 

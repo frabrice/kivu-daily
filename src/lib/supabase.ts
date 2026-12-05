@@ -465,6 +465,24 @@ export interface Notification {
   link: string | null;
   read: boolean;
   created_at: string;
+  // Rich notifications (what used to be an email): may be missing on old rows.
+  title?: string | null;
+  details?: NotificationDetails | null;
+  action_label?: string | null;
+  tone?: NotificationTone | null;
+}
+
+export type NotificationTone = 'danger' | 'warning' | 'good' | 'info';
+export interface NotificationTable { head: string[]; rows: string[][]; align?: ('left' | 'right' | 'center')[]; tones?: (NotificationTone | null)[] }
+export interface NotificationStat { label: string; value: string; sub?: string; tone?: NotificationTone }
+export interface NotificationBlock { heading?: string; text?: string; table?: NotificationTable; stats?: NotificationStat[]; alert?: { tone: NotificationTone; text: string } }
+export interface NotificationDetails {
+  intro?: string;
+  stats?: NotificationStat[];
+  alert?: { tone: NotificationTone; text: string };
+  table?: NotificationTable;
+  blocks?: NotificationBlock[];
+  footnote?: string;
 }
 
 export type MeetingVisibility = 'private' | 'md' | 'department' | 'company';
