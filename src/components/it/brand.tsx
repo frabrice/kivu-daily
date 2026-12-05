@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Baby, Car, Compass, Crown, Globe2, KeyRound, Layers, MapPin, Sparkles, type LucideIcon } from 'lucide-react';
+import { useHomeEmbed } from '../../os/homeEmbed';
 import { PRODUCT_STATUS, STAGE_OF, type ItProduct, type ProductStats, type Stage } from '../../lib/it';
 
 // The Kivu app's design identity (App UIs), used across IT & Product:
@@ -21,6 +22,8 @@ export const PRODUCT_ICON: Record<string, LucideIcon> = {
 export function Band({ eyebrow, title, subtitle, icon: Icon, actions, children }: {
   eyebrow?: ReactNode; title: ReactNode; subtitle?: ReactNode; icon?: LucideIcon; actions?: ReactNode; children?: ReactNode;
 }) {
+  const embedded = useHomeEmbed();
+  if (embedded) return null;
   return (
     <section className="rounded-[22px] px-5 py-5 sm:px-6 mb-5 text-white" style={{ background: K.navy, boxShadow: BAND_SHADOW }}>
       <div className="flex flex-wrap items-start gap-3">

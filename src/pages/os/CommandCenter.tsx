@@ -16,6 +16,7 @@ import { Box, Label, StatCard, StatGrid, rwf, rwfShort } from '../../ui/kit';
 import ActivityFeed from '../../components/ActivityFeed';
 import TaskReviewModal from '../../components/TaskReviewModal';
 import { TodayMeetingsCard } from '../meetings/TodayMeetingsCard';
+import { DEPT_HOMES } from '../home';
 
 const AssignTaskHost = lazy(() => import('../../os/shell/NewThingModals').then((m) => ({ default: m.AssignTaskHost })));
 const AnnouncementHost = lazy(() => import('../../os/shell/NewThingModals').then((m) => ({ default: m.AnnouncementHost })));
@@ -89,6 +90,10 @@ export default function CommandCenter() {
           <button onClick={() => setModal('announcement')} className="btn-secondary"><Megaphone size={14} /> Announce</button>
           <button onClick={() => setModal('meeting')} className="btn-secondary"><CalendarPlus size={14} /> Meeting note</button>
           <Link to="/insights" className="btn-secondary"><Activity size={14} /> Insights</Link>
+        </div>
+        <div className="basis-full flex flex-wrap items-center gap-1.5 pt-1 border-t border-line-muted">
+          <span className="text-caption text-fg-muted mr-1">See a team's home:</span>
+          {DEPT_HOMES.map((d) => <Link key={d.key} to={`/?as=${d.key}`} className="text-caption rounded-full bg-inset px-2.5 py-1 hover:bg-hover hover:text-fg">{d.label}</Link>)}
         </div>
       </section>
 

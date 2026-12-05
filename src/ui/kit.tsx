@@ -1,6 +1,7 @@
 import { ReactNode, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { LucideIcon } from 'lucide-react';
+import { useHomeEmbed } from '../os/homeEmbed';
 import { Tooltip } from './Popover';
 
 // Kivu OS components: the pieces every page and object page is built from.
@@ -40,6 +41,8 @@ export function Counter({ n, tone }: { n: number; tone?: 'danger' | 'accent' }) 
 export function PageHeader({ icon: Icon, avatar, title, subtitle, labels, actions, meta }: {
   icon?: LucideIcon; avatar?: ReactNode; title: ReactNode; subtitle?: ReactNode; labels?: ReactNode; actions?: ReactNode; meta?: ReactNode;
 }) {
+  const embedded = useHomeEmbed();
+  if (embedded) return null;
   return (
     <div className="flex flex-wrap items-start gap-3 mb-4">
       {avatar ?? (Icon && <span className="w-10 h-10 rounded-lg bg-surface-2 border border-line flex items-center justify-center shrink-0"><Icon size={19} className="text-fg-muted" /></span>)}
