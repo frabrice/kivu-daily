@@ -5,7 +5,8 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../lib/auth';
 import { supabase } from '../../lib/supabase';
-import { FORECAST, ItCheckin, ItIssue, TYPE_LABEL, dayLabel, keyOf, kigaliToday, addDays, useItData, when } from '../../lib/it';
+import { FORECAST, ItCheckin, ItData, ItIssue, STAGE_OF, TYPE_LABEL, dayLabel, isOpen, isSeedTick, keyOf, kigaliToday, addDays, productStats, useItData, when } from '../../lib/it';
+import { GreenBar, ProductMark } from '../../components/it/brand';
 import { rwf, usePlanData } from '../../lib/itPlan';
 import { WeekDraft, askAi, useAiStatus } from '../../lib/itHealth';
 import {
@@ -357,7 +358,7 @@ export function ItReview() {
       <StatGrid cols={6}>
         <StatCard icon={CheckCircle2} label="Shipped" value={r.done} sub={`${r.points} points · ${r.unplannedDone} unplanned`} />
         <StatCard icon={Bug} label="Bugs" value={`${r.bugsClosed} fixed`} sub={`${r.bugsOpened} new reported`} tone={r.bugsOpened > r.bugsClosed ? 'attention' : undefined} />
-        <StatCard icon={Rocket} label="Releases" value={r.releases} sub={r.releasesList.map(releaseLabel).join(', ') || 'none'} />
+        <StatCard icon={Rocket} label="Stages ticked" value={weekTicks(data, week).length} sub="Features moved forward" />
         <StatCard icon={Inbox} label="Requests" value={r.requestsIn} sub={`${r.requestsTriaged} triaged`} />
         <StatCard icon={Users2} label="Check-ins" value={r.checkinRate === null ? '—' : `${r.checkinRate}%`} sub="answered" tone={r.checkinRate !== null && r.checkinRate < 80 ? 'attention' : undefined} />
         <StatCard icon={Gavel} label="Decisions" value={r.decisions} sub={r.spent ? `${rwf(r.spent)} spent on projects` : 'made this week'} />
@@ -365,6 +366,8 @@ export function ItReview() {
 
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 mb-4">
         <div className="xl:col-span-2 space-y-4">
+          <WeekProducts data={data} week={week} />
+
           <Box title="Milestones" icon={CalendarCheck} padded={false}>
             {r.milestones.length ? (
               <ul className="divide-y divide-line-muted">
@@ -452,10 +455,10 @@ export function ItReview() {
             {ship.decisions.some((d) => d.status === 'proposed') && <p className="mt-2 text-caption"><Link to="/product/decisions" className="link">{ship.decisions.filter((d) => d.status === 'proposed').length} proposed, waiting to be decided</Link></p>}
           </Box>
 
-          <Box title="Releases" icon={Rocket}>
+          {r.releasesList.length > 0 && <Box title="Releases" icon={Rocket}>
             {r.releasesList.length ? <ul className="space-y-1 text-small">{r.releasesList.map((x) => <li key={x.id}><Link to={`/product/releases?r=${x.id}`} className="hover:underline font-medium">{releaseLabel(x)}</Link> <Label tone={RELEASE_STATUS[x.status].tone}>{RELEASE_STATUS[x.status].label}</Label> <span className="text-caption text-fg-muted">{dayLabel(x.released_at)}</span></li>)}</ul>
-              : <p className="text-small text-fg-muted">Nothing released this week.</p>}
-          </Box>
+              : null}
+          </Box>}
 
           <Box title="Next week" icon={ChevronRight}>
             <ul className="space-y-1.5 text-small">
@@ -490,5 +493,49 @@ function NoteField({ label, hint, value, onSave }: { label: string; hint: string
       <span className="block text-caption font-medium text-fg-muted">{label}</span>
       <textarea value={v} onChange={(e) => setV(e.target.value)} onBlur={() => v !== value && onSave(v.trim())} rows={3} className="input resize-y text-small" placeholder={hint} />
     </label>
+  );
+}
+
+// ---------------------------------------------------------------- products this week
+const weekTicks = (data: ItData, week: string) => data.ticks.filter((t) => !isSeedTick(t) && t.done_at.slice(0, 10) >= week && t.done_at.slice(0, 10) <= addDays(week, 6));
+
+/** Per product: how far it is, what moved this week (stages ticked, issues done) and what is stuck. */
+function WeekProducts({ data, week }: { data: ItData; week: string }) {
+  const end = addDays(week, 6);
+  const ticks = weekTicks(data, week);
+  const rows = data.products.filter((p) => !p.page_only).map((p) => {
+    const fids = new Set(data.features.filter((f) => f.product_key === p.key).map((f) => f.id));
+    const issues = data.issues.filter((i) => i.product_key === p.key);
+    return {
+      p, s: productStats(p, data.features, data.ticks, data.issues),
+      moved: ticks.filter((t) => fids.has(t.feature_id)),
+      done: issues.filter((i) => i.status === 'done' && (i.completed_at ?? '').slice(0, 10) >= week && (i.completed_at ?? '').slice(0, 10) <= end),
+      stuck: issues.filter((i) => isOpen(i) && i.blocked),
+    };
+  });
+  const fname = (id: number) => data.features.find((f) => f.id === id)?.title ?? '';
+  return (
+    <Box title="Products this week" icon={CheckCircle2} padded={false} right={<Link to="/product/products" className="text-caption link">All products</Link>}>
+      <ul className="divide-y divide-line-muted">
+        {rows.map(({ p, s, moved, done, stuck }) => (
+          <li key={p.key} className="px-4 py-3">
+            <div className="flex items-center gap-3">
+              <ProductMark k={p.key} size={30} />
+              <Link to={`/product/products/${p.key}`} className="text-body font-semibold flex-1 truncate hover:underline">{p.name}</Link>
+              <span className="text-caption text-fg-muted tabular-nums">{moved.length} ticked · {done.length} done{stuck.length ? ` · ${stuck.length} blocked` : ''}</span>
+              <span className="w-24 hidden sm:block"><GreenBar pct={s.pct} h={5} /></span>
+              <span className="text-small font-semibold tabular-nums w-10 text-right">{s.pct}%</span>
+            </div>
+            {(moved.length > 0 || stuck.length > 0) && (
+              <div className="mt-1.5 pl-[42px] space-y-0.5 text-caption text-fg-muted">
+                {moved.slice(0, 4).map((t) => <p key={`${t.feature_id}${t.stage}`}>✓ {fname(t.feature_id)}: {STAGE_OF[t.stage].label}</p>)}
+                {moved.length > 4 && <p>and {moved.length - 4} more</p>}
+                {stuck.map((i) => <p key={i.id} className="text-attention">Blocked: {keyOf(i.id)} {i.title}{i.blocked_reason ? ` (${i.blocked_reason})` : ''}</p>)}
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+    </Box>
   );
 }

@@ -99,11 +99,21 @@ export function ItOverview() {
           <button onClick={() => setNewIssue(true)} className={bandMain}><Plus size={15} /> New issue</button>
         </>} />
       <CheckInBanner ctx={ctx} onOpen={() => setCheckin(true)} />
+      {(() => {
+        const late = data.milestones.filter((m) => (m.status === 'planned' || m.status === 'active') && m.end_date < today);
+        return late.length > 0 && (
+          <Link to="/product/roadmap" className="mb-4 rounded-[14px] border border-attention/50 bg-attention-muted px-4 py-3 flex flex-wrap items-center gap-2 hover:brightness-[.98]">
+            <AlertTriangle size={16} className="text-attention" />
+            <span className="flex-1 text-body"><b>{late.length} milestone{late.length === 1 ? ' is' : 's are'} past {late.length === 1 ? 'its' : 'their'} end date:</b> {late.map((m) => m.name).join(', ')}. Give them new dates or close them.</span>
+            <span className="text-caption link">Roadmap</span>
+          </Link>
+        );
+      })()}
 
       {products.length > 0 && (
         <>
           <div className="flex items-center justify-between mb-2"><h2 className="section-title">Products</h2><Link to="/product/products" className="text-caption link">All products</Link></div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-3 mb-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6 gap-3 mb-5">
             {products.map(({ p, s }) => <ProductCard key={p.key} p={p} s={s} compact />)}
           </div>
         </>

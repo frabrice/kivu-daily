@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { usePageTitle } from '../../os/workspace';
 import { Box, EmptyState, Label, PageHeader } from '../../ui/kit';
+import ScreenWork from '../../components/it/ScreenWork';
 
 // IT & Product → App UIs. The Kivu Ride designs (rider, driver, owner), exported
 // from the design canvas into public/ui-screens/ by scripts/export-ui-screens.mjs
@@ -343,6 +344,7 @@ export default function AppUisPage() {
             </>}
             <a href={src} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-caption text-link mt-4 hover:underline"><ExternalLink size={12} /> Open this screen on its own</a>
           </Box>
+          <ScreenWork screenId={current.id} sectionId={section.id} />
           {section.notes.length > 0 && (
             <Box title={`About ${section.title}`}>
               <div className="space-y-4">

@@ -43,6 +43,7 @@ const screenLink = (id: string) => `/product/app-uis?s=${encodeURIComponent(id)}
 export function ItProducts() {
   usePageTitle('Products');
   const { data } = useCtx();
+  const ui = useScreens();
   const stats = useMemo(() => new Map(data.products.map((p) => [p.key, productStats(p, data.features, data.ticks, data.issues)])), [data.products, data.features, data.ticks, data.issues]);
   if (data.loading) return <Loading />;
   const building = data.products.filter((p) => !p.page_only);
@@ -66,6 +67,7 @@ export function ItProducts() {
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 mb-6">
         {building.map((p) => <ProductCard key={p.key} p={p} s={stats.get(p.key)!} />)}
       </div>
+      <Coverage data={data} ui={ui} />
       {pages.length > 0 && (
         <>
           <h2 className="section-title mb-1">Designs only for now</h2>
@@ -79,10 +81,46 @@ export function ItProducts() {
   );
 }
 
+/** Every App UIs screen of a product being built belongs to a feature; flow maps for IT do not count. */
+function Coverage({ data, ui }: { data: ItData; ui: Ui }) {
+  if (!ui.sections.length) return null;
+  const inFeature = new Set(data.features.flatMap((f) => f.screens));
+  const missing = data.products.filter((p) => !p.page_only).flatMap((p) =>
+    ui.sections.filter((x) => p.ui_sections.includes(x.id)).flatMap((x) => x.screens)
+      .filter((id) => !inFeature.has(id) && !id.endsWith('Flow'))
+      .map((id) => ({ id, p })));
+  const unowned = ui.sections.filter((x) => !data.products.some((p) => p.ui_sections.includes(x.id)));
+  if (!missing.length && !unowned.length) {
+    return <p className="text-small text-fg-muted mb-6 flex items-center gap-2"><span className="w-2 h-2 rounded-full" style={{ background: K.green }} />Every App UIs screen belongs to a feature.</p>;
+  }
+  return (
+    <section className="card p-4 mb-6">
+      <h2 className="section-title mb-1">Screens with no feature</h2>
+      <p className="text-small text-fg-muted mb-3">New in App UIs and not yet in any feature. Add each to a feature so the work on it is tracked.</p>
+      <div className="flex flex-wrap gap-1.5">
+        {missing.map(({ id, p }) => { const sc = ui.byId.get(id); return (
+          <Link key={p.key + id} to={screenLink(id)} className="text-caption rounded-full bg-inset px-2.5 py-1 hover:text-fg text-fg-muted">
+            <span className="font-medium text-fg">{p.name}</span> · <span className="font-mono">{sc?.code}</span> {sc?.title ?? id}
+          </Link>
+        ); })}
+        {unowned.map((x) => <span key={x.id} className="text-caption rounded-full bg-inset px-2.5 py-1 text-fg-muted">No product: {x.title}</span>)}
+      </div>
+    </section>
+  );
+}
+
 // ================================================================ ONE PRODUCT
 type Tab = 'overview' | 'features' | 'issues' | 'milestones';
-export function ItProductPage() {
-  const { key = '' } = useParams();
+// One menu entry per product: the same page with the key fixed.
+const pageCache = new Map<string, () => JSX.Element>();
+export function productPage(k: string) {
+  if (!pageCache.has(k)) pageCache.set(k, () => <ItProductPage productKey={k} />);
+  return pageCache.get(k)!;
+}
+
+export function ItProductPage({ productKey }: { productKey?: string } = {}) {
+  const route = useParams();
+  const key = productKey ?? route.key ?? '';
   const { data, me, isLead } = useCtx();
   const p = data.products.find((x) => x.key === key);
   usePageTitle(p?.name ?? 'Product');

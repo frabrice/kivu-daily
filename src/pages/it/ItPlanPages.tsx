@@ -1,15 +1,16 @@
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { AlertTriangle, ArrowLeft, Banknote, CheckCircle2, Compass, Flag, Map, Pencil, Plus, Send, Target, Wallet } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Banknote, CheckCircle2, Flag, Map, Pencil, Plus, Send, Target, Wallet } from 'lucide-react';
 import { useAuth } from '../../lib/auth';
 import { supabase } from '../../lib/supabase';
-import { ItData, dayLabel, kigaliToday, milestoneStats, useItData, FORECAST } from '../../lib/it';
+import { ItData, ItMilestone, dayLabel, kigaliToday, milestoneStats, useItData, FORECAST } from '../../lib/it';
+import { Band, BandStat, BandStats, GreenBar, Pill, ProductMark, bandMain } from '../../components/it/brand';
 import {
   BUDGET_CATEGORIES, CATEGORY_LABEL, HORIZONS, askedBiggerBudget, waitingForMd, INITIATIVE_STATUS, ItInitiative, ItObjective, OBJECTIVE_STATUS, PlanData, initiativeDelivery, krProgress, lineTotal, moneyOf,
   objectiveProgress, quarterLabel, quarterOf, rwf, rwfShort, usePlanData,
 } from '../../lib/itPlan';
 import { usePageTitle } from '../../os/workspace';
-import { Box, EmptyState, Label, PageHeader, StatCard, StatGrid, Tagged, UnderlineTabs } from '../../ui/kit';
+import { Box, EmptyState, Label, PageHeader, StatCard, StatGrid, Tagged } from '../../ui/kit';
 import { RankBars, usePalette } from '../../components/charts/kit';
 import { BudgetLineModal, DecisionModal, InitiativeFormModal, ObjectiveFormModal } from '../../components/it/PlanModals';
 import { MilestoneFormModal } from '../../components/it/ItModals';
@@ -36,13 +37,14 @@ function useCtx() {
 }
 
 // ================================================================ ROADMAP
-type RoadView = 'board' | 'timeline';
+type RoadView = 'products' | 'board' | 'timeline';
 export function ItRoadmap() {
   usePageTitle('Roadmap');
   const ctx = useCtx();
   const { data, plan, isLead, isMd } = ctx;
   const [params, setParams] = useSearchParams();
-  const [view, setView] = useState<RoadView>('board');
+  const view = (['board', 'timeline'].includes(params.get('view') ?? '') ? params.get('view') : 'products') as RoadView;
+  const setView = (v: RoadView) => setParams(v === 'products' ? {} : { view: v }, { replace: true });
   const [creating, setCreating] = useState(false);
   const openId = params.get('i');
   if (data.loading || plan.loading) return <Loading />;
@@ -50,18 +52,33 @@ export function ItRoadmap() {
   if (open) return <InitiativePage ctx={ctx} i={open} onBack={() => setParams({})} />;
   const live = plan.initiatives.filter((i) => !['declined', 'cancelled'].includes(i.status));
   const waiting = plan.initiatives.filter((i) => waitingForMd(i, moneyOf(i, plan.lines, plan.spend)));
+  const today = kigaliToday();
+  const openMs = data.milestones.filter((m) => m.status === 'planned' || m.status === 'active');
+  const late = openMs.filter((m) => m.end_date < today);
   return (
     <div className="animate-fade-in">
-      <PageHeader icon={Map} title="Roadmap" subtitle="The big projects: what we build now, next and later — each with its problem, outcome, dates and budget."
-        actions={isLead && <button onClick={() => setCreating(true)} className="btn-primary"><Plus size={14} /> New project</button>} />
+      <Band icon={Map} eyebrow="IT & Product" title="Roadmap"
+        subtitle="Every product's milestones: what we deliver now, next and later. The big projects, with their budgets, are in Projects."
+        actions={isLead && view !== 'products' && <button onClick={() => setCreating(true)} className={bandMain}><Plus size={15} /> New project</button>}>
+        <BandStats>
+          <BandStat label="Milestones now" value={openMs.filter((m) => m.start_date <= today && m.end_date >= today).length} sub="Running today" />
+          <BandStat label="Coming" value={openMs.filter((m) => m.start_date > today).length} sub="Next and later" />
+          <BandStat label="Past their end date" value={late.length} sub={late.length ? 'Need new dates or closing' : 'None'} />
+          <BandStat label="Projects" value={live.length} sub={waiting.length ? `${waiting.length} waiting for approval` : 'With budgets'} />
+        </BandStats>
+      </Band>
       {isMd && waiting.length > 0 && (
         <div className="mb-4 rounded-lg border border-attention/50 bg-attention-muted px-4 py-3 flex flex-wrap items-center gap-2">
           <AlertTriangle size={16} className="text-attention" /><span className="flex-1"><b>{waiting.length} project{waiting.length === 1 ? '' : 's'} waiting for your approval:</b> {waiting.map((w) => w.name).join(', ')}</span>
           <button onClick={() => setParams({ i: waiting[0].id })} className="btn-primary text-caption">Review</button>
         </div>
       )}
-      <UnderlineTabs<RoadView> value={view} onChange={setView} tabs={[{ key: 'board', label: 'Now · Next · Later', icon: Compass }, { key: 'timeline', label: 'Timeline', icon: Map }]} />
-      {!live.length ? <EmptyState icon={Map} title="No projects yet" action={isLead && <button onClick={() => setCreating(true)} className="btn-primary"><Plus size={14} /> New project</button>} />
+      <div className="flex gap-1.5 overflow-x-auto pb-1 mb-4" role="tablist">
+        <Pill on={view === 'products'} onClick={() => setView('products')}>By product</Pill>
+        <Pill on={view === 'board'} onClick={() => setView('board')}>Projects: now · next · later</Pill>
+        <Pill on={view === 'timeline'} onClick={() => setView('timeline')}>Projects timeline</Pill>
+      </div>
+      {view === 'products' ? <ProductRoadmap data={data} /> : !live.length ? <EmptyState icon={Map} title="No projects yet" action={isLead && <button onClick={() => setCreating(true)} className="btn-primary"><Plus size={14} /> New project</button>} />
         : view === 'board' ? (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
             {HORIZONS.map((h) => {
@@ -75,7 +92,7 @@ export function ItRoadmap() {
             })}
           </div>
         ) : <Timeline ctx={ctx} list={live} />}
-      {plan.initiatives.some((i) => i.status === 'done') && (
+      {view !== 'products' && plan.initiatives.some((i) => i.status === 'done') && (
         <section className="mt-5">
           <h2 className="section-title mb-2">Done</h2>
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-2">{plan.initiatives.filter((i) => i.status === 'done').map((i) => <InitiativeCard key={i.id} ctx={ctx} i={i} />)}</div>
@@ -83,6 +100,58 @@ export function ItRoadmap() {
       )}
       {creating && <InitiativeFormModal data={data} plan={plan} initiative={null} onClose={() => setCreating(false)} onSaved={(id) => { plan.reload(); setParams({ i: id }); }} />}
     </div>
+  );
+}
+
+/** Each product's milestones in three columns: now, next, later; overdue ones flagged. */
+function ProductRoadmap({ data }: { data: ItData }) {
+  const today = kigaliToday();
+  const products = data.products.filter((p) => !p.page_only || data.milestones.some((m) => m.product_key === p.key));
+  const col = (m: ItMilestone) => (m.start_date <= today ? 'now' : 'later');
+  return (
+    <div className="space-y-3">
+      <div className="hidden lg:grid grid-cols-[220px_1fr_1fr_1fr] gap-3 px-1 text-caption font-semibold text-fg-muted">
+        <span>Product</span><span>Now</span><span>Next</span><span>Later</span>
+      </div>
+      {products.map((p) => {
+        const ms = data.milestones.filter((m) => m.product_key === p.key && (m.status === 'planned' || m.status === 'active')).sort((a, b) => a.end_date.localeCompare(b.end_date));
+        const now = ms.filter((m) => col(m) === 'now');
+        const coming = ms.filter((m) => col(m) === 'later');
+        const next = coming.slice(0, 2), later = coming.slice(2);
+        const done = data.milestones.filter((m) => m.product_key === p.key && m.status === 'completed').length;
+        return (
+          <section key={p.key} className="card p-3 grid grid-cols-1 lg:grid-cols-[220px_1fr_1fr_1fr] gap-3">
+            <Link to={`/product/products/${p.key}?tab=milestones`} className="flex items-start gap-2.5 hover:opacity-80">
+              <ProductMark k={p.key} size={34} />
+              <span className="min-w-0"><span className="block text-body font-semibold">{p.name}</span><span className="text-caption text-fg-muted">{done} done · {ms.length} open</span></span>
+            </Link>
+            {[now, next, later].map((list, i) => (
+              <div key={i} className="space-y-1.5">
+                <span className="lg:hidden text-micro font-semibold uppercase text-fg-subtle">{['Now', 'Next', 'Later'][i]}</span>
+                {list.map((m) => <RoadMilestone key={m.id} m={m} data={data} />)}
+                {!list.length && <p className="text-caption text-fg-subtle py-2">{i === 0 && !ms.length ? 'No milestones yet' : '—'}</p>}
+              </div>
+            ))}
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
+function RoadMilestone({ m, data }: { m: ItMilestone; data: ItData }) {
+  const today = kigaliToday();
+  const s = milestoneStats(m, data.issues, data.areas);
+  const late = m.end_date < today;
+  return (
+    <Link to={`/product/milestones?m=${m.id}`} className="block rounded-[12px] bg-inset px-3 py-2 hover:bg-hover">
+      <span className="block text-small font-medium leading-snug">{m.name}</span>
+      <span className="flex items-center justify-between gap-2 text-caption mt-1">
+        <span className={late ? 'text-danger font-medium' : 'text-fg-muted'}>{late ? `Ended ${dayLabel(m.end_date)}` : `${dayLabel(m.start_date)} → ${dayLabel(m.end_date)}`}</span>
+        <span className="text-fg-muted tabular-nums">{s.done}/{s.total}</span>
+      </span>
+      <div className="mt-1.5"><GreenBar pct={s.pct} h={4} /></div>
+    </Link>
   );
 }
 
