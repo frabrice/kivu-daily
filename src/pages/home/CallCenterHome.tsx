@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { BookOpen, ClipboardList, Headphones, ListOrdered, PhoneIncoming, Radio, UserCheck } from 'lucide-react';
+import { BookOpen, Clapperboard, ClipboardList, Headphones, ListOrdered, PhoneIncoming, Radio, UserCheck } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { isResponseOverdue, isUnresolved, useCallTickets } from '../../lib/callTickets';
 import { CallCenterShift } from '../../lib/shifts';
@@ -17,6 +17,7 @@ const ACTIONS: Action[] = [
   { label: 'Call queue', hint: 'Who to call next', icon: ListOrdered, to: '/call-center/queue' },
   { label: 'Ours on shift', hint: 'Drivers online now', icon: UserCheck, to: '/call-center/on-shift' },
   { label: 'Script book', hint: 'What to say', icon: BookOpen, to: '/call-center/scripts' },
+  { label: 'My post', hint: 'Register it, vote on Sunday', icon: Clapperboard, to: '/growth/posts' },
   { label: 'Live board', hint: 'The whole center', icon: Radio, to: '/call-center' },
 ];
 

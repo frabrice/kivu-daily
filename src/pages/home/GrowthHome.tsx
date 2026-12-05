@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { CalendarClock, Image as ImageIcon, Plus, Target, TrendingUp } from 'lucide-react';
+import { CalendarClock, Clapperboard, Image as ImageIcon, Plus, Target, TrendingUp } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { today } from '../../lib/performance';
 import { Box, EmptyState, Label } from '../../ui/kit';
@@ -13,6 +13,7 @@ const ACTIONS: Action[] = [
   { label: 'New campaign', hint: 'A goal, dates, an owner', icon: Plus, to: '/growth/campaigns?new=1' },
   { label: 'Campaigns', hint: 'What is running', icon: Target, to: '/growth/campaigns' },
   { label: 'Follow-ups', hint: 'Who to call back', icon: CalendarClock, to: '/growth/follow-ups' },
+  { label: 'Team posts', hint: 'Post of the week', icon: Clapperboard, to: '/growth/posts' },
   { label: 'Content calendar', hint: 'Posts and stories', icon: ImageIcon, to: '/growth/content' },
 ];
 
