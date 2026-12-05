@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 // The living pictures in each department's home hero. Each one is drawn from
 // the department's real numbers, and moves gently; motion stops for people who
 // ask their system for less of it.
@@ -128,6 +129,52 @@ export function Constellation({ stars, accent }: { stars: { label: string; big?:
           <text x={s.x + 8} y={s.y + 3} fontSize="9" fill="rgba(255,255,255,.8)">{s.label.length > 22 ? `${s.label.slice(0, 21)}…` : s.label}</text>
         </g>
       ))}
+    </svg>
+  );
+}
+
+export interface OrbitNode { key: string; label: string; metric: string; accent: string; warn?: boolean }
+
+/** The MD: the whole company as one system. Kivu Ride sits in the middle and
+ *  each department orbits it; light runs along each line to the centre, and a
+ *  department that needs the MD pulses amber. */
+export function CompanyOrbit({ nodes, onOpen }: { nodes: OrbitNode[]; onOpen: (key: string) => void }) {
+  const cx = W / 2, cy = H / 2 - 2, rx = 150, ry = 78;
+  const at = (i: number) => { const a = -Math.PI / 2 + (i / nodes.length) * Math.PI * 2; return [cx + rx * Math.cos(a), cy + ry * Math.sin(a)]; };
+  const r = rand(11);
+  const stars = Array.from({ length: 40 }, (_, i) => ({ x: r() * W, y: r() * H, s: 0.4 + r() * 1.1, d: r() * 4, i }));
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} className="kv w-full h-full" role="img" aria-label={`Departments: ${nodes.map((n) => `${n.label} ${n.metric}`).join(', ')}`}>
+      <style>{`.kv .tw{animation:kvtw 4s ease-in-out infinite}.kv .spin{transform-origin:${cx}px ${cy}px;animation:kvspin 60s linear infinite}.kv .pk{offset-rotate:0deg;animation:kvpk 3.2s ease-in infinite}.kv .ring{transform-box:fill-box;transform-origin:center;animation:kvping 2.2s ease-out infinite}.kv .core{transform-box:fill-box;transform-origin:center;animation:kvcore 3s ease-in-out infinite}.kv .nd{cursor:pointer}.kv .nd:hover .halo{opacity:.35}@keyframes kvtw{0%,100%{opacity:.25}50%{opacity:.9}}@keyframes kvspin{to{transform:rotate(360deg)}}@keyframes kvpk{0%{offset-distance:0%;opacity:0}15%{opacity:1}100%{offset-distance:100%;opacity:0}}@keyframes kvping{0%{transform:scale(1);opacity:.9}100%{transform:scale(2.6);opacity:0}}@keyframes kvcore{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}${REDUCE}`}</style>
+      <defs>
+        <radialGradient id="kvcore"><stop offset="0" stopColor="#FFFFFF" stopOpacity=".95" /><stop offset=".45" stopColor="#FFD27A" stopOpacity=".55" /><stop offset="1" stopColor="#FFD27A" stopOpacity="0" /></radialGradient>
+      </defs>
+      {stars.map((s) => <circle key={s.i} className="tw" style={{ animationDelay: `${s.d}s` }} cx={s.x} cy={s.y} r={s.s} fill="#fff" />)}
+      <g className="spin" opacity=".22"><ellipse cx={cx} cy={cy} rx={rx} ry={ry} fill="none" stroke="#fff" strokeDasharray="2 7" /></g>
+      <ellipse cx={cx} cy={cy} rx={rx * 0.55} ry={ry * 0.55} fill="none" stroke="rgba(255,255,255,.08)" />
+      {nodes.map((n, i) => {
+        const [x, y] = at(i); const d = `M${x},${y} L${cx},${cy}`;
+        return <g key={`l${n.key}`}>
+          <path d={d} stroke={n.accent} strokeOpacity=".3" strokeWidth="1.2" />
+          {[0, 1].map((k) => <circle key={k} className="pk" r="2.2" fill={n.accent} style={{ offsetPath: `path('${d}')`, animationDelay: `${i * 0.5 + k * 1.6}s` } as CSSProperties} />)}
+        </g>;
+      })}
+      <circle className="core" cx={cx} cy={cy} r="34" fill="url(#kvcore)" />
+      <circle cx={cx} cy={cy} r="15" fill="#fff" />
+      <text x={cx} y={cy + 3.5} textAnchor="middle" fontSize="9" fontWeight="700" fill="#0E1B2E">KR</text>
+      {nodes.map((n, i) => {
+        const [x, y] = at(i); const below = y > cy;
+        return (
+          <g key={n.key} className="nd" onClick={() => onOpen(n.key)} role="link" tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter') onOpen(n.key); }}>
+            <title>{`Open the ${n.label} home`}</title>
+            <circle className="halo" cx={x} cy={y} r="18" fill={n.accent} opacity=".14" />
+            {n.warn && <circle className="ring" cx={x} cy={y} r="9" fill="none" stroke="#F5B14C" strokeWidth="1.6" />}
+            <circle cx={x} cy={y} r="8" fill={n.accent} stroke="rgba(0,0,0,.35)" strokeWidth="2" />
+            <text x={x} y={below ? y + 24 : y - 22} textAnchor="middle" fontSize="10" fontWeight="600" fill="#fff">{n.label}</text>
+            <text x={x} y={below ? y + 35 : y - 12} textAnchor="middle" fontSize="8.5" fill={n.warn ? '#F5C27A' : 'rgba(255,255,255,.68)'}>{n.metric}</text>
+          </g>
+        );
+      })}
     </svg>
   );
 }

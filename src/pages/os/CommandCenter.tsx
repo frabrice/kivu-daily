@@ -16,11 +16,15 @@ import { Box, Label, StatCard, StatGrid, rwf, rwfShort } from '../../ui/kit';
 import ActivityFeed from '../../components/ActivityFeed';
 import TaskReviewModal from '../../components/TaskReviewModal';
 import { TodayMeetingsCard } from '../meetings/TodayMeetingsCard';
-import { DEPT_HOMES } from '../home';
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '../../lib/supabase';
+import { CompanyOrbit, OrbitNode } from '../home/visuals';
 
 const AssignTaskHost = lazy(() => import('../../os/shell/NewThingModals').then((m) => ({ default: m.AssignTaskHost })));
 const AnnouncementHost = lazy(() => import('../../os/shell/NewThingModals').then((m) => ({ default: m.AnnouncementHost })));
 const MeetingHost = lazy(() => import('../../os/shell/NewThingModals').then((m) => ({ default: m.MeetingHost })));
+
+const GOLD = '#FFD27A', SOFT = 'rgba(226,228,250,.78)';
 
 // The MD's home: what's waiting on you, the company's pulse right now,
 // each department's health, the team today, and what just happened.
@@ -75,25 +79,56 @@ export default function CommandCenter() {
     { n: unread, label: `new comment${unread === 1 ? '' : 's'}`, icon: MessageSquare, to: '/me/comments' },
   ].filter((x) => x.n) : [];
 
+  const it = useQuery({
+    queryKey: ['md-orbit-it'], refetchInterval: 5 * 60_000,
+    queryFn: async () => ((await supabase.from('it_issues').select('status, priority').not('status', 'in', '(done,wont_do)')).data as { status: string; priority: string }[] | null) ?? [],
+  });
+  const itOpen = it.data ?? [];
+  const p0 = itOpen.filter((x) => x.priority === 'p0').length;
+  const orbit: OrbitNode[] = [
+    { key: 'it', label: 'IT & Product', accent: '#8FD18A', metric: it.data ? `${itOpen.length} open · ${p0} P0` : '…', warn: p0 > 0 },
+    { key: 'call_center', label: 'Call Center', accent: '#F2B8E6', metric: pulse ? `${pulse.openCases} cases · ${pulse.onShift} on shift` : '…', warn: !!pulse?.overdueCases },
+    { key: 'fleet', label: 'Fleet', accent: '#F5C451', metric: pulse ? `${pulse.carsWorking}/${pulse.cars} cars working` : '…', warn: !!pulse?.notPaid.length },
+    { key: 'finance', label: 'Finance', accent: '#7FD6A8', metric: pulse ? `${pulse.pendingFinance} to approve` : '…', warn: !!pulse?.pendingFinance },
+    { key: 'marketing_sales_bd', label: 'Growth', accent: '#A9B4FF', metric: pulse ? `${pulse.outreachToday} outreach today` : '…' },
+  ];
+
   return (
     <div className="animate-fade-in space-y-4">
-      <section className="card p-5 flex flex-wrap items-center gap-4">
-        <div className="flex-1 min-w-[240px]">
-          <p className="text-caption font-semibold uppercase tracking-wide text-fg-subtle">{formatDateFull(new Date())}</p>
-          <h1 className="text-h1 font-semibold mt-0.5">{greeting()}, {profile?.full_name.split(' ')[0]}</h1>
-          <p className="text-body text-fg-muted mt-1">
-            {pulse ? <>{pulse.carsWorking} of {pulse.cars} cars working · {pulse.paidUp} of {pulse.drivers} drivers paid up · {pulse.onShift} agent{pulse.onShift === 1 ? '' : 's'} on shift · team {totalToday ? Math.round((doneToday / totalToday) * 100) : 0}% done today</> : 'Loading the company pulse…'}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <button onClick={() => setModal('task')} className="btn-primary"><ListTodo size={14} /> Assign a task</button>
-          <button onClick={() => setModal('announcement')} className="btn-secondary"><Megaphone size={14} /> Announce</button>
-          <button onClick={() => setModal('meeting')} className="btn-secondary"><CalendarPlus size={14} /> Meeting note</button>
-          <Link to="/insights" className="btn-secondary"><Activity size={14} /> Insights</Link>
-        </div>
-        <div className="basis-full flex flex-wrap items-center gap-1.5 pt-1 border-t border-line-muted">
-          <span className="text-caption text-fg-muted mr-1">See a team's home:</span>
-          {DEPT_HOMES.map((d) => <Link key={d.key} to={`/?as=${d.key}`} className="text-caption rounded-full bg-inset px-2.5 py-1 hover:bg-hover hover:text-fg">{d.label}</Link>)}
+      <section className="relative overflow-hidden rounded-[26px] text-white" style={{ background: 'radial-gradient(120% 140% at 80% 10%,#2A2350 0%,#141A33 45%,#0B1020 100%)', boxShadow: '0 14px 34px rgba(15,25,45,.32)' }}>
+        <div className="grid grid-cols-1 lg:grid-cols-[1.1fr_1fr] gap-2">
+          <div className="p-5 sm:p-6 flex flex-col">
+            <div className="flex items-center gap-2 text-caption font-semibold uppercase tracking-[.14em]" style={{ color: SOFT }}>
+              <span className="w-7 h-7 rounded-[9px] flex items-center justify-center" style={{ background: 'rgba(255,255,255,.12)' }}><Gauge size={15} color={GOLD} /></span>
+              Kivu Ride · Managing Director
+            </div>
+            <p className="text-caption mt-3" style={{ color: SOFT }}>{formatDateFull(new Date())} · {greeting()}, {profile?.full_name.trim().split(' ').slice(-1)[0]}</p>
+            <h1 className="text-[26px] sm:text-[30px] leading-[1.15] font-semibold mt-1 max-w-xl">
+              {pulse ? <><span style={{ color: GOLD }}>{pulse.carsWorking} of {pulse.cars} cars</span> on the road, {rwfShort(pulse.collectedToday)} collected today.{waiting.length ? ` ${waiting.reduce((a, x) => a + x.n, 0)} things wait on you.` : ' Nothing waits on you.'}</> : 'Taking the company’s pulse…'}
+            </h1>
+            <p className="text-body mt-2 max-w-xl" style={{ color: SOFT }}>Five teams, one company. Every line runs to the middle: click a team to see its home the way its people see it.</p>
+            <div className="grid grid-cols-3 gap-2 mt-5">
+              {[
+                { label: 'Collected · 7 days', value: pulse ? rwfShort(pulse.collected7) : '—', sub: pulse?.collectedPrev7 ? `${pulse.collected7 >= pulse.collectedPrev7 ? '▲' : '▼'} ${Math.abs(Math.round(((pulse.collected7 - pulse.collectedPrev7) / pulse.collectedPrev7) * 100))}% on last week` : undefined, to: '/insights' },
+                { label: 'Drivers paid up', value: pulse ? `${pulse.paidUp}/${pulse.drivers}` : '—', sub: pulse?.owed ? `${rwfShort(pulse.owed)} owed` : 'Nobody owes', to: '/fleet/deposits' },
+                { label: 'Team today', value: totalToday ? `${Math.round((doneToday / totalToday) * 100)}%` : '—', sub: `${doneToday}/${totalToday} tasks done`, to: '/people/today' },
+              ].map((x) => (
+                <Link key={x.label} to={x.to} className="rounded-[14px] px-3 py-2.5 min-w-0 block hover:brightness-125" style={{ background: 'rgba(255,255,255,.08)' }}>
+                  <div className="text-micro uppercase tracking-wide" style={{ color: SOFT }}>{x.label}</div>
+                  <div className="text-h3 font-semibold tabular-nums leading-tight mt-0.5">{x.value}</div>
+                  {x.sub && <div className="text-caption mt-0.5 truncate" style={{ color: SOFT }}>{x.sub}</div>}
+                </Link>
+              ))}
+            </div>
+            <div className="flex flex-wrap gap-2 mt-4">
+              <button onClick={() => setModal('task')} className="inline-flex items-center gap-1.5 rounded-[10px] px-3 py-1.5 text-small font-semibold" style={{ background: GOLD, color: '#1A1530' }}><ListTodo size={14} /> Assign a task</button>
+              {([['announcement', Megaphone, 'Announce'], ['meeting', CalendarPlus, 'Meeting note']] as const).map(([k, I, l]) => (
+                <button key={k} onClick={() => setModal(k)} className="inline-flex items-center gap-1.5 rounded-[10px] px-3 py-1.5 text-small hover:brightness-125" style={{ background: 'rgba(255,255,255,.1)' }}><I size={14} /> {l}</button>
+              ))}
+              <Link to="/insights" className="inline-flex items-center gap-1.5 rounded-[10px] px-3 py-1.5 text-small hover:brightness-125" style={{ background: 'rgba(255,255,255,.1)' }}><Activity size={14} /> Insights</Link>
+            </div>
+          </div>
+          <div className="relative min-h-[240px] lg:min-h-[320px] px-3 pb-3 lg:p-4"><CompanyOrbit nodes={orbit} onOpen={(k) => nav(`/?as=${k}`)} /></div>
         </div>
       </section>
 
