@@ -5,14 +5,24 @@ import SetPasswordPage from './pages/SetPasswordPage';
 import OsApp from './os/OsApp';
 import LoadingScreen from './components/LoadingScreen';
 import PublicSurveyApp from './pages/survey/PublicSurveyApp';
+import LoginCodePage from './pages/LoginCodePage';
+import ResetPasswordPage from './pages/ResetPasswordPage';
+import { useIdleSignOut } from './lib/idle';
 
 function AppInner() {
-  const { user, profile, loading, signOut } = useAuth();
+  const { user, profile, loading, signOut, codeOk, recovery } = useAuth();
+  // 20 minutes without using it signs the person out (lib/idle.ts).
+  useIdleSignOut(!!user && !recovery, signOut);
 
   if (loading) return <LoadingScreen />;
 
   // Not signed in: the entry room (the door into Kivu Daily).
-  if (!user || !profile) return <EntryPage />;
+  if (!user) return <EntryPage />;
+  // Came from a "choose a new password" email: that first.
+  if (recovery) return <ResetPasswordPage />;
+  // Password is right; now the 6-digit code from their email.
+  if (!codeOk) return <LoginCodePage />;
+  if (!profile) return <EntryPage />;
 
   // Deactivated or terminated: their sign-in is also blocked server-side,
   // but a session opened before that can still be loaded once.

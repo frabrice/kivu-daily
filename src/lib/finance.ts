@@ -11,6 +11,20 @@ import { todayStr } from './utils';
 // Reconciliation, Dashboard) reads from this one shared load - the SOP's
 // bank accounts and transaction ledger are one underlying model, just
 // presented as separate pages instead of tabs sharing one screen.
+// The schedule syncs count what exists and add what is missing, so two runs
+// at the same moment could add the same week twice. Every page in this tab
+// shares one run at a time (a page that embeds another both load the books).
+let syncing: Promise<void> | null = null;
+function syncSchedules(): Promise<void> {
+  syncing ??= (async () => {
+    try { await supabase.rpc('sync_vehicle_obligations'); } catch { /* ignore */ }
+    // Driver payroll (150,000/month per driver, counted from their own
+    // start date) is generated the same schedule-driven way.
+    try { await supabase.rpc('sync_driver_payroll'); } catch { /* ignore */ }
+  })().finally(() => { setTimeout(() => { syncing = null; }, 10_000); });
+  return syncing;
+}
+
 export function useFinanceData() {
   const [accounts, setAccounts] = useState<FinanceAccount[]>([]);
   const [transactions, setTransactions] = useState<FinanceTransaction[]>([]);
@@ -33,10 +47,7 @@ export function useFinanceData() {
     // driver deposit - this brings the ledger current every time Finance
     // opens the app, without needing a cron job. Awaited first so freshly
     // generated rows show up in the same load.
-    try { await supabase.rpc('sync_vehicle_obligations'); } catch { /* ignore */ }
-    // Driver payroll (150,000/month per driver, counted from their own
-    // start date) is generated the same schedule-driven way.
-    try { await supabase.rpc('sync_driver_payroll'); } catch { /* ignore */ }
+    await syncSchedules();
 
     const [acc, tx, rec, pr, pe, ps, d, dep, v, own, emp, docs, adj] = await Promise.all([
       supabase.from('finance_accounts').select('*').order('key'),

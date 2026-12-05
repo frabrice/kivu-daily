@@ -18,6 +18,12 @@ interface AuthContextValue {
   loading: boolean;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
+  // Has this sign-in entered its 6-digit email code? null while checking.
+  codeOk: boolean | null;
+  codeEntered: () => Promise<void>;
+  // Opened from a "choose a new password" email link.
+  recovery: boolean;
+  recoveryDone: () => void;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -29,6 +35,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const [viewed, setViewed] = useState<Profile | null>(null);
   const [viewing, setViewing] = useState<ViewAs | null>(null);
+  const [codeOk, setCodeOk] = useState<boolean | null>(null);
+  const [recovery, setRecovery] = useState(() => /type=recovery/.test(window.location.hash));
+
+  // A password alone does not open Kivu Daily: the sign-in must also have
+  // entered the 6-digit code emailed to the person (server rule: login_ok).
+  const checkCode = async () => {
+    const { data, error } = await supabase.rpc('login_ok');
+    const ok = !error && data === true;
+    setCodeOk(ok);
+    return ok;
+  };
 
   const loadProfile = async (uid: string) => {
     const { data } = await supabase
@@ -54,22 +71,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
+    supabase.auth.getSession().then(async ({ data }) => {
       setSession(data.session);
       if (data.session?.user) {
-        loadProfile(data.session.user.id).finally(() => setLoading(false));
-      } else {
-        setLoading(false);
+        if (await checkCode()) await loadProfile(data.session.user.id);
       }
+      setLoading(false);
     });
 
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, sess) => {
+    const { data: sub } = supabase.auth.onAuthStateChange((event, sess) => {
+      if (event === 'PASSWORD_RECOVERY') setRecovery(true);
+      // A refreshed token keeps the same sign-in, so nothing to check again.
+      if (event === 'TOKEN_REFRESHED' || event === 'INITIAL_SESSION') { setSession(sess); return; }
       (async () => {
         setSession(sess);
         if (sess?.user) {
-          await loadProfile(sess.user.id);
+          if (await checkCode()) await loadProfile(sess.user.id);
+          else setProfile(null);
         } else {
           setProfile(null);
+          setCodeOk(null);
         }
         setLoading(false);
       })();
@@ -105,11 +126,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const refreshProfile = async () => {
-    if (session?.user) await loadProfile(session.user.id);
+    if (session?.user && codeOk) await loadProfile(session.user.id);
+  };
+  const codeEntered = async () => {
+    setCodeOk(true);
+    const { data } = await supabase.auth.getUser();
+    if (data.user) await loadProfile(data.user.id);
+  };
+  const recoveryDone = () => {
+    setRecovery(false);
+    if (window.location.hash) window.history.replaceState(null, '', window.location.pathname + window.location.search);
   };
 
   return (
-    <AuthContext.Provider value={{ session, user: session?.user ?? null, profile: viewed ?? profile, realProfile: profile, viewing, openDashboard, closeDashboard, loading, signOut: viewing ? closeDashboard : signOut, refreshProfile }}>
+    <AuthContext.Provider value={{ session, user: session?.user ?? null, profile: viewed ?? profile, realProfile: profile, viewing, openDashboard, closeDashboard, loading, signOut: viewing ? closeDashboard : signOut, refreshProfile, codeOk, codeEntered, recovery, recoveryDone }}>
       {children}
     </AuthContext.Provider>
   );

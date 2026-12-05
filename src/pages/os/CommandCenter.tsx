@@ -24,7 +24,7 @@ const AssignTaskHost = lazy(() => import('../../os/shell/NewThingModals').then((
 const AnnouncementHost = lazy(() => import('../../os/shell/NewThingModals').then((m) => ({ default: m.AnnouncementHost })));
 const MeetingHost = lazy(() => import('../../os/shell/NewThingModals').then((m) => ({ default: m.MeetingHost })));
 
-const GOLD = '#FFD27A', SOFT = 'rgba(226,228,250,.78)';
+const GOLD = '#9DCB99', SOFT = 'rgba(214,224,236,.80)';
 
 // The MD's home: what's waiting on you, the company's pulse right now,
 // each department's health, the team today, and what just happened.
@@ -95,7 +95,7 @@ export default function CommandCenter() {
 
   return (
     <div className="animate-fade-in space-y-4">
-      <section className="relative overflow-hidden rounded-[26px] text-white" style={{ background: 'radial-gradient(120% 140% at 80% 10%,#2A2350 0%,#141A33 45%,#0B1020 100%)', boxShadow: '0 14px 34px rgba(15,25,45,.32)' }}>
+      <section className="relative overflow-hidden rounded-[26px] text-white" style={{ background: 'linear-gradient(150deg,#14233A 0%,#1B2D47 60%,#22395A 100%)', boxShadow: '0 14px 34px rgba(15,25,45,.32)' }}>
         <div className="grid grid-cols-1 lg:grid-cols-[1.1fr_1fr] gap-2">
           <div className="p-5 sm:p-6 flex flex-col">
             <div className="flex items-center gap-2 text-caption font-semibold uppercase tracking-[.14em]" style={{ color: SOFT }}>
@@ -121,7 +121,7 @@ export default function CommandCenter() {
               ))}
             </div>
             <div className="flex flex-wrap gap-2 mt-4">
-              <button onClick={() => setModal('task')} className="inline-flex items-center gap-1.5 rounded-[10px] px-3 py-1.5 text-small font-semibold" style={{ background: GOLD, color: '#1A1530' }}><ListTodo size={14} /> Assign a task</button>
+              <button onClick={() => setModal('task')} className="inline-flex items-center gap-1.5 rounded-[10px] px-3 py-1.5 text-small font-semibold" style={{ background: '#517A4F', color: '#fff' }}><ListTodo size={14} /> Assign a task</button>
               {([['announcement', Megaphone, 'Announce'], ['meeting', CalendarPlus, 'Meeting note']] as const).map(([k, I, l]) => (
                 <button key={k} onClick={() => setModal(k)} className="inline-flex items-center gap-1.5 rounded-[10px] px-3 py-1.5 text-small hover:brightness-125" style={{ background: 'rgba(255,255,255,.1)' }}><I size={14} /> {l}</button>
               ))}

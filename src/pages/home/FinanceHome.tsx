@@ -2,12 +2,13 @@ import { useQuery } from '@tanstack/react-query';
 import { BadgeCheck, BookOpen, Coins, Landmark, Receipt, Scale, Wallet } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { addDays, today } from '../../lib/performance';
-import { rwf, rwfShort } from '../../ui/kit';
+import { rwfShort } from '../../ui/kit';
 import FinanceOverview from '../os/FinanceOverview';
 import { River } from './visuals';
-import { Action, Hero, HomeLayout, Theme } from './shell';
+import FinanceDesk, { useFinanceDesk } from './FinanceDesk';
+import { Action, Hero, HomeLayout, Theme, APP_THEME } from './shell';
 
-const THEME: Theme = { bg: 'linear-gradient(135deg,#0C2A22 0%,#103629 55%,#164535 100%)', accent: '#7FD6A8', soft: 'rgba(214,240,226,.78)' };
+const THEME: Theme = APP_THEME;
 
 const ACTIONS: Action[] = [
   { label: 'Ledger', hint: 'Record money in or out', icon: BookOpen, to: '/finance/ledger' },
@@ -34,19 +35,19 @@ export default function FinanceHome() {
   const inn = days.map((d) => sum(d, 'in')), out = days.map((d) => sum(d, 'out'));
   const week = days.slice(-7);
   const in7 = week.reduce((a, d) => a + sum(d, 'in'), 0), out7 = week.reduce((a, d) => a + sum(d, 'out'), 0);
-  const waiting = tx.filter((x) => x.status === 'pending' || x.status === 'checked');
-  const story = q.isLoading ? 'Adding it up…'
-    : <><span style={{ color: THEME.accent }}>RWF {rwfShort(in7)} in</span>, RWF {rwfShort(out7)} out this week.{waiting.length ? ` ${waiting.length} payment${waiting.length === 1 ? '' : 's'} wait for a check or approval.` : ' Nothing waits for approval.'}</>;
+  const desk = useFinanceDesk();
+  const story = desk.loading ? 'Adding it up…'
+    : <><span style={{ color: THEME.accent }}>RWF {rwfShort(desk.cash)} in the bank.</span> RWF {rwfShort(desk.owed.total)} is owed to us, RWF {rwfShort(desk.owe)} we still have to pay.{desk.waitingCount ? ` ${desk.waitingCount} thing${desk.waitingCount === 1 ? '' : 's'} wait on Finance.` : ''}</>;
   return (
-    <HomeLayout theme={THEME} actions={ACTIONS} overviewTitle="Finance right now"
+    <HomeLayout theme={THEME} actions={ACTIONS} overviewTitle="The money desk"
       hero={<Hero theme={THEME} dept="Finance" icon={Wallet} mission="Every franc in and out is recorded, checked, approved and matched to the bank, so the company always knows where it stands."
         story={story}
         stats={[
-          { label: 'In · 7 days', value: rwfShort(in7), sub: rwf(in7), to: '/finance/ledger' },
-          { label: 'Out · 7 days', value: rwfShort(out7), sub: in7 - out7 >= 0 ? `+${rwfShort(in7 - out7)} net` : `${rwfShort(in7 - out7)} net`, to: '/finance/ledger' },
-          { label: 'Waiting', value: waiting.length, sub: waiting.length ? rwf(waiting.reduce((a, x) => a + Number(x.amount), 0)) : 'All approved', to: '/finance/ledger' },
+          { label: 'Cash now', value: rwfShort(desk.cash), sub: `${desk.accounts.length} account${desk.accounts.length === 1 ? '' : 's'}`, to: '/finance/accounts' },
+          { label: 'Owed to us', value: rwfShort(desk.owed.total), sub: desk.owed.b30p ? `${rwfShort(desk.owed.b30p)} over 30 days` : 'Nothing over 30 days', to: '/fleet/deposits' },
+          { label: 'This week', value: `+${rwfShort(in7)}`, sub: `${rwfShort(out7)} out · ${in7 - out7 >= 0 ? '+' : ''}${rwfShort(in7 - out7)} net`, to: '/finance/ledger' },
         ]}
         visual={<River inn={inn} out={out} accent={THEME.accent} warm="#F2A65A" />} />}
-      overview={<FinanceOverview />} />
+      overview={<><FinanceDesk desk={desk} /><h2 className="section-title mt-8 mb-3">Fleet money, car by car</h2><FinanceOverview /></>} />
   );
 }

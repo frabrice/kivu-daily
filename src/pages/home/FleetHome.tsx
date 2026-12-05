@@ -6,9 +6,9 @@ import { PerfData, fleetDays, today } from '../../lib/performance';
 import { rwf } from '../../ui/kit';
 import FleetOverview from '../os/FleetOverview';
 import { Road } from './visuals';
-import { Action, Hero, HomeLayout, Theme } from './shell';
+import { Action, Hero, HomeLayout, Theme, APP_THEME } from './shell';
 
-const THEME: Theme = { bg: 'linear-gradient(135deg,#1A1D22 0%,#23272E 55%,#2E333B 100%)', accent: '#F5C451', soft: 'rgba(232,232,226,.76)' };
+const THEME: Theme = APP_THEME;
 
 const ACTIONS: Action[] = [
   { label: 'Under management', hint: 'Every car, right now', icon: ShieldCheck, to: '/fleet/under-management' },

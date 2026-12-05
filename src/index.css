@@ -7,66 +7,68 @@
    four distinct layers (canvas < surface < surface-2 < surface-3) and
    borders you can actually see. */
 @layer base {
+  /* Kivu Daily wears the Kivu Ride app's identity (public/ui-screens, 6 Dec 2026):
+     green for do / chosen / done, a navy band, the app's ink and greys. */
   :root {
-    --navy: #17263a;
-    --brand: #2f8c86;
-    --positive: #4f7b3e;
+    --navy: #14233a;
+    --brand: #517a4f;
+    --positive: #517a4f;
 
-    --c-canvas: 246 248 250;      /* #F6F8FA page */
+    --c-canvas: 243 245 248;      /* #F3F5F8 app card grey, as the page */
     --c-surface-1: 255 255 255;   /* sidebars, list rows */
     --c-surface-2: 255 255 255;   /* cards */
     --c-surface-3: 255 255 255;   /* popovers, peeks */
-    --c-inset: 242 245 248;       /* wells, inputs, tracks */
-    --c-hover: 234 238 242;       /* row / item hover */
-    --c-line: 208 215 222;        /* #D0D7DE default border */
-    --c-line-muted: 229 233 238;  /* dividers */
-    --c-line-strong: 175 184 193;
-    --c-fg: 31 35 40;             /* #1F2328 */
-    --c-fg-muted: 89 99 110;      /* #59636E */
-    --c-fg-subtle: 110 119 129;   /* #6E7781 */
+    --c-inset: 240 241 244;       /* #F0F1F4 wells, inputs, tracks */
+    --c-hover: 243 247 242;       /* #F3F7F2 the app's chosen tint */
+    --c-line: 230 232 236;        /* #E6E8EC */
+    --c-line-muted: 238 240 243;  /* #EEF0F3 dividers */
+    --c-line-strong: 209 213 219; /* #D1D5DB */
+    --c-fg: 20 27 38;             /* #141B26 app ink */
+    --c-fg-muted: 107 114 128;    /* #6B7280 */
+    --c-fg-subtle: 118 126 139;   /* readable on white (4.5:1) */
     --c-fg-onaccent: 255 255 255;
-    --c-accent: 38 122 116;       /* brand teal, a step darker (#267A74) so white text passes 4.5:1 */
-    --c-accent-fg: 30 112 107;    /* teal text on light */
-    --c-link: 9 105 218;          /* #0969DA */
-    --c-success: 26 127 55;
-    --c-attention: 154 103 0;
-    --c-danger: 209 36 47;
-    --c-done: 130 80 223;
+    --c-accent: 81 122 79;        /* #517A4F app green */
+    --c-accent-fg: 62 99 64;      /* #3E6340 green text */
+    --c-link: 62 99 64;
+    --c-success: 81 122 79;
+    --c-attention: 161 103 0;     /* amber text; fills use #E3A33B */
+    --c-danger: 220 38 38;        /* #DC2626 */
+    --c-done: 109 85 196;
 
-    --shadow-raised: 0 1px 0 rgb(31 35 40 / 0.04);
-    --shadow-overlay: 0 8px 24px rgb(66 74 83 / 0.14), 0 1px 3px rgb(31 35 40 / 0.08);
+    --shadow-raised: 0 1px 2px rgb(20 35 58 / 0.04);
+    --shadow-overlay: 0 10px 26px rgb(20 35 58 / 0.16), 0 1px 3px rgb(20 35 58 / 0.08);
     --chart-surface: #ffffff;
-    --chart-grid: #eef1f4;
-    --chart-axis: #6e7781;
+    --chart-grid: #eef0f3;
+    --chart-axis: #6b7280;
   }
 
   .dark {
-    --c-canvas: 11 18 32;         /* #0B1220 */
-    --c-surface-1: 15 24 41;      /* #0F1829 sidebars */
-    --c-surface-2: 21 34 58;      /* #15223A cards */
-    --c-surface-3: 27 42 69;      /* #1B2A45 popovers */
-    --c-inset: 13 21 37;          /* #0D1525 */
-    --c-hover: 30 46 74;          /* #1E2E4A */
-    --c-line: 39 56 84;           /* #273854 */
-    --c-line-muted: 29 43 66;     /* #1D2B42 */
-    --c-line-strong: 61 82 115;
-    --c-fg: 230 237 245;          /* #E6EDF5 */
-    --c-fg-muted: 157 174 196;    /* #9DAEC4 */
-    --c-fg-subtle: 121 139 163;   /* #798BA3 */
-    --c-fg-onaccent: 4 38 35;
-    --c-accent: 60 185 174;       /* #3CB9AE */
-    --c-accent-fg: 92 207 196;
-    --c-link: 88 166 255;         /* #58A6FF */
-    --c-success: 63 185 80;
-    --c-attention: 210 153 34;
-    --c-danger: 248 81 73;
-    --c-done: 163 113 247;
+    --c-canvas: 12 22 37;         /* #0C1625 */
+    --c-surface-1: 16 29 48;      /* #101D30 sidebars */
+    --c-surface-2: 20 35 58;      /* #14233A app navy, cards */
+    --c-surface-3: 27 45 71;      /* #1B2D47 raised navy, popovers */
+    --c-inset: 14 25 42;          /* #0E192A */
+    --c-hover: 27 45 71;          /* #1B2D47 */
+    --c-line: 38 54 79;           /* #26364F */
+    --c-line-muted: 29 43 65;     /* #1D2B41 */
+    --c-line-strong: 59 74 94;    /* #3B4A5E */
+    --c-fg: 237 241 245;
+    --c-fg-muted: 159 176 197;    /* #9FB0C5 */
+    --c-fg-subtle: 128 146 170;
+    --c-fg-onaccent: 14 26 16;
+    --c-accent: 111 163 107;      /* #6FA36B */
+    --c-accent-fg: 157 203 153;   /* #9DCB99 */
+    --c-link: 157 203 153;
+    --c-success: 111 163 107;
+    --c-attention: 227 163 59;    /* #E3A33B */
+    --c-danger: 248 113 113;
+    --c-done: 167 139 250;
 
     --shadow-raised: 0 0 0 1px rgb(0 0 0 / 0.0);
     --shadow-overlay: 0 12px 32px rgb(0 0 0 / 0.45), 0 0 0 1px rgb(var(--c-line));
-    --chart-surface: #15223a;
+    --chart-surface: #14233a;
     --chart-grid: rgba(255, 255, 255, 0.06);
-    --chart-axis: #798ba3;
+    --chart-axis: #9fb0c5;
   }
 
   html {
@@ -119,20 +121,20 @@
   }
 
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-1.5 bg-accent hover:brightness-110 text-fg-onaccent text-body font-medium rounded-md px-3 h-8 border border-black/10 transition-all duration-150 active:scale-[0.98] disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-1.5 bg-accent hover:brightness-110 text-fg-onaccent text-body font-semibold rounded-[10px] px-3 h-8 border border-transparent transition-all duration-150 active:scale-[0.98] disabled:opacity-50;
   }
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-1.5 bg-surface-2 hover:bg-hover text-fg text-body font-medium rounded-md px-3 h-8 border border-line transition-colors disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-1.5 bg-surface-2 hover:bg-hover text-fg text-body font-medium rounded-[10px] px-3 h-8 border border-line transition-colors disabled:opacity-50;
   }
   .btn-ghost {
     @apply text-fg-muted hover:text-fg hover:bg-hover text-body rounded-md px-2.5 py-1.5 transition-colors;
   }
   .btn-danger {
-    @apply inline-flex items-center justify-center gap-1.5 bg-surface-2 hover:bg-danger hover:text-white text-danger text-body font-medium rounded-md px-3 h-8 border border-line transition-colors;
+    @apply inline-flex items-center justify-center gap-1.5 bg-surface-2 hover:bg-danger hover:text-white text-danger text-body font-medium rounded-[10px] px-3 h-8 border border-line transition-colors;
   }
 
   .input {
-    @apply w-full bg-inset border border-line rounded-md px-3 py-1.5 text-body text-fg placeholder:text-fg-subtle focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent transition-all;
+    @apply w-full bg-inset border border-line rounded-[10px] px-3 py-1.5 text-body text-fg placeholder:text-fg-subtle focus:outline-none focus:ring-4 focus:ring-accent/10 focus:border-accent transition-all;
   }
 
   .nav-item {
@@ -247,12 +249,12 @@
    Entry room: the door into Kivu Daily (src/pages/EntryPage.tsx)
    ------------------------------------------------------------------ */
 .entry {
-  --e-bg1: #edf2f7; --e-bg2: #d8e2ec; --e-glow: 38 122 116; --e-door1: #1d3150; --e-door2: #0f1a2c;
-  --e-frame: #c3cfdc; --e-grid: rgba(38, 122, 116, 0.16); --e-ink: #0f1a2c;
+  --e-bg1: #f7f9fa; --e-bg2: #e8ecf1; --e-glow: 81 122 79; --e-door1: #1b2d47; --e-door2: #14233a;
+  --e-frame: #c9d3e0; --e-grid: rgba(81, 122, 79, 0.12); --e-ink: #141b26;
 }
 .dark .entry {
-  --e-bg1: #0d1627; --e-bg2: #04080f; --e-glow: 60 185 174; --e-door1: #1f3354; --e-door2: #0c1524;
-  --e-frame: #22324d; --e-grid: rgba(60, 185, 174, 0.13); --e-ink: #e6edf5;
+  --e-bg1: #14233a; --e-bg2: #0a1320; --e-glow: 111 163 107; --e-door1: #1b2d47; --e-door2: #0e192a;
+  --e-frame: #26364f; --e-grid: rgba(111, 163, 107, 0.12); --e-ink: #edf1f5;
 }
 .entry-bg {
   background:

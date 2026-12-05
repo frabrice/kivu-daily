@@ -18,6 +18,8 @@ import { TodayMeetingsCard } from '../meetings/TodayMeetingsCard';
 // overview, and the day's tasks with the person's areas.
 
 export interface Theme { bg: string; accent: string; soft: string }
+/** Every home wears the Kivu Ride app's navy band and green (public/ui-screens). */
+export const APP_THEME: Theme = { bg: 'linear-gradient(150deg,#14233A 0%,#1B2D47 60%,#22395A 100%)', accent: '#9DCB99', soft: 'rgba(214,224,236,.80)' };
 export interface HeroStat { label: string; value: ReactNode; sub?: ReactNode; to?: string }
 export interface Action { label: string; hint: string; icon: LucideIcon; to: string }
 

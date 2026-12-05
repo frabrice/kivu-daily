@@ -1,0 +1,102 @@
+// Six-digit email code at every sign-in (MD, 6 Dec 2026).
+// POST { action: 'send' }            -> emails a new code for this sign-in
+// POST { action: 'verify', code }    -> marks this sign-in as verified
+// The caller must be signed in with a password; the sign-in (session) is
+// read from their token, so a code only ever opens the sign-in it was sent to.
+import { createClient } from "jsr:@supabase/supabase-js@2";
+import { sendWithResend, wrapEmail } from "../_shared/email.ts";
+
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Client-Info, Apikey",
+};
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+
+const CODE_MINUTES = 10, MAX_TRIES = 5, MAX_SENDS = 5, SEND_WINDOW_MIN = 15;
+
+async function sha256(s: string) {
+  const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
+  return Array.from(new Uint8Array(b)).map((x) => x.toString(16).padStart(2, "0")).join("");
+}
+function sessionIdOf(token: string): string | null {
+  try {
+    const p = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    return JSON.parse(atob(p + "=".repeat((4 - (p.length % 4)) % 4))).session_id ?? null;
+  } catch { return null; }
+}
+function sixDigits() {
+  const a = new Uint32Array(1);
+  crypto.getRandomValues(a);
+  return String(a[0] % 1_000_000).padStart(6, "0");
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { status: 200, headers: cors });
+  if (req.method !== "POST") return json({ error: "POST only" }, 405);
+  try {
+    const url = Deno.env.get("SUPABASE_URL")!, anon = Deno.env.get("SUPABASE_ANON_KEY")!, service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const auth = req.headers.get("Authorization") ?? "";
+    const token = auth.replace(/^Bearer\s+/i, "");
+    const userClient = createClient(url, anon, { global: { headers: { Authorization: auth } }, auth: { persistSession: false, autoRefreshToken: false } });
+    const { data: { user } } = await userClient.auth.getUser(token);
+    const sessionId = sessionIdOf(token);
+    if (!user || !sessionId) return json({ error: "Sign in first." }, 401);
+
+    const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
+    const { action, code } = await req.json().catch(() => ({}));
+
+    if (action === "send") {
+      const since = new Date(Date.now() - SEND_WINDOW_MIN * 60_000).toISOString();
+      const { count } = await admin.from("login_codes").select("id", { count: "exact", head: true }).eq("user_id", user.id).gte("created_at", since);
+      if ((count ?? 0) >= MAX_SENDS) return json({ error: `Too many codes. Wait ${SEND_WINDOW_MIN} minutes and try again.` }, 429);
+      const { data: prof } = await admin.from("profiles").select("full_name, is_active").eq("id", user.id).maybeSingle();
+      if (prof && prof.is_active === false) return json({ error: "This account is no longer active." }, 403);
+
+      const c = sixDigits();
+      // Older codes for this sign-in stop working.
+      await admin.from("login_codes").update({ used_at: new Date().toISOString() }).eq("user_id", user.id).eq("session_id", sessionId).is("used_at", null);
+      const { error: insErr } = await admin.from("login_codes").insert({
+        user_id: user.id, session_id: sessionId, code_hash: await sha256(`${user.id}:${c}`),
+        expires_at: new Date(Date.now() + CODE_MINUTES * 60_000).toISOString(),
+      });
+      if (insErr) return json({ error: "Could not create a code." }, 500);
+
+      const first = (prof?.full_name ?? "").trim().split(" ").slice(-1)[0] || "there";
+      const html = wrapEmail(`
+        <p style="margin:0 0 12px;font-size:15px;color:#141B26">Hello ${first},</p>
+        <p style="margin:0 0 18px;font-size:15px;color:#374151">Your code to enter Kivu Daily:</p>
+        <p style="margin:0 0 18px;font-size:34px;font-weight:700;letter-spacing:10px;color:#141B26;font-family:'JetBrains Mono',Menlo,monospace">${c}</p>
+        <p style="margin:0 0 8px;font-size:13px;color:#6B7280">It works for ${CODE_MINUTES} minutes, for this sign-in only.</p>
+        <p style="margin:0;font-size:13px;color:#6B7280">If you did not just sign in, someone has your password: change it now and tell the MD.</p>`, { preheader: `Your Kivu Daily code is ${c}` });
+      const sent = await sendWithResend(user.email!, `${c} is your Kivu Daily code`, html, `Your Kivu Daily code: ${c}. It works for ${CODE_MINUTES} minutes. If you did not just sign in, change your password and tell the MD.`);
+      if (!sent.success) return json({ error: "The email could not be sent. Try again in a minute." }, 502);
+      return json({ ok: true, minutes: CODE_MINUTES });
+    }
+
+    if (action === "verify") {
+      const clean = String(code ?? "").replace(/\D/g, "");
+      if (clean.length !== 6) return json({ error: "Type the 6 digits from the email." }, 400);
+      const { data: row } = await admin.from("login_codes").select("id, code_hash, expires_at, attempts")
+        .eq("user_id", user.id).eq("session_id", sessionId).is("used_at", null).order("created_at", { ascending: false }).limit(1).maybeSingle();
+      if (!row) return json({ error: "No code is waiting. Send a new one." }, 400);
+      if (new Date(row.expires_at).getTime() < Date.now()) return json({ error: "That code has expired. Send a new one." }, 400);
+      if (row.attempts >= MAX_TRIES) return json({ error: "Too many wrong tries. Send a new code." }, 429);
+      if (row.code_hash !== await sha256(`${user.id}:${clean}`)) {
+        await admin.from("login_codes").update({ attempts: row.attempts + 1 }).eq("id", row.id);
+        const left = MAX_TRIES - row.attempts - 1;
+        return json({ error: left > 0 ? `That code isn't right. ${left} ${left === 1 ? "try" : "tries"} left.` : "Too many wrong tries. Send a new code." }, 400);
+      }
+      await admin.from("login_codes").update({ used_at: new Date().toISOString() }).eq("id", row.id);
+      const { error: upErr } = await admin.from("login_sessions").upsert({ session_id: sessionId, user_id: user.id, verified_at: new Date().toISOString() });
+      if (upErr) return json({ error: "Could not finish signing in." }, 500);
+      await admin.rpc("login_cleanup");
+      return json({ ok: true });
+    }
+
+    return json({ error: "Unknown action." }, 400);
+  } catch (e) {
+    console.error(e);
+    return json({ error: "Something went wrong." }, 500);
+  }
+});

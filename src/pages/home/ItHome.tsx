@@ -8,9 +8,9 @@ import { TripHealth } from '../../lib/itHealth';
 import { Label } from '../../ui/kit';
 import { ItOverview } from '../it/ItOverviewPage';
 import { CircuitPulse } from './visuals';
-import { Action, Hero, HomeLayout, Theme } from './shell';
+import { Action, Hero, HomeLayout, Theme, APP_THEME } from './shell';
 
-const THEME: Theme = { bg: 'linear-gradient(135deg,#0E1B2E 0%,#14233A 55%,#1B3350 100%)', accent: '#8FD18A', soft: 'rgba(214,226,240,.78)' };
+const THEME: Theme = APP_THEME;
 const kigaliHour = () => new Date(Date.now() + 2 * 3600_000).getUTCHours();
 const workdays = (a: string, b: string) => { let n = 0; for (let d = a; d <= b; d = addDays(d, 1)) if (new Date(`${d}T12:00:00Z`).getUTCDay() !== 0) n++; return n; };
 

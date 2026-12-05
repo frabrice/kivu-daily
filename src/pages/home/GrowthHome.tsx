@@ -5,9 +5,9 @@ import { supabase } from '../../lib/supabase';
 import { today } from '../../lib/performance';
 import { Box, EmptyState, Label } from '../../ui/kit';
 import { Constellation } from './visuals';
-import { Action, Hero, HomeLayout, Theme } from './shell';
+import { Action, Hero, HomeLayout, Theme, APP_THEME } from './shell';
 
-const THEME: Theme = { bg: 'linear-gradient(135deg,#0F1230 0%,#191D4A 55%,#252A66 100%)', accent: '#A9B4FF', soft: 'rgba(222,226,255,.78)' };
+const THEME: Theme = APP_THEME;
 
 const ACTIONS: Action[] = [
   { label: 'New campaign', hint: 'A goal, dates, an owner', icon: Plus, to: '/growth/campaigns?new=1' },

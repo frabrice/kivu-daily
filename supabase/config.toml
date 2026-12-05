@@ -433,3 +433,9 @@ verify_jwt = false
 
 [functions.notifications-run]
 verify_jwt = false
+
+[functions.login-code]
+verify_jwt = false
+
+[functions.password-reset]
+verify_jwt = false

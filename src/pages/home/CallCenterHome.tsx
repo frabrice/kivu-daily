@@ -6,9 +6,9 @@ import { CallCenterShift } from '../../lib/shifts';
 import { today } from '../../lib/performance';
 import CallCenterOverview from '../os/CallCenterOverview';
 import { SoundWave } from './visuals';
-import { Action, Hero, HomeLayout, Theme } from './shell';
+import { Action, Hero, HomeLayout, Theme, APP_THEME } from './shell';
 
-const THEME: Theme = { bg: 'linear-gradient(135deg,#21123A 0%,#2D1850 55%,#3A1F5E 100%)', accent: '#F2B8E6', soft: 'rgba(236,222,248,.78)' };
+const THEME: Theme = APP_THEME;
 const kigaliHour = (iso: string) => new Date(Date.parse(iso) + 2 * 3600_000).getUTCHours();
 
 const ACTIONS: Action[] = [

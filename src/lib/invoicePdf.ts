@@ -8,7 +8,7 @@ import { kigaliToday as kTodayFast, kFormat } from './kigali';
 // "amount due" figure, every trip on its own line.
 
 const NAVY = '#17263A';
-const TEAL = '#2F8C86';
+const TEAL = '#517A4F';
 const GREEN = '#4F7B3E';
 const INK = '#1F2937';
 const MUTED = '#6B7280';

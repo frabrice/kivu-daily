@@ -7,6 +7,7 @@ import { routeTable } from './registry';
 import { WorkspaceProvider, usePageTitle } from './workspace';
 import { PeekProvider, ENTITY_VIEW } from './peek';
 import Shell from './shell/Shell';
+import UpdateBanner from './UpdateBanner';
 import { EntityType } from './workspace';
 
 // Kivu OS: one app for the MD and every department, with real addresses.
@@ -78,6 +79,7 @@ function OsRoutes() {
     <WorkspaceProvider>
       <PeekProvider>
         <LegacyLinks access={access} />
+        <UpdateBanner />
         <Shell access={access}>
           <Routes>
             {routes.map((p) => <Route key={p.path} path={p.path} element={<PageRoute Component={p.component} title={p.label} />} />)}

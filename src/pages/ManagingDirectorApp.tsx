@@ -340,15 +340,15 @@ export default function ManagingDirectorApp({ view = 'dashboard' }: { view?: 'da
                 <AreaChart data={weeklyData} margin={{ left: -20, right: 8, top: 4, bottom: 0 }}>
                   <defs>
                     <linearGradient id="trendFill" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#2F8C86" stopOpacity={0.25} />
-                      <stop offset="100%" stopColor="#2F8C86" stopOpacity={0} />
+                      <stop offset="0%" stopColor="#517A4F" stopOpacity={0.25} />
+                      <stop offset="100%" stopColor="#517A4F" stopOpacity={0} />
                     </linearGradient>
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" stroke={gridColor} vertical={false} />
                   <XAxis dataKey="day" tick={{ fontSize: 11, fill: axisColor }} axisLine={false} tickLine={false} />
                   <YAxis domain={[0, 100]} tick={{ fontSize: 11, fill: axisColor }} width={32} axisLine={false} tickLine={false} />
                   <Tooltip contentStyle={tooltipStyle} formatter={(v: unknown) => [`${v}%`, 'Completion']} />
-                  <Area type="monotone" dataKey="pct" stroke="#2F8C86" strokeWidth={2} fill="url(#trendFill)" dot={{ r: 2.5, fill: '#2F8C86', strokeWidth: 0 }} activeDot={{ r: 4 }} />
+                  <Area type="monotone" dataKey="pct" stroke="#517A4F" strokeWidth={2} fill="url(#trendFill)" dot={{ r: 2.5, fill: '#517A4F', strokeWidth: 0 }} activeDot={{ r: 4 }} />
                 </AreaChart>
               </ResponsiveContainer>
             </div>

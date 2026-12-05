@@ -4,7 +4,7 @@ import { MonthFacts, MonthSnapshot, MonthlyReview, CompanyDecision, SPENT_LABEL,
 // The monthly partners' review as an A4 PDF (pdfmake, in the browser).
 
 const NAVY = '#17263A';
-const TEAL = '#2F8C86';
+const TEAL = '#517A4F';
 const GREEN = '#4F7B3E';
 const RED = '#B42318';
 const INK = '#1F2937';

@@ -10,7 +10,7 @@ import { KWH_SCENARIOS, sensitivity, StationAnalysis, StationMetrics } from './s
 // Charts are drawn as SVG so they stay sharp in print.
 
 export const NAVY = '#17263A';
-export const TEAL = '#2F8C86';
+export const TEAL = '#517A4F';
 export const INK = '#1f2937';
 export const MUTED = '#6b7280';
 const LINE = '#e5e7eb';

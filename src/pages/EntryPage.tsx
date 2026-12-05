@@ -6,6 +6,7 @@ import { supabase } from '../lib/supabase';
 import { useAuth } from '../lib/auth';
 import { useTheme } from '../lib/theme';
 import { kFormat } from '../lib/kigali';
+import { IDLE_MINUTES, IDLE_NOTE, markActive } from '../lib/idle';
 
 // The entry room: a door into Kivu Daily. Click the door (or press Enter)
 // and it swings open onto the sign-in. The doors along the bottom open the
@@ -48,6 +49,10 @@ export default function EntryPage() {
   const [busy, setBusy] = useState(false);
   const [entering, setEntering] = useState(false);
   const [error, setError] = useState('');
+  // "Forgot password?": the same card asks for the email and sends a link.
+  const [forgot, setForgot] = useState(false);
+  const [sentTo, setSentTo] = useState('');
+  const [idleOut] = useState(() => { try { const v = sessionStorage.getItem(IDLE_NOTE); sessionStorage.removeItem(IDLE_NOTE); return !!v; } catch { return false; } });
   const emailRef = useRef<HTMLInputElement>(null);
   const greeting = clock.hour < 12 ? 'Good morning' : clock.hour < 18 ? 'Good afternoon' : 'Good evening';
 
@@ -68,6 +73,7 @@ export default function EntryPage() {
     setError('');
     setBusy(true);
     try {
+      markActive();
       const { error: err } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
       if (err) throw err;
       setEntering(true);
@@ -78,6 +84,16 @@ export default function EntryPage() {
     } finally {
       setBusy(false);
     }
+  };
+
+  const askReset = async (e: FormEvent) => {
+    e.preventDefault();
+    setError('');
+    setBusy(true);
+    const { error: err } = await supabase.functions.invoke('password-reset', { body: { email: email.trim(), redirect_to: window.location.origin + '/' } });
+    setBusy(false);
+    if (err) { setError("The link could not be sent. Check your internet and try again."); return; }
+    setSentTo(email.trim());
   };
 
   return (
@@ -145,6 +161,27 @@ export default function EntryPage() {
                   <p className="mt-3 text-title font-semibold">{room ? `Into ${room.label}` : 'Welcome in'}</p>
                   <p className="text-small text-fg-muted">{room ? room.inside : 'Sign in to your workspace'}</p>
                 </div>
+                {idleOut && !forgot && <p className="mt-4 text-small text-fg-muted bg-inset rounded-md px-3 py-2">You were signed out after {IDLE_MINUTES} minutes without using Kivu Daily. Sign in again to continue.</p>}
+                {forgot ? (
+                  sentTo ? (
+                    <div className="mt-5 text-fg text-center">
+                      <p className="text-body font-semibold">Check your email</p>
+                      <p className="text-small text-fg-muted mt-1">If <b>{sentTo}</b> has a Kivu Daily account, a link to choose a new password is on its way. It works for one hour.</p>
+                      <button type="button" onClick={() => { setForgot(false); setSentTo(''); }} className="btn-secondary w-full h-10 mt-4" tabIndex={open ? 0 : -1}>Back to sign in</button>
+                    </div>
+                  ) : (
+                    <form onSubmit={askReset} className="mt-5 space-y-3 text-fg">
+                      <p className="text-small text-fg-muted">Type the email of your account. We send you a link to choose a new password.</p>
+                      <label className="block">
+                        <span className="block text-caption font-medium text-fg-muted mb-1">Email</span>
+                        <input type="email" required autoFocus autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@kivuride.com" className="input h-10" tabIndex={open ? 0 : -1} />
+                      </label>
+                      {error && <p role="alert" className="text-small text-danger bg-danger-muted rounded-md px-3 py-2">{error}</p>}
+                      <button type="submit" disabled={busy} className="btn-primary w-full h-10 text-ui" tabIndex={open ? 0 : -1}>{busy ? <><Loader2 size={15} className="animate-spin" /> Sending…</> : 'Send me a link'}</button>
+                      <button type="button" onClick={() => { setForgot(false); setError(''); }} className="w-full text-small link" tabIndex={open ? 0 : -1}>Back to sign in</button>
+                    </form>
+                  )
+                ) : (
                 <form onSubmit={submit} className="mt-5 space-y-3 text-fg">
                   <label className="block">
                     <span className="block text-caption font-medium text-fg-muted mb-1">Email</span>
@@ -161,12 +198,14 @@ export default function EntryPage() {
                     </span>
                     {caps && <span className="block mt-1 text-caption text-attention">Caps Lock is on</span>}
                   </label>
+                  <div className="flex justify-end -mt-1"><button type="button" onClick={() => { setForgot(true); setError(''); }} className="text-small link" tabIndex={open ? 0 : -1}>Forgot password?</button></div>
                   {error && <p role="alert" className="text-small text-danger bg-danger-muted rounded-md px-3 py-2">{error}</p>}
                   <button type="submit" disabled={busy || entering} className="btn-primary w-full h-10 text-ui" tabIndex={open ? 0 : -1}>
                     {busy || entering ? <><Loader2 size={15} className="animate-spin" /> Opening…</> : <>Enter Kivu Daily <ArrowRight size={15} /></>}
                   </button>
                 </form>
-                <p className="mt-auto pt-3 text-center text-caption text-fg-subtle flex items-center justify-center gap-1"><Lock size={11} /> Accounts are created by the MD</p>
+                )}
+                <p className="mt-auto pt-3 text-center text-caption text-fg-subtle flex items-center justify-center gap-1"><Lock size={11} /> A code is emailed to you at every sign-in</p>
                 <button onClick={() => setOpen(false)} className="absolute top-4 right-4 p-1.5 rounded-md text-fg-subtle hover:text-fg hover:bg-hover" aria-label="Close the door" tabIndex={open ? 0 : -1}><X size={15} /></button>
               </div>
 

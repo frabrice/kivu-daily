@@ -25,7 +25,7 @@ export async function getPdfMake() {
 }
 
 const NAVY = '#17263A';
-const TEAL = '#2F8C86';
+const TEAL = '#517A4F';
 const GREEN = '#4F7B3E';
 const LOGO_URL = 'https://res.cloudinary.com/dyqitacqz/image/upload/v1783862214/ChatGPT_Image_Jul_12_2026_03_15_30_PM_biax4t.png';
 
