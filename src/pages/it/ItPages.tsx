@@ -1,22 +1,21 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
-  AlertTriangle, ArrowLeft, Ban, CalendarRange, CheckCircle2, Clock, Flag, Gauge, Inbox, KanbanSquare, LayoutList, ListChecks, Milestone as MilestoneIcon, Pencil,
+  ArrowLeft, Ban, CalendarRange, CheckCircle2, Clock, Inbox, KanbanSquare, LayoutList, ListChecks, Milestone as MilestoneIcon, Pencil,
   Plus, Rocket, Search, Users, UserX,
 } from 'lucide-react';
 import { useAuth } from '../../lib/auth';
 import { supabase } from '../../lib/supabase';
 import {
-  ACTIVE, FORECAST, ItData, ItMilestone, IssueStatus, PRIORITIES, PRIORITY_OF, STATUSES, SOURCE_LABEL, TYPES, TYPE_LABEL, addDays, ago, dayLabel, daysSince, isOpen, keyOf,
-  kigaliToday, milestoneStats, pointsOf, productStats, useItData, useMyIt, when, workOf,
+  FORECAST, ItData, ItMilestone, IssueStatus, PRIORITIES, PRIORITY_OF, STATUSES, SOURCE_LABEL, TYPES, TYPE_LABEL, addDays, ago, dayLabel, daysSince, isOpen, keyOf,
+  kigaliToday, milestoneStats, pointsOf, useItData, useMyIt, when, workOf,
 } from '../../lib/it';
 import { usePageTitle } from '../../os/workspace';
 import { Box, EmptyState, Label, PageHeader, StatCard, StatGrid, Tagged, UnderlineTabs } from '../../ui/kit';
 import { Pager, usePaged } from '../../ui/Pager';
-import { ChartCard, DailyBars, DailyLines, RankBars, usePalette } from '../../components/charts/kit';
+import { ChartCard, DailyLines, usePalette } from '../../components/charts/kit';
 import IssuePanel from '../../components/it/IssuePanel';
-import { Band, K, Pill, bandMain, bandSecond } from '../../components/it/brand';
-import { ProductCard } from '../../components/it/ProductCard';
+import { K, Pill } from '../../components/it/brand';
 import Modal from '../../components/Modal';
 import { CheckInModal, IssueFormModal, MilestoneFormModal, StatusLabel, TriageModal } from '../../components/it/ItModals';
 
@@ -26,7 +25,7 @@ const th = 'px-3 py-2 font-medium whitespace-nowrap';
 const td = 'px-3 py-2.5';
 const initials = (n: string) => n.split(/\s+/).map((x) => x[0]).slice(0, 2).join('').toUpperCase();
 
-function useItContext() {
+export function useItContext() {
   const { profile } = useAuth();
   const data = useItData();
   const me = profile?.id ?? '';
@@ -48,7 +47,7 @@ function Progress({ pct, tone = 'accent' }: { pct: number; tone?: 'accent' | 'su
 }
 const Loading = () => <div className="space-y-3">{[0, 1, 2].map((i) => <div key={i} className="h-24 skeleton rounded-card" />)}</div>;
 
-function CheckInBanner({ ctx, onOpen }: { ctx: ReturnType<typeof useItContext>; onOpen?: () => void }) {
+export function CheckInBanner({ ctx, onOpen }: { ctx: ReturnType<typeof useItContext>; onOpen?: () => void }) {
   if (!ctx.my.pendingCheckin) return null;
   if (!onOpen) return <Link to="/product/team?checkin=1" className="w-full mb-4 flex items-center gap-3 rounded-lg border border-attention/50 bg-attention-muted px-4 py-3"><Clock size={18} className="text-attention" /><span className="flex-1"><b>What are you working on?</b> <span className="text-small text-fg-muted">Confirm your current issue.</span></span><span className="btn-primary text-caption">Check in</span></Link>;
   return (
@@ -57,127 +56,6 @@ function CheckInBanner({ ctx, onOpen }: { ctx: ReturnType<typeof useItContext>; 
       <span className="flex-1"><b>What are you working on?</b> <span className="text-small text-fg-muted">Confirm your current issue for the {ctx.my.pendingCheckin.slot === 'morning' ? 'morning' : 'afternoon'} check-in.</span></span>
       <span className="btn-primary text-caption">Check in</span>
     </button>
-  );
-}
-
-// ================================================================ OVERVIEW
-export function ItOverview() {
-  usePageTitle('IT & Product');
-  const ctx = useItContext();
-  const { data, me, isLead, member } = ctx;
-  const c = usePalette();
-  const [newIssue, setNewIssue] = useState(false);
-  const [newMilestone, setNewMilestone] = useState(false);
-  const [checkin, setCheckin] = useState(false);
-  const [open, setOpen] = useState<number | null>(null);
-  const today = kigaliToday();
-  const weekly = useMemo(() => Array.from({ length: 8 }, (_, i) => {
-    const from = addDays(today, -7 * (8 - i) + 1), to = addDays(today, -7 * (7 - i));
-    const doneIn = data.issues.filter((x) => x.status === 'done' && x.completed_at && x.completed_at.slice(0, 10) >= from && x.completed_at.slice(0, 10) <= to);
-    return { day: from, done: doneIn.length, unplanned: doneIn.filter((x) => !x.planned).length };
-  }), [data.issues, today]);
-  const products = useMemo(() => data.products.filter((p) => !p.page_only).map((p) => ({ p, s: productStats(p, data.features, data.ticks, data.issues) })), [data.products, data.features, data.ticks, data.issues]);
-  if (data.loading) return <Loading />;
-
-  const openIssues = data.issues.filter(isOpen);
-  const current = data.milestones.filter((m) => m.status === 'active' || (m.status === 'planned' && m.start_date <= addDays(today, 14))).sort((a, b) => a.start_date.localeCompare(b.start_date));
-  const p0 = openIssues.filter((i) => i.priority === 'p0');
-  const blocked = openIssues.filter((i) => i.blocked);
-  const stale = openIssues.filter((i) => ACTIVE.includes(i.status) && daysSince(i.last_activity_at) >= 3);
-  const newInbox = data.inbox.filter((x) => x.status === 'new');
-  const inProgress = openIssues.filter((i) => ACTIVE.includes(i.status));
-  const doneWeek = data.issues.filter((i) => i.status === 'done' && i.completed_at && daysSince(i.completed_at) < 7);
-  const byArea = data.areas.map((a) => ({ key: a.key, label: a.label, n: openIssues.filter((i) => i.areas.includes(a.key)).length })).filter((x) => x.n).sort((a, b) => b.n - a.n);
-  const issue = open ? data.issues.find((i) => i.id === open) : null;
-
-  return (
-    <div className="animate-fade-in">
-      <Band icon={Rocket} title="IT & Product" subtitle="Our products, the work on them and who is doing what: the plan for building the best ride-hailing technology in Africa."
-        actions={<>
-          {member?.checks_in && <button onClick={() => setCheckin(true)} className={bandSecond}><Clock size={15} /> Check in</button>}
-          {isLead && <button onClick={() => setNewMilestone(true)} className={bandSecond}><MilestoneIcon size={15} /> New milestone</button>}
-          <button onClick={() => setNewIssue(true)} className={bandMain}><Plus size={15} /> New issue</button>
-        </>} />
-      <CheckInBanner ctx={ctx} onOpen={() => setCheckin(true)} />
-      {(() => {
-        const late = data.milestones.filter((m) => (m.status === 'planned' || m.status === 'active') && m.end_date < today);
-        return late.length > 0 && (
-          <Link to="/product/roadmap" className="mb-4 rounded-[14px] border border-attention/50 bg-attention-muted px-4 py-3 flex flex-wrap items-center gap-2 hover:brightness-[.98]">
-            <AlertTriangle size={16} className="text-attention" />
-            <span className="flex-1 text-body"><b>{late.length} milestone{late.length === 1 ? ' is' : 's are'} past {late.length === 1 ? 'its' : 'their'} end date:</b> {late.map((m) => m.name).join(', ')}. Give them new dates or close them.</span>
-            <span className="text-caption link">Roadmap</span>
-          </Link>
-        );
-      })()}
-
-      {products.length > 0 && (
-        <>
-          <div className="flex items-center justify-between mb-2"><h2 className="section-title">Products</h2><Link to="/product/products" className="text-caption link">All products</Link></div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6 gap-3 mb-5">
-            {products.map(({ p, s }) => <ProductCard key={p.key} p={p} s={s} compact />)}
-          </div>
-        </>
-      )}
-
-      <StatGrid cols={6}>
-        <StatCard icon={Gauge} label="In progress now" value={inProgress.length} sub={`${data.members.filter((m) => m.checks_in && !workOf(m.profile_id, data.issues).active.length).length} people with nothing`} to="/product/team" />
-        <StatCard icon={ListChecks} label="Open issues" value={openIssues.length} sub={`${openIssues.filter((i) => i.priority === 'p1').length} high priority`} to="/product/issues" />
-        <StatCard icon={AlertTriangle} label="Urgent (P0)" value={p0.length} tone={p0.length ? 'danger' : undefined} sub={p0.length ? 'Drop everything' : 'Nothing urgent'} to="/product/issues?priority=p0" />
-        <StatCard icon={Ban} label="Blocked or stalled" value={blocked.length + stale.length} tone={blocked.length + stale.length ? 'attention' : undefined} sub={`${blocked.length} blocked · ${stale.length} no update 3+ days`} to="/product/issues" />
-        <StatCard icon={CheckCircle2} label="Done this week" value={doneWeek.length} tone="success" spark={weekly.map((w) => w.done)} sub={`${doneWeek.filter((i) => !i.planned).length} were unplanned`} />
-        <StatCard icon={Inbox} label="Requests to triage" value={newInbox.length} tone={newInbox.length ? 'attention' : undefined} sub="In the inbox" to="/product/inbox" />
-      </StatGrid>
-
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 mb-4">
-        <div className="xl:col-span-2 space-y-3">
-          <h2 className="section-title flex items-center gap-2"><MilestoneIcon size={15} /> Milestones now</h2>
-          {current.length ? current.map((m) => <MilestoneCard key={m.id} data={data} m={m} />)
-            : <EmptyState icon={MilestoneIcon} title="No milestone running" body="Plan the next two weeks: create a milestone and put issues in it." action={isLead && <button onClick={() => setNewMilestone(true)} className="btn-primary"><Plus size={14} /> New milestone</button>} />}
-        </div>
-        <Box title="Who is on what" icon={Users} padded={false} right={<Link to="/product/team" className="text-caption link">Team</Link>}>
-          <ul className="divide-y divide-line-muted">
-            {data.members.map((m) => {
-              const w = workOf(m.profile_id, data.issues);
-              const cur = w.active[0];
-              return (
-                <li key={m.profile_id} className="flex items-start gap-2.5 px-4 py-2.5">
-                  <Avatar name={m.name} />
-                  <div className="min-w-0 flex-1">
-                    <p className="text-body font-medium truncate">{m.name}<span className="text-caption text-fg-muted font-normal"> · {m.title ?? (m.role === 'head' ? 'Head of IT' : 'IT')}</span></p>
-                    {cur ? <button onClick={() => setOpen(cur.id)} className="block text-left text-small truncate max-w-full hover:underline"><span className="font-mono text-caption text-fg-muted">{keyOf(cur.id)}</span> {cur.title}</button>
-                      : <p className={`text-small ${m.checks_in ? 'text-danger' : 'text-fg-muted'}`}>{m.checks_in ? 'Nothing in progress' : '—'}</p>}
-                    {cur && <p className="text-caption text-fg-muted">since {ago(cur.started_at)} · updated {ago(cur.last_activity_at)}{w.active.length > 1 ? ` · +${w.active.length - 1} more` : ''}</p>}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        </Box>
-      </div>
-
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 mb-4">
-        <ChartCard title="Finished per week" subtitle="Last 8 weeks · planned and unplanned">
-          <DailyBars data={weekly.map((w) => ({ day: w.day, planned: w.done - w.unplanned, unplanned: w.unplanned }))} series={[{ key: 'planned', label: 'Planned', color: K.green }, { key: 'unplanned', label: 'Unplanned', color: c.yellow }]} c={c} height={200} />
-        </ChartCard>
-        <Box title="Open issues by area" icon={LayoutList}><RankBars rows={byArea.map((a) => ({ key: a.key, label: a.label, n: a.n }))} color={K.navy} empty="No open issues." /></Box>
-        <Box title="Needs attention" icon={Flag} padded={false}>
-          <ul className="divide-y divide-line-muted max-h-72 overflow-y-auto">
-            {[...p0.map((i) => ({ i, why: 'P0 · urgent', tone: 'danger' as const })), ...blocked.map((i) => ({ i, why: `Blocked${i.blocked_reason ? `: ${i.blocked_reason}` : ''}`, tone: 'danger' as const })),
-              ...stale.map((i) => ({ i, why: `No update for ${daysSince(i.last_activity_at)} days`, tone: 'attention' as const })),
-              ...openIssues.filter((i) => !i.assignee_id && i.priority <= 'p1' && i.milestone_id).map((i) => ({ i, why: 'High priority, nobody on it', tone: 'attention' as const }))]
-              .slice(0, 12).map(({ i, why, tone }, n) => (
-                <li key={`${i.id}-${n}`}><button onClick={() => setOpen(i.id)} className="w-full text-left px-4 py-2 hover:bg-hover"><span className="block text-small truncate"><span className="font-mono text-caption text-fg-muted">{keyOf(i.id)}</span> {i.title}</span><span className={`text-caption ${tone === 'danger' ? 'text-danger' : 'text-attention'}`}>{why}</span></button></li>
-              ))}
-            {!p0.length && !blocked.length && !stale.length && <li className="px-4 py-6 text-center text-small text-fg-muted">Nothing needs attention.</li>}
-          </ul>
-        </Box>
-      </div>
-
-      {newIssue && <IssueFormModal data={data} issue={null} isLead={isLead} me={me} onClose={() => setNewIssue(false)} onSaved={(id) => { data.reload(); setOpen(id); }} />}
-      {newMilestone && <MilestoneFormModal data={data} milestone={null} onClose={() => setNewMilestone(false)} onSaved={() => data.reload()} />}
-      {checkin && <CheckInModal data={data} me={me} onClose={() => setCheckin(false)} onDone={data.reload} />}
-      {issue && <IssuePanel data={data} issue={issue} me={me} isLead={isLead} onClose={() => setOpen(null)} />}
-    </div>
   );
 }
 

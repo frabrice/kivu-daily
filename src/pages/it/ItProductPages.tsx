@@ -4,7 +4,7 @@ import { ArrowLeft, ChevronRight, MonitorSmartphone, Package, Pencil, Plus, Tras
 import { useAuth } from '../../lib/auth';
 import { supabase } from '../../lib/supabase';
 import {
-  ACTIVE, FEATURE_SIZE, ItData, ItFeature, ItIssue, ItProduct, STAGE_OF, Stage, dayLabel, isOpen, keyOf, productStats, useItData, when,
+  ACTIVE, FEATURE_SIZE, ItData, ItFeature, ItIssue, ItProduct, STAGES, STAGE_OF, Stage, dayLabel, isOpen, keyOf, productStats, useItData, when,
 } from '../../lib/it';
 import { usePageTitle } from '../../os/workspace';
 import { EmptyState, Label } from '../../ui/kit';
@@ -67,6 +67,7 @@ export function ItProducts() {
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 mb-6">
         {building.map((p) => <ProductCard key={p.key} p={p} s={stats.get(p.key)!} />)}
       </div>
+      <div className="mb-6"><WhoDidIt data={data} keys={building.map((p) => p.key)} /></div>
       <Coverage data={data} ui={ui} />
       {pages.length > 0 && (
         <>
@@ -106,6 +107,51 @@ function Coverage({ data, ui }: { data: ItData; ui: Ui }) {
         {unowned.map((x) => <span key={x.id} className="text-caption rounded-full bg-inset px-2.5 py-1 text-fg-muted">No product: {x.title}</span>)}
       </div>
     </section>
+  );
+}
+
+/** Who did the work: every ticked stage, the features each person built, and the
+ *  issues they finished. A tick from an issue counts for whoever had the issue. */
+function WhoDidIt({ data, keys }: { data: ItData; keys: string[] }) {
+  const rows = useMemo(() => {
+    const prods = new Map(data.products.filter((p) => keys.includes(p.key)).map((p) => [p.key, p]));
+    const feats = new Map(data.features.filter((f) => prods.has(f.product_key)).map((f) => [f.id, f]));
+    const ticks = data.ticks.filter((t) => feats.has(t.feature_id));
+    const isComplete = (id: number) => { const f = feats.get(id)!; return prods.get(f.product_key)!.stages.every((st) => ticks.some((t) => t.feature_id === id && t.stage === st)); };
+    const by = new Map<string, { id: string; total: number; stages: Partial<Record<Stage, number>>; built: Set<number>; issues: number; products: Set<string> }>();
+    const get = (id: string) => { if (!by.has(id)) by.set(id, { id, total: 0, stages: {}, built: new Set(), issues: 0, products: new Set() }); return by.get(id)!; };
+    for (const t of ticks) {
+      const who = t.done_by ?? (t.issue_id ? data.issues.find((i) => i.id === t.issue_id)?.assignee_id : null);
+      if (!who) continue;
+      const r = get(who); const f = feats.get(t.feature_id)!;
+      r.total++; r.stages[t.stage] = (r.stages[t.stage] ?? 0) + 1; r.products.add(f.product_key);
+      if (t.stage === 'build' && isComplete(t.feature_id)) r.built.add(t.feature_id);
+    }
+    for (const i of data.issues) if (i.status === 'done' && i.assignee_id && i.product_key && prods.has(i.product_key)) { const r = get(i.assignee_id); r.issues++; r.products.add(i.product_key); }
+    return [...by.values()].sort((a, b) => b.total - a.total);
+  }, [data.products, data.features, data.ticks, data.issues, keys.join()]);
+  const many = keys.length > 1;
+  return (
+    <Card title="Who did it" right={<span className="text-caption text-fg-muted">Stages ticked · features built · issues done</span>}>
+      {rows.length ? (
+        <ul className="space-y-3">
+          {rows.map((r) => (
+            <li key={r.id}>
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="text-small font-semibold text-fg truncate">{data.nameOf(r.id)}</span>
+                <span className="text-caption text-fg-muted tabular-nums shrink-0"><b className="text-fg">{r.total}</b> stages · <b className="text-fg">{r.built.size}</b> built · <b className="text-fg">{r.issues}</b> issues</span>
+              </div>
+              <div className="flex flex-wrap gap-1 mt-1.5">
+                {STAGES.filter((st) => r.stages[st.key]).map((st) => (
+                  <span key={st.key} className="text-micro rounded-full px-2 py-0.5 bg-inset text-fg-muted">{st.label} <b className="text-fg tabular-nums">{r.stages[st.key]}</b></span>
+                ))}
+              </div>
+              {many && <p className="text-caption text-fg-muted mt-1 truncate">{[...r.products].map((k) => data.productName(k)).join(' · ')}</p>}
+            </li>
+          ))}
+        </ul>
+      ) : <p className="text-small text-fg-muted">Nothing ticked yet.</p>}
+    </Card>
   );
 }
 
@@ -243,6 +289,7 @@ function Overview({ data, p, s, ui, onOpen, onTab }: { data: ItData; p: ItProduc
               ))}
             </ul>
           </Card>
+          <WhoDidIt data={data} keys={[p.key]} />
           <ChartCard title="Stages ticked per week" subtitle="Last 8 weeks · the starting point on 4 Dec is not counted">
             <DailyBars data={s.weekly.map((w) => ({ day: w.day, ticks: w.ticks }))} series={[{ key: 'ticks', label: 'Stages ticked', color: K.green }]} c={c} height={180} />
           </ChartCard>

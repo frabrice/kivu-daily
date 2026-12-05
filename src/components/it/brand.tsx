@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { Baby, Car, Compass, Crown, KeyRound, Layers, MapPin, type LucideIcon } from 'lucide-react';
+import { Baby, Car, Compass, Crown, Globe2, KeyRound, Layers, MapPin, Sparkles, type LucideIcon } from 'lucide-react';
 import { PRODUCT_STATUS, STAGE_OF, type ItProduct, type ProductStats, type Stage } from '../../lib/it';
 
 // The Kivu app's design identity (App UIs), used across IT & Product:
@@ -14,7 +14,7 @@ export const K = {
 export const BAND_SHADOW = '0 10px 26px rgba(20,35,58,.22)';
 
 export const PRODUCT_ICON: Record<string, LucideIcon> = {
-  rider: MapPin, driver: Car, prestige: Crown, kids: Baby, explore: Compass, owner: KeyRound, platform: Layers,
+  rider: MapPin, driver: Car, prestige: Crown, kids: Baby, explore: Compass, mrkivu: Sparkles, tahura: Globe2, owner: KeyRound, platform: Layers,
 };
 
 /** The navy band: page title, one line, actions, and the key facts underneath. */
