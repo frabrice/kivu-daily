@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Banknote, BedDouble, CalendarOff, Car, CircleDollarSign, FileText, Gavel, History, LayoutGrid, PauseCircle, Pencil, Phone, Truck,
-  UserX, Wallet, XCircle, RotateCcw, FileSignature, SunMoon, SlidersHorizontal, CalendarClock, CalendarCheck2, PhoneCall, KeyRound, CarFront,
+  UserX, Wallet, XCircle, RotateCcw, FileSignature, SunMoon, SlidersHorizontal, CalendarClock, CalendarCheck2, PhoneCall, KeyRound, CarFront, Sparkles,
 } from 'lucide-react';
 import LogCallDrawer from '../../components/fleet/LogCallDrawer';
 import { usePaymentCalls, callsOf, latestCall, carTaken, callLine, promiseState, lastPayment, toneClass, canTakeCar, OUTCOME_LABEL, callDay, callTime } from '../../lib/paymentCalls';
@@ -212,6 +213,7 @@ export default function DriverEntity({ id, mode }: EntityViewProps) {
         {canChangeModel && !isEnded && driver.vehicle_id && driver.start_date && <button onClick={() => setShifting(true)} className="btn-secondary"><SunMoon size={14} /> Change model</button>}
         {canEdit && !isEnded && <button onClick={() => setEnding(true)} className="btn-danger"><UserX size={14} /> End contract</button>}
         {canEdit && isEnded && <button onClick={() => setRenewing(true)} className="btn-primary"><RotateCcw size={14} /> Renew contract</button>}
+        {access.isMd && <Link to={`/fleet/fresh-start?driver=${driver.id}`} className="btn-secondary"><Sparkles size={14} /> Start afresh</Link>}
       </>}
     />
   );
