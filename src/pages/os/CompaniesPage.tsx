@@ -1,7 +1,7 @@
 import { ReactNode, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
-  ArrowLeft, BadgeCheck, Building2, CalendarRange, History, CircleDollarSign, Download, FileDown, FileText, Hourglass, LayoutGrid, Pencil, Plus, Receipt, Route, Search, Trash2, Users, Wallet,
+  ArrowLeft, BadgeCheck, Building2, CalendarRange, History, CircleDollarSign, Download, FileDown, FileText, Hourglass, LayoutGrid, Pencil, Plus, Receipt, Route, Trash2, Users, Wallet,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import {
@@ -13,7 +13,7 @@ import { useAccess } from '../../os/access';
 import { usePageTitle } from '../../os/workspace';
 import { EntityLink } from '../../os/EntityLink';
 import { Box, EmptyState, Label, PageHeader, StatCard, StatGrid, UnderlineTabs, rwf } from '../../ui/kit';
-import { Pager, usePaged } from '../../ui/Pager';
+import { FilterChips, Fields, Main, Num, SearchBox, Table, TableBar } from '../../ui/Table';
 import { ChartCard, DailyBars, RangeTabs, usePalette } from '../../components/charts/kit';
 import { AddTripsModal, CompanyFormModal, NewInvoiceModal, RidersEditor, VerifyTripsModal } from '../../components/business/BusinessModals';
 import InvoicePanel from '../../components/business/InvoicePanel';
@@ -23,8 +23,6 @@ import ReportModal from '../../components/business/ReportModal';
 // the list, and one company's workspace (analytics, trips, invoices,
 // statement, riders) at /trips/companies?c=<id>.
 
-const th = 'px-3 py-2 font-medium whitespace-nowrap';
-const td = 'px-3 py-2.5';
 
 export default function CompaniesPage() {
   usePageTitle('Companies');
@@ -80,26 +78,33 @@ export default function CompaniesPage() {
       </StatGrid>
       {rows.length ? (
         <>
-          <label className="relative block max-w-xs mb-3"><Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-fg-subtle" /><input value={q} onChange={(e) => setQ(e.target.value)} className="input !pl-8" placeholder="Search companies" /></label>
-          <div className="card overflow-x-auto p-0">
-            <table className="w-full text-body min-w-[860px]">
-              <thead><tr className="text-caption text-fg-muted text-left bg-inset">{['Company', 'To verify', 'Trips this week', 'This month', 'Not invoiced', 'Unpaid', 'Last invoice', ''].map((h, i) => <th key={h + i} className={`${th} ${i >= 1 && i <= 5 ? 'text-right' : ''}`}>{h}</th>)}</tr></thead>
-              <tbody>
-                {shown.map((r) => (
-                  <tr key={r.c.id} onClick={() => setParams({ c: r.c.id })} className="border-t border-line-muted cursor-pointer hover:bg-hover/60">
-                    <td className={td}><span className="font-medium">{r.c.name}</span><span className="block text-caption text-fg-muted">{r.c.contact_name ?? r.c.billing_emails[0] ?? r.c.agreement ?? ''}</span></td>
-                    <td className={`${td} text-right tabular-nums`}>{r.pending ? <span className="text-attention font-medium">{r.pending}</span> : '—'}</td>
-                    <td className={`${td} text-right tabular-nums`}>{r.weekTrips}</td>
-                    <td className={`${td} text-right tabular-nums`}>{rwf(r.monthAmount)}</td>
-                    <td className={`${td} text-right tabular-nums`}>{r.unbilled ? <span className="text-attention">{r.unbilled} · {rwf(r.unbilledAmount)}</span> : '—'}</td>
-                    <td className={`${td} text-right tabular-nums`}>{r.outstanding ? <span className={r.overdue ? 'text-danger font-medium' : ''}>{rwf(r.outstanding)}</span> : '—'}</td>
-                    <td className={`${td} text-caption`}>{r.last ? <>{r.last.number} · {dayLabel(r.last.issue_date)}</> : <span className="text-fg-subtle">None yet</span>}</td>
-                    <td className={td}>{r.c.status !== 'active' && <Label>{r.c.status === 'paused' ? 'Paused' : 'Ended'}</Label>}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+        <Table
+          rows={shown}
+          rowKey={(r) => r.c.id}
+          pageKey="companies"
+          resetKey={q}
+          noun="companies"
+          empty={{ icon: Building2, title: 'No company matches.' }}
+          onRowClick={(r) => setParams({ c: r.c.id })}
+          toolbar={<TableBar search={<SearchBox value={q} onChange={setQ} placeholder="Search companies" />} />}
+          columns={[
+            {
+              key: 'company', header: 'Company',
+              cell: (r) => <Main title={r.c.name} sub={r.c.contact_name ?? r.c.billing_emails[0] ?? r.c.agreement ?? ''}
+                tags={<>
+                  {r.pending > 0 && <Label tone="attention">{r.pending} to verify</Label>}
+                  {r.c.status !== 'active' && <Label>{r.c.status === 'paused' ? 'Paused' : 'Ended'}</Label>}
+                </>} />,
+            },
+            { key: 'trips', header: 'Trips this week', align: 'right', hide: 'md', cell: (r) => <Num value={r.weekTrips} sub={`${rwf(r.monthAmount)} this month`} /> },
+            { key: 'unbilled', header: 'Not invoiced', align: 'right', hide: 'sm', cell: (r) => r.unbilled ? <Num value={rwf(r.unbilledAmount)} tone="attention" sub={`${r.unbilled} trip${r.unbilled === 1 ? '' : 's'}`} /> : <span className="text-fg-subtle">—</span> },
+            {
+              key: 'unpaid', header: 'Unpaid', align: 'right',
+              cell: (r) => <Num value={r.outstanding ? rwf(r.outstanding) : '—'} tone={r.overdue ? 'danger' : r.outstanding ? undefined : 'muted'}
+                sub={r.last ? `last ${r.last.number} · ${dayLabel(r.last.issue_date)}` : 'No invoice yet'} />,
+            },
+          ]}
+        />
         </>
       ) : <EmptyState icon={Building2} title="No companies yet" body={canBill ? 'Create the first company, then add its trips from Trips or from the company page.' : 'Finance or the MD adds companies here.'} action={canBill && <button onClick={() => setCreating(true)} className="btn-primary"><Plus size={14} /> New company</button>} />}
       {creating && <CompanyFormModal client={null} onClose={() => setCreating(false)} onSaved={(id) => { data.reload(); setParams({ c: id }); }} />}
@@ -147,8 +152,6 @@ function CompanyWorkspace({ client, data, canBill, canTag, canReport, onBack }: 
       .filter((x) => !n || [x.trip?.rider_name, x.trip?.driver_name, x.trip?.vehicle_plate, x.trip?.pickup_address, x.trip?.destination_address, String(x.trip_id)].join(' ').toLowerCase().includes(n))
       .sort((a, b) => (b.trip?.started_at ?? b.trip?.created_at ?? '').localeCompare(a.trip?.started_at ?? a.trip?.created_at ?? ''));
   }, [mine, filter, q, data.invoices]);
-  const pagedTrips = usePaged(tripRows, { key: 'company-trips', reset: `${filter}${q}` });
-  const pagedInvoices = usePaged(invoices, { key: 'company-invoices' });
 
   const remove = async (x: ClientTrip) => { await supabase.from('business_client_trips').delete().eq('trip_id', x.trip_id); data.reload(); };
   const downloadStatement = async () => {
@@ -221,77 +224,68 @@ function CompanyWorkspace({ client, data, canBill, canTag, canReport, onBack }: 
 
       {tab === 'trips' && (
         <div>
-          <div className="flex flex-wrap items-center gap-2 mb-3">
-            {(['all', 'pending', 'unbilled', 'invoiced', 'paid', 'live'] as const).map((k) => (
-              <button key={k} onClick={() => setFilter(k)} aria-pressed={filter === k} className={`px-2.5 py-1.5 rounded-md text-caption border ${filter === k ? 'border-accent bg-accent/10' : 'border-line text-fg-muted'}`}>
-                {k === 'all' ? 'All' : BILLING_LABEL[k].label} ({k === 'all' ? mine.length : mine.filter((x) => billingOf(x, data.invoices) === k).length})
-              </button>
-            ))}
-            <label className="relative block ml-auto w-60"><Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-fg-subtle" /><input value={q} onChange={(e) => setQ(e.target.value)} className="input !pl-8" placeholder="Rider, driver, place, #trip" /></label>
-          </div>
-          {tripRows.length ? (
-            <>
-              <div className="card overflow-x-auto p-0">
-                <table className="w-full text-body min-w-[900px]">
-                  <thead><tr className="text-caption text-fg-muted text-left bg-inset">{['When', 'Rider', 'Route', 'Driver & car', 'Km', 'Fare', 'Status', 'Added by', ''].map((h, i) => <th key={h + i} className={`${th} ${i === 4 || i === 5 ? 'text-right' : ''}`}>{h}</th>)}</tr></thead>
-                  <tbody>
-                    {pagedTrips.rows.map((x) => {
-                      const t = x.trip;
-                      const b = billingOf(x, data.invoices);
-                      const invOf = x.invoice_id ? data.invoices.find((i) => i.id === x.invoice_id) : null;
-                      return (
-                        <tr key={x.trip_id} className="border-t border-line-muted">
-                          <td className={`${td} whitespace-nowrap`}>{t ? kigaliTime(t.started_at ?? t.created_at) : '—'}<span className="block font-mono text-caption text-fg-muted">#{x.trip_id}</span></td>
-                          <td className={td}>{t?.rider_name ?? '—'}</td>
-                          <td className={`${td} max-w-[260px]`}><span className="block truncate">{shortAddress(t?.pickup_address)}</span><span className="block truncate text-fg-muted">→ {shortAddress(t?.destination_address)}</span></td>
-                          <td className={td}>{t?.kivu_driver_id ? <EntityLink type="driver" id={t.kivu_driver_id} label={t.driver_name ?? ''} /> : t?.driver_name ?? '—'}<span className="block font-mono text-caption text-fg-muted">{t?.vehicle_plate}</span></td>
-                          <td className={`${td} text-right tabular-nums`}>{t ? Number(t.actual_distance_km ?? t.estimated_distance_km ?? 0).toFixed(1) : '—'}</td>
-                          <td className={`${td} text-right tabular-nums font-medium`}>{t?.total_fare !== null && t?.total_fare !== undefined ? rwf(Number(t.total_fare)) : '—'}</td>
-                          <td className={td}>
-                            {invOf ? <button onClick={() => setOpenInvoice(invOf.id)}><Label tone={BILLING_LABEL[b].tone}>{BILLING_LABEL[b].label} · {invOf.number}</Label></button> : <Label tone={BILLING_LABEL[b].tone}>{BILLING_LABEL[b].label}</Label>}
-                            {x.verified_by && <span className="block text-caption text-fg-muted mt-0.5">Verified by {data.nameOf(x.verified_by)}</span>}
-                          </td>
-                          <td className={`${td} text-caption`}><span className="block font-medium text-fg">{data.nameOf(x.added_by)}</span><span className="text-fg-muted">{kigaliTime(x.added_at)}</span></td>
-                          <td className={`${td} text-right`}>{!x.invoice_id && (canBill || (canTag && x.status === 'pending')) && <button onClick={() => remove(x)} className="btn-ghost p-1.5 text-fg-subtle hover:text-danger" aria-label="Take off this company" title="Take off this company"><Trash2 size={14} /></button>}</td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-              <Pager pager={pagedTrips.pager} noun="trips" />
-            </>
-          ) : <EmptyState icon={Route} title={mine.length ? 'No trip matches' : 'No trips yet'} body={mine.length ? undefined : `Add ${client.name}'s trips here, or tick them on the Trips page and choose "Add to company".`} action={canTag && !mine.length && <button onClick={() => setAdding(true)} className="btn-primary"><Plus size={14} /> Add trips</button>} />}
+          <Table
+            rows={tripRows}
+            rowKey={(x) => String(x.trip_id)}
+            pageKey="company-trips"
+            resetKey={`${filter}${q}`}
+            noun="trips"
+            empty={{ icon: Route, title: mine.length ? 'No trip matches' : 'No trips yet', body: mine.length ? undefined : `Add ${client.name}'s trips here, or tick them on the Trips page and choose "Add to company".`, action: canTag && !mine.length && <button onClick={() => setAdding(true)} className="btn-primary"><Plus size={14} /> Add trips</button> }}
+            toolbar={<TableBar
+              chips={<FilterChips value={filter} onChange={setFilter} items={(['all', 'pending', 'unbilled', 'invoiced', 'paid', 'live'] as const).map((k) => ({ key: k, label: k === 'all' ? 'All' : BILLING_LABEL[k].label, n: k === 'all' ? mine.length : mine.filter((x) => billingOf(x, data.invoices) === k).length }))} />}
+              search={<SearchBox value={q} onChange={setQ} placeholder="Rider, driver, place, #trip" />} />}
+            columns={[
+              { key: 'trip', header: 'Trip', cell: (x) => <Main title={x.trip?.rider_name ?? '—'} sub={<>{x.trip ? kigaliTime(x.trip.started_at ?? x.trip.created_at) : '—'} · <span className="font-mono">#{x.trip_id}</span></>} /> },
+              { key: 'route', header: 'Route', hide: 'md', cell: (x) => <div className="min-w-0 max-w-[260px]"><p className="truncate">{shortAddress(x.trip?.pickup_address)}</p><p className="truncate text-caption text-fg-muted">→ {shortAddress(x.trip?.destination_address)}</p></div> },
+              {
+                key: 'driver', header: 'Driver & car', hide: 'lg',
+                cell: (x) => { const t = x.trip; return <div className="min-w-0"><p className="truncate" onClick={(e) => e.stopPropagation()}>{t?.kivu_driver_id ? <EntityLink type="driver" id={t.kivu_driver_id} label={t.driver_name ?? ''} /> : t?.driver_name ?? '—'}</p><p className="font-mono text-caption text-fg-muted">{t?.vehicle_plate}</p></div>; },
+              },
+              {
+                key: 'status', header: 'Status',
+                cell: (x) => {
+                  const b = billingOf(x, data.invoices);
+                  const invOf = x.invoice_id ? data.invoices.find((i) => i.id === x.invoice_id) : null;
+                  return invOf
+                    ? <button onClick={(e) => { e.stopPropagation(); setOpenInvoice(invOf.id); }}><Label tone={BILLING_LABEL[b].tone}>{BILLING_LABEL[b].label} · {invOf.number}</Label></button>
+                    : <Label tone={BILLING_LABEL[b].tone}>{BILLING_LABEL[b].label}</Label>;
+                },
+              },
+              {
+                key: 'fare', header: 'Fare', align: 'right',
+                cell: (x) => { const t = x.trip; return <Num value={t?.total_fare !== null && t?.total_fare !== undefined ? rwf(Number(t.total_fare)) : '—'} sub={t ? `${Number(t.actual_distance_km ?? t.estimated_distance_km ?? 0).toFixed(1)} km` : undefined} />; },
+              },
+            ]}
+            actions={(x) => !x.invoice_id && (canBill || (canTag && x.status === 'pending')) ? <button onClick={() => remove(x)} className="btn-ghost p-1.5 text-fg-subtle hover:text-danger" aria-label="Take off this company" title="Take off this company"><Trash2 size={14} /></button> : null}
+            expand={(x) => (
+              <Fields items={[
+                { label: 'Added by', value: <>{data.nameOf(x.added_by)} <span className="text-fg-muted">· {kigaliTime(x.added_at)}</span></> },
+                { label: 'Verified by', value: x.verified_by ? data.nameOf(x.verified_by) : null },
+                { label: 'From', value: x.trip?.pickup_address ?? null },
+                { label: 'To', value: x.trip?.destination_address ?? null },
+              ]} />
+            )}
+          />
         </div>
       )}
 
       {tab === 'invoices' && (
-        invoices.length ? (
-          <>
-            <div className="card overflow-x-auto p-0">
-              <table className="w-full text-body min-w-[820px]">
-                <thead><tr className="text-caption text-fg-muted text-left bg-inset">{['Invoice', 'Period', 'Trips', 'Total', 'Paid', 'Due', 'Status', 'Sent'].map((h, i) => <th key={h} className={`${th} ${i >= 2 && i <= 4 ? 'text-right' : ''}`}>{h}</th>)}</tr></thead>
-                <tbody>
-                  {pagedInvoices.rows.map((i) => (
-                    <tr key={i.id} onClick={() => setOpenInvoice(i.id)} className="border-t border-line-muted cursor-pointer hover:bg-hover/60">
-                      <td className={`${td} font-medium`}>{i.number}<span className="block text-caption text-fg-muted">issued {dayLabel(i.issue_date)}</span></td>
-                      <td className={td}>{dayLabel(i.period_from)} – {dayLabel(i.period_to, true)}</td>
-                      <td className={`${td} text-right`}>{i.trip_count}</td>
-                      <td className={`${td} text-right tabular-nums font-medium`}>{rwf(Number(i.total))}</td>
-                      <td className={`${td} text-right tabular-nums`}>{Number(i.amount_paid) ? rwf(Number(i.amount_paid)) : '—'}</td>
-                      <td className={`${td} whitespace-nowrap`}>{dayLabel(i.due_date)}</td>
-                      <td className={td}><Label tone={isOverdue(i) ? 'danger' : INVOICE_STATUS[i.status].tone}>{isOverdue(i) ? 'Overdue' : INVOICE_STATUS[i.status].label}</Label></td>
-                      <td className={`${td} text-caption text-fg-muted`}>{i.sent_at ? kigaliTime(i.sent_at) : 'Not sent'}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <Pager pager={pagedInvoices.pager} noun="invoices" />
-          </>
-        ) : <EmptyState icon={Receipt} title="No invoices yet" body={unbilled.length ? `${unbilled.length} completed trips are waiting to be invoiced.` : 'Add trips first, then issue an invoice.'} action={canBill && unbilled.length > 0 && <button onClick={() => setInvoicing(true)} className="btn-primary"><Receipt size={14} /> New invoice</button>} />
+        <Table
+          rows={invoices}
+          rowKey={(i) => i.id}
+          pageKey="company-invoices"
+          noun="invoices"
+          empty={{ icon: Receipt, title: 'No invoices yet', body: unbilled.length ? `${unbilled.length} completed trips are waiting to be invoiced.` : 'Add trips first, then issue an invoice.', action: canBill && unbilled.length > 0 && <button onClick={() => setInvoicing(true)} className="btn-primary"><Receipt size={14} /> New invoice</button> }}
+          onRowClick={(i) => setOpenInvoice(i.id)}
+          columns={[
+            { key: 'inv', header: 'Invoice', cell: (i) => <Main title={i.number} sub={`${dayLabel(i.period_from)} – ${dayLabel(i.period_to, true)} · issued ${dayLabel(i.issue_date)}`} /> },
+            { key: 'trips', header: 'Trips', align: 'right', hide: 'md', cell: (i) => i.trip_count },
+            { key: 'sent', header: 'Sent', hide: 'lg', cell: (i) => <span className="text-caption text-fg-muted whitespace-nowrap">{i.sent_at ? kigaliTime(i.sent_at) : 'Not sent'}</span> },
+            { key: 'status', header: 'Status', cell: (i) => <div><Label tone={isOverdue(i) ? 'danger' : INVOICE_STATUS[i.status].tone}>{isOverdue(i) ? 'Overdue' : INVOICE_STATUS[i.status].label}</Label><p className="text-caption text-fg-muted mt-0.5 whitespace-nowrap">due {dayLabel(i.due_date)}</p></div> },
+            { key: 'total', header: 'Total', align: 'right', cell: (i) => <Num value={rwf(Number(i.total))} sub={Number(i.amount_paid) ? `${rwf(Number(i.amount_paid))} paid` : 'nothing paid'} /> },
+          ]}
+        />
       )}
-
       {tab === 'statement' && (
         <Box title="Statement of account" icon={FileText} padded={false} right={canBill && <button onClick={downloadStatement} className="btn-secondary text-caption"><Download size={13} /> PDF</button>}>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-4 border-b border-line-muted">
@@ -300,25 +294,18 @@ function CompanyWorkspace({ client, data, canBill, canTag, canReport, onBack }: 
             <div><p className="text-caption text-fg-muted">Balance due</p><p className={`text-h3 font-semibold tabular-nums ${outstanding ? 'text-accent-fg' : ''}`}>{rwf(outstanding)}</p></div>
             <div><p className="text-caption text-fg-muted">Not invoiced yet</p><p className="text-h3 font-semibold tabular-nums text-attention">{rwf(unbilledAmount)}</p><p className="text-caption text-fg-muted">{unbilled.length} trips, before VAT</p></div>
           </div>
-          {statement.length ? (
-            <div className="overflow-x-auto">
-              <table className="w-full text-body min-w-[680px]">
-                <thead><tr className="text-caption text-fg-muted text-left bg-inset">{['Date', 'Reference', 'Details', 'Charges', 'Payments', 'Balance'].map((h, i) => <th key={h} className={`${th} ${i >= 3 ? 'text-right' : ''}`}>{h}</th>)}</tr></thead>
-                <tbody>
-                  {statement.map((r, i) => (
-                    <tr key={i} className="border-t border-line-muted">
-                      <td className={`${td} whitespace-nowrap`}>{dayLabel(r.date, true)}</td>
-                      <td className={`${td} font-medium`}>{r.ref}</td>
-                      <td className={`${td} ${r.kind === 'void' ? 'text-fg-muted' : ''}`}>{r.detail}</td>
-                      <td className={`${td} text-right tabular-nums`}>{r.debit ? rwf(r.debit) : ''}</td>
-                      <td className={`${td} text-right tabular-nums text-success`}>{r.credit ? rwf(r.credit) : ''}</td>
-                      <td className={`${td} text-right tabular-nums font-semibold`}>{rwf(r.balance)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          ) : <p className="p-6 text-center text-body text-fg-muted">No invoices or payments yet.</p>}
+          <Table
+            framed={false}
+            paged={false}
+            rows={statement.map((r, i) => ({ ...r, i }))}
+            rowKey={(r) => String(r.i)}
+            empty="No invoices or payments yet."
+            columns={[
+              { key: 'entry', header: 'Entry', cell: (r) => <Main title={r.ref} sub={<span className={r.kind === 'void' ? 'line-through' : ''}>{dayLabel(r.date, true)} · {r.detail}</span>} /> },
+              { key: 'amount', header: 'Charge / payment', align: 'right', cell: (r) => r.debit ? <Num value={rwf(r.debit)} /> : r.credit ? <Num value={`− ${rwf(r.credit)}`} tone="success" sub="paid" /> : <span className="text-fg-subtle">—</span> },
+              { key: 'balance', header: 'Balance', align: 'right', cell: (r) => <span className="font-semibold">{rwf(r.balance)}</span> },
+            ]}
+          />
         </Box>
       )}
 

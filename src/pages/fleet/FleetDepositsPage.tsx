@@ -11,9 +11,10 @@ import LogDepositDrawer from '../../components/fleet/LogDepositDrawer';
 import LogCallDrawer from '../../components/fleet/LogCallDrawer';
 import ReportAdditionsModal from '../../components/fleet/ReportAdditionsModal';
 import { useOtherMoney } from '../../lib/otherMoney';
-import { moneyStatus, MoneyStatus, MoneyStatusKey, STATUS_STYLE, StatusPill, DriverAvatar, PlateChip, Amount, Field, CallChip, NotCalledChip, HoverCard, CardLines } from '../../components/fleet/driverUi';
+import { moneyStatus, MoneyStatus, MoneyStatusKey, STATUS_STYLE, StatusPill, DriverAvatar, PlateChip, CallChip, NotCalledChip, HoverCard, CardLines } from '../../components/fleet/driverUi';
 import { EntityLink } from '../../os/EntityLink';
 import ExportButton from '../../components/fleet/ExportButton';
+import { Fields, Main, Table } from '../../ui/Table';
 
 interface FleetDepositsPageProps { data?: ReturnType<typeof useFleetData> }
 
@@ -256,18 +257,16 @@ function FleetDepositsPageView({ data }: { data: ReturnType<typeof useFleetData>
               {collapsible && <ChevronDown size={15} className={`ml-auto text-fg-subtle transition-transform ${open ? 'rotate-180' : ''}`} />}
             </button>
             {open && (
-              <div className="card p-0 divide-y divide-line-muted [&>*:first-child]:rounded-t-card [&>*:last-child]:rounded-b-card">
-                {rows.map((row) => (
-                  <DepositRow key={row.driver.id} row={row} today={today} deposits={deposits}
-                    actions={!row.isEnded && (
-                      <>
-                        {canCall && <button onClick={() => setCalling({ driver: row.driver, owes: row.standing.owes, mode: 'call' })} className="btn-secondary whitespace-nowrap" title="Log a call, a promise, or take the car back"><PhoneCall size={14} /> Log call</button>}
-                        {canTake && row.taken && <button onClick={() => setCalling({ driver: row.driver, owes: row.standing.owes, mode: 'return' })} className="btn-secondary whitespace-nowrap"><KeyRound size={14} /> Give back</button>}
-                        {canEdit && <button onClick={() => setLoggingDepositFor(row.driver)} className="btn-primary whitespace-nowrap"><Banknote size={14} /> Log deposit</button>}
-                      </>
-                    )} />
-                ))}
-              </div>
+              <DepositTable rows={rows} today={today} deposits={deposits}
+                actions={(row) => !row.isEnded && (
+                  <span className="inline-flex items-center gap-1.5">
+                    {canCall && <button onClick={() => setCalling({ driver: row.driver, owes: row.standing.owes, mode: 'call' })} className="btn-secondary whitespace-nowrap" title="Log a call, a promise, or take the car back" aria-label="Log call"><PhoneCall size={14} /><span className="hidden xl:inline">Log call</span></button>}
+                    {canEdit && <button onClick={() => setLoggingDepositFor(row.driver)} className="btn-primary whitespace-nowrap" title="Log deposit" aria-label="Log deposit"><Banknote size={14} /><span className="hidden xl:inline">Log deposit</span></button>}
+                  </span>
+                )}
+                more={(row) => !row.isEnded && canTake && row.taken && (
+                  <button onClick={() => setCalling({ driver: row.driver, owes: row.standing.owes, mode: 'return' })} className="btn-secondary whitespace-nowrap"><KeyRound size={14} /> Give back the car</button>
+                )} />
             )}
           </section>
         );
@@ -329,72 +328,89 @@ function IfEnded({ x, started }: { x: Row['ifEnded']; started: boolean }) {
   );
 }
 
-// One driver: who and which car | status and what they owe | paid to and next | last payment | latest call | actions.
-function DepositRow({ row, today, deposits, actions }: { row: Row; today: string; deposits: Parameters<typeof callLine>[1]; actions: ReactNode }) {
-  const { driver: d, standing: s, status } = row;
-  const next = !row.isEnded && s.hasStarted ? nextPaymentText(s) : null;
+/// The drivers of one section (cleaner tables, MD Dec 2026): who, status,
+// paid to and the latest call on the row; the last payment, what would
+// happen if the contract ended today and the rest open under it.
+function DepositTable({ rows, today, deposits, actions, more }: {
+  rows: Row[]; today: string; deposits: Parameters<typeof callLine>[1]; actions: (row: Row) => ReactNode; more: (row: Row) => ReactNode;
+}) {
   return (
-    <div className={`relative flex flex-col lg:grid lg:grid-cols-[minmax(230px,1.5fr)_minmax(115px,0.6fr)_minmax(135px,0.75fr)_minmax(105px,0.6fr)_minmax(120px,0.65fr)_minmax(170px,1fr)_auto] lg:items-center gap-3 lg:gap-4 pl-5 pr-4 py-3.5 hover:bg-hover/40 transition-colors ${row.isEnded ? 'opacity-60' : ''}`}>
-
-      {/* Who */}
-      <div className="flex items-center gap-3 min-w-0">
-        <DriverAvatar name={d.full_name} status={status} />
-        <div className="min-w-0">
-          <p className="text-ui font-semibold leading-snug break-words"><EntityLink type="driver" id={d.id} label={d.full_name} /></p>
-          <p className="flex items-center gap-1.5 mt-0.5 text-caption text-fg-subtle min-w-0">
-            <PlateChip plate={d.vehicle?.plate_number} />
-            <span className="truncate">{driverShiftShort(d)}</span>
-          </p>
-        </div>
-      </div>
-
-      {/* Status and what they owe */}
-      <div className="flex lg:flex-col items-center lg:items-start gap-2 lg:gap-1">
-        <StatusPill status={status} />
-        {s.pausedToday ? <span className="text-caption text-done">{PAUSE_REASON_LABEL[(s.pausedToday.reason ?? 'other') as keyof typeof PAUSE_REASON_LABEL]}</span>
-          : s.owes > 0 && !row.isEnded ? <span className="text-caption text-fg-muted">owes <Amount value={s.owes} size="sm" /></span> : null}
-        {row.pendingDeposit && <span className="text-micro text-fg-subtle">Payment awaiting confirmation</span>}
-      </div>
-
-      {/* Paid to and next */}
-      <Field label="Paid to · next" className="hidden lg:block">
-        {row.isEnded ? <span className="text-fg-subtle">—</span> : (
-          <>
-            <p className="font-medium">{s.paidThrough ? formatDateLabelSafe(s.paidThrough) : <span className="text-fg-subtle">{paidNothingText(s)}</span>}</p>
-            {next && <p className="text-caption truncate text-fg-muted" title={next.text}>
-              {s.nextDueAmount > 0 && s.nextDueDate ? `${s.nextDueAmount.toLocaleString('en-US')} by ${formatDateLabelSafe(s.nextDueDate)}` : next.text}</p>}
-          </>
-        )}
-      </Field>
-
-      {/* Last payment */}
-      <Field label="Last paid" className="hidden lg:block">
-        {row.last ? (<>
-          <p className="font-medium">{formatDateLabelSafe(row.last.date)}</p>
-          <p className="text-caption text-fg-muted"><Amount value={row.last.amount} size="sm" />{row.last.pending ? <span className="text-fg-subtle"> · unconfirmed</span> : ''}</p>
-        </>) : <p className="text-fg-subtle">Never</p>}
-      </Field>
-
-      {/* If the contract ended today */}
-      <Field label="If ended today" className="hidden lg:block"><IfEnded x={row.ifEnded} started={s.hasStarted} /></Field>
-
-      {/* Phone-size summary of the columns above */}
-      <div className="lg:hidden grid grid-cols-2 gap-3">
-        <Field label="Paid to">{s.paidThrough ? formatDateLabelSafe(s.paidThrough) : paidNothingText(s)}{s.nextDueAmount > 0 && s.nextDueDate && !row.isEnded ? <p className="text-caption text-fg-muted">next {s.nextDueAmount.toLocaleString('en-US')} by {formatDateLabelSafe(s.nextDueDate)}</p> : null}</Field>
-        <Field label="Last paid">{row.last ? <>{formatDateLabelSafe(row.last.date)}<p className="text-caption text-fg-muted">{row.last.amount.toLocaleString('en-US')} RWF</p></> : 'Never'}</Field>
-        {!row.isEnded && s.hasStarted && <Field label="If ended today" className="col-span-2"><IfEnded x={row.ifEnded} started={s.hasStarted} /></Field>}
-      </div>
-
-      {/* Latest call */}
-      <div className="min-w-0 flex flex-col gap-1">
-        {row.taken && <CallChip call={row.taken} line={callLine(row.taken, deposits, today)} />}
-        {row.call ? <CallChip call={row.call} line={callLine(row.call, deposits, today)} state={row.promise} />
-          : !row.taken && !row.isEnded && <span className="text-caption text-fg-subtle">No call yet</span>}
-        {row.late && !row.calledToday && <NotCalledChip />}
-      </div>
-
-      {/* Actions */}
-      <div className="flex items-center gap-1.5 lg:justify-end flex-wrap">{actions}</div>
-    </div>
+    <Table
+      rows={rows}
+      rowKey={(r) => r.driver.id}
+      paged={false}
+      rowClassName={(r) => (r.isEnded ? 'opacity-60' : '')}
+      columns={[
+        {
+          key: 'driver', header: 'Driver',
+          cell: (r) => (
+            <Main lead={<DriverAvatar name={r.driver.full_name} status={r.status} size={32} />}
+              title={<span onClick={(e) => e.stopPropagation()}><EntityLink type="driver" id={r.driver.id} label={r.driver.full_name} /></span>}
+              sub={<span className="inline-flex items-center gap-1.5"><PlateChip plate={r.driver.vehicle?.plate_number} />{driverShiftShort(r.driver)}</span>} />
+          ),
+        },
+        {
+          key: 'status', header: 'Status',
+          cell: (r) => {
+            const s = r.standing;
+            return (
+              <div className="min-w-0">
+                <StatusPill status={r.status} size="sm" />
+                {s.pausedToday ? <p className="text-caption text-done mt-0.5">{PAUSE_REASON_LABEL[(s.pausedToday.reason ?? 'other') as keyof typeof PAUSE_REASON_LABEL]}</p>
+                  : s.owes > 0 && !r.isEnded ? <p className="text-caption text-fg-muted mt-0.5 whitespace-nowrap">owes <span className="font-semibold text-danger tabular-nums">{k(s.owes)}</span></p>
+                  : r.pendingDeposit ? <p className="text-caption text-fg-subtle mt-0.5 whitespace-nowrap">Awaiting confirmation</p> : null}
+              </div>
+            );
+          },
+        },
+        {
+          key: 'paid', header: 'Paid to · next', hide: 'md',
+          cell: (r) => {
+            const s = r.standing;
+            if (r.isEnded) return <span className="text-fg-subtle">—</span>;
+            const next = s.hasStarted ? nextPaymentText(s) : null;
+            return (
+              <div className="min-w-0">
+                <p className="font-medium whitespace-nowrap">{s.paidThrough ? formatDateLabelSafe(s.paidThrough) : <span className="text-fg-subtle">{paidNothingText(s)}</span>}</p>
+                {next && <p className="text-caption truncate text-fg-muted" title={next.text}>{s.nextDueAmount > 0 && s.nextDueDate ? `${k(s.nextDueAmount)} by ${formatDateLabelSafe(s.nextDueDate)}` : next.text}</p>}
+              </div>
+            );
+          },
+        },
+        {
+          key: 'call', header: 'Latest call', hide: 'lg',
+          cell: (r) => (
+            <div className="min-w-0 max-w-[260px] flex flex-col gap-1 items-start">
+              {r.taken ? <CallChip call={r.taken} line={callLine(r.taken, deposits, today)} />
+                : r.call ? <CallChip call={r.call} line={callLine(r.call, deposits, today)} state={r.promise} />
+                : !r.isEnded && <span className="text-caption text-fg-subtle">No call yet</span>}
+              {r.late && !r.calledToday && <NotCalledChip />}
+            </div>
+          ),
+        },
+      ]}
+      actions={actions}
+      expand={(r) => {
+        const s = r.standing;
+        return (
+          <div className="flex flex-wrap items-start gap-4">
+            <div className="flex-1 min-w-[260px] space-y-3">
+              <Fields items={[
+                { label: 'Last paid', value: r.last ? <span className="tabular-nums">{formatDateLabelSafe(r.last.date)} · {k(r.last.amount)} RWF{r.last.pending ? <span className="text-fg-subtle"> · unconfirmed</span> : ''}</span> : 'Never' },
+                { label: 'If ended today', value: !r.isEnded && s.hasStarted ? <IfEnded x={r.ifEnded} started={s.hasStarted} /> : null },
+                { label: 'Payment', value: r.pendingDeposit ? 'A payment is awaiting confirmation' : null },
+              ]} />
+              {r.taken && r.call && r.call.id !== r.taken.id && (
+                <div>
+                  <p className="text-micro font-semibold uppercase tracking-wide text-fg-subtle mb-1">Latest call</p>
+                  <CallChip call={r.call} line={callLine(r.call, deposits, today)} state={r.promise} />
+                </div>
+              )}
+            </div>
+            <div className="flex items-center gap-1.5 flex-wrap">{more(r)}</div>
+          </div>
+        );
+      }}
+    />
   );
 }

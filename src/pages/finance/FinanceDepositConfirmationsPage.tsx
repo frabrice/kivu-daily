@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
-import { Pager, usePaged } from '../../ui/Pager';
-import { ShieldCheck, Smartphone, Landmark, Car, Ban } from 'lucide-react';
+import { Main, Num, Table } from '../../ui/Table';
+import { Label, UnderlineTabs } from '../../ui/kit';
+import { ShieldCheck, Smartphone, Landmark, Ban } from 'lucide-react';
 import { useFleetData, formatDateLabelSafe } from '../../lib/fleet';
 import { supabase, DriverDeposit } from '../../lib/supabase';
 import RejectDepositModal from '../../components/finance/RejectDepositModal';
@@ -34,8 +35,7 @@ export default function FinanceDepositConfirmationsPage() {
     reload();
   };
 
-  const pgPending = usePaged(pending, { key: 'deposit-confirm' });
-  const pgRecentlyConfirmed = usePaged(recentlyConfirmed, { key: 'deposit-confirmed' });
+  const [tab, setTab] = useState<'waiting' | 'confirmed'>('waiting');
   if (loading) return <div className="space-y-2">{[0, 1, 2].map((i) => <div key={i} className="h-16 skeleton rounded-xl" />)}</div>;
 
   return (
@@ -50,73 +50,54 @@ export default function FinanceDepositConfirmationsPage() {
 
       {error && <div className="text-caption text-red-600 bg-red-50 dark:bg-red-500/10 rounded-lg px-3 py-2">{error}</div>}
 
-      <div className="space-y-1.5">
-        {pending.length === 0 && (
-          <div className="card p-10 text-center">
-            <ShieldCheck size={26} className="text-fg-subtle mx-auto mb-2" />
-            <p className="text-small text-fg-subtle">Nothing waiting on confirmation.</p>
-          </div>
-        )}
-        {pgPending.rows.map((dep) => {
-          const driver = driverById.get(dep.driver_id);
-          return (
-            <div key={dep.id} className="card p-3.5 flex items-center gap-3">
-              <div className="w-1.5 h-9 rounded-full shrink-0 bg-amber-400" />
-              <div className="flex-1 min-w-0">
-                <p className="text-small font-medium truncate">{driver?.full_name ?? 'Unknown driver'}</p>
-                <p className="text-micro text-fg-subtle flex items-center gap-1.5">
-                  <Car size={10} /> {driver?.vehicle?.plate_number ?? '—'}
-                  <span>· {formatDateLabelSafe(dep.paid_date)}</span>
-                  <span className="inline-flex items-center gap-1">
-                    {dep.payment_method === 'momo' ? <Smartphone size={10} /> : <Landmark size={10} />}
-                    {dep.payment_method === 'momo' ? 'MoMo' : dep.bank_name}
-                  </span>
-                </p>
-              </div>
-              <p className="text-body font-semibold shrink-0">{dep.amount.toLocaleString()} RWF</p>
-              {isMd ? <>
-              <button
-                onClick={() => setRejecting(dep)}
-                disabled={confirmingId === dep.id}
-                className="btn-ghost text-red-500 shrink-0 whitespace-nowrap flex items-center gap-1.5 disabled:opacity-50"
-              >
-                <Ban size={13} /> Reject
+      {/* Cleaner tables (MD Dec 2026): what waits and what was confirmed, in two tabs of one table. */}
+      <div>
+        <UnderlineTabs value={tab} onChange={setTab} tabs={[
+          { key: 'waiting', label: 'Waiting', count: pending.length, tone: 'danger' },
+          { key: 'confirmed', label: 'Recently confirmed', count: recentlyConfirmed.length },
+        ]} />
+        <Table
+          rows={tab === 'waiting' ? pending : recentlyConfirmed}
+          rowKey={(d) => d.id}
+          pageKey={tab === 'waiting' ? 'deposit-confirm' : 'deposit-confirmed'}
+          resetKey={tab}
+          noun="payments"
+          empty={tab === 'waiting' ? { icon: ShieldCheck, title: 'Nothing waiting on confirmation.' } : 'No payment confirmed yet.'}
+          columns={[
+            {
+              key: 'driver', header: 'Driver',
+              cell: (dep) => {
+                const driver = driverById.get(dep.driver_id);
+                return <Main title={driver?.full_name ?? 'Unknown driver'} sub={`${driver?.vehicle?.plate_number ?? 'No car'} · ${formatDateLabelSafe(dep.paid_date)}`} />;
+              },
+            },
+            {
+              key: 'method', header: 'Paid by', hide: 'sm',
+              cell: (dep) => (
+                <span className="inline-flex items-center gap-1.5 text-fg-muted whitespace-nowrap">
+                  {dep.payment_method === 'momo' ? <Smartphone size={13} /> : <Landmark size={13} />}
+                  {dep.payment_method === 'momo' ? 'MoMo' : dep.bank_name}
+                </span>
+              ),
+            },
+            { key: 'amount', header: 'Amount', align: 'right', cell: (dep) => <Num value={dep.amount.toLocaleString('en-US')} sub="RWF" /> },
+            {
+              key: 'status', header: 'Status',
+              cell: (dep) => dep.status === 'confirmed' ? <Label tone="success" icon={ShieldCheck}>Confirmed</Label> : <Label tone="attention">Awaiting MD</Label>,
+            },
+          ]}
+          actions={tab === 'waiting' && isMd ? (dep) => (
+            <span className="inline-flex items-center gap-1">
+              <button onClick={() => setRejecting(dep)} disabled={confirmingId === dep.id} className="btn-ghost text-danger whitespace-nowrap disabled:opacity-50" aria-label="Reject">
+                <Ban size={13} /><span className="hidden sm:inline">Reject</span>
               </button>
-              <button
-                onClick={() => confirm(dep)}
-                disabled={confirmingId === dep.id}
-                className="btn-primary shrink-0 whitespace-nowrap disabled:opacity-50"
-              >
+              <button onClick={() => confirm(dep)} disabled={confirmingId === dep.id} className="btn-primary whitespace-nowrap disabled:opacity-50">
                 {confirmingId === dep.id ? 'Confirming…' : 'Confirm'}
               </button>
-              </> : <span className="text-micro font-medium text-amber-600 dark:text-amber-400 shrink-0">Awaiting MD</span>}
-            </div>
-          );
-        })}
-        <Pager pager={pgPending.pager} noun="payments" />
+            </span>
+          ) : undefined}
+        />
       </div>
-
-      {recentlyConfirmed.length > 0 && (
-        <div>
-          <p className="text-micro font-semibold uppercase tracking-wide text-fg-subtle mb-2">Recently Confirmed</p>
-          <div className="space-y-1">
-            {pgRecentlyConfirmed.rows.map((dep) => {
-              const driver = driverById.get(dep.driver_id);
-              return (
-                <div key={dep.id} className="flex items-center justify-between gap-2 text-caption py-1.5 px-1 border-b border-line-muted last:border-0">
-                  <span className="flex items-center gap-1.5 text-fg-muted min-w-0">
-                    <ShieldCheck size={11} className="text-emerald-500 shrink-0" />
-                    <span className="truncate">{driver?.full_name ?? 'Unknown driver'}</span>
-                    <span className="text-fg-subtle ">· {formatDateLabelSafe(dep.paid_date)}</span>
-                  </span>
-                  <span className="font-medium shrink-0">{dep.amount.toLocaleString()} RWF</span>
-                </div>
-              );
-            })}
-            <Pager pager={pgRecentlyConfirmed.pager} noun="payments" />
-          </div>
-        </div>
-      )}
 
       {rejecting && (
         <RejectDepositModal

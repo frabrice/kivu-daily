@@ -5,7 +5,7 @@ import { useAuth } from '../../lib/auth';
 import { useFinanceData, TYPE_META, STATUS_META, ADJ_TARGET } from '../../lib/finance';
 import { FinanceAdjustment, FinanceTransaction, FinanceTransactionType } from '../../lib/supabase';
 import { EntityLink } from '../../os/EntityLink';
-import { Pager, usePaged } from '../../ui/Pager';
+import { Main, Num, Table } from '../../ui/Table';
 import { Label, PageHeader, StatCard, StatGrid, Tone, UnderlineTabs, rwf, rwfShort } from '../../ui/kit';
 import FinanceTransactionDrawer from '../../components/finance/FinanceTransactionDrawer';
 import { addDays, today } from '../../lib/performance';
@@ -13,7 +13,7 @@ import { addDays, today } from '../../lib/performance';
 type View = 'all' | 'waiting' | 'approved' | 'posted' | 'rejected' | 'adjustments';
 type Period = 'all' | 'month' | 'last_month' | '30d' | '7d';
 const STATUS_TONE: Record<string, Tone> = { pending: 'attention', checked: 'info', approved: 'accent', posted: 'success', rejected: 'danger' };
-const PAGE = 50;
+const fmtDay = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: '2-digit' });
 
 // Finance's one ledger: every transaction (revenue, collections, owners,
 // payroll, suppliers, transfers, expense claims...) with filters, totals
@@ -54,7 +54,6 @@ export default function FinanceLedger() {
 
   const inView = (x: FinanceTransaction, v: View) => v === 'all' || (v === 'waiting' ? x.status === 'pending' || x.status === 'checked' : x.status === v);
   const rows = base.filter((x) => inView(x, view));
-  const { rows: shown, pager } = usePaged(rows, { key: 'ledger', size: PAGE, reset: `${view}|${type}|${direction}|${account}|${period}|${q}` });
 
   const counted = base.filter((x) => (x.status === 'posted' || x.status === 'approved') && x.type !== 'transfer' && x.type !== 'management_margin' && x.type !== 'adjustment');
   const totalIn = counted.filter((x) => x.direction === 'in').reduce((s, x) => s + x.amount, 0);
@@ -122,31 +121,37 @@ export default function FinanceLedger() {
           {active > 0 && <button onClick={() => { setType(''); setDirection(''); setAccount(''); setPeriod('all'); setQ(''); }} className="btn-ghost text-small flex items-center gap-1"><X size={12} /> Clear {active}</button>}
           <span className="ml-auto text-caption text-fg-muted tabular-nums">{rows.length} transaction{rows.length === 1 ? '' : 's'}</span>
         </div>
-        <div className="overflow-x-auto border-t border-line-muted">
-          <table className="w-full text-body min-w-[900px]">
-            <thead><tr className="text-caption text-fg-muted text-left bg-inset">{['Date', 'Reference', 'Type', 'Details', 'Linked to', 'Account', 'Status', 'Amount'].map((h, i) => <th key={h} className={`px-4 py-2 font-medium ${i === 7 ? 'text-right' : ''}`}>{h}</th>)}</tr></thead>
-            <tbody>
-              {shown.map((x) => {
-                const car = x.linked_vehicle_id ? vehicles.find((v) => v.id === x.linked_vehicle_id) : null;
-                const drv = x.linked_driver_id ? drivers.find((d) => d.id === x.linked_driver_id) : null;
-                return (
-                  <tr key={x.id} onClick={() => setDrawer({ tx: x, editing: false })} className="border-t border-line-muted cursor-pointer hover:bg-hover/60">
-                    <td className="px-4 py-2 whitespace-nowrap tabular-nums">{new Date(`${x.transaction_date}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: '2-digit' })}</td>
-                    <td className="px-4 py-2 font-mono text-small text-fg-muted">{x.reference}</td>
-                    <td className="px-4 py-2 whitespace-nowrap">{TYPE_META[x.type]?.label ?? x.type}</td>
-                    <td className="px-4 py-2 max-w-[280px]"><span className="block truncate">{x.counterparty || x.description || '—'}</span>{x.counterparty && x.description && <span className="block truncate text-caption text-fg-muted">{x.description}</span>}</td>
-                    <td className="px-4 py-2 whitespace-nowrap">{car ? <EntityLink type="car" id={car.id} label={car.plate_number} className="font-mono" /> : drv ? <EntityLink type="driver" id={drv.id} label={drv.full_name} /> : <span className="text-fg-subtle">—</span>}</td>
-                    <td className="px-4 py-2 whitespace-nowrap text-fg-muted">{accName(x.account_id)}</td>
-                    <td className="px-4 py-2"><Label tone={STATUS_TONE[x.status] ?? 'neutral'}>{STATUS_META[x.status as keyof typeof STATUS_META]?.label ?? x.status}</Label></td>
-                    <td className={`px-4 py-2 text-right tabular-nums font-medium whitespace-nowrap ${x.direction === 'in' ? 'text-success' : ''}`}>{x.direction === 'in' ? '+' : '−'}{rwf(x.amount)}</td>
-                  </tr>
-                );
-              })}
-              {shown.length === 0 && <tr><td colSpan={8} className="px-4 py-10 text-center text-fg-muted">No transactions match these filters.</td></tr>}
-            </tbody>
-          </table>
+        <div className="border-t border-line-muted">
+          <Table
+            framed={false}
+            rows={rows}
+            rowKey={(x) => x.id}
+            pageKey="ledger"
+            pageSize={50}
+            resetKey={`${view}|${type}|${direction}|${account}|${period}|${q}`}
+            noun="transactions"
+            empty={{ icon: ScrollText, title: 'No transactions match these filters.' }}
+            onRowClick={(x) => setDrawer({ tx: x, editing: false })}
+            columns={[
+              {
+                key: 'tx', header: 'Transaction',
+                cell: (x) => <Main title={x.counterparty || x.description || TYPE_META[x.type]?.label || x.type}
+                  sub={[fmtDay(x.transaction_date), TYPE_META[x.type]?.label ?? x.type, x.counterparty ? x.description : null].filter(Boolean).join(' · ')} />,
+              },
+              { key: 'ref', header: 'Reference', hide: 'lg', cell: (x) => <span className="font-mono text-small text-fg-muted whitespace-nowrap">{x.reference}</span> },
+              {
+                key: 'linked', header: 'Linked to', hide: 'md',
+                cell: (x) => {
+                  const car = x.linked_vehicle_id ? vehicles.find((v) => v.id === x.linked_vehicle_id) : null;
+                  const drv = x.linked_driver_id ? drivers.find((d) => d.id === x.linked_driver_id) : null;
+                  return <span className="whitespace-nowrap" onClick={(e) => (car || drv) && e.stopPropagation()}>{car ? <EntityLink type="car" id={car.id} label={car.plate_number} className="font-mono" /> : drv ? <EntityLink type="driver" id={drv.id} label={drv.full_name} /> : <span className="text-fg-subtle">—</span>}</span>;
+                },
+              },
+              { key: 'status', header: 'Status', cell: (x) => <Label tone={STATUS_TONE[x.status] ?? 'neutral'}>{STATUS_META[x.status as keyof typeof STATUS_META]?.label ?? x.status}</Label> },
+              { key: 'amount', header: 'Amount', align: 'right', cell: (x) => <Num value={`${x.direction === 'in' ? '+' : '−'}${rwf(x.amount)}`} tone={x.direction === 'in' ? 'success' : undefined} sub={accName(x.account_id)} /> },
+            ]}
+          />
         </div>
-        <Pager pager={pager} noun="transactions" className="px-4 border-t border-line-muted" />
         </>}
       </div>
 
@@ -163,6 +168,7 @@ export default function FinanceLedger() {
 function AdjustmentsTable({ rows, transactions, q, onSearch, onOpen }: { rows: FinanceAdjustment[]; transactions: FinanceTransaction[]; q: string; onSearch: (v: string) => void; onOpen: (tx: FinanceTransaction) => void }) {
   const term = q.trim().toLowerCase();
   const list = rows.filter((a) => !term || [a.label, a.reason, a.note, a.by_name, ADJ_TARGET[a.target]].some((v) => v?.toLowerCase().includes(term)));
+  const txOf = (a: FinanceAdjustment) => (a.transaction_id ? transactions.find((t) => t.id === a.transaction_id) ?? null : null);
   return (
     <>
       <div className="flex flex-wrap items-center gap-2 px-4 pb-3 -mt-1">
@@ -172,30 +178,34 @@ function AdjustmentsTable({ rows, transactions, q, onSearch, onOpen }: { rows: F
         </div>
         <span className="ml-auto text-caption text-fg-muted flex items-center gap-1.5"><SlidersHorizontal size={12} /> Not money in or out: each one sets a number to what it really is</span>
       </div>
-      <div className="overflow-x-auto border-t border-line-muted">
-        <table className="w-full text-body min-w-[900px]">
-          <thead><tr className="text-caption text-fg-muted text-left bg-inset">{['When', 'What', 'From', 'To', 'Change', 'Why', 'By'].map((h, i) => <th key={h} className={`px-4 py-2 font-medium ${i >= 2 && i <= 4 ? 'text-right' : ''}`}>{h}</th>)}</tr></thead>
-          <tbody>
-            {list.map((a) => {
-              const tx = a.transaction_id ? transactions.find((t) => t.id === a.transaction_id) : null;
-              return (
-                <tr key={a.id} onClick={() => tx && onOpen(tx)} className={`border-t border-line-muted align-top ${tx ? 'cursor-pointer hover:bg-hover/60' : ''}`}>
-                  <td className="px-4 py-2 whitespace-nowrap tabular-nums">{new Date(a.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: '2-digit', timeZone: 'Africa/Kigali' })}{a.effective_date !== a.created_at.slice(0, 10) && <span className="block text-caption text-fg-muted">for {new Date(`${a.effective_date}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span>}</td>
-                  <td className="px-4 py-2 whitespace-nowrap">
-                    <span className="block text-caption text-fg-muted">{ADJ_TARGET[a.target]}{tx && <span className="font-mono"> · {tx.reference}</span>}</span>
-                    {a.target === 'driver' && a.driver_id ? <EntityLink type="driver" id={a.driver_id} label={a.label} /> : a.target === 'owner' && a.owner_id ? <EntityLink type="owner" id={a.owner_id} label={a.label} /> : a.label}
-                  </td>
-                  <td className="px-4 py-2 text-right tabular-nums text-fg-muted">{rwf(a.from_amount)}</td>
-                  <td className="px-4 py-2 text-right tabular-nums font-medium">{rwf(a.to_amount)}</td>
-                  <td className={`px-4 py-2 text-right tabular-nums font-medium ${a.change > 0 ? 'text-success' : a.change < 0 ? 'text-danger' : 'text-fg-muted'}`}>{a.change > 0 ? '+' : a.change < 0 ? '−' : ''}{rwf(Math.abs(a.change))}</td>
-                  <td className="px-4 py-2 max-w-[320px]"><span className="block">{a.reason}</span>{a.note && <span className="block text-caption text-fg-muted">{a.note}</span>}</td>
-                  <td className="px-4 py-2 whitespace-nowrap text-fg-muted">{a.by_name ?? '—'}</td>
-                </tr>
-              );
-            })}
-            {list.length === 0 && <tr><td colSpan={7} className="px-4 py-10 text-center text-fg-muted">No adjustments match.</td></tr>}
-          </tbody>
-        </table>
+      <div className="border-t border-line-muted">
+        <Table
+          framed={false}
+          rows={list}
+          rowKey={(a) => a.id}
+          pageKey="ledger-adjustments"
+          resetKey={q}
+          noun="adjustments"
+          empty={{ icon: SlidersHorizontal, title: 'No adjustments match.' }}
+          onRowClick={(a) => { const tx = txOf(a); if (tx) onOpen(tx); }}
+          columns={[
+            {
+              key: 'what', header: 'What',
+              cell: (a) => {
+                const tx = txOf(a);
+                return <Main
+                  title={<span onClick={(e) => e.stopPropagation()}>{a.target === 'driver' && a.driver_id ? <EntityLink type="driver" id={a.driver_id} label={a.label} /> : a.target === 'owner' && a.owner_id ? <EntityLink type="owner" id={a.owner_id} label={a.label} /> : a.label}</span>}
+                  sub={<>{ADJ_TARGET[a.target]}{tx && <span className="font-mono"> · {tx.reference}</span>} · {new Date(a.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: '2-digit', timeZone: 'Africa/Kigali' })}{a.effective_date !== a.created_at.slice(0, 10) && ` (for ${new Date(`${a.effective_date}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })})`}</>} />;
+              },
+            },
+            { key: 'why', header: 'Why', hide: 'md', cell: (a) => <div className="min-w-0 max-w-[320px]"><p className="truncate" title={a.reason ?? undefined}>{a.reason}</p>{a.note && <p className="text-caption text-fg-muted truncate" title={a.note}>{a.note}</p>}</div> },
+            { key: 'by', header: 'By', hide: 'lg', cell: (a) => <span className="text-fg-muted whitespace-nowrap">{a.by_name ?? '—'}</span> },
+            {
+              key: 'change', header: 'Change', align: 'right',
+              cell: (a) => <Num value={`${a.change > 0 ? '+' : a.change < 0 ? '−' : ''}${rwf(Math.abs(a.change))}`} tone={a.change > 0 ? 'success' : a.change < 0 ? 'danger' : 'muted'} sub={`${rwfShort(a.from_amount)} → ${rwfShort(a.to_amount)}`} />,
+            },
+          ]}
+        />
       </div>
     </>
   );

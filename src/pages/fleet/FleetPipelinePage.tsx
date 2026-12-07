@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { Search, Plus, Phone, Truck, FileSignature, ArrowDownWideNarrow, PauseCircle } from 'lucide-react';
+import { Plus, Phone, Truck, FileSignature, ArrowDownWideNarrow, PauseCircle } from 'lucide-react';
 import { useAuth } from '../../lib/auth';
 import { useFleetData, STAGES, effectiveStage, canEditFleet, canSeeDriverPayments, PAUSE_REASON_LABEL, driverShiftShort, DRIVER_MODELS, computeDepositStanding, formatDateLabelSafe, DepositStanding } from '../../lib/fleet';
 import { usePaymentCalls, latestCall, carTaken, callLine, promiseState, lastPayment, PaymentCall } from '../../lib/paymentCalls';
@@ -13,7 +13,8 @@ import DriverProfilePage from './DriverProfilePage';
 import { EntityLink } from '../../os/EntityLink';
 import { usePeek } from '../../os/peek';
 import { LEGAL_KIND, missingForDriver, useLegalDocs } from '../../lib/legalDocs';
-import { Pager, usePaged } from '../../ui/Pager';
+import { FilterChips, Fields, Main, Num, SearchBox, Table } from '../../ui/Table';
+import { Label } from '../../ui/kit';
 import ExportButton from '../../components/fleet/ExportButton';
 import { kigaliToday } from '../../lib/kigali';
 import { moneyStatus, MoneyStatus, StatusPill, DriverAvatar, PlateChip, Amount, CallChip, STATUS_STYLE } from '../../components/fleet/driverUi';
@@ -105,7 +106,6 @@ function FleetPipelinePageView({ data }: { data: ReturnType<typeof useFleetData>
     return map;
   }, [filtered]);
 
-  const paged = usePaged(filtered, { key: 'fleet-drivers', reset: `${search}${scope}${modelFilter}${sortBy}` });
 
   if (loading) return <div className="space-y-3"><div className="h-16 skeleton rounded-card" />{[0, 1, 2, 3].map((i) => <div key={i} className="h-14 skeleton rounded-card" />)}</div>;
 
@@ -128,7 +128,6 @@ function FleetPipelinePageView({ data }: { data: ReturnType<typeof useFleetData>
   const open = (d: Driver) => peek.open({ type: 'driver', id: d.id, label: d.full_name });
   const pausedReason = (d: Driver) => { const p = (d.pauses ?? []).find((x) => isPausedOn(x, today)); return p ? PAUSE_REASON_LABEL[p.reason] : null; };
   const stageOf = (d: Driver) => STAGES.find((st) => st.key === effectiveStage(d))!;
-  const th = 'text-micro font-semibold uppercase tracking-wide text-fg-subtle px-3 py-2.5 text-left whitespace-nowrap bg-inset/60';
 
   return (
     <div className="space-y-4">
@@ -150,11 +149,8 @@ function FleetPipelinePageView({ data }: { data: ReturnType<typeof useFleetData>
       {/* Toolbar */}
       <div className="card p-3 space-y-3">
         <div className="flex flex-wrap items-center gap-2">
-          <label className="relative flex-1 min-w-[200px]">
-            <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-fg-subtle" />
-            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name, phone or plate" className="input !pl-8" aria-label="Search" />
-          </label>
-          <div className="flex gap-0.5 p-0.5 bg-inset rounded-md border border-line-muted" role="group" aria-label="Model">
+          <SearchBox value={search} onChange={setSearch} placeholder="Search name, phone or plate" className="flex-1" />
+          <div className="flex gap-0.5 p-0.5 bg-inset rounded-md border border-line-muted overflow-x-auto" role="group" aria-label="Model">
             {[['', 'All models'] as const, ...Object.entries(DRIVER_MODELS).map(([k, m]) => [k, m.label] as const)].map(([k, l]) => (
               <button key={k} onClick={() => setModelFilter(k)} className={`px-2.5 h-7 rounded text-caption font-medium whitespace-nowrap ${modelFilter === k ? 'bg-surface-2 text-fg shadow-sm' : 'text-fg-muted hover:text-fg'}`}>{l}</button>
             ))}
@@ -171,19 +167,7 @@ function FleetPipelinePageView({ data }: { data: ReturnType<typeof useFleetData>
           )}
           <ViewToggle value={view} onChange={setView} />
         </div>
-        <div className="flex flex-wrap gap-1.5">
-          {scopes.map((s) => {
-            const on = scope === s.key;
-            return (
-              <button key={s.key} onClick={() => setScope(s.key)}
-                className={`inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full border text-caption font-medium transition-colors ${on ? 'border-accent bg-accent-muted text-accent-fg' : 'border-line text-fg-muted hover:bg-hover hover:text-fg'}`}>
-                {s.color && <span className="w-2 h-2 rounded-full" style={{ backgroundColor: s.color }} />}
-                {s.label}
-                <span className={`tabular-nums ${on ? '' : 'text-fg-subtle'}`}>{countOf(s.key)}</span>
-              </button>
-            );
-          })}
-        </div>
+        <FilterChips value={scope} onChange={setScope} items={scopes.map((s) => ({ key: s.key, label: s.label, dot: s.color, n: countOf(s.key) }))} />
       </div>
 
       {/* Board by stage */}
@@ -231,105 +215,74 @@ function FleetPipelinePageView({ data }: { data: ReturnType<typeof useFleetData>
         </div>
       )}
 
-      {/* Table */}
-      {view === 'table' && filtered.length > 0 && (
-        <>
-          <div className="card p-0 overflow-x-auto">
-            <table className="w-full border-collapse min-w-[980px]">
-              <thead>
-                <tr className="border-b border-line">
-                  <th className={th}>Driver</th>
-                  <th className={th}>Car</th>
-                  {showMoney && <><th className={th}>Payment</th><th className={th}>Next payment</th><th className={th}>Last paid</th><th className={th}>Collateral</th><th className={th}>Latest call</th><th className={`${th} text-right`}>Lost · 30d</th></>}
-                  <th className={th}><span className="sr-only">Actions</span></th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line-muted">
-                {paged.rows.map((d) => {
+      {/* Table (cleaner tables, MD Dec 2026): driver, status, money, last
+          paid and days lost; the phone, collateral, latest call and the
+          rest open under the row. */}
+      {view === 'table' && (
+        <Table
+          rows={filtered}
+          rowKey={(d) => d.id}
+          pageKey="fleet-drivers"
+          resetKey={`${search}${scope}${modelFilter}${sortBy}`}
+          noun="drivers"
+          rowClassName={(d) => (d.contract_status === 'ended' ? 'opacity-60' : '')}
+          empty={{ icon: Truck, title: drivers.length ? 'No driver matches.' : 'No drivers yet.' }}
+          columns={[
+            {
+              key: 'driver', header: 'Driver',
+              cell: (d) => {
+                const miss = missingDoc(d);
+                const paused = pausedReason(d);
+                return (
+                  <Main lead={<DriverAvatar name={d.full_name} size={32} />}
+                    title={<span onClick={(e) => e.stopPropagation()}><EntityLink type="driver" id={d.id} label={d.full_name} /></span>}
+                    sub={d.vehicle ? `${d.vehicle.plate_number} · ${driverShiftShort(d) || 'One shift'}` : 'No car'}
+                    tags={(paused || miss) ? <>
+                      {paused && <Label tone="done" icon={PauseCircle} title={paused}>Off</Label>}
+                      {miss && <Label tone="danger" icon={FileSignature} title={LEGAL_KIND[miss].missing}>Papers</Label>}
+                    </> : undefined} />
+                );
+              },
+            },
+            {
+              key: 'status', header: 'Status',
+              cell: (d) => {
+                const m = money.get(d.id);
+                if (m) return <StatusPill status={m.status} size="sm" />;
+                const st = stageOf(d);
+                return <span className="inline-flex items-center gap-1.5 text-caption text-fg-muted whitespace-nowrap"><span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: st.color }} />{st.label}</span>;
+              },
+            },
+            ...(showMoney ? [
+              {
+                key: 'money', header: 'Owes · next', align: 'right' as const,
+                cell: (d: Driver) => {
                   const m = money.get(d.id);
-                  const stage = stageOf(d);
-                  const miss = missingDoc(d);
-                  const paused = pausedReason(d);
-                  const ended = d.contract_status === 'ended';
-                  return (
-                    <tr key={d.id} onClick={() => open(d)} className={`cursor-pointer hover:bg-hover/60 transition-colors ${ended ? 'opacity-60' : ''}`}>
-                      <td className="px-3 py-2.5">
-                        <div className="flex items-center gap-2.5 min-w-[220px]">
-                          <DriverAvatar name={d.full_name} status={m?.status} size={34} />
-                          <div className="min-w-0">
-                            <p className="text-body font-semibold truncate" onClick={(e) => e.stopPropagation()}><EntityLink type="driver" id={d.id} label={d.full_name} /></p>
-                            <p className="text-caption text-fg-subtle flex items-center gap-2 flex-wrap">
-                              <span className="inline-flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: stage.color }} />{stage.label}</span>
-                              <span className="tabular-nums">{d.phone}</span>
-                            </p>
-                            {(miss || paused) && (
-                              <p className="flex gap-1 mt-1 flex-wrap">
-                                {paused && <span className="label border-done/30 bg-done-muted text-done !h-5 !text-micro"><PauseCircle size={11} /> {paused}</span>}
-                                {miss && <span className="label border-danger/30 bg-danger-muted text-danger !h-5 !text-micro"><FileSignature size={11} /> {LEGAL_KIND[miss].missing}</span>}
-                              </p>
-                            )}
-                          </div>
-                        </div>
-                      </td>
-                      <td className="px-3 py-2.5 whitespace-nowrap">
-                        <PlateChip plate={d.vehicle?.plate_number} />
-                        <p className="text-caption text-fg-subtle mt-1">{driverShiftShort(d) || 'One shift'}</p>
-                      </td>
-                      {showMoney && (
-                        <>
-                          <td className="px-3 py-2.5 whitespace-nowrap">
-                            {m ? (<>
-                              <StatusPill status={m.status} size="sm" />
-                              {m.standing.owes > 0 && !ended && <p className="text-caption mt-1">owes <Amount value={m.standing.owes} size="sm" tone="text-danger" /></p>}
-                              {m.standing.owes === 0 && m.standing.paidThrough && !ended && <p className="text-caption text-fg-subtle mt-1">paid to {formatDateLabelSafe(m.standing.paidThrough)}</p>}
-                            </>) : <span className="text-caption text-fg-subtle">Not started</span>}
-                          </td>
-                          <td className="px-3 py-2.5 whitespace-nowrap">
-                            {m && !ended && m.standing.hasStarted && m.standing.nextDueDate && m.standing.nextDueAmount > 0 ? (<>
-                              <p className="text-body font-medium tabular-nums">{m.standing.nextDueAmount.toLocaleString('en-US')} <span className="text-micro text-fg-subtle">RWF</span></p>
-                              <p className={`text-caption ${m.standing.nextDueDate <= today ? 'text-attention font-medium' : 'text-fg-subtle'}`}>by {formatDateLabelSafe(m.standing.nextDueDate)}{d.payment_day ? ` · usually ${d.payment_day.slice(0, 3)}` : ''}</p>
-                            </>) : <span className="text-caption text-fg-subtle">—</span>}
-                          </td>
-                          <td className="px-3 py-2.5 whitespace-nowrap">
-                            {m?.last ? (<>
-                              <p className="text-body font-medium">{formatDateLabelSafe(m.last.date)}</p>
-                              <p className="text-caption text-fg-subtle tabular-nums">{m.last.amount.toLocaleString('en-US')} RWF{m.last.pending ? <span className="text-attention"> · unconfirmed</span> : ''}</p>
-                            </>) : <span className="text-caption text-fg-subtle">{m ? 'Never' : '—'}</span>}
-                          </td>
-                          <td className="px-3 py-2.5 whitespace-nowrap">
-                            {Number(d.collateral_amount ?? 0) > 0 ? (<>
-                              <p className="text-body font-medium tabular-nums">{Number(d.collateral_amount).toLocaleString('en-US')} <span className="text-micro text-fg-subtle">RWF</span></p>
-                              <p className="text-caption text-fg-subtle">{d.collateral_settled_on ? (Number(d.collateral_kept ?? 0) > 0 ? `${Number(d.collateral_kept).toLocaleString('en-US')} kept` : 'Given back') : d.collateral_date ? `Held · ${formatDateLabelSafe(d.collateral_date)}` : 'Held'}</p>
-                            </>) : <span className="text-caption text-fg-subtle">—</span>}
-                          </td>
-                          <td className="px-3 py-2.5 max-w-[280px]">
-                            {m?.taken ? <CallChip call={m.taken} line={callLine(m.taken, deposits, today)} />
-                              : m?.call ? <CallChip call={m.call} line={callLine(m.call, deposits, today)} />
-                              : <span className="text-caption text-fg-subtle">—</span>}
-                          </td>
-                          <td className="px-3 py-2.5 text-right whitespace-nowrap">
-                            {m && !ended ? <LostBar n={m.lost30} /> : <span className="text-caption text-fg-subtle">—</span>}
-                          </td>
-                        </>
-                      )}
-                      <td className="px-3 py-2.5 text-right" onClick={(e) => e.stopPropagation()}>
-                        <EntryActions onView={() => open(d)} onEdit={() => setDriverDrawer({ driver: d, startEditing: true })} canEdit={canEdit} />
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-          <Pager pager={paged.pager} noun="drivers" />
-        </>
-      )}
-
-      {filtered.length === 0 && (
-        <div className="card p-12 text-center">
-          <Truck size={26} className="text-fg-subtle mx-auto mb-2" />
-          <p className="text-body text-fg-muted">{drivers.length ? 'No driver matches.' : 'No drivers yet.'}</p>
-        </div>
+                  if (!m || d.contract_status === 'ended') return <span className="text-fg-subtle">—</span>;
+                  if (m.standing.owes > 0) return <Num value={m.standing.owes.toLocaleString('en-US')} tone="danger" sub="owes" />;
+                  if (m.standing.hasStarted && m.standing.nextDueDate && m.standing.nextDueAmount > 0) {
+                    return <Num value={m.standing.nextDueAmount.toLocaleString('en-US')} sub={<span className={m.standing.nextDueDate <= today ? 'text-attention font-medium' : ''}>by {formatDateLabelSafe(m.standing.nextDueDate)}</span>} />;
+                  }
+                  return <span className="text-fg-subtle">—</span>;
+                },
+              },
+              {
+                key: 'last', header: 'Last paid', align: 'right' as const, hide: 'md' as const,
+                cell: (d: Driver) => {
+                  const m = money.get(d.id);
+                  if (!m?.last) return <span className="text-caption text-fg-subtle">{m ? 'Never' : '—'}</span>;
+                  return <Num value={formatDateLabelSafe(m.last.date)} sub={<>{m.last.amount.toLocaleString('en-US')}{m.last.pending ? <span className="text-attention"> · unconfirmed</span> : ''}</>} />;
+                },
+              },
+              {
+                key: 'lost', header: 'Lost · 30d', align: 'right' as const, hide: 'lg' as const,
+                cell: (d: Driver) => { const m = money.get(d.id); return m && d.contract_status !== 'ended' ? <LostBar n={m.lost30} /> : <span className="text-fg-subtle">—</span>; },
+              },
+            ] : []),
+          ]}
+          actions={(d) => <EntryActions onView={() => open(d)} onEdit={() => setDriverDrawer({ driver: d, startEditing: true })} canEdit={canEdit} />}
+          expand={(d) => <DriverRowDetails d={d} m={money.get(d.id)} stage={stageOf(d)} paused={pausedReason(d)} miss={missingDoc(d)} showMoney={showMoney} deposits={deposits} today={today} onOpen={() => open(d)} />}
+        />
       )}
 
       {driverDrawer && <DriverDrawer driver={driverDrawer.driver} startEditing={driverDrawer.startEditing} vehicles={vehicles} drivers={drivers} driverDocuments={driverDocuments} canEdit={canEdit} onClose={() => setDriverDrawer(null)} onSaved={reload} />}
@@ -345,5 +298,42 @@ function LostBar({ n }: { n: number }) {
       <span className="w-14 h-1.5 rounded-full bg-inset overflow-hidden"><span className={`block h-full rounded-full ${tone.bar}`} style={{ width: `${Math.max(n ? 8 : 0, Math.min(100, (n / 30) * 100))}%` }} /></span>
       <span className={`text-body font-semibold tabular-nums w-5 text-right ${n ? tone.text : 'text-fg-subtle'}`}>{n}</span>
     </span>
+  );
+}
+
+// What opens under a driver's row: everything the old wide row showed.
+function DriverRowDetails({ d, m, stage, paused, miss, showMoney, deposits, today, onOpen }: {
+  d: Driver; m: Money | undefined; stage: (typeof STAGES)[number]; paused: string | null; miss: ReturnType<typeof missingForDriver> | null;
+  showMoney: boolean; deposits: ReturnType<typeof useFleetData>['deposits']; today: string; onOpen: () => void;
+}) {
+  const ended = d.contract_status === 'ended';
+  const call = m?.taken ?? m?.call ?? null;
+  const collateral = Number(d.collateral_amount ?? 0);
+  return (
+    <div className="flex flex-wrap items-start gap-4">
+      <div className="flex-1 min-w-[260px] space-y-3">
+        <Fields items={[
+          { label: 'Phone', value: <span className="tabular-nums">{d.phone}</span> },
+          { label: 'Stage', value: <span className="inline-flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: stage.color }} />{stage.label}</span> },
+          { label: 'Car', value: <span className="inline-flex items-center gap-1.5"><PlateChip plate={d.vehicle?.plate_number} />{d.vehicle && <span className="text-caption text-fg-muted">{driverShiftShort(d) || 'One shift'}</span>}</span> },
+          ...(showMoney ? [
+            { label: 'Payment', value: m ? <span className="inline-flex flex-wrap items-center gap-1.5"><StatusPill status={m.status} size="sm" />{m.standing.owes > 0 && !ended && <span className="text-caption">owes <Amount value={m.standing.owes} size="sm" tone="text-danger" /></span>}{m.standing.owes === 0 && m.standing.paidThrough && !ended && <span className="text-caption text-fg-muted">paid to {formatDateLabelSafe(m.standing.paidThrough)}</span>}</span> : 'Not started' },
+            { label: 'Next payment', value: m && !ended && m.standing.hasStarted && m.standing.nextDueDate && m.standing.nextDueAmount > 0 ? <span className="tabular-nums">{m.standing.nextDueAmount.toLocaleString('en-US')} RWF <span className={m.standing.nextDueDate <= today ? 'text-attention font-medium' : 'text-fg-muted'}>by {formatDateLabelSafe(m.standing.nextDueDate)}{d.payment_day ? ` · usually ${d.payment_day.slice(0, 3)}` : ''}</span></span> : null },
+            { label: 'Last paid', value: m?.last ? <span className="tabular-nums">{formatDateLabelSafe(m.last.date)} · {m.last.amount.toLocaleString('en-US')} RWF{m.last.pending ? <span className="text-attention"> · unconfirmed</span> : ''}</span> : m ? 'Never' : null },
+            { label: 'Collateral', value: collateral > 0 ? <span className="tabular-nums">{collateral.toLocaleString('en-US')} RWF <span className="text-fg-muted">· {d.collateral_settled_on ? (Number(d.collateral_kept ?? 0) > 0 ? `${Number(d.collateral_kept).toLocaleString('en-US')} kept` : 'Given back') : d.collateral_date ? `Held since ${formatDateLabelSafe(d.collateral_date)}` : 'Held'}</span></span> : null },
+            { label: 'Days lost · 30d', value: m && !ended ? <LostBar n={m.lost30} /> : null },
+          ] : []),
+          { label: 'Day off', value: paused },
+          { label: 'Papers', value: miss ? <Label tone="danger" icon={FileSignature}>{LEGAL_KIND[miss].missing}</Label> : null },
+        ]} />
+        {showMoney && call && (
+          <div>
+            <p className="text-micro font-semibold uppercase tracking-wide text-fg-subtle mb-1">{m?.taken ? 'Car taken back' : 'Latest call'}</p>
+            <CallChip call={call} line={callLine(call, deposits, today)} />
+          </div>
+        )}
+      </div>
+      <button className="btn-secondary" onClick={onOpen}>Open driver</button>
+    </div>
   );
 }

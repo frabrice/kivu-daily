@@ -5,14 +5,14 @@ import { useAuth } from '../../lib/auth';
 import { useFleetData, canEditFleet, driverShiftShort } from '../../lib/fleet';
 import { Vehicle } from '../../lib/supabase';
 import ViewToggle, { ViewMode } from '../../components/ViewToggle';
-import DataTable from '../../components/DataTable';
+import { Main, Table } from '../../ui/Table';
 import EntryActions from '../../components/EntryActions';
 import VehicleDrawer from '../../components/fleet/VehicleDrawer';
 import { EntityLink } from '../../os/EntityLink';
 import { usePeek } from '../../os/peek';
 import ExportButton from '../../components/fleet/ExportButton';
 import { missingInspection, useLegalDocs } from '../../lib/legalDocs';
-import { Label, Tagged } from '../../ui/kit';
+import { Label } from '../../ui/kit';
 
 interface VehicleDrawerState { vehicle: Vehicle | null; startEditing: boolean }
 
@@ -142,39 +142,48 @@ function FleetVehiclesPageView({ data }: { data: ReturnType<typeof useFleetData>
       )}
 
       {view === 'table' && (
-        <DataTable
+        <Table
           rows={filteredVehicles}
-          keyFn={(v) => v.id}
-          emptyLabel="No vehicles yet."
+          rowKey={(v) => v.id}
+          pageKey="cars-table"
+          resetKey={search}
+          noun="cars"
+          empty={{ icon: Car, title: search ? 'No car matches.' : 'No vehicles yet.' }}
           onRowClick={(v) => peek.open({ type: 'car', id: v.id, label: v.plate_number })}
           columns={[
-            { header: 'Plate', render: (v) => <Tagged tags={noInspection(v) && <Label tone="danger">Inspection missing</Label>}><EntityLink type="car" id={v.id} label={v.plate_number} className="font-mono" /></Tagged> },
-            { header: 'Make / Model', render: (v) => [v.make, v.model].filter(Boolean).join(' ') || '—' },
             {
-              header: 'RURA',
-              render: (v) => (
-                <span className={v.rura_license_status === 'provided' ? 'text-positive' : 'text-orange-600 dark:text-orange-400'}>
-                  {v.rura_license_status === 'provided' ? 'Provided' : 'Pending'}
-                </span>
+              key: 'car', header: 'Car',
+              cell: (v) => (
+                <Main title={<span onClick={(e) => e.stopPropagation()}><EntityLink type="car" id={v.id} label={v.plate_number} className="font-mono" /></span>}
+                  sub={[v.make, v.model, v.color].filter(Boolean).join(' · ') || '—'}
+                  tags={noInspection(v) ? <Label tone="danger" icon={FileSignature} title="Inspection missing">Inspection</Label> : undefined} />
               ),
             },
-            { header: 'Device', render: (v) => v.device_label ?? '—' },
             {
-              header: 'Drivers',
-              render: (v) => driversForVehicle(v.id).map((d) => d.full_name).join(', ') || 'Unassigned',
+              key: 'drivers', header: 'Drivers', hide: 'sm',
+              cell: (v) => {
+                const assigned = driversForVehicle(v.id);
+                return assigned.length === 0 ? <span className="text-fg-subtle">Unassigned</span> : (
+                  <div className="min-w-0">
+                    <p className="truncate">{assigned.map((d) => d.full_name).join(', ')}</p>
+                    <p className="text-caption text-fg-muted truncate">{assigned.map((d) => driverShiftShort(d)).filter(Boolean).join(' · ')}</p>
+                  </div>
+                );
+              },
             },
+            { key: 'device', header: 'Device', hide: 'md', cell: (v) => v.device_label ? <span className="text-fg-muted">{v.device_label}</span> : <span className="text-fg-subtle">—</span> },
             {
-              header: '',
-              className: 'text-right',
-              render: (v) => (
-                <EntryActions
-                  onView={() => setVehicleDrawer({ vehicle: v, startEditing: false })}
-                  onEdit={() => setVehicleDrawer({ vehicle: v, startEditing: true })}
-                  canEdit={canEdit}
-                />
-              ),
+              key: 'rura', header: 'RURA',
+              cell: (v) => v.rura_license_status === 'provided' ? <Label tone="success" icon={ShieldCheck}>Provided</Label> : <Label tone="attention" icon={ShieldAlert}>Pending</Label>,
             },
           ]}
+          actions={(v) => (
+            <EntryActions
+              onView={() => setVehicleDrawer({ vehicle: v, startEditing: false })}
+              onEdit={() => setVehicleDrawer({ vehicle: v, startEditing: true })}
+              canEdit={canEdit}
+            />
+          )}
         />
       )}
 

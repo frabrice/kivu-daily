@@ -11,7 +11,9 @@ import KpiTile from '../../components/KpiTile';
 import DataTable from '../../components/DataTable';
 import { Pager, usePaged } from '../../ui/Pager';
 import { missingForOwner, useLegalDocs } from '../../lib/legalDocs';
-import { Label, Tagged } from '../../ui/kit';
+import { Label, Tone } from '../../ui/kit';
+import { Fields, Main, Num, SearchBox, Table, TableBar } from '../../ui/Table';
+import { matches } from '../../ui/match';
 import SearchableSelect from '../../components/SearchableSelect';
 import VehicleOwnerDrawer from '../../components/finance/VehicleOwnerDrawer';
 import OnboardVehicleOwnerDrawer from '../../components/finance/OnboardVehicleOwnerDrawer';
@@ -197,6 +199,8 @@ function OwnersTab({
   onOnboardVehicle: (v: Vehicle) => void;
 }) {
   const legal = useLegalDocs();
+  const [ownerSearch, setOwnerSearch] = useState('');
+  const shownOwners = owners.filter((o) => matches(ownerSearch, o.full_name, o.phone, o.email, ...vehicles.filter((v) => v.owner_id === o.id).map((v) => v.plate_number)));
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
@@ -228,48 +232,69 @@ function OwnersTab({
 
       <div className="space-y-1.5">
         <p className="text-caption font-semibold text-fg-muted ">Owners Directory</p>
-        <DataTable
-          rows={owners}
-          keyFn={(o) => o.id}
-          emptyLabel="No vehicle owners on file yet."
-          onRowClick={onViewOwner}
+        <Table
+          rows={shownOwners}
+          rowKey={(o) => o.id}
+          pageKey="owners-directory"
+          resetKey={ownerSearch}
+          noun="owners"
+          empty={{ icon: Users2, title: owners.length ? 'No owner matches.' : 'No vehicle owners on file yet.' }}
+          toolbar={<TableBar search={<SearchBox value={ownerSearch} onChange={setOwnerSearch} placeholder="Search name, phone or plate" />} />}
           columns={[
-            { header: 'Name', render: (o) => <Tagged tags={!legal.loading && missingForOwner(o.id, vehicles, legal.docs) && <Label tone="danger">Agreement missing</Label>}>{o.full_name}</Tagged> },
-            { header: 'Phone', render: (o) => o.phone },
-            { header: 'Email', render: (o) => o.email ?? '—' },
             {
-              header: 'Bank Account',
-              render: (o) => (
-                <span className="flex items-center gap-1">
-                  {o.bank_name && <Landmark size={11} className="text-fg-subtle shrink-0" />}
-                  {o.bank_name ? `${o.bank_name}${o.account_number ? ` · ${o.account_number}` : ''}` : '—'}
-                </span>
-              ),
+              key: 'owner', header: 'Owner',
+              cell: (o) => <Main title={o.full_name} sub={o.phone}
+                tags={!legal.loading && missingForOwner(o.id, vehicles, legal.docs) ? <Label tone="danger" title="Agreement missing">Agreement</Label> : undefined} />,
             },
-            { header: 'Payment Day', render: (o) => (o.payment_day ? PAYMENT_DAY_LABEL[o.payment_day] : '—') },
             {
-              header: 'Vehicle(s)',
-              render: (o) => {
+              key: 'cars', header: 'Cars', hide: 'sm',
+              cell: (o) => {
                 const owned = vehicles.filter((v) => v.owner_id === o.id);
-                if (owned.length === 0) return '—';
+                if (owned.length === 0) return <span className="text-fg-subtle">—</span>;
+                const since = owned.map((v) => v.operation_start_date).filter(Boolean).sort()[0];
                 return (
-                  <div className="space-y-0.5">
-                    {owned.map((v) => (
-                      <div key={v.id}>
-                        {v.plate_number}
-                        {v.operation_start_date && <span className="text-fg-subtle"> · since {formatDateLabelSafe(v.operation_start_date)}</span>}
-                      </div>
-                    ))}
+                  <div className="min-w-0">
+                    <p className="font-mono text-small truncate">{owned.map((v) => v.plate_number).join(' · ')}</p>
+                    {since && <p className="text-caption text-fg-muted">since {formatDateLabelSafe(since)}</p>}
                   </div>
                 );
               },
             },
+            {
+              key: 'bank', header: 'Bank', hide: 'md',
+              cell: (o) => o.bank_name ? (
+                <div className="min-w-0">
+                  <p className="flex items-center gap-1 truncate"><Landmark size={11} className="text-fg-subtle shrink-0" />{o.bank_name}</p>
+                  {o.account_number && <p className="text-caption text-fg-muted tabular-nums truncate">{o.account_number}</p>}
+                </div>
+              ) : <span className="text-fg-subtle">—</span>,
+            },
+            { key: 'day', header: 'Pay day', hide: 'lg', cell: (o) => o.payment_day ? PAYMENT_DAY_LABEL[o.payment_day] : <span className="text-fg-subtle">—</span> },
           ]}
+          expand={(o) => {
+            const owned = vehicles.filter((v) => v.owner_id === o.id);
+            return (
+              <div className="flex flex-wrap items-start gap-4">
+                <div className="flex-1 min-w-[260px]">
+                  <Fields items={[
+                    { label: 'Phone', value: <span className="tabular-nums">{o.phone}</span> },
+                    { label: 'Email', value: o.email ?? '—' },
+                    { label: 'Pay day', value: o.payment_day ? PAYMENT_DAY_LABEL[o.payment_day] : '—' },
+                    { label: 'Bank account', value: o.bank_name ? `${o.bank_name}${o.account_number ? ` · ${o.account_number}` : ''}` : '—' },
+                    { label: owned.length === 1 ? 'Car' : 'Cars', value: owned.length ? <span className="block space-y-0.5">{owned.map((v) => <span key={v.id} className="block"><span className="font-mono">{v.plate_number}</span>{v.operation_start_date && <span className="text-fg-muted"> · since {formatDateLabelSafe(v.operation_start_date)}</span>}</span>)}</span> : '—' },
+                  ]} />
+                </div>
+                <button className="btn-secondary" onClick={() => onViewOwner(o)}>Open owner</button>
+              </div>
+            );
+          }}
         />
       </div>
     </div>
   );
 }
+
+const STATUS_TONE: Record<string, Tone> = { pending: 'attention', checked: 'info', approved: 'accent', posted: 'success', rejected: 'danger' };
 
 function PaymentsTab({
   owners, managedVehicles, transactions, canEdit, reload,
@@ -371,18 +396,9 @@ function PaymentsTab({
             rows={actionable}
             keyFn={(t) => t.id}
             columns={[
-              { header: 'Date', render: (t) => t.transaction_date },
-              { header: 'Vehicle', render: (t) => t.linked_vehicle?.plate_number ?? '—' },
-              { header: 'Description', render: (t) => t.description ?? '—' },
-              { header: 'Account', render: (t) => t.account?.name ?? '—' },
-              {
-                header: 'Amount',
-                render: (t) => (
-                  <span className={`font-medium ${t.direction === 'in' ? 'text-positive' : ''}`}>
-                    {t.direction === 'in' ? '+' : '−'}{fmt(t.amount)}
-                  </span>
-                ),
-              },
+              { header: 'What', render: (t) => <Main title={t.description ?? '—'} sub={`${formatDateLabelSafe(t.transaction_date)} · ${t.linked_vehicle?.plate_number ?? 'No car'}`} /> },
+              { header: 'Account', hide: 'md', render: (t) => <span className="text-fg-muted">{t.account?.name ?? '—'}</span> },
+              { header: 'Amount', align: 'right', render: (t) => <Num value={`${t.direction === 'in' ? '+' : '−'}${fmt(t.amount)}`} tone={t.direction === 'in' ? 'success' : undefined} /> },
               {
                 header: '',
                 className: 'text-right',
@@ -456,18 +472,9 @@ function PaymentsTab({
             rows={week.txs}
             keyFn={(t) => t.id}
             columns={[
-              { header: 'Date', render: (t) => t.transaction_date },
-              { header: 'Owner', render: (t) => owners.find((o) => o.id === vehicleOwnerId(t))?.full_name ?? '—' },
-              { header: 'Vehicle', render: (t) => t.linked_vehicle?.plate_number ?? '—' },
-              { header: 'Amount', render: (t) => <span className="font-medium">−{fmt(t.amount)}</span> },
-              {
-                header: 'Status',
-                render: (t) => (
-                  <span className="text-micro font-medium px-1.5 py-0.5 rounded-full" style={{ backgroundColor: `${STATUS_META[t.status].color}20`, color: STATUS_META[t.status].color }}>
-                    {STATUS_META[t.status].label}
-                  </span>
-                ),
-              },
+              { header: 'Owner', render: (t) => <Main title={owners.find((o) => o.id === vehicleOwnerId(t))?.full_name ?? '—'} sub={`${t.linked_vehicle?.plate_number ?? 'No car'} · ${formatDateLabelSafe(t.transaction_date)}`} /> },
+              { header: 'Status', render: (t) => <Label tone={STATUS_TONE[t.status] ?? 'neutral'}>{STATUS_META[t.status].label}</Label> },
+              { header: 'Amount', align: 'right', render: (t) => <Num value={`−${fmt(t.amount)}`} /> },
               {
                 header: '',
                 className: 'text-right',

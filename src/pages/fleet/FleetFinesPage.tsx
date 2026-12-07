@@ -2,11 +2,11 @@ import { useState, useMemo } from 'react';
 import { Pager, usePaged } from '../../ui/Pager';
 import { Search, Plus, Receipt, Car } from 'lucide-react';
 import { useAuth } from '../../lib/auth';
-import { useFleetData, formatDateLabelSafe, canEditFleet, fineAmountPaid, fineStatus, FINE_STATUS_STYLE, fineStatusLabel, fineKindLabel, AWAITING_MD } from '../../lib/fleet';
-import { Label, Tagged } from '../../ui/kit';
+import { useFleetData, formatDateLabelSafe, canEditFleet, fineAmountPaid, fineStatus, FINE_STATUS_STYLE, fineStatusLabel, fineKindLabel, AWAITING_MD, FineStatus } from '../../lib/fleet';
+import { Label } from '../../ui/kit';
 import { DriverFine } from '../../lib/supabase';
 import ViewToggle, { ViewMode } from '../../components/ViewToggle';
-import DataTable from '../../components/DataTable';
+import { FilterChips, Main, Num, Table, TableBar } from '../../ui/Table';
 import EntryActions from '../../components/EntryActions';
 import FineDrawer from '../../components/fleet/FineDrawer';
 import LogFinePaymentDrawer from '../../components/fleet/LogFinePaymentDrawer';
@@ -41,6 +41,11 @@ function FleetFinesPageView({ data }: { data: ReturnType<typeof useFleetData> })
       f.driver?.full_name.toLowerCase().includes(q) || f.vehicle?.plate_number.toLowerCase().includes(q)
     );
   }, [fines, search]);
+
+  // The table's payment filter (cleaner tables, MD Dec 2026).
+  const [payFilter, setPayFilter] = useState<'all' | FineStatus>('all');
+  const fineStatusOf = (f: DriverFine) => fineStatus(f.amount, fineAmountPaid(f.id, finePayments));
+  const tableFines = payFilter === 'all' ? filteredFines : filteredFines.filter((f) => fineStatusOf(f) === payFilter);
 
   const pgFilteredFines = usePaged(filteredFines, { key: 'fines-cards' });
   if (loading) return <div className="space-y-2">{[0, 1, 2].map((i) => <div key={i} className="h-28 skeleton rounded-xl" />)}</div>;
@@ -120,42 +125,50 @@ function FleetFinesPageView({ data }: { data: ReturnType<typeof useFleetData> })
       )}
 
       {view === 'table' && (
-        <DataTable
-          rows={filteredFines}
-          keyFn={(f) => f.id}
-          emptyLabel="No fines logged yet."
+        <Table
+          rows={tableFines}
+          rowKey={(f) => f.id}
+          pageKey="fines-table"
+          resetKey={`${search}${payFilter}`}
+          noun="fines"
+          empty={{ icon: Receipt, title: fines.length ? 'No fine matches.' : 'No fines logged yet.' }}
           onRowClick={(f) => setFineDrawer({ fine: f, startEditing: false })}
+          toolbar={<TableBar chips={<FilterChips value={payFilter} onChange={setPayFilter} items={[
+            { key: 'all', label: 'All', n: filteredFines.length },
+            { key: 'unpaid', label: 'Unpaid', n: filteredFines.filter((f) => fineStatusOf(f) === 'unpaid').length },
+            { key: 'partial', label: 'Part paid', n: filteredFines.filter((f) => fineStatusOf(f) === 'partial').length },
+            { key: 'paid', label: 'Paid', n: filteredFines.filter((f) => fineStatusOf(f) === 'paid').length },
+          ]} />} />}
           columns={[
-            { header: 'Driver', render: (f) => f.driver ? <EntityLink type="driver" id={f.driver_id} label={f.driver.full_name} /> : 'Unknown' },
-            { header: 'Vehicle', render: (f) => f.vehicle && f.vehicle_id ? <EntityLink type="car" id={f.vehicle_id} label={f.vehicle.plate_number} className="font-mono" /> : '—' },
-            { header: 'Amount', render: (f) => <Tagged tags={f.status === 'pending' && <Label tone="attention">{AWAITING_MD}</Label>}>{f.amount.toLocaleString()} RWF{f.kind !== 'fine' ? <span className="text-fg-muted"> · {fineKindLabel(f.kind)}</span> : null}</Tagged> },
-            { header: 'Date', render: (f) => f.fine_date },
             {
-              header: 'Payment',
-              render: (f) => {
-                const amountPaid = fineAmountPaid(f.id, finePayments);
-                const status = fineStatus(f.amount, amountPaid);
-                const statusStyle = FINE_STATUS_STYLE[status];
-                return (
-                  <span className={`inline-flex items-center gap-1.5 text-micro font-medium px-2 py-0.5 rounded-full whitespace-nowrap ${statusStyle.badge}`}>
-                    <span className={`w-1.5 h-1.5 rounded-full ${statusStyle.dot}`} /> {fineStatusLabel(status, f.amount, amountPaid)}
-                  </span>
-                );
-              },
-            },
-            { header: 'Reason', className: 'max-w-xs truncate whitespace-normal', render: (f) => f.reason ?? '—' },
-            {
-              header: '',
-              className: 'text-right',
-              render: (f) => (
-                <EntryActions
-                  onView={() => setFineDrawer({ fine: f, startEditing: false })}
-                  onEdit={() => setFineDrawer({ fine: f, startEditing: true })}
-                  canEdit={canEdit}
-                />
+              key: 'driver', header: 'Driver',
+              cell: (f) => (
+                <Main title={f.driver ? <span onClick={(e) => e.stopPropagation()}><EntityLink type="driver" id={f.driver_id} label={f.driver.full_name} /></span> : 'Unknown'}
+                  sub={<>{f.vehicle && f.vehicle_id ? <span onClick={(e) => e.stopPropagation()}><EntityLink type="car" id={f.vehicle_id} label={f.vehicle.plate_number} className="font-mono" /></span> : 'No car'} · {formatDateLabelSafe(f.fine_date)}</>}
+                  tags={f.status === 'pending' ? <Label tone="attention">{AWAITING_MD}</Label> : undefined} />
               ),
             },
+            { key: 'reason', header: 'Reason', hide: 'md', cell: (f) => <p className="max-w-xs truncate text-fg-muted" title={f.reason ?? undefined}>{f.reason ?? '—'}</p> },
+            { key: 'amount', header: 'Amount', align: 'right', cell: (f) => <Num value={f.amount.toLocaleString('en-US')} sub={f.kind !== 'fine' ? fineKindLabel(f.kind) : 'RWF'} /> },
+            {
+              key: 'payment', header: 'Payment',
+              cell: (f) => {
+                const amountPaid = fineAmountPaid(f.id, finePayments);
+                const status = fineStatus(f.amount, amountPaid);
+                return <Label tone={status === 'paid' ? 'success' : status === 'partial' ? 'attention' : 'danger'}>{status === 'partial' ? `${amountPaid.toLocaleString('en-US')} paid` : fineStatusLabel(status, f.amount, amountPaid)}</Label>;
+              },
+            },
           ]}
+          actions={(f) => (
+            <span className="inline-flex items-center gap-1">
+              {canEdit && fineStatusOf(f) !== 'paid' && <button onClick={() => setLoggingPaymentFor(f)} className="btn-ghost text-caption px-2 py-1 hidden sm:inline-flex">Log payment</button>}
+              <EntryActions
+                onView={() => setFineDrawer({ fine: f, startEditing: false })}
+                onEdit={() => setFineDrawer({ fine: f, startEditing: true })}
+                canEdit={canEdit}
+              />
+            </span>
+          )}
         />
       )}
 

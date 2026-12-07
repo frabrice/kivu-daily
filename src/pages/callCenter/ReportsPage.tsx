@@ -15,6 +15,7 @@ import {
 } from '../../lib/ccReports';
 import { ChartCard, DailyBars, DailyLines, Delta, Empty, Kpi, MiniTable, RankBars, STATUS, dayList, longDay, usePalette } from '../../components/charts/kit';
 import { Label, PageHeader, UnderlineTabs } from '../../ui/kit';
+import { FilterChips, Fields, Main, Num, Table } from '../../ui/Table';
 import Modal from '../../components/Modal';
 import LiveTrip from '../../components/dispatch/LiveTrip';
 import { ShiftReportBody } from '../../components/callCenter/ShiftReportModal';
@@ -345,32 +346,41 @@ function Agents({ data, canEdit, rows, c, onOpen, onSaved }: { data: ReportData;
             </div>
           </div>
 
-          <div className="card overflow-x-auto">
-            <table className="w-full text-small min-w-[1240px]">
-              <thead><tr className="text-caption text-fg-subtle text-left border-b border-line-muted">
-                {['#', 'Agent', 'Score', 'Shifts', 'On time', 'Reports', 'Calls in / missed', 'Made per hour', 'Their dispatches', 'Team account (on shift)', 'App bookings on shift', 'Calls after trips', 'Branding yes'].map((h) => <th key={h} className="px-3 py-2 font-medium">{h}</th>)}
-              </tr></thead>
-              <tbody className="divide-y divide-line-muted">
-                {rows.map((r, i) => (
-                  <tr key={r.id} className="hover:bg-hover cursor-pointer" onClick={() => onOpen(r.id)}>
-                    <td className="px-3 py-2 text-fg-subtle tabular-nums">{i + 1}</td>
-                    <td className="px-3 py-2 font-medium whitespace-nowrap">{i === 0 && r.score != null && <Trophy size={12} className="inline text-attention mr-1 -mt-0.5" />}{r.name}{!r.active && <span className="text-fg-subtle font-normal"> (left)</span>}</td>
-                    <td className={`px-3 py-2 font-bold tabular-nums ${tone(r.score)}`}>{r.score ?? '—'}</td>
-                    <td className="px-3 py-2 tabular-nums">{r.sh.shifts} <span className="text-fg-muted">· {durationLabel(r.sh.minutes)}</span></td>
-                    <td className={`px-3 py-2 tabular-nums ${tone(pctOf(r.sh.onTime, r.sh.timed))}`}>{showPct(pctOf(r.sh.onTime, r.sh.timed))}</td>
-                    <td className="px-3 py-2 tabular-nums">{r.sh.withReport}/{r.sh.shifts}{r.sh.notEnded ? <span className="text-danger"> · {r.sh.notEnded} not ended</span> : null}</td>
-                    <td className="px-3 py-2 tabular-nums">{r.sh.received} / <span className={r.sh.missed ? 'text-danger' : ''}>{r.sh.missed}</span></td>
-                    <td className="px-3 py-2 tabular-nums">{r.sh.minutes ? (r.sh.made / (r.sh.minutes / 60)).toFixed(1) : '—'}</td>
-                    <td className="px-3 py-2 tabular-nums">{cell(r.mine)}</td>
-                    <td className="px-3 py-2 tabular-nums">{cell(r.teamHotline)}</td>
-                    <td className="px-3 py-2 tabular-nums">{cell(r.app)}</td>
-                    <td className={`px-3 py-2 tabular-nums ${tone(pctOf(r.calls.madeOnShift, r.calls.due))}`}>{r.calls.due ? `${r.calls.madeOnShift}/${r.calls.due} on shift` : '—'}<span className="text-fg-muted">{r.calls.byThem ? ` · ${r.calls.byThem} by them` : ''}</span></td>
-                    <td className="px-3 py-2 tabular-nums">{r.calls.reached ? `${r.calls.yes} of ${r.calls.reached} reached` : '—'}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <Table
+            rows={rows}
+            rowKey={(r) => r.id}
+            paged={false}
+            columns={[
+              {
+                key: 'agent', header: 'Agent',
+                cell: (r) => {
+                  const i = rows.indexOf(r);
+                  return <Main lead={<span className="w-5 text-right text-fg-subtle tabular-nums inline-block">{i + 1}</span>}
+                    title={<>{i === 0 && r.score != null && <Trophy size={12} className="inline text-attention mr-1 -mt-0.5" />}{r.name}{!r.active && <span className="text-fg-subtle font-normal"> (left)</span>}</>}
+                    sub={`${r.sh.shifts} shift${r.sh.shifts === 1 ? '' : 's'} · ${durationLabel(r.sh.minutes)}`} />;
+                },
+              },
+              { key: 'ontime', header: 'On time', align: 'right', hide: 'sm', cell: (r) => <span className={tone(pctOf(r.sh.onTime, r.sh.timed))}>{showPct(pctOf(r.sh.onTime, r.sh.timed))}</span> },
+              { key: 'reports', header: 'Reports', align: 'right', hide: 'md', cell: (r) => <Num value={`${r.sh.withReport}/${r.sh.shifts}`} sub={r.sh.notEnded ? <span className="text-danger">{r.sh.notEnded} not ended</span> : undefined} /> },
+              { key: 'calls', header: 'Calls in / missed', align: 'right', hide: 'lg', cell: (r) => <>{r.sh.received} / <span className={r.sh.missed ? 'text-danger' : ''}>{r.sh.missed}</span></> },
+              { key: 'score', header: 'Score', align: 'right', cell: (r) => <span className={`font-bold ${tone(r.score)}`}>{r.score ?? '—'}</span> },
+            ]}
+            expand={(r) => (
+              <div className="flex flex-wrap items-start gap-4">
+                <div className="flex-1 min-w-[260px]">
+                  <Fields cols={3} items={[
+                    { label: 'Made per hour', value: <span className="tabular-nums">{r.sh.minutes ? (r.sh.made / (r.sh.minutes / 60)).toFixed(1) : '—'}</span> },
+                    { label: 'Their dispatches', value: <span className="tabular-nums">{cell(r.mine)}</span> },
+                    { label: 'Team account (on shift)', value: <span className="tabular-nums">{cell(r.teamHotline)}</span> },
+                    { label: 'App bookings on shift', value: <span className="tabular-nums">{cell(r.app)}</span> },
+                    { label: 'Calls after trips', value: <span className={`tabular-nums ${tone(pctOf(r.calls.madeOnShift, r.calls.due))}`}>{r.calls.due ? `${r.calls.madeOnShift}/${r.calls.due} on shift` : '—'}<span className="text-fg-muted">{r.calls.byThem ? ` · ${r.calls.byThem} by them` : ''}</span></span> },
+                    { label: 'Branding yes', value: <span className="tabular-nums">{r.calls.reached ? `${r.calls.yes} of ${r.calls.reached} reached` : '—'}</span> },
+                  ]} />
+                </div>
+                <button className="btn-secondary" onClick={() => onOpen(r.id)}>Their shifts</button>
+              </div>
+            )}
+          />
         </>
       )}
       {canEdit && <AdminAccounts data={data} onSaved={onSaved} />}
@@ -437,37 +447,40 @@ function Bookings({ list, shifts, nameOf, initial, canCancel }: { list: Booking[
   const counts = (o: Outcome) => list.filter((b) => b.outcome === o).length;
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap gap-1.5 text-small">
-        {([['all', `All ${list.length}`], ['no_car', `No car ${counts('no_car')}`], ['cancelled_after', `Cancelled after driver ${counts('cancelled_after')}`], ['completed', `Completed ${counts('completed')}`], ['running', `Running ${counts('running')}`]] as [Outcome | 'all', string][]).map(([k, l]) => (
-          <button key={k} onClick={() => setOnly(k)} className={`px-2.5 py-1 rounded-full border ${only === k ? (k === 'no_car' ? 'border-danger bg-danger text-white' : 'border-brand bg-brand text-white') : 'border-line text-fg-muted'}`}>{l}</button>
-        ))}
-      </div>
+      <FilterChips value={only} onChange={setOnly} items={[
+        { key: 'all', label: 'All', n: list.length },
+        { key: 'no_car', label: 'No car', n: counts('no_car') },
+        { key: 'cancelled_after', label: 'Cancelled after driver', n: counts('cancelled_after') },
+        { key: 'completed', label: 'Completed', n: counts('completed') },
+        { key: 'running', label: 'Running', n: counts('running') },
+      ] as { key: Outcome | 'all'; label: string; n: number }[]} />
       {only === 'no_car' && shown.length > 0 && <p className="text-caption text-fg-muted">These clients asked for a ride and no driver accepted. Call them back: a hotline client can be dispatched again from Dispatch.</p>}
-      <div className="card overflow-x-auto">
-        {shown.length === 0 ? <Empty>No bookings here.</Empty> : (
-          <table className="w-full text-small min-w-[960px]">
-            <thead><tr className="text-caption text-fg-subtle text-left border-b border-line-muted">
-              {['When', 'Channel', 'Client', 'From → to', 'What happened', 'Wait', 'Refusals', 'Driver', 'Dispatched by', 'On shift'].map((h) => <th key={h} className="px-2 py-2 font-medium">{h}</th>)}
-            </tr></thead>
-            <tbody className="divide-y divide-line-muted">
-              {shown.map((b) => (
-                <tr key={b.key} className="hover:bg-hover cursor-pointer" onClick={() => setOpen(b)}>
-                  <td className="px-2 py-2 whitespace-nowrap tabular-nums">{longDay(b.day)} {kTime(b.at)}</td>
-                  <td className="px-2 py-2 whitespace-nowrap">{b.channel === 'app' ? <span className="flex items-center gap-1"><Smartphone size={12} /> App</span> : <span className="flex items-center gap-1"><PhoneIncoming size={12} /> {b.source === 'kivu_daily' ? 'Kivu Daily' : 'Dashboard'}</span>}</td>
-                  <td className="px-2 py-2"><p className="font-medium">{b.client ?? '—'}</p>{b.phone && <p className="text-caption text-fg-muted">{localPhone(b.phone)}</p>}</td>
-                  <td className="px-2 py-2 max-w-[240px]"><p className="truncate">{b.pickup ?? '—'}</p><p className="truncate text-fg-muted">→ {b.destination ?? '—'}</p></td>
-                  <td className="px-2 py-2 whitespace-nowrap"><Label tone={OUTCOME_TONE[b.outcome]}>{OUTCOME_SHORT[b.outcome]}</Label></td>
-                  <td className="px-2 py-2 tabular-nums">{fmtWait(b.acceptSecs)}</td>
-                  <td className="px-2 py-2 tabular-nums">{b.refusals ?? '—'}</td>
-                  <td className="px-2 py-2">{b.driver ?? '—'}{b.plate && <p className="text-caption text-fg-muted">{b.plate}</p>}</td>
-                  <td className="px-2 py-2 text-fg-muted">{b.channel === 'app' ? 'Client (app)' : b.by ? nameOf(b.by) : `Team${b.adminId ? ` (account #${b.adminId})` : ''}`}</td>
-                  <td className="px-2 py-2 text-fg-muted max-w-[160px] truncate">{onShift(b)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </div>
+      <Table
+        rows={shown}
+        rowKey={(b) => b.key}
+        pageKey="cc-bookings"
+        resetKey={only}
+        noun="bookings"
+        empty="No bookings here."
+        onRowClick={setOpen}
+        columns={[
+          {
+            key: 'client', header: 'Client',
+            cell: (b) => <Main title={b.client ?? '—'}
+              sub={<span className="inline-flex items-center gap-1 whitespace-nowrap">{longDay(b.day)} {kTime(b.at)} · {b.channel === 'app' ? <><Smartphone size={11} /> App</> : <><PhoneIncoming size={11} /> {b.source === 'kivu_daily' ? 'Kivu Daily' : 'Dashboard'}</>}{b.phone ? ` · ${localPhone(b.phone)}` : ''}</span>} />,
+          },
+          { key: 'route', header: 'From → to', hide: 'md', cell: (b) => <div className="min-w-0 max-w-[240px]"><p className="truncate">{b.pickup ?? '—'}</p><p className="truncate text-caption text-fg-muted">→ {b.destination ?? '—'}</p></div> },
+          {
+            key: 'outcome', header: 'What happened',
+            cell: (b) => <div><Label tone={OUTCOME_TONE[b.outcome]}>{OUTCOME_SHORT[b.outcome]}</Label><p className="text-caption text-fg-muted mt-0.5 whitespace-nowrap tabular-nums">wait {fmtWait(b.acceptSecs)}{b.refusals ? ` · ${b.refusals} refused` : ''}</p></div>,
+          },
+          { key: 'driver', header: 'Driver', hide: 'lg', cell: (b) => <div className="min-w-0"><p className="truncate">{b.driver ?? '—'}</p>{b.plate && <p className="text-caption text-fg-muted">{b.plate}</p>}</div> },
+          {
+            key: 'team', header: 'Dispatched by', hide: 'lg',
+            cell: (b) => <div className="min-w-0 max-w-[200px]"><p className="truncate">{b.channel === 'app' ? 'Client (app)' : b.by ? nameOf(b.by) : `Team${b.adminId ? ` (account #${b.adminId})` : ''}`}</p><p className="text-caption text-fg-muted truncate" title={onShift(b)}>On shift: {onShift(b)}</p></div>,
+          },
+        ]}
+      />
       {open && <BookingModal b={open} onClose={() => setOpen(null)} nameOf={nameOf} canCancel={canCancel} />}
     </div>
   );

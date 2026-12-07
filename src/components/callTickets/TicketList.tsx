@@ -1,10 +1,18 @@
-import { AlertTriangle, CalendarClock, ChevronRight, Inbox, Phone } from 'lucide-react';
+import { AlertTriangle, CalendarClock, Inbox } from 'lucide-react';
 import { CallTicket } from '../../lib/supabase';
-import { Pager, usePaged } from '../../ui/Pager';
+import { Main, Table } from '../../ui/Table';
 import { ageLabel, CATEGORY_LABEL, isOverdue, isResponseOverdue, STATUS_META, OUTCOME_LABEL } from '../../lib/callTickets';
 
-// One row per ticket: a priority stripe on the left, the caller and what
-// it's about, who has it, and how long the caller has been waiting.
+// One row per case, on the shared table (cleaner tables, MD Dec 2026): the
+// caller and what it's about, who has it, its status and how long the
+// caller has been waiting. A red / amber edge marks urgent and late cases.
+// The whole case opens in its drawer.
+const EDGE = {
+  emergency: '[&>td:first-child]:shadow-[inset_3px_0_0_theme(colors.red.700)]',
+  urgent: '[&>td:first-child]:shadow-[inset_3px_0_0_theme(colors.red.500)]',
+  late: '[&>td:first-child]:shadow-[inset_3px_0_0_theme(colors.amber.400)]',
+};
+
 export default function TicketList({
   tickets,
   personName,
@@ -18,50 +26,51 @@ export default function TicketList({
   showAssignee?: boolean;
   empty: string;
 }) {
-  const { rows, pager } = usePaged(tickets, { key: 'tickets' });
-  if (tickets.length === 0) {
-    return (
-      <div className="card p-10 text-center">
-        <Inbox size={22} className="mx-auto text-fg-subtle mb-2" />
-        <p className="text-small text-fg-subtle">{empty}</p>
-      </div>
-    );
-  }
+  const late = (t: CallTicket) => isResponseOverdue(t) || isOverdue(t);
   return (
-    <div>
-    <div className="card divide-y divide-line-muted overflow-hidden">
-      {rows.map((t) => {
-        const noResponse = isResponseOverdue(t);
-        const overdue = noResponse || isOverdue(t);
-        const callbackDue = !!t.callback_at && t.status !== 'closed' && new Date(t.callback_at).getTime() <= Date.now();
-        const status = STATUS_META[t.status];
-        return (
-          <button key={t.id} onClick={() => onOpen(t)} className="w-full flex items-stretch text-left hover:bg-hover transition-colors">
-            <span className={`w-1 shrink-0 ${t.priority === 'emergency' ? 'bg-red-700' : t.priority === 'urgent' ? 'bg-red-500' : overdue ? 'bg-amber-400' : 'bg-transparent'}`} aria-hidden />
-            <div className="flex-1 min-w-0 px-4 py-3">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-caption font-mono text-fg-subtle">{t.reference}</span>
-                {t.priority !== 'normal' && <span className={`text-micro font-bold px-1.5 py-0.5 rounded text-white ${t.priority === 'emergency' ? 'bg-red-700' : 'bg-red-500'}`}>{t.priority.toUpperCase()}</span>}
-                <span className={`text-micro font-medium px-1.5 py-0.5 rounded-full ${status.chip}`}>{status.label}</span>
-                {overdue && <span className="text-micro font-medium text-red-600 dark:text-red-400 flex items-center gap-0.5"><AlertTriangle size={10} /> {noResponse ? 'No response yet' : 'Overdue'}</span>}
-                {callbackDue && <span className="text-micro font-medium text-orange-600 flex items-center gap-0.5"><CalendarClock size={10} /> Call back now</span>}
+    <Table
+      rows={tickets}
+      rowKey={(t) => t.id}
+      pageKey="tickets"
+      noun="cases"
+      empty={{ icon: Inbox, title: empty }}
+      onRowClick={onOpen}
+      rowClassName={(t) => (t.priority === 'emergency' ? EDGE.emergency : t.priority === 'urgent' ? EDGE.urgent : late(t) ? EDGE.late : '')}
+      columns={[
+        {
+          key: 'caller', header: 'Caller',
+          cell: (t) => (
+            <Main title={t.caller_name}
+              tags={t.priority !== 'normal' ? <span className={`text-micro font-bold px-1.5 py-0.5 rounded text-white ${t.priority === 'emergency' ? 'bg-red-700' : 'bg-red-500'}`}>{t.priority.toUpperCase()}</span> : undefined}
+              sub={<>{t.situation ?? CATEGORY_LABEL[t.category]}{t.details ? <span className="text-fg-subtle"> · {t.details}</span> : null}</>} />
+          ),
+        },
+        {
+          key: 'who', header: showAssignee ? 'With' : 'Case', hide: 'md',
+          cell: (t) => (
+            <div className="min-w-0">
+              {showAssignee && <p className="truncate">{t.resolved_on_call ? `${t.outcome_kind ? OUTCOME_LABEL[t.outcome_kind] : 'Solved on the call'} · ${personName(t.created_by)}` : personName(t.assignee_id)}</p>}
+              <p className={`${showAssignee ? 'text-caption text-fg-muted' : ''} whitespace-nowrap`}><span className="font-mono">{t.reference}</span> · <span className="tabular-nums">{t.caller_phone}</span></p>
+            </div>
+          ),
+        },
+        {
+          key: 'status', header: 'Status',
+          cell: (t) => {
+            const noResponse = isResponseOverdue(t);
+            const callbackDue = !!t.callback_at && t.status !== 'closed' && new Date(t.callback_at).getTime() <= Date.now();
+            const s = STATUS_META[t.status];
+            return (
+              <div>
+                <span className={`label border-transparent ${s.chip}`}>{s.label}</span>
+                {late(t) ? <p className="text-caption font-medium text-danger flex items-center gap-1 mt-0.5 whitespace-nowrap"><AlertTriangle size={11} /> {noResponse ? 'No response yet' : 'Overdue'}</p>
+                  : callbackDue ? <p className="text-caption font-medium text-attention flex items-center gap-1 mt-0.5 whitespace-nowrap"><CalendarClock size={11} /> Call back now</p> : null}
               </div>
-              <p className="text-body font-semibold mt-1 truncate">{t.caller_name} <span className="font-normal text-fg-subtle">· {t.situation ?? CATEGORY_LABEL[t.category]}</span></p>
-              <p className="text-small text-fg-muted truncate">{t.details}</p>
-              <p className="text-caption text-fg-subtle mt-1 flex items-center gap-3 flex-wrap">
-                <span className="flex items-center gap-1"><Phone size={10} /> {t.caller_phone}</span>
-                {showAssignee && <span>{t.resolved_on_call ? `${t.outcome_kind ? OUTCOME_LABEL[t.outcome_kind] : 'Solved on the call'} · ${personName(t.created_by)}` : `With ${personName(t.assignee_id)}`}</span>}
-              </p>
-            </div>
-            <div className="flex flex-col items-end justify-center gap-1 px-3 shrink-0">
-              <span className={`text-caption font-medium ${overdue ? 'text-red-600 dark:text-red-400' : 'text-fg-subtle'}`}>{ageLabel(t.created_at)}</span>
-              <ChevronRight size={15} className="text-fg-subtle" />
-            </div>
-          </button>
-        );
-      })}
-    </div>
-    <Pager pager={pager} noun="cases" />
-    </div>
+            );
+          },
+        },
+        { key: 'age', header: 'Waiting', align: 'right', cell: (t) => <span className={`text-caption font-medium ${late(t) ? 'text-danger' : 'text-fg-muted'}`}>{ageLabel(t.created_at)}</span> },
+      ]}
+    />
   );
 }
