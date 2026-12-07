@@ -16,6 +16,7 @@ const ACTIONS: Action[] = [
   { label: 'Reconciliation', hint: 'Bank against the books', icon: Scale, to: '/finance/reconciliation' },
   { label: 'Bank accounts', hint: 'Balances', icon: Landmark, to: '/finance/accounts' },
   { label: 'Revenue', hint: 'What Kivu Ride earned', icon: Coins, to: '/finance/revenue' },
+  { label: 'Recovery', hint: 'Drivers this week, day by day', icon: Scale, to: '/recovery' },
   { label: 'Invoices', hint: 'Company accounts', icon: Receipt, to: '/trips/invoices' },
 ];
 
@@ -44,7 +45,7 @@ export default function FinanceHome() {
         story={story}
         stats={[
           { label: 'Cash now', value: rwfShort(desk.cash), sub: `${desk.accounts.length} account${desk.accounts.length === 1 ? '' : 's'}`, to: '/finance/accounts' },
-          { label: 'Owed to us', value: rwfShort(desk.owed.total), sub: desk.owed.b30p ? `${rwfShort(desk.owed.b30p)} over 30 days` : 'Nothing over 30 days', to: '/fleet/deposits' },
+          { label: 'Owed to us', value: rwfShort(desk.owed.total), sub: desk.owed.b30p ? `${rwfShort(desk.owed.b30p)} over 30 days` : 'Nothing over 30 days', to: '/recovery' },
           { label: 'This week', value: `+${rwfShort(in7)}`, sub: `${rwfShort(out7)} out · ${in7 - out7 >= 0 ? '+' : ''}${rwfShort(in7 - out7)} net`, to: '/finance/ledger' },
         ]}
         visual={<River inn={inn} out={out} accent={THEME.accent} warm="#F2A65A" />} />}

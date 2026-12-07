@@ -61,11 +61,11 @@ export default function FleetOverview() {
 
       <StatGrid cols={4}>
         <StatCard to="/fleet/cars" icon={Gauge} label="Cars working today" value={`${todayCars?.working ?? 0}/${vehicles.length}`} spark={workingSpark} sub={todayCars?.rest ? `${todayCars.rest} on their rest day` : 'With a paid-up driver'} />
-        {showMoney && <StatCard to="/fleet/deposits" icon={BadgeCheck} label="Drivers paid up" value={`${rows.length - notPaid.length}/${rows.length}`} tone={notPaid.length ? 'danger' : 'success'} sub={owed ? `${rwf(owed)} owed for days driven` : 'Nobody owes'} />}
-        {showMoney && <StatCard to="/fleet/deposits" icon={Wallet} label="Collected (7 days)" value={rwf(collected7)} spark={dailyCollected} delta={collectedPrev7 ? { text: `${collected7 >= collectedPrev7 ? '▲' : '▼'} ${Math.abs(Math.round(((collected7 - collectedPrev7) / collectedPrev7) * 100))}%`, good: collected7 >= collectedPrev7 } : undefined} sub="vs the 7 days before" />}
+        {showMoney && <StatCard to="/recovery" icon={BadgeCheck} label="Drivers paid up" value={`${rows.length - notPaid.length}/${rows.length}`} tone={notPaid.length ? 'danger' : 'success'} sub={owed ? `${rwf(owed)} owed for days driven` : 'Nobody owes'} />}
+        {showMoney && <StatCard to="/recovery" icon={Wallet} label="Collected (7 days)" value={rwf(collected7)} spark={dailyCollected} delta={collectedPrev7 ? { text: `${collected7 >= collectedPrev7 ? '▲' : '▼'} ${Math.abs(Math.round(((collected7 - collectedPrev7) / collectedPrev7) * 100))}%`, good: collected7 >= collectedPrev7 } : undefined} sub="vs the 7 days before" />}
         <StatCard to="/fleet/days-off" icon={CalendarOff} label="On days off now" value={pausedNow.length} sub={pendingPauses.length ? `${pendingPauses.length} waiting for approval` : 'None waiting for approval'} tone={pendingPauses.length ? 'attention' : undefined} />
         <StatCard to="/fleet/cars" icon={CircleSlash} label="Cars with no driver" value={noDriverCars.length} tone={noDriverCars.length ? 'danger' : undefined} sub="Earn nothing until assigned" />
-        {showMoney && <StatCard to="/fleet/fines" icon={Receipt} label="Fines unpaid" value={rwf(finesUnpaid)} tone={finesUnpaid ? 'attention' : undefined} sub={`${fines.length} fines in total`} />}
+        {showMoney && <StatCard to="/recovery/fines" icon={Receipt} label="Fines unpaid" value={rwf(finesUnpaid)} tone={finesUnpaid ? 'attention' : undefined} sub={`${fines.length} fines in total`} />}
         <StatCard to="/fleet/cars" icon={FileWarning} label="Licences due (30 days)" value={licences.length} tone={licences.some((v) => (v.rura_license_expiry_date ?? '') < t) ? 'danger' : licences.length ? 'attention' : undefined} sub={licences[0] ? `Next: ${licences[0].plate_number}` : 'All fine'} />
         <StatCard to="/fleet/drivers" icon={Truck} label="Ready to start" value={stageCounts.find((s) => s.key === 'ready')?.n ?? 0} sub="Drivers waiting for a car" />
       </StatGrid>

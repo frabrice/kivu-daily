@@ -1,5 +1,5 @@
 import { lazy, LazyExoticComponent, ComponentType } from 'react';
-import { Bell, Contact, Eye,
+import { Bell, Contact, Eye, HandCoins,
   Activity, AlertTriangle, ArrowLeftRight, BarChart3, BookOpen, Calendar, CalendarClock, CalendarOff, Car, CarFront, ClipboardCheck,
   Route, Flag, Inbox, FileSignature, FileText, Gauge, Headphones, HelpCircle, Home, Image as ImageIcon, Landmark, LayoutDashboard, ListTodo, LucideIcon, Mail,
   Megaphone, MessageSquare, Package, Paintbrush, PhoneCall, PhoneIncoming, Radio, Receipt, Rocket, Search, Settings, Shield, ShieldCheck,
@@ -65,6 +65,7 @@ const A = {
 
 const md = (a: Access) => a.isMd;
 const staff = (a: Access) => !a.isMd;
+const rec = (a: Access) => a.in('fleet', 'finance', 'it');
 
 export const MODULES: ModuleDef[] = [
   {
@@ -104,18 +105,26 @@ export const MODULES: ModuleDef[] = [
       { id: 'fleet-overview', path: '/fleet', label: 'Overview', icon: Gauge, component: L(() => import('../pages/os/FleetOverview')), can: (a) => a.in('fleet', 'it', 'finance') },
       { id: 'fleet-under-management', path: '/fleet/under-management', label: 'Under Management', icon: CarFront, component: L(() => import('../pages/fleet/UnderManagementPage')), can: (a) => a.in('fleet', 'it', 'finance'), keywords: 'online offline app drivers shift driving now live ours on shift sync kivu ride app fleet companies owners to confirm differences link create', description: 'Every car we manage and its drivers, in Kivu Daily and the Kivu Ride app: who is online, who is on shift, and what differs.' },
       { id: 'fleet-performance', path: '/fleet/performance', label: 'Driver performance', icon: Activity, component: L(() => import('../pages/fleet/DriverPerformancePage')), can: (a) => a.in('fleet', 'it', 'finance'), keywords: 'performance online hours trips offers ignored refused accepted acceptance rate stats drivers app', description: 'Every driver on a car we manage: time online in their shift, trips done, and the offers they accept, refuse or ignore.' },
-      { id: 'fleet-fresh-start', path: '/fleet/fresh-start', label: 'Start afresh', icon: Sparkles, component: L(() => import('../pages/close/FreshStartPage')), can: md, keywords: 'fresh start reset drivers new contract archive 45k solo', description: 'Start drivers on a new contract, their old records archived.' },
       { id: 'fleet-drivers', path: '/fleet/drivers', label: 'Drivers', icon: Truck, component: L(() => import('../pages/fleet/FleetPipelinePage')), can: (a) => a.in('fleet', 'it', 'finance'), keywords: 'pipeline' },
       { id: 'fleet-cars', path: '/fleet/cars', label: 'Cars', icon: Car, component: LS(() => import('../pages/fleet/FleetVehiclesPage'), 'CarsStrip'), can: (a) => a.in('fleet', 'it', 'finance'), keywords: 'vehicles' },
-      { id: 'fleet-deposits', path: '/fleet/deposits', label: 'Deposits', icon: Wallet, component: L(() => import('../pages/fleet/FleetDepositsPage')), can: (a) => a.in('fleet', 'it', 'finance'), badge: 'overdueDeposits', group: 'Money' },
-      { id: 'fleet-fines', path: '/fleet/fines', label: 'Fines', icon: Receipt, component: LS(() => import('../pages/fleet/FleetFinesPage'), 'FinesStrip'), can: (a) => a.in('fleet', 'it', 'finance'), group: 'Money' },
-      { id: 'fleet-car-money', path: '/fleet/car-money', label: 'Cars: should vs did', icon: Car, component: L(() => import('../pages/fleet/CarMoneyPage')), can: (a) => a.in('fleet', 'finance', 'it'), group: 'Money', keywords: 'car by car expected collected lost defaulted replaced freelance every franc', description: 'Every car: what it should have brought, what it did, who defaulted and who replaced them.' },
+      { id: 'fleet-trips', path: '/fleet/trips', label: 'Trips', icon: Route, component: L(() => import('../pages/os/TripsPage')), can: (a) => a.in('fleet', 'it'), keywords: 'rides trips stats platform', description: 'The trips our drivers make, and their numbers.' },
       { id: 'fleet-freelancers', path: '/fleet/freelancers', label: 'Freelance drivers', icon: UserCog, component: L(() => import('../pages/fleet/FreelancersPage')), can: (a) => a.in('fleet', 'finance', 'it'), group: 'Money', keywords: 'freelance part-time cover shift 30k pool replacement', description: 'The pool that covers a shift the same day a driver does not pay.' },
       { id: 'fleet-days-off', path: '/fleet/days-off', label: 'Days off', icon: CalendarOff, component: LS(() => import('../pages/fleet/DriverPausesPage'), 'DaysOffStrip'), can: (a) => a.in('fleet', 'it', 'finance'), badge: 'pendingPauses', group: 'Money', keywords: 'pauses sick garage' },
       { id: 'fleet-contracts', path: '/fleet/contracts', label: 'Contracts', icon: FileSignature, component: L(() => import('../pages/os/LegalDocsPage').then((m) => ({ default: m.FleetContractsPage }))), can: (a) => a.in('fleet', 'it', 'finance'), badge: 'missingContracts', keywords: 'contract termination letter amendment signed stamped missing documents', description: 'Signed and stamped driver contracts, amendments and termination letters — and what is missing.' },
-      { id: 'fleet-leaderboard', path: '/fleet/leaderboard', label: 'Leaderboard', icon: Trophy, component: L(() => import('../pages/fleet/DepositLeaderboardPage')), can: (a) => a.in('fleet', 'it', 'finance'), group: 'Money' },
       { id: 'fleet-branding', path: '/fleet/branding', label: 'Branding & devices', icon: Paintbrush, component: L(() => import('../pages/fleet/BrandingDevicesPage')), can: (a) => a.in('fleet', 'it'), badge: 'carFollowups', group: 'Partners' },
       { id: 'non-insider', path: '/non-insider', label: 'Non-Insider', icon: CarFront, component: L(() => import('../pages/nonInsider/NonInsiderPage')), can: (a) => a.in('fleet', 'it'), group: 'Partners', keywords: 'platform drivers cars partners' },
+    ],
+  },
+  {
+    id: 'recovery', label: 'Recovery', icon: HandCoins, base: '/recovery', shortcut: 'g y',
+    pages: [
+      { id: 'recovery-week', path: '/recovery', label: 'This week', icon: Wallet, component: L(() => import('../pages/recovery/RecoveryWeekPage')), can: rec, keywords: 'deposits payments versement daily week drivers owe', description: 'Every driver of the week, day by day: paid, part paid, not paid.' },
+      { id: 'recovery-weeks', path: '/recovery/weeks', label: 'Open & close weeks', icon: CalendarCheck, component: L(() => import('../pages/recovery/RecoveryWeeksPage')), can: rec, keywords: 'open week close week reconciliation saturday carried balance', description: 'Open the week with every driver, close it on Saturday.' },
+      { id: 'recovery-history', path: '/recovery/history', label: 'Week history', icon: Activity, component: L(() => import('../pages/recovery/RecoveryHistoryPage')), can: rec, keywords: 'performance weekly consistency drivers', description: 'How every driver did, week after week.' },
+      { id: 'recovery-fines', path: '/recovery/fines', label: 'Fines', icon: Receipt, component: LS(() => import('../pages/fleet/FleetFinesPage'), 'FinesStrip'), can: rec },
+      { id: 'recovery-payments', path: '/recovery/payments', label: 'Payments log', group: 'Records', icon: Wallet, component: L(() => import('../pages/fleet/FleetDepositsPage')), can: rec, badge: 'overdueDeposits' },
+      { id: 'recovery-cars', path: '/recovery/cars', label: 'Cars: should vs did', group: 'Records', icon: Car, component: L(() => import('../pages/fleet/CarMoneyPage')), can: rec, keywords: 'car by car expected collected lost defaulted replaced freelance every franc', description: 'Every car: what it should have brought, what it did, who defaulted and who replaced them.' },
+      { id: 'recovery-leaderboard', path: '/recovery/leaderboard', label: 'Leaderboard', group: 'Records', icon: Trophy, component: L(() => import('../pages/fleet/DepositLeaderboardPage')), can: rec },
     ],
   },
   {
@@ -292,8 +301,8 @@ export function pageOfPath(path: string, a: Access): PageDef | null {
 // Old in-app keys (setActive('fleet') etc.) -> addresses.
 export const LEGACY_PATH: Record<string, string> = {
   dashboard: '/', home: '/', tasks: '/me/tasks', calendar: '/me/calendar', analytics: '/me/analytics', comments: '/me/comments',
-  from_call_center: '/me/cases', fleet: '/fleet', fleet_pipeline: '/fleet/drivers', fleet_vehicles: '/fleet/cars', fleet_deposits: '/fleet/deposits',
-  fleet_fines: '/fleet/fines', fleet_leaderboard: '/fleet/leaderboard', fleet_branding: '/fleet/branding', driver_pauses: '/fleet/days-off',
+  from_call_center: '/me/cases', fleet: '/fleet', fleet_pipeline: '/fleet/drivers', fleet_vehicles: '/fleet/cars', fleet_deposits: '/recovery',
+  fleet_fines: '/recovery/fines', fleet_leaderboard: '/recovery/leaderboard', fleet_branding: '/fleet/branding', driver_pauses: '/fleet/days-off',
   non_insider: '/non-insider', finance: '/finance', finance_dashboard: '/finance', finance_vehicle_owners: '/finance/owners',
   finance_newsletters: '/finance/newsletters', finance_ledger: '/finance/ledger', finance_deposit_confirmations: '/finance/confirmations', call_center: '/call-center', call_center_tickets: '/call-center/cases', call_analytics: '/call-center/analytics',
   marketing: '/growth/campaigns', social: '/growth/content', it_hub: '/product/issues', performance: '/insights', departments: '/people',

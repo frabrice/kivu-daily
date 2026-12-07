@@ -110,7 +110,7 @@ export default function CommandCenter() {
             <div className="grid grid-cols-3 gap-2 mt-5">
               {[
                 { label: 'Collected · 7 days', value: pulse ? rwfShort(pulse.collected7) : '—', sub: pulse?.collectedPrev7 ? `${pulse.collected7 >= pulse.collectedPrev7 ? '▲' : '▼'} ${Math.abs(Math.round(((pulse.collected7 - pulse.collectedPrev7) / pulse.collectedPrev7) * 100))}% on last week` : undefined, to: '/insights' },
-                { label: 'Drivers paid up', value: pulse ? `${pulse.paidUp}/${pulse.drivers}` : '—', sub: pulse?.owed ? `${rwfShort(pulse.owed)} owed` : 'Nobody owes', to: '/fleet/deposits' },
+                { label: 'Drivers paid up', value: pulse ? `${pulse.paidUp}/${pulse.drivers}` : '—', sub: pulse?.owed ? `${rwfShort(pulse.owed)} owed` : 'Nobody owes', to: '/recovery' },
                 { label: 'Team today', value: totalToday ? `${Math.round((doneToday / totalToday) * 100)}%` : '—', sub: `${doneToday}/${totalToday} tasks done`, to: '/people/today' },
               ].map((x) => (
                 <Link key={x.label} to={x.to} className="rounded-[14px] px-3 py-2.5 min-w-0 block hover:brightness-125" style={{ background: 'rgba(255,255,255,.08)' }}>
@@ -150,7 +150,7 @@ export default function CommandCenter() {
       {pulse ? (
         <StatGrid cols={4}>
           <StatCard to="/fleet" icon={Gauge} label="Cars working now" value={`${pulse.carsWorking}/${pulse.cars}`} spark={pulse.carsSpark} sub={pulse.rest ? `${pulse.rest} on their rest day` : 'With a paid-up driver'} />
-          <StatCard to="/fleet/deposits" icon={BadgeCheck} label="Drivers paid up" value={`${pulse.paidUp}/${pulse.drivers}`} tone={pulse.notPaid.length ? 'danger' : 'success'} sub={pulse.owed ? `${rwf(pulse.owed)} owed for days driven` : 'Nobody owes'} />
+          <StatCard to="/recovery" icon={BadgeCheck} label="Drivers paid up" value={`${pulse.paidUp}/${pulse.drivers}`} tone={pulse.notPaid.length ? 'danger' : 'success'} sub={pulse.owed ? `${rwf(pulse.owed)} owed for days driven` : 'Nobody owes'} />
           <StatCard to="/insights" icon={Wallet} label="Collected (7 days)" value={rwfShort(pulse.collected7)} spark={pulse.dailyCollected}
             delta={pulse.collectedPrev7 ? { text: `${pulse.collected7 >= pulse.collectedPrev7 ? '▲' : '▼'} ${Math.abs(Math.round(((pulse.collected7 - pulse.collectedPrev7) / pulse.collectedPrev7) * 100))}%`, good: pulse.collected7 >= pulse.collectedPrev7 } : undefined} sub={`${rwf(pulse.collectedToday)} today`} />
           <StatCard to="/finance" icon={Coins} label="Kivu revenue (30 days)" value={rwfShort(pulse.revenue30)} sub="Margin, fees and other income" />

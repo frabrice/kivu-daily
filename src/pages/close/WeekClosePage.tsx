@@ -1,17 +1,16 @@
-import { Fragment, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { CalendarCheck, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, CircleDashed, Lock, Unlock, Plus, Truck, UserRound, Users2 } from 'lucide-react';
+import { CalendarCheck, CheckCircle2, ChevronLeft, ChevronRight, CircleDashed, Lock, Unlock, Truck, UserRound, Users2 } from 'lucide-react';
 import { useAuth } from '../../lib/auth';
 import { useAccess } from '../../os/access';
 import { shiftDay } from '../../lib/fleet';
 import { todayStr } from '../../lib/utils';
 import {
-  CloseArea, DEPT_CHECKLISTS, DriverWeekRow, driverWeekRows, OwnerWeekRow, ownerWeekRows, reopenWeek, useDriverWeek, useOwnerWeek,
+  CloseArea, DEPT_CHECKLISTS, OwnerWeekRow, ownerWeekRows, reopenWeek, useOwnerWeek,
   useSaveWeekClose, useWeekCloses, WeekClose, weekEndOf, weekLabel, weekStartOf, weekToClose,
 } from '../../lib/weekClose';
 import { Box, EmptyState, Label, PageHeader, rwf, StatCard, StatGrid, UnderlineTabs } from '../../ui/kit';
-import LogDepositDrawer from '../../components/fleet/LogDepositDrawer';
 
 // The Saturday close (MD, 6 Dec 2026): every Saturday the week (Sunday to
 // Saturday) is checked and closed. Drivers: did everyone pay? Owners: is
@@ -54,7 +53,12 @@ export default function WeekClosePage() {
 
       <UnderlineTabs tabs={tabs.map((t) => ({ ...t, label: `${t.label}${closeOf(t.key === 'departments' ? (access.dept ?? '') : t.key)?.status === 'closed' && t.key !== 'departments' ? ' ✓' : ''}` }))} value={tab} onChange={setTab} />
 
-      {tab === 'drivers' && <DriversTab week={week} close={closeOf('drivers')} />}
+      {tab === 'drivers' && (
+        <div className="card p-5 flex flex-wrap items-center gap-3">
+          <p className="flex-1 text-body">Drivers are closed in <b>Recovery</b>: every driver's week, day by day, and the close that carries each balance into the next week.{closeOf('drivers')?.status === 'closed' ? ' This week is closed.' : ''}</p>
+          <Link to="/recovery/weeks" className="btn-primary">Open Recovery</Link>
+        </div>
+      )}
       {tab === 'owners' && <OwnersTab week={week} close={closeOf('owners')} />}
       {tab === 'departments' && <DepartmentsTab week={week} closes={closes} />}
     </div>
@@ -136,119 +140,8 @@ function Chips<K extends string>({ value, onChange, items }: { value: K; onChang
   );
 }
 
-function Balance({ n }: { n: number }) {
-  if (n < 0) return <Label tone="danger">Owes {rwf(-n)}</Label>;
-  if (n === 0) return <Label tone="success">Paid up</Label>;
-  return <Label tone="success">Ahead {rwf(n)}</Label>;
-}
 
 // ------------------------------------------------------------ drivers
-
-function DriversTab({ week, close }: { week: string; close: WeekClose | null }) {
-  const { data, isLoading, refetch } = useDriverWeek(week);
-  const [filter, setFilter] = useState<'all' | 'owe' | 'ok' | 'unconfirmed'>('all');
-  const [open, setOpen] = useState<string | null>(null);
-  const [logging, setLogging] = useState<DriverWeekRow | null>(null);
-  const rows = useMemo(() => (data ? driverWeekRows(data, week) : []), [data, week]);
-  const owe = rows.filter((r) => r.balance < 0);
-  const unconfirmed = rows.filter((r) => r.unconfirmed > 0);
-  const shown = filter === 'owe' ? owe : filter === 'ok' ? rows.filter((r) => r.balance >= 0) : filter === 'unconfirmed' ? unconfirmed : rows;
-  const due = rows.reduce((s, r) => s + r.due, 0);
-  const paid = rows.reduce((s, r) => s + r.paid, 0);
-  const short = owe.reduce((s, r) => s - r.balance, 0);
-  const locked = close?.status === 'closed';
-
-  if (isLoading) return <div className="space-y-2">{[0, 1, 2, 3].map((i) => <div key={i} className="skeleton h-12 rounded-lg" />)}</div>;
-  return (
-    <div className="space-y-4">
-      <StatGrid cols={4}>
-        <StatCard label="Due this week" value={rwf(due)} sub={`${rows.length} drivers`} />
-        <StatCard label="Collected" value={rwf(paid)} sub={unconfirmed.length ? `${unconfirmed.length} not confirmed yet` : 'All confirmed'} tone={paid >= due ? 'success' : undefined} />
-        <StatCard label="Still owed" value={rwf(short)} tone={short > 0 ? 'danger' : 'success'} sub={short > 0 ? 'At the end of the week' : 'Nobody owes'} />
-        <StatCard label="Drivers who owe" value={`${owe.length} / ${rows.length}`} tone={owe.length ? 'danger' : 'success'} />
-      </StatGrid>
-
-      <Box padded={false} title="Every driver this week" right={
-        <Chips value={filter} onChange={setFilter} items={[
-          { key: 'all', label: 'All', n: rows.length }, { key: 'owe', label: 'Owe', n: owe.length },
-          { key: 'ok', label: 'Paid up', n: rows.length - owe.length }, { key: 'unconfirmed', label: 'Not confirmed', n: unconfirmed.length },
-        ]} />
-      }>
-        {shown.length === 0 ? <EmptyState title={filter === 'owe' ? 'Nobody owes. ' : 'No drivers here'} /> : (
-          <table className="w-full text-body">
-            <thead>
-              <tr className="text-left text-micro uppercase tracking-wide text-fg-subtle border-b border-line">
-                <th className="px-4 py-2 font-semibold">Driver</th>
-                <th className="px-2 py-2 font-semibold text-right hidden sm:table-cell">Due</th>
-                <th className="px-2 py-2 font-semibold text-right">Paid</th>
-                <th className="px-4 py-2 font-semibold text-right">End of week</th>
-              </tr>
-            </thead>
-            <tbody>
-              {shown.map((r) => {
-                const isOpen = open === r.driver.id;
-                return (
-                  <Fragment key={r.driver.id}>
-                    <tr onClick={() => setOpen(isOpen ? null : r.driver.id)} className={`border-b border-line cursor-pointer ${isOpen ? 'bg-hover/50' : 'hover:bg-hover/40'}`}>
-                      <td className="px-4 py-2.5">
-                        <div className="flex items-center gap-2">
-                          <ChevronDown size={14} className={`text-fg-subtle transition-transform ${isOpen ? '' : '-rotate-90'}`} />
-                          <div className="min-w-0">
-                            <p className="font-medium truncate">{r.driver.full_name}</p>
-                            <p className="text-caption text-fg-muted">{r.car ?? 'No car'}</p>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="px-2 py-2.5 text-right tabular-nums text-fg-muted hidden sm:table-cell">{rwf(r.due)}</td>
-                      <td className="px-2 py-2.5 text-right tabular-nums">{rwf(r.paid)}{r.unconfirmed > 0 && <span className="block text-caption text-attention">{rwf(r.unconfirmed)} not confirmed</span>}</td>
-                      <td className="px-4 py-2.5 text-right"><Balance n={r.balance} /></td>
-                    </tr>
-                    {isOpen && (
-                      <tr className="border-b border-line bg-inset/40">
-                        <td colSpan={4} className="px-4 py-3">
-                          <div className="flex flex-wrap items-start gap-4">
-                            <div className="flex-1 min-w-[240px]">
-                              <p className="text-micro font-semibold uppercase tracking-wide text-fg-subtle mb-1.5">Payments this week</p>
-                              {r.payments.length === 0 ? <p className="text-caption text-fg-muted">None recorded.</p> : (
-                                <ul className="space-y-1">
-                                  {r.payments.sort((a, b) => a.paid_date.localeCompare(b.paid_date)).map((p) => (
-                                    <li key={p.id} className="flex items-center gap-3 text-caption">
-                                      <span className="w-24 text-fg-muted">{new Date(`${p.paid_date}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })}</span>
-                                      <span className="tabular-nums font-medium">{rwf(Number(p.amount))}</span>
-                                      <span className="text-fg-subtle">{p.payment_method === 'bank' ? p.bank_name ?? 'Bank' : 'MoMo'}</span>
-                                      {p.status !== 'confirmed' && <Label tone="attention">Not confirmed</Label>}
-                                    </li>
-                                  ))}
-                                </ul>
-                              )}
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <Link className="btn-ghost" to={`/fleet/drivers/${r.driver.id}`}>Open driver</Link>
-                              {!locked && <button className="btn-primary" onClick={() => setLogging(r)}><Plus size={14} /> Record a payment</button>}
-                            </div>
-                          </div>
-                        </td>
-                      </tr>
-                    )}
-                  </Fragment>
-                );
-              })}
-            </tbody>
-          </table>
-        )}
-      </Box>
-
-      <CloseBar area="drivers" week={week} close={close} needsNote={owe.length > 0 || unconfirmed.length > 0}
-        ready={owe.length === 0 && unconfirmed.length === 0}
-        readyText={owe.length ? `${owe.length} ${owe.length === 1 ? 'driver owes' : 'drivers owe'} ${rwf(short)}` : unconfirmed.length ? `${unconfirmed.length} payments wait for the MD to confirm` : 'Every driver paid and every payment is confirmed'}
-        summary={{ due, paid, short, drivers: rows.length, owe: owe.map((r) => ({ id: r.driver.id, name: r.driver.full_name, owes: -r.balance })) }} />
-
-      {logging && data && (
-        <LogDepositDrawer driver={logging.driver} deposits={data.deposits} onClose={() => setLogging(null)} onSaved={() => { setLogging(null); refetch(); }} />
-      )}
-    </div>
-  );
-}
 
 // ------------------------------------------------------------ owners
 

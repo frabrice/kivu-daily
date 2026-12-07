@@ -12,11 +12,11 @@ const THEME: Theme = APP_THEME;
 
 const ACTIONS: Action[] = [
   { label: 'Under management', hint: 'Every car, right now', icon: ShieldCheck, to: '/fleet/under-management' },
-  { label: 'Deposits', hint: 'Who paid, who owes', icon: Banknote, to: '/fleet/deposits' },
+  { label: 'Trips', hint: 'What our drivers make', icon: Banknote, to: '/fleet/trips' },
   { label: 'Drivers', hint: 'Contracts and pipeline', icon: Users, to: '/fleet/drivers' },
   { label: 'Cars', hint: 'Plates, licences, owners', icon: Car, to: '/fleet/cars' },
   { label: 'Days off', hint: 'Approve and track', icon: CalendarOff, to: '/fleet/days-off' },
-  { label: 'Fines', hint: 'Record and collect', icon: Gavel, to: '/fleet/fines' },
+  { label: 'Recovery', hint: 'This week, day by day', icon: Gavel, to: '/recovery' },
 ];
 
 // Fleet: every car on the road, every driver paid up. The hero's road carries
@@ -42,8 +42,8 @@ export default function FleetHome() {
         story={story}
         stats={[
           { label: 'Working today', value: `${working}/${vehicles.length}`, sub: day ? `${day.paused} off · ${day.rest} resting · ${day.no_driver} no driver` : undefined, to: '/fleet/under-management' },
-          showMoney ? { label: 'Collected today', value: rwf(collectedToday), sub: `${rows.length - owing.length}/${rows.length} paid up`, to: '/fleet/deposits' } : { label: 'Drivers on the road', value: onRoad.length, to: '/fleet/drivers' },
-          { label: 'Not paid up', value: owing.length, sub: showMoney ? (owed ? `${rwf(owed)} owed` : 'Nobody owes') : 'drivers', to: '/fleet/deposits' },
+          showMoney ? { label: 'Collected today', value: rwf(collectedToday), sub: `${rows.length - owing.length}/${rows.length} paid up`, to: '/recovery' } : { label: 'Drivers on the road', value: onRoad.length, to: '/fleet/drivers' },
+          { label: 'Not paid up', value: owing.length, sub: showMoney ? (owed ? `${rwf(owed)} owed` : 'Nobody owes') : 'drivers', to: '/recovery' },
         ]}
         visual={<Road working={working} total={vehicles.length} accent={THEME.accent} />} />}
       overview={<FleetOverview />} />

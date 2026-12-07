@@ -63,7 +63,7 @@ export function useFinanceDesk() {
       if (left <= 0) continue;
       const days = Math.max(1, daysBetween(f.fine_date, t));
       const who = (f as unknown as { driver?: { full_name?: string } }).driver?.full_name?.trim() ?? 'A driver';
-      add('Fine', who, left, days, '/fleet/fines'); line('Fines', left, days);
+      add('Fine', who, left, days, '/recovery/fines'); line('Fines', left, days);
     }
     for (const i of inv.data ?? []) {
       const left = Number(i.total) - Number(i.amount_paid ?? 0);
@@ -106,7 +106,7 @@ export function useFinanceDesk() {
     const lateInvoices = (inv.data ?? []).filter((i) => i.due_date && i.due_date < t && Number(i.total) - Number(i.amount_paid ?? 0) > 0);
     if (lateInvoices.length) flags.push({ text: `${lateInvoices.length} company invoice${lateInvoices.length === 1 ? ' is' : 's are'} past the due date`, to: '/trips/invoices' });
     const longOwing = rows.filter((r) => r.kind === 'Deposit' && r.days > 7);
-    if (longOwing.length) flags.push({ text: `${longOwing.length} driver${longOwing.length === 1 ? ' has' : 's have'} owed for more than a week`, to: '/fleet/deposits' });
+    if (longOwing.length) flags.push({ text: `${longOwing.length} driver${longOwing.length === 1 ? ' has' : 's have'} owed for more than a week`, to: '/recovery' });
     const oldPending = toCheck.filter((x) => x.transaction_date < addDays(t, -7));
     if (oldPending.length) flags.push({ text: `${oldPending.length} ledger entr${oldPending.length === 1 ? 'y has' : 'ies have'} waited more than a week to be checked`, to: '/finance/ledger' });
 
