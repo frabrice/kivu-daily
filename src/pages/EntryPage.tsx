@@ -6,7 +6,7 @@ import { supabase } from '../lib/supabase';
 import { useAuth } from '../lib/auth';
 import { useTheme } from '../lib/theme';
 import { kFormat } from '../lib/kigali';
-import { IDLE_MINUTES, IDLE_NOTE, markActive } from '../lib/idle';
+import { IDLE_LABEL, IDLE_NOTE, markActive } from '../lib/idle';
 
 // The entry room: a door into Kivu Daily. Click the door (or press Enter)
 // and it swings open onto the sign-in. The doors along the bottom open the
@@ -161,7 +161,7 @@ export default function EntryPage() {
                   <p className="mt-3 text-title font-semibold">{room ? `Into ${room.label}` : 'Welcome in'}</p>
                   <p className="text-small text-fg-muted">{room ? room.inside : 'Sign in to your workspace'}</p>
                 </div>
-                {idleOut && !forgot && <p className="mt-4 text-small text-fg-muted bg-inset rounded-md px-3 py-2">You were signed out after {IDLE_MINUTES} minutes without using Kivu Daily. Sign in again to continue.</p>}
+                {idleOut && !forgot && <p className="mt-4 text-small text-fg-muted bg-inset rounded-md px-3 py-2">You were signed out after {IDLE_LABEL} without using Kivu Daily. Sign in again to continue.</p>}
                 {forgot ? (
                   sentTo ? (
                     <div className="mt-5 text-fg text-center">

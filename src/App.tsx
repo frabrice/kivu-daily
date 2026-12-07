@@ -11,7 +11,7 @@ import { useIdleSignOut } from './lib/idle';
 
 function AppInner() {
   const { user, profile, loading, signOut, codeOk, recovery } = useAuth();
-  // 20 minutes without using it signs the person out (lib/idle.ts).
+  // 3 hours without using it signs the person out (lib/idle.ts).
   useIdleSignOut(!!user && !recovery, signOut);
 
   if (loading) return <LoadingScreen />;

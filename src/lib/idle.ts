@@ -1,12 +1,15 @@
 import { useEffect, useRef } from 'react';
 import { supabase } from './supabase';
 
-// Signed out after 20 minutes without using Kivu Daily (MD, 6 Dec 2026).
+// Signed out after 3 hours without using Kivu Daily (MD, 6 Dec 2026; raised
+// from 20 minutes on 7 Dec 2026 - never set it below 3 hours).
 // Activity in any open tab counts; the last moment is shared through
 // localStorage, so a tab left in the background doesn't sign out someone
-// working in another one. Coming back to a tab after 20 minutes away
+// working in another one. Coming back to a tab after 3 hours away
 // (laptop asleep, browser closed) also signs out.
-export const IDLE_MINUTES = 20;
+export const IDLE_MINUTES: number = 180;
+/** How the limit reads to people, e.g. "3 hours". */
+export const IDLE_LABEL = IDLE_MINUTES % 60 === 0 ? `${IDLE_MINUTES / 60} hour${IDLE_MINUTES === 60 ? "" : "s"}` : `${IDLE_MINUTES} minutes`;
 const KEY = 'kivu-last-active';
 export const IDLE_NOTE = 'kivu-idle-signout';
 
