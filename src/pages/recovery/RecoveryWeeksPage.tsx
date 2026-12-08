@@ -74,6 +74,8 @@ interface Draft {
   driver_id: string;
   name: string;
   sheetName?: string;
+  /** Not driving, but still owes (or is owed): kept in the week so the balance is followed up. */
+  stopped?: boolean;
   vehicle_id: string;
   plate: string;
   daily_rate: string;
@@ -114,8 +116,9 @@ function OpenWeek({ week, prevWeek }: { week: string; prevWeek: string | null })
     if (!basics || drafts || (prevWeek && !prev)) return;
     const carOf = (plate: string) => basics.cars.find((c) => plateKey(c.plate_number) === plateKey(plate));
     if (prev && prevWeek) {
-      setDrafts(prev.rows.filter((r) => !r.left_on).map((r) => ({
-        key: r.driver_id, include: true, driver_id: r.driver_id, name: prev.drivers.get(r.driver_id)?.full_name ?? 'Driver',
+      // Drivers who stopped are kept while they still owe (or are owed), so the balance isn't lost.
+      setDrafts(prev.rows.filter((r) => !r.left_on || Number(r.closing_balance ?? 0) !== 0).map((r) => ({
+        key: r.driver_id, include: true, stopped: !!r.left_on, driver_id: r.driver_id, name: prev.drivers.get(r.driver_id)?.full_name ?? 'Driver',
         vehicle_id: r.vehicle_id ?? '', plate: r.plate ?? '', daily_rate: String(Number(r.daily_rate)),
         carried: String(Number(r.closing_balance ?? 0)), carried_promise: '', carried_note: '', joined_on: '',
       })));
@@ -144,7 +147,7 @@ function OpenWeek({ week, prevWeek }: { week: string; prevWeek: string | null })
   const set = (key: string, patch: Partial<Draft>) => setDrafts((list) => list!.map((d) => (d.key === key ? { ...d, ...patch } : d)));
   const chosen = (drafts ?? []).filter((d) => d.include);
   const carried = chosen.reduce((s, d) => s + Math.max(Number(d.carried) || 0, 0), 0);
-  const perWeek = chosen.reduce((s, d) => s + (Number(d.daily_rate) || 0) * 7, 0);
+  const perWeek = chosen.filter((d) => !d.stopped).reduce((s, d) => s + (Number(d.daily_rate) || 0) * 7, 0);
   const problems = chosen.filter((d) => !(Number(d.daily_rate) > 0));
 
   const confirm = async () => {
@@ -152,6 +155,8 @@ function OpenWeek({ week, prevWeek }: { week: string; prevWeek: string | null })
     const rows = chosen.map((d) => ({
       driver_id: d.driver_id, vehicle_id: d.vehicle_id || null, plate: d.plate || basics?.cars.find((c) => c.id === d.vehicle_id)?.plate_number || null,
       daily_rate: Number(d.daily_rate), carried: Number(d.carried) || 0, carried_promise: d.carried_promise || null, carried_note: d.carried_note || null, joined_on: d.joined_on || null,
+      // Not driving: no day of this week is charged (the day before it is their last).
+      left_on: d.stopped ? shiftDay(week, -1) : null, left_reason: d.stopped ? 'Not driving: balance followed up' : null,
     }));
     // The old sheet already counted Sunday 6 Dec.
     const days = week === FIRST_WEEK ? rows.map((r) => ({ driver_id: r.driver_id, day: FIRST_WEEK, kind: 'counted', reason: 'Counted in the sheet of 30 Nov – 6 Dec', charged: false })) : [];
@@ -202,6 +207,7 @@ function OpenWeek({ week, prevWeek }: { week: string; prevWeek: string | null })
                     <p className="font-medium">{d.name}</p>
                     {d.sheetName && plateKey(d.sheetName) !== plateKey(d.name) && <p className="text-caption text-fg-subtle">Sheet: {d.sheetName}</p>}
                     {d.joined_on && <p className="text-caption text-success">Starts {d.joined_on}</p>}
+                    {d.stopped && <p className="text-caption text-fg-muted">Not driving · balance followed up <button className="link" onClick={() => set(d.key, { stopped: false })}>Driving again</button></p>}
                   </td>
                   <td className="px-2 py-2">
                     <select className="input h-8 w-32" value={d.vehicle_id} onChange={(e) => set(d.key, { vehicle_id: e.target.value, plate: basics.cars.find((c) => c.id === e.target.value)?.plate_number ?? '' })}>
@@ -382,7 +388,8 @@ function CloseWeek({ week }: { week: string }) {
   const collected = lines.reduce((s, l) => s + l.money.paid, 0);
   const owed = lines.reduce((s, l) => s + Math.max(l.money.closing, 0), 0);
   const joined = lines.filter((l) => l.dw.joined_on);
-  const left = lines.filter((l) => l.dw.left_on);
+  // Stopped during this week (not those who weren't driving at all).
+  const left = lines.filter((l) => l.dw.left_on && l.dw.left_on >= week);
   const fines = data.fines.filter((f) => f.left > 0);
   const margin = collected - data.ownerPayouts;
   const canReopenPrev = access.isMd;

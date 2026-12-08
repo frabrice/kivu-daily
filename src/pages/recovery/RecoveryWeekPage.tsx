@@ -169,7 +169,7 @@ function WeekGrid({ week, meta }: { week: string; meta: RecoveryWeek }) {
                       <p className="font-medium truncate max-w-[200px]">{l.name}</p>
                       <p className="text-caption text-fg-muted">{l.dw.plate ?? 'No car'} · {k(Number(l.dw.daily_rate))}/day
                         {l.dw.joined_on && <span className="text-success"> · new</span>}
-                        {l.dw.left_on && <span className="text-danger"> · stopped</span>}
+                        {l.dw.left_on && (l.dw.left_on < l.dw.week_start ? <span className="text-fg-subtle"> · not driving</span> : <span className="text-danger"> · stopped</span>)}
                         {l.fines.length > 0 && <span className="text-danger"> · fine</span>}
                         <span className="md:hidden"> · {l.money.daysPaid}/{l.money.daysDue} days</span>
                       </p>
