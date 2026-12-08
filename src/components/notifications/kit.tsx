@@ -29,11 +29,15 @@ export function RichText({ text }: { text: string | null | undefined }) {
   );
 }
 
+// Up to the first . ! or ? followed by a space. No lookbehind: Safari before
+// 16.4 can't run one, and it broke the notifications there.
+const firstSentence = (m: string) => m.match(/^[\s\S]*?[.!?](?=\s)/)?.[0] ?? m;
+
 /** A short title: the rich title, else the first sentence of the message. */
 export function titleOf(n: Pick<Notification, 'title' | 'message' | 'type'>): string {
   if (n.title) return plain(n.title);
   const m = plain(n.message);
-  const first = m.split(/(?<=[.!?])\s/)[0] ?? m;
+  const first = firstSentence(m);
   return first.length > 90 ? `${first.slice(0, 87)}…` : first || 'Notification';
 }
 
@@ -41,7 +45,7 @@ export function titleOf(n: Pick<Notification, 'title' | 'message' | 'type'>): st
 export function bodyOf(n: Pick<Notification, 'title' | 'message'>): string {
   const m = plain(n.message);
   if (!n.title) {
-    const first = m.split(/(?<=[.!?])\s/)[0] ?? m;
+    const first = firstSentence(m);
     return m.slice(first.length).trim();
   }
   return m === plain(n.title) ? '' : m;

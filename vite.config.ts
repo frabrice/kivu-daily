@@ -21,6 +21,10 @@ export default defineConfig({
   build: {
     rollupOptions: {
       output: {
+        // Neutral file names: privacy and ad blockers block files whose names
+        // contain words like "analytics", "linkedin" or "ads", which broke
+        // whole pages for the Call Center ("Importing a module script failed").
+        chunkFileNames: 'assets/p-[hash].js',
         manualChunks(id) {
           for (const [re, name] of VENDOR) if (re.test(id)) return name;
           return undefined;
