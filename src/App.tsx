@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { AuthProvider, useAuth } from './lib/auth';
 import { ThemeProvider } from './lib/theme';
 import EntryPage from './pages/EntryPage';
@@ -47,9 +48,13 @@ function AppInner() {
 // data collectors with no Kivu Daily account at all - checked before
 // AuthProvider even mounts, since it must never require a login.
 const surveyMatch = window.location.pathname.match(/^\/survey\/([^/]+)/);
+// /apply is the public driver application: no login either.
+const isApply = /^\/apply\/?$/.test(window.location.pathname);
+const ApplyPage = lazy(() => import('./pages/apply/ApplyPage'));
 
 export default function App() {
   if (surveyMatch) return <PublicSurveyApp token={surveyMatch[1]} />;
+  if (isApply) return <Suspense fallback={null}><ApplyPage /></Suspense>;
 
   return (
     <ThemeProvider>

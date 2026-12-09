@@ -39,6 +39,11 @@ export interface DriverWeek {
   next_payment_on?: string | null;
 }
 
+export type PayRhythm = 'daily' | 'weekly' | 'other';
+export type WorkMode = 'full_time' | 'part_time' | 'not_driving';
+export const PAY_RHYTHM: Record<PayRhythm, string> = { daily: 'Every day', weekly: 'Every week', other: 'Other' };
+export const WORK_MODE: Record<WorkMode, string> = { full_time: 'Driving full time', part_time: 'Driving part time', not_driving: 'Not driving, pays from elsewhere' };
+
 export interface Opening {
   id: string; driver_id: string; profile_id: string; week_start: string; vehicle_id: string | null; opened_at: string;
   owes_before: number; owes_confirmed: number; carried_before: number; carried_after: number;
@@ -46,6 +51,9 @@ export interface Opening {
   next_payment_on: string | null;
   fines: { id: string; amount: number; fine_date: string; reason: string | null; answer: FineAnswer; new_amount?: number | null }[];
   new_fines: { amount: number; fine_date: string; reason: string | null }[];
+  paid_now?: { amount: number; method: 'momo' | 'bank'; bank: string | null } | null;
+  promise_on?: string | null;
+  plan?: { pays: PayRhythm; amount: number | null; works: WorkMode; note: string | null } | null;
   note: string | null;
 }
 export type FineAnswer = 'ok' | 'paid' | 'amount' | 'not_his';

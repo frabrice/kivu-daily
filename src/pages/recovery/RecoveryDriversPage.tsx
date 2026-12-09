@@ -10,7 +10,7 @@ import { Box, EmptyState, Label, PageHeader, rwf, StatCard, StatGrid } from '../
 import Modal from '../../components/Modal';
 import DateInput from '../../components/DateInput';
 import {
-  Assignment, dayNum, dayShort, FineAnswer, k, Opening, useRecoveryWeek, useRecoveryWeeks, WeekLine, weekLines, weekName,
+  Assignment, dayNum, dayShort, FineAnswer, k, Opening, PAY_RHYTHM, PayRhythm, useRecoveryWeek, WORK_MODE, WorkMode, useRecoveryWeeks, WeekLine, weekLines, weekName,
 } from '../../lib/recovery';
 
 // Recovery → My drivers. The MD gives a Recovery person cars; the drivers on
@@ -174,7 +174,7 @@ export default function RecoveryDriversPage() {
                       <td className="px-2 py-2">{phonesOf(l).length ? <div className="space-y-0.5">{phonesOf(l).map((p) => <div key={p}><PhoneLink phone={p} /></div>)}</div> : <span className="text-caption text-fg-subtle">No number</span>}</td>
                       {scope === 'all' && <td className="px-2 py-2 hidden md:table-cell text-fg-muted">{follower ? nameOf.get(follower) ?? '—' : <span className="text-fg-subtle">{l.dw.vehicle_id ? 'Nobody yet' : 'No car'}</span>}</td>}
                       <td className="px-2 py-2 hidden sm:table-cell text-fg-muted">{lp ? <>{rwf(Number(lp.amount))} <span className="text-fg-subtle">· {lp.paid_date}</span></> : '—'}</td>
-                      <td className="px-2 py-2 hidden sm:table-cell">{l.dw.next_payment_on ? <span className={l.dw.next_payment_on < todayStr() && l.money.owesNow > 0 ? 'text-danger' : ''}>{dayShort(l.dw.next_payment_on)} {dayNum(l.dw.next_payment_on)}</span> : <span className="text-fg-subtle">—</span>}</td>
+                      <td className="px-2 py-2 hidden sm:table-cell">{(() => { const p = openingOf(l)?.promise_on; return p && l.money.owesNow > 0 ? <p className={`text-caption ${p < todayStr() ? 'text-danger font-medium' : 'text-fg-muted'}`}>{p < todayStr() ? 'Promise missed' : 'Promised'}: clear by {dayNum(p)}</p> : null; })()}{l.dw.next_payment_on ? <span className={l.dw.next_payment_on < todayStr() && l.money.owesNow > 0 ? 'text-danger' : ''}>{dayShort(l.dw.next_payment_on)} {dayNum(l.dw.next_payment_on)}</span> : <span className="text-fg-subtle">—</span>}</td>
                       <td className="px-2 py-2 text-right tabular-nums whitespace-nowrap">{l.money.owesNow > 0 ? <span className="text-danger">{rwf(l.money.owesNow)}</span> : l.money.owesNow < 0 ? <span className="text-success">Ahead {k(-l.money.owesNow)}</span> : 'Paid up'}</td>
                       <td className="px-4 py-2 text-right">{op ? <Label tone="success" icon={CheckCircle2}>{op.opened_at.slice(5, 10).split('-').reverse().join('/')}</Label> : <Label tone="attention">To open</Label>}</td>
                     </tr>
@@ -228,6 +228,15 @@ function OpenDriverModal({ line, week, last, mine, others, nameOf, onClose }: {
   const [fines, setFines] = useState<Record<string, { answer: FineAnswer | null; amount: string }>>(
     Object.fromEntries(line.fines.map((f) => [f.id, { answer: null, amount: String(f.left) }])));
   const [added, setAdded] = useState<{ amount: string; fine_date: string; reason: string }[]>([]);
+  const prev = mine ?? others[0] ?? null;
+  const [paid, setPaid] = useState('');
+  const [paidMethod, setPaidMethod] = useState<'momo' | 'bank'>('momo');
+  const [paidBank, setPaidBank] = useState('');
+  const [promise, setPromise] = useState(prev?.promise_on ?? '');
+  const [pays, setPays] = useState<PayRhythm | null>(prev?.plan?.pays ?? null);
+  const [payAmount, setPayAmount] = useState(prev?.plan?.amount ? String(prev.plan.amount) : '');
+  const [works, setWorks] = useState<WorkMode | null>(prev?.plan?.works ?? null);
+  const [planNote, setPlanNote] = useState(prev?.plan?.note ?? '');
   const [note, setNote] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -235,7 +244,11 @@ function OpenDriverModal({ line, week, last, mine, others, nameOf, onClose }: {
   const owesValid = owes !== '' && owes !== '-' && !Number.isNaN(owesN);
   const finesDone = line.fines.every((f) => fines[f.id]?.answer && (fines[f.id].answer !== 'amount' || Number(fines[f.id].amount) > 0));
   const addedOk = added.every((f) => Number(f.amount) > 0 && f.fine_date);
-  const ready = owesValid && (last ? lastOk !== null : true) && (lastOk !== false || lastNote.trim()) && !!next && finesDone && addedOk;
+  const paidN = Number(paid) || 0;
+  const left = owesValid ? owesN - paidN : 0;
+  const paidOk = paidN >= 0 && (paidMethod === 'momo' || !paidN || !!paidBank.trim());
+  const planOk = !!next && (left <= 0 || (!!promise && !!pays && !!works && (pays === 'other' ? !!planNote.trim() : Number(payAmount) > 0)));
+  const ready = owesValid && paidOk && planOk && (last ? lastOk !== null : true) && (lastOk !== false || lastNote.trim()) && !!next && finesDone && addedOk;
   const days = last && rate ? Number(last.amount) / rate : null;
 
   const save = async () => {
@@ -244,6 +257,9 @@ function OpenDriverModal({ line, week, last, mine, others, nameOf, onClose }: {
       owes_before: Math.round(m.owesNow), owes_confirmed: owesN, carried_after: Number(line.dw.carried) + (owesN - Math.round(m.owesNow)),
       last_payment: last ? { date: last.paid_date, amount: Number(last.amount), days, ok: lastOk, note: lastNote.trim() || null } : null,
       next_payment_on: next,
+      paid_now: paidN > 0 ? { amount: paidN, method: paidMethod, bank: paidMethod === 'bank' ? paidBank.trim() : null } : null,
+      promise_on: left > 0 ? promise : null,
+      plan: pays && works ? { pays, amount: Number(payAmount) || null, works, note: planNote.trim() || null } : null,
       fines: line.fines.map((f) => ({ id: f.id, amount: f.left, fine_date: f.fine_date, reason: f.reason, answer: fines[f.id].answer, new_amount: fines[f.id].answer === 'amount' ? Number(fines[f.id].amount) : null })),
       new_fines: added.map((f) => ({ amount: Number(f.amount), fine_date: f.fine_date, reason: f.reason.trim() || null })),
       note: note.trim() || null,
@@ -276,6 +292,17 @@ function OpenDriverModal({ line, week, last, mine, others, nameOf, onClose }: {
             <input className={`input h-9 w-40 text-right tabular-nums ${owesN !== Math.round(m.owesNow) ? 'border-accent' : ''}`} inputMode="numeric" value={owes} onChange={(e) => setOwes(e.target.value.replace(/[^\d-]/g, ''))} />
             <span className="text-caption text-fg-muted">{owesValid && owesN !== Math.round(m.owesNow) ? `Changes the balance by ${owesN > m.owesNow ? '+' : '−'}${rwf(Math.abs(owesN - Math.round(m.owesNow)))}` : 'Same as Kivu Daily. A minus means they are ahead.'}</span>
           </div>
+          {owesValid && owesN > 0 && (
+            <div className="rounded-md bg-inset px-3 py-2 space-y-1.5">
+              <p className="text-caption font-medium text-fg-muted">Paid right now, during the call (optional)</p>
+              <div className="flex flex-wrap items-center gap-2">
+                <input className="input h-9 w-36 text-right tabular-nums" inputMode="numeric" placeholder="0" value={paid} onChange={(e) => setPaid(e.target.value.replace(/[^\d]/g, ''))} />
+                {(['momo', 'bank'] as const).map((x) => <button key={x} className={choice(paidMethod === x)} onClick={() => setPaidMethod(x)}>{x === 'momo' ? 'MoMo' : 'Bank'}</button>)}
+                {paidMethod === 'bank' && <input className="input h-9 w-36" placeholder="Which bank" value={paidBank} onChange={(e) => setPaidBank(e.target.value)} />}
+              </div>
+              {paidN > 0 && <p className="text-caption text-fg-muted">Recorded today as a payment on the balance. Left to pay after it: <b className={left > 0 ? 'text-danger' : 'text-success'}>{rwf(Math.max(left, 0))}</b>{left < 0 ? ` (ahead by ${rwf(-left)})` : ''}</p>}
+            </div>
+          )}
         </Step>
 
         <Step n={2} title="The last payment" ok={!last || (lastOk === true || (lastOk === false && !!lastNote.trim()))}>
@@ -293,8 +320,31 @@ function OpenDriverModal({ line, week, last, mine, others, nameOf, onClose }: {
           </> : <p className="text-caption text-fg-muted">No payment recorded for this driver yet.</p>}
         </Step>
 
-        <Step n={3} title="When the next payment is due" ok={!!next}>
-          <DateInput value={next} onChange={setNext} min={todayStr()} />
+        <Step n={3} title={left > 0 ? 'The plan to clear it' : 'When the next payment is due'} ok={planOk}>
+          <label className="block space-y-1"><span className="text-caption text-fg-muted">Next payment</span>
+            <DateInput value={next} onChange={setNext} min={todayStr()} /></label>
+          {left > 0 && <>
+            <label className="block space-y-1"><span className="text-caption text-fg-muted">Promises to have cleared {rwf(left)} by</span>
+              <DateInput value={promise} onChange={setPromise} min={todayStr()} /></label>
+            <div className="space-y-1"><span className="text-caption text-fg-muted">How they will pay</span>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {(Object.keys(PAY_RHYTHM) as PayRhythm[]).map((x) => <button key={x} className={choice(pays === x)} onClick={() => setPays(x)}>{PAY_RHYTHM[x]}</button>)}
+                {pays && pays !== 'other' && <input className="input h-9 w-36 text-right tabular-nums" inputMode="numeric" placeholder={pays === 'daily' ? 'RWF a day' : 'RWF a week'} value={payAmount} onChange={(e) => setPayAmount(e.target.value.replace(/[^\d]/g, ''))} />}
+              </div>
+            </div>
+            <div className="space-y-1"><span className="text-caption text-fg-muted">How they will be working</span>
+              <div className="flex flex-wrap gap-1.5">
+                {(Object.keys(WORK_MODE) as WorkMode[]).map((x) => <button key={x} className={choice(works === x)} onClick={() => setWorks(x)}>{WORK_MODE[x]}</button>)}
+              </div>
+            </div>
+            <input className="input" placeholder={pays === 'other' ? 'The plan in their words (required)' : 'Anything about the plan (optional)'} value={planNote} onChange={(e) => setPlanNote(e.target.value)} />
+            {promise && pays && pays !== 'other' && Number(payAmount) > 0 && (() => {
+              const per = Number(payAmount); const n = Math.ceil(left / per);
+              const by = new Date(todayStr()); by.setDate(by.getDate() + (pays === 'daily' ? n : n * 7));
+              const byStr = by.toISOString().slice(0, 10);
+              return <p className={`text-caption ${byStr > promise ? 'text-warning' : 'text-fg-muted'}`}>At {rwf(per)} {pays === 'daily' ? 'a day' : 'a week'} it takes {n} {pays === 'daily' ? 'day' : 'week'}{n === 1 ? '' : 's'}, about {byStr}{byStr > promise ? `: later than the promise (${promise})` : ''}. This is on top of their usual daily payments.</p>;
+            })()}
+          </>}
         </Step>
 
         <Step n={4} title={line.fines.length ? `Fines (${line.fines.length})` : 'Fines'} ok={finesDone && addedOk}>
