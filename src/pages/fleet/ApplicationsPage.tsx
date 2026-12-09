@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, ClipboardList, Copy, ExternalLink, FileSignature, Phone, Play, Search, X } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { useAccess } from '../../os/access';
 import { todayStr } from '../../lib/utils';
 import { Box, EmptyState, Label, PageHeader, rwf, StatCard, StatGrid, Tone } from '../../ui/kit';
 import Modal from '../../components/Modal';
@@ -52,16 +53,17 @@ function useApplications() {
   return useQuery({
     queryKey: ['driver-applications'],
     queryFn: async () => {
-      const [a, v, d] = await Promise.all([
+      // Cars come through application_cars(): the Call Center can't read drivers or vehicles themselves.
+      const [a, v] = await Promise.all([
         supabase.from('driver_applications').select('*').order('submitted_at', { ascending: false }),
-        supabase.from('vehicles').select('id, plate_number, model').order('plate_number'),
-        supabase.from('drivers').select('id, full_name, vehicle_id, shift, contract_status, stage').eq('contract_status', 'active'),
+        supabase.rpc('application_cars'),
       ]);
       if (a.error) throw a.error;
+      const cars = ((v.data ?? []) as { id: string; plate_number: string; model: string | null; drivers: { full_name: string; shift: string | null }[] }[]);
       return {
         apps: (a.data ?? []) as App[],
-        cars: (v.data ?? []) as { id: string; plate_number: string; model: string | null }[],
-        onCars: (d.data ?? []) as { id: string; full_name: string; vehicle_id: string | null; shift: string | null; stage: string }[],
+        cars: cars.map(({ id, plate_number, model }) => ({ id, plate_number, model })),
+        onCars: cars.flatMap((c) => c.drivers.map((d, i) => ({ id: `${c.id}-${i}`, full_name: d.full_name, vehicle_id: c.id, shift: d.shift, stage: 'active' }))),
       };
     },
   });
@@ -158,6 +160,7 @@ function useSignedUrls(files: App['files']) {
 
 function ApplicationModal({ app, cars, onCars, onClose }: { app: App; cars: { id: string; plate_number: string; model: string | null }[]; onCars: { id: string; full_name: string; vehicle_id: string | null; shift: string | null; stage: string }[]; onClose: () => void }) {
   const qc = useQueryClient();
+  const access = useAccess();
   const urls = useSignedUrls(app.files).data ?? {};
   const [note, setNote] = useState('');
   const [asking, setAsking] = useState<null | 'missing' | 'rejected'>(null);
@@ -220,7 +223,7 @@ function ApplicationModal({ app, cars, onCars, onClose }: { app: App; cars: { id
 
         {app.status === 'started' ? (
           <section className="rounded-lg border border-line p-3 space-y-2">
-            <p className="text-body">Working since {app.contract_terms?.start_date}{app.contract_terms?.plate ? ` on ${app.contract_terms.plate}` : ''}. {app.driver_id && <EntityLink type="driver" id={app.driver_id} label="Open the driver" />}</p>
+            <p className="text-body">Working since {app.contract_terms?.start_date}{app.contract_terms?.plate ? ` on ${app.contract_terms.plate}` : ''}. {app.driver_id && access.in('fleet', 'it') && <EntityLink type="driver" id={app.driver_id} label="Open the driver" />}</p>
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-caption text-fg-muted">Agreement in</span>
               {CONTRACT_LANGS.map((l) => <button key={l.key} onClick={() => setLang(l.key)} className={`rounded-lg border px-3 h-8 text-sm ${lang === l.key ? 'border-accent bg-accent/10 font-semibold' : 'border-line hover:bg-hover'}`}>{l.label}</button>)}
@@ -255,7 +258,7 @@ function ApplicationModal({ app, cars, onCars, onClose }: { app: App; cars: { id
 async function buildContract(app: App, lang: ContractLang): Promise<{ data: ContractData; signing: { signature: string | null; stamp: string | null } }> {
   const t = app.contract_terms!;
   const [settings, signing] = await Promise.all([
-    supabase.from('invoice_settings').select('legal_name, tin, address, phone, email, website').limit(1).maybeSingle(),
+    supabase.rpc('agreement_company'),
     supabase.from('company_signing').select('key, image'),
   ]);
   const s = settings.data ?? {} as Record<string, string | null>;
