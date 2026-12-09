@@ -274,6 +274,21 @@ function OpenDriverModal({ line, week, last, mine, others, nameOf, onClose }: {
   const planOk = !!next && (left <= 0 || (!!promise && !!pays && !!works && (pays === 'other' ? !!planNote.trim() : Number(payAmount) > 0)));
   const ready = owesValid && paidOk && planOk && (last ? lastOk !== null : true) && (lastOk !== false || lastNote.trim()) && !!next && finesDone && addedOk;
   const days = last && rate ? Number(last.amount) / rate : null;
+  // What still keeps "Confirm" off, said in words next to the button.
+  const missing = [
+    !owesValid && 'what the driver owes',
+    last && lastOk === null && 'whether the last payment is right',
+    lastOk === false && !lastNote.trim() && 'what the driver says about the last payment',
+    !paidOk && 'which bank the payment went to',
+    !next && 'the next payment date',
+    left > 0 && !promise && 'the date they promise to have cleared it',
+    left > 0 && !pays && 'how they will pay',
+    left > 0 && pays && pays !== 'other' && !(Number(payAmount) > 0) && `how much they pay ${pays === 'daily' ? 'each day' : 'each week'}`,
+    left > 0 && pays === 'other' && !planNote.trim() && 'the plan in their words',
+    left > 0 && !works && 'how they will be working',
+    !finesDone && 'an answer for every fine',
+    !addedOk && 'the amount and date of each fine you added',
+  ].filter(Boolean) as string[];
 
   const save = async () => {
     setSaving(true); setError('');
@@ -374,16 +389,17 @@ function OpenDriverModal({ line, week, last, mine, others, nameOf, onClose }: {
         <Step n={3} title={left > 0 ? 'The plan to clear it' : 'When the next payment is due'} ok={planOk}>
           <label className="block space-y-1"><span className="text-caption text-fg-muted">Next payment</span>
             <DateInput value={next} onChange={setNext} min={todayStr()} /></label>
+          {left > 0 && <p className="text-caption text-fg-muted">They still owe {rwf(left)}, so agree with them how and by when it is cleared.</p>}
           {left > 0 && <>
-            <label className="block space-y-1"><span className="text-caption text-fg-muted">Promises to have cleared {rwf(left)} by</span>
+            <label className="block space-y-1"><span className="text-caption text-fg-muted">Promises to have cleared {rwf(left)} by <span className="text-danger">*</span></span>
               <DateInput value={promise} onChange={setPromise} min={todayStr()} /></label>
-            <div className="space-y-1"><span className="text-caption text-fg-muted">How they will pay</span>
+            <div className="space-y-1"><span className="text-caption text-fg-muted">How they will pay <span className="text-danger">*</span></span>
               <div className="flex flex-wrap items-center gap-1.5">
                 {(Object.keys(PAY_RHYTHM) as PayRhythm[]).map((x) => <button key={x} className={choice(pays === x)} onClick={() => setPays(x)}>{PAY_RHYTHM[x]}</button>)}
                 {pays && pays !== 'other' && <input className="input h-9 w-36 text-right tabular-nums" inputMode="numeric" placeholder={pays === 'daily' ? 'RWF a day' : 'RWF a week'} value={payAmount} onChange={(e) => setPayAmount(e.target.value.replace(/[^\d]/g, ''))} />}
               </div>
             </div>
-            <div className="space-y-1"><span className="text-caption text-fg-muted">How they will be working</span>
+            <div className="space-y-1"><span className="text-caption text-fg-muted">How they will be working <span className="text-danger">*</span></span>
               <div className="flex flex-wrap gap-1.5">
                 {(Object.keys(WORK_MODE) as WorkMode[]).map((x) => <button key={x} className={choice(works === x)} onClick={() => setWorks(x)}>{WORK_MODE[x]}</button>)}
               </div>
@@ -427,6 +443,7 @@ function OpenDriverModal({ line, week, last, mine, others, nameOf, onClose }: {
 
         <textarea className="input min-h-[56px]" placeholder="Anything else from the call (optional)" value={note} onChange={(e) => setNote(e.target.value)} />
         {error && <p className="text-caption text-danger flex items-center gap-1"><AlertTriangle size={13} /> {error}</p>}
+        {missing.length > 0 && <p className="rounded-lg border border-attention/40 bg-attention/5 px-3 py-2 text-caption"><b>To confirm, still fill in:</b> {missing.join(', ')}.</p>}
         <div className="flex justify-end gap-2">
           <button className="btn-secondary" onClick={onClose}>Cancel</button>
           <button className="btn-primary" disabled={!ready || saving} onClick={save}><UserCheck size={14} /> {saving ? 'Saving…' : mine ? 'Open again' : 'Confirm and open'}</button>
