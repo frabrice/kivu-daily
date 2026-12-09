@@ -35,7 +35,21 @@ export interface DriverWeek {
   closing_balance: number | null;
   /** Approved by the MD: + an extra charge, - a discount, on this week. */
   adjustment?: number;
+  /** When the driver's next payment is due (confirmed with them). */
+  next_payment_on?: string | null;
 }
+
+export interface Opening {
+  id: string; driver_id: string; profile_id: string; week_start: string; vehicle_id: string | null; opened_at: string;
+  owes_before: number; owes_confirmed: number; carried_before: number; carried_after: number;
+  last_payment: { date: string | null; amount: number | null; days: number | null; ok: boolean; note: string | null } | null;
+  next_payment_on: string | null;
+  fines: { id: string; amount: number; fine_date: string; reason: string | null; answer: FineAnswer; new_amount?: number | null }[];
+  new_fines: { amount: number; fine_date: string; reason: string | null }[];
+  note: string | null;
+}
+export type FineAnswer = 'ok' | 'paid' | 'amount' | 'not_his';
+export interface Assignment { id: string; vehicle_id: string; profile_id: string; assigned_at: string }
 
 export interface Adjustment {
   id: string; week_start: string; driver_id: string;

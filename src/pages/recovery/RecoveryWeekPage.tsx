@@ -107,7 +107,7 @@ function WeekGrid({ week, meta }: { week: string; meta: RecoveryWeek }) {
   const today = todayStr();
   const lines = useMemo(() => (data ? weekLines(data, today) : []), [data, today]);
   const days = weekDays(week);
-  const editable = meta.status === 'open' && (access.isMd || access.in('fleet', 'finance', 'it'));
+  const editable = meta.status === 'open' && (access.isMd || access.in('fleet', 'finance', 'it') || access.grants.has('recovery'));
 
   if (isLoading || !data) return <div className="space-y-2">{[0, 1, 2, 3].map((i) => <div key={i} className="skeleton h-12 rounded-lg" />)}</div>;
   const behind = lines.filter((l) => l.money.owesNow > 0);

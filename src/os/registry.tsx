@@ -1,5 +1,5 @@
 import { lazy, LazyExoticComponent, ComponentType } from 'react';
-import { Bell, Contact, Eye, HandCoins,
+import { Bell, Contact, Eye, HandCoins, UserCheck,
   Activity, AlertTriangle, ArrowLeftRight, BarChart3, BookOpen, Calendar, CalendarClock, CalendarOff, Car, CarFront, ClipboardCheck,
   Route, Flag, Inbox, FileSignature, FileText, Gauge, Headphones, HelpCircle, Home, Image as ImageIcon, Landmark, LayoutDashboard, ListTodo, LucideIcon, Mail,
   Megaphone, MessageSquare, Package, Paintbrush, PhoneCall, PhoneIncoming, Radio, Receipt, Rocket, Search, Settings, Shield, ShieldCheck,
@@ -65,7 +65,8 @@ const A = {
 
 const md = (a: Access) => a.isMd;
 const staff = (a: Access) => !a.isMd;
-const rec = (a: Access) => a.in('fleet', 'finance', 'it');
+// Recovery: Fleet, Finance, IT, and anyone the MD gave it to (e.g. Business Development).
+const rec = (a: Access) => a.in('fleet', 'finance', 'it') || a.grants.has('recovery');
 
 export const MODULES: ModuleDef[] = [
   {
@@ -119,6 +120,7 @@ export const MODULES: ModuleDef[] = [
     id: 'recovery', label: 'Recovery', icon: HandCoins, base: '/recovery', shortcut: 'g y',
     pages: [
       { id: 'recovery-week', path: '/recovery', label: 'This week', icon: Wallet, component: L(() => import('../pages/recovery/RecoveryWeekPage')), can: rec, keywords: 'deposits payments versement daily week drivers owe', description: 'Every driver of the week, day by day: paid, part paid, not paid.' },
+      { id: 'recovery-drivers', path: '/recovery/drivers', label: 'My drivers', icon: UserCheck, component: L(() => import('../pages/recovery/RecoveryDriversPage')), can: rec, keywords: 'open driver confirm handover assign cars follow up calls owes next payment', description: 'The drivers you follow: open each one with them (what they owe, last and next payment, fines).' },
       { id: 'recovery-weeks', path: '/recovery/weeks', label: 'Open & close weeks', icon: CalendarCheck, component: L(() => import('../pages/recovery/RecoveryWeeksPage')), can: rec, keywords: 'open week close week reconciliation saturday carried balance', description: 'Open the week with every driver, close it on Saturday.' },
       { id: 'recovery-history', path: '/recovery/history', label: 'Week history', icon: Activity, component: L(() => import('../pages/recovery/RecoveryHistoryPage')), can: rec, keywords: 'performance weekly consistency drivers', description: 'How every driver did, week after week.' },
       { id: 'recovery-fines', path: '/recovery/fines', label: 'Fines', icon: Receipt, component: LS(() => import('../pages/fleet/FleetFinesPage'), 'FinesStrip'), can: rec },
