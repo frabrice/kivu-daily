@@ -90,10 +90,35 @@ function Day({ c }: { c: DayCell }) {
   );
 }
 
+type Filter = 'all' | 'behind' | 'ok' | 'fines' | 'new';
+type Sort = 'owed' | 'name' | 'car';
+
+/** Stopped: left during the week, not driving at all, or their contract ended. */
+const isStopped = (l: WeekLine) => !!l.dw.left_on || l.driver?.contract_status === 'ended';
+const daysBehind = (l: WeekLine) => { const r = Number(l.dw.daily_rate); return r > 0 && l.money.owesNow > 0 ? l.money.owesNow / r : 0; };
+const behindText = (d: number) => (d >= 1 ? `${Math.floor(d)}${d % 1 >= 0.5 ? '½' : ''} day${Math.floor(d) === 1 && d % 1 < 0.5 ? '' : 's'}` : 'part of a day');
+
+function Owes({ l }: { l: WeekLine }) {
+  const o = l.money.owesNow;
+  if (o > 0) return <div className="text-right"><p className="font-semibold text-danger tabular-nums whitespace-nowrap">{rwf(o)}</p><p className="text-caption text-fg-muted whitespace-nowrap">{behindText(daysBehind(l))} behind</p></div>;
+  if (o < 0) return <div className="text-right"><p className="font-semibold text-success tabular-nums whitespace-nowrap">+{rwf(-o)}</p><p className="text-caption text-fg-muted">ahead</p></div>;
+  return <div className="text-right"><Label tone="success" icon={Check}>Paid up</Label></div>;
+}
+
+/** The week as seven small squares, for phones where the day columns don't fit. */
+function MiniDays({ l }: { l: WeekLine }) {
+  return (
+    <span className="mt-1 flex gap-0.5 md:hidden">
+      {l.money.days.map((c) => <span key={c.day} className={`h-2 w-4 rounded-sm ${c.state === 'paid' ? 'bg-success' : c.state === 'part' ? 'bg-attention' : c.state === 'unpaid' ? 'bg-danger/70' : c.state === 'excused' ? 'bg-fg-subtle/40' : 'bg-line'}`} />)}
+    </span>
+  );
+}
+
 function WeekGrid({ week, meta }: { week: string; meta: RecoveryWeek }) {
   const { data, isLoading } = useRecoveryWeek(week);
   const access = useAccess();
-  const [filter, setFilter] = useState<'all' | 'behind' | 'ok' | 'fines'>('all');
+  const [filter, setFilter] = useState<Filter>('all');
+  const [sort, setSort] = useState<Sort>('owed');
   const [q, setQ] = useState('');
   const [params, setParams] = useSearchParams();
   const [openLine, setOpenLineRaw] = useState<string | null>(params.get('driver'));
@@ -110,19 +135,40 @@ function WeekGrid({ week, meta }: { week: string; meta: RecoveryWeek }) {
   const editable = meta.status === 'open' && (access.isMd || access.in('fleet', 'finance', 'it') || access.grants.has('recovery'));
 
   if (isLoading || !data) return <div className="space-y-2">{[0, 1, 2, 3].map((i) => <div key={i} className="skeleton h-12 rounded-lg" />)}</div>;
-  const behind = lines.filter((l) => l.money.owesNow > 0);
-  const withFines = lines.filter((l) => l.fines.length > 0);
-  const shown = (filter === 'behind' ? behind : filter === 'ok' ? lines.filter((l) => l.money.owesNow <= 0) : filter === 'fines' ? withFines : lines)
-    .filter((l) => !q || `${l.name} ${l.dw.plate ?? ''}`.toLowerCase().includes(q.toLowerCase()));
-  const collected = lines.reduce((s, l) => s + l.money.paid, 0);
-  const expectedToDate = lines.reduce((s, l) => s + l.money.expectedToDate, 0);
-  const expected = lines.reduce((s, l) => s + l.money.expected, 0);
-  const carried = lines.reduce((s, l) => s + Math.max(Number(l.dw.carried), 0), 0);
-  const owed = behind.reduce((s, l) => s + l.money.owesNow, 0);
+
+  const active = lines.filter((l) => !isStopped(l));
+  const stopped = lines.filter(isStopped);
+  const behind = active.filter((l) => l.money.owesNow > 0);
+  const withFines = active.filter((l) => l.fines.length > 0);
+  const fresh = active.filter((l) => !!l.dw.joined_on);
+  const matches = (l: WeekLine) => !q || `${l.name} ${l.dw.plate ?? ''} ${l.driver?.phone ?? ''}`.toLowerCase().includes(q.toLowerCase().trim());
+  const sorter = (a: WeekLine, b: WeekLine) => sort === 'name' ? a.name.localeCompare(b.name)
+    : sort === 'car' ? (a.dw.plate ?? '~').localeCompare(b.dw.plate ?? '~') || a.name.localeCompare(b.name)
+    : b.money.owesNow - a.money.owesNow || a.name.localeCompare(b.name);
+  const shown = (filter === 'behind' ? behind : filter === 'ok' ? active.filter((l) => l.money.owesNow <= 0) : filter === 'fines' ? withFines : filter === 'new' ? fresh : active)
+    .filter(matches).sort(sorter);
+  const stoppedShown = stopped.filter(matches).sort((a, b) => b.money.owesNow - a.money.owesNow);
+
+  const sum = (ls: WeekLine[], f: (l: WeekLine) => number) => ls.reduce((s, l) => s + f(l), 0);
+  const collected = sum(lines, (l) => l.money.paid);
+  const dueToDate = sum(lines, (l) => l.money.expectedToDate);
+  const dueWeek = sum(lines, (l) => l.money.expected);
+  const owedActive = sum(behind, (l) => l.money.owesNow);
+  const owedStopped = sum(stopped, (l) => Math.max(l.money.owesNow, 0));
+  const carriedLeft = sum(lines, (l) => l.money.carriedLeft);
   const fineLeft = data.fines.reduce((s, f) => s + f.left, 0);
+  const overdueFines = data.fines.filter((f) => f.overdue).length;
   const margin = collected - data.ownerPayouts;
+  const inWeek = today >= week && today <= weekEnd(week);
+  const todayDue = active.filter((l) => l.money.days.find((c) => c.day === today)?.due);
+  const todayPaid = todayDue.filter((l) => { const c = l.money.days.find((x) => x.day === today)!; return c.state === 'paid'; });
+  const collectedToday = data.payments.filter((p) => p.paid_date === today).reduce((s, p) => s + Number(p.amount), 0);
+  const pct = dueToDate > 0 ? Math.min(100, Math.round((collected / dueToDate) * 100)) : 100;
   const line = lines.find((l) => l.dw.driver_id === openLine) ?? null;
   const waiting = lines.filter((l) => l.pending);
+  const paidOn = (d: string) => data.payments.filter((p) => p.paid_date === d).reduce((s, p) => s + Number(p.amount), 0);
+
+  const tag = (on: boolean) => `px-3 h-8 rounded-[10px] text-sm font-medium ${on ? 'bg-navy-800 text-white dark:bg-white/15' : 'text-fg-muted hover:bg-hover'}`;
 
   return (
     <div className="space-y-4">
@@ -142,73 +188,109 @@ function WeekGrid({ week, meta }: { week: string; meta: RecoveryWeek }) {
           </div>
         </div>
       )}
-      <StatGrid cols={5}>
-        <StatCard label="Collected this week" value={rwf(collected)} sub={`of ${rwf(expectedToDate)} due so far · ${rwf(expected)} for the week`} tone={collected >= expectedToDate ? 'success' : undefined} />
-        <StatCard label="Owed now" value={rwf(owed)} tone={owed ? 'danger' : 'success'} sub={`${behind.length} of ${lines.length} drivers behind`} />
-        <StatCard label="Carried in" value={rwf(carried)} sub="From weeks before" tone={carried ? 'attention' : undefined} />
-        <StatCard label="Fines not paid" value={rwf(fineLeft)} tone={data.fines.some((f) => f.overdue) ? 'danger' : fineLeft ? 'attention' : 'success'} sub={`${data.fines.filter((f) => f.overdue).length} past their 2 days`} />
-        <StatCard label="Collected − owners' payouts" value={rwf(margin)} tone={margin >= 0 ? 'success' : 'danger'} sub={`Owners this week: ${rwf(data.ownerPayouts)}`} />
+
+      {/* The week at a glance: how much came in against what was due, and today. */}
+      <section className="card p-4 space-y-3">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="text-caption text-fg-muted">Collected this week</p>
+            <p className="text-[28px] font-semibold leading-tight tabular-nums">{rwf(collected)}</p>
+            <p className="text-caption text-fg-muted">of {rwf(dueToDate)} due so far · {rwf(dueWeek)} for the whole week</p>
+          </div>
+          {inWeek && (
+            <div className="rounded-lg bg-inset px-3 py-2 text-right">
+              <p className="text-caption text-fg-muted">Today, {dayShort(today)} {dayNum(today)}</p>
+              <p className="text-body"><b className="tabular-nums">{rwf(collectedToday)}</b> came in today</p>
+              <p className="text-caption text-fg-muted">{todayPaid.length} of {todayDue.length} drivers have today covered</p>
+            </div>
+          )}
+        </div>
+        <div>
+          <div className="h-2.5 rounded-full bg-inset overflow-hidden"><div className={`h-full rounded-full ${pct >= 100 ? 'bg-success' : pct >= 80 ? 'bg-attention' : 'bg-danger'}`} style={{ width: `${pct}%` }} /></div>
+          <p className="mt-1 text-caption text-fg-muted">{pct}% of what is due so far{dueToDate > collected ? ` · ${rwf(dueToDate - collected)} short` : ''}</p>
+        </div>
+        <div className="flex items-end gap-1 pt-1">
+          {days.map((d) => {
+            const got = paidOn(d); const max = Math.max(...days.map(paidOn), 1);
+            return (
+              <div key={d} className="flex-1 text-center" title={`${dayShort(d)} ${dayNum(d)}: ${rwf(got)}`}>
+                <p className="text-[10px] tabular-nums text-fg-muted">{got ? k(got) : ''}</p>
+                <div className="mx-auto mt-0.5 flex h-10 w-full max-w-[44px] items-end rounded-sm bg-inset"><div className={`w-full rounded-sm ${d === today ? 'bg-accent' : 'bg-accent/50'}`} style={{ height: `${(got / max) * 100}%` }} /></div>
+                <p className={`mt-0.5 text-[11px] ${d === today ? 'font-semibold text-fg' : 'text-fg-subtle'}`}>{dayShort(d)}</p>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      <StatGrid cols={4}>
+        <StatCard label="Owed now" value={rwf(owedActive)} tone={owedActive ? 'danger' : 'success'} sub={`${behind.length} of ${active.length} drivers behind${owedStopped ? ` · +${rwf(owedStopped)} from stopped` : ''}`} onClick={() => setFilter('behind')} />
+        <StatCard label="Old balances left" value={rwf(carriedLeft)} sub="Carried in from weeks before, not paid yet" tone={carriedLeft ? 'attention' : 'success'} />
+        <StatCard label="Fines not paid" value={rwf(fineLeft)} tone={overdueFines ? 'danger' : fineLeft ? 'attention' : 'success'} sub={overdueFines ? `${overdueFines} past their 2 days` : `${withFines.length} drivers`} onClick={() => setFilter('fines')} />
+        <StatCard label="After owners' payouts" value={rwf(margin)} tone={margin >= 0 ? 'success' : 'danger'} sub={`Owners this week: ${rwf(data.ownerPayouts)}`} />
       </StatGrid>
 
       <Box padded={false}
         title={<div className="flex flex-wrap items-center gap-1">
-          {([['all', 'All', lines.length], ['behind', 'Behind', behind.length], ['ok', 'Paid up', lines.length - behind.length], ['fines', 'Fines', withFines.length]] as const).map(([key, label, n]) => (
-            <button key={key} onClick={() => setFilter(key)} className={`px-3 h-8 rounded-[10px] text-sm font-medium ${filter === key ? 'bg-navy-800 text-white dark:bg-white/15' : 'text-fg-muted hover:bg-hover'}`}>
+          {([['all', 'Driving', active.length], ['behind', 'Behind', behind.length], ['ok', 'Paid up', active.length - behind.length], ['fines', 'Fines', withFines.length], ['new', 'New', fresh.length]] as const)
+            .filter(([key, , n]) => key === 'all' || n > 0 || filter === key).map(([key, label, n]) => (
+            <button key={key} onClick={() => setFilter(key)} className={tag(filter === key)}>
               {label} <span className={filter === key ? 'text-white/70' : 'text-fg-subtle'}>{n}</span>
             </button>
           ))}
         </div>}
-        right={<div className="flex items-center gap-2">
-          <div className="relative hidden sm:block">
+        right={<div className="flex flex-wrap items-center gap-2">
+          <div className="relative">
             <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-fg-subtle" />
-            <input className="input pl-8 h-8 w-44" placeholder="Driver or plate" value={q} onChange={(e) => setQ(e.target.value)} />
+            <input className="input pl-8 h-8 w-40" placeholder="Driver, plate, phone" value={q} onChange={(e) => setQ(e.target.value)} />
           </div>
+          <select className="input h-8 w-auto text-sm" value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Sort">
+            <option value="owed">Most owed first</option><option value="name">By name</option><option value="car">By car</option>
+          </select>
           {editable && <button className="btn-secondary" onClick={() => setEditing('add')}><UserPlus size={14} /> Add a driver</button>}
           {editable && <button className="btn-primary" onClick={() => setPaying('pick')}><Banknote size={14} /> Record a payment</button>}
         </div>}>
-        {lines.length === 0 ? <EmptyState title="No drivers in this week" /> : (
+        {active.length === 0 ? <EmptyState title="No drivers driving this week" /> : shown.length === 0 ? <EmptyState icon={Search} title="Nobody matches" /> : (
           <div className="overflow-x-auto">
             <table className="w-full text-body">
               <thead>
                 <tr className="text-micro uppercase tracking-wide text-fg-subtle border-b border-line">
-                  <th className="px-4 py-2 text-left font-semibold">Driver</th>
-                  <th className="px-2 py-2 text-right font-semibold hidden lg:table-cell">Carried in</th>
-                  {days.map((d) => <th key={d} className={`px-0.5 py-2 text-center font-semibold hidden md:table-cell ${d === today ? 'text-fg' : ''}`}>{dayShort(d)} {dayNum(d)}</th>)}
+                  <th className="px-4 py-2 text-left font-semibold sticky left-0 bg-surface z-10">Driver</th>
+                  <th className="px-2 py-2 text-right font-semibold hidden lg:table-cell">Old balance</th>
+                  {days.map((d) => <th key={d} className={`px-0.5 py-2 text-center font-semibold hidden md:table-cell ${d === today ? 'text-fg' : ''}`}><span className={d === today ? 'rounded-md bg-accent/15 px-1.5 py-0.5' : ''}>{dayShort(d)} {dayNum(d)}</span></th>)}
                   <th className="px-2 py-2 text-right font-semibold">Paid</th>
-                  <th className="px-4 py-2 text-right font-semibold">Now</th>
+                  <th className="px-4 py-2 text-right font-semibold">Owes now</th>
                 </tr>
               </thead>
               <tbody>
                 {shown.map((l) => (
-                  <tr key={l.dw.id} onClick={() => setOpenLine(l.dw.driver_id)} className="border-b border-line last:border-0 cursor-pointer hover:bg-hover/40">
-                    <td className="px-4 py-2">
-                      <p className="font-medium truncate max-w-[200px]">{l.name}</p>
-                      <p className="text-caption text-fg-muted">{l.dw.plate ?? 'No car'} · {k(Number(l.dw.daily_rate))}/day
-                        {l.dw.joined_on && <span className="text-success"> · new</span>}
-                        {l.dw.left_on && (l.dw.left_on < l.dw.week_start ? <span className="text-fg-subtle"> · not driving</span> : <span className="text-danger"> · stopped</span>)}
-                        {l.fines.length > 0 && <span className="text-danger"> · fine</span>}
-                        {l.pending && <span className="text-attention"> · adjustment waiting</span>}
-                        {!!Number(l.dw.adjustment ?? 0) && <span className="text-fg-subtle"> · adjusted</span>}
-                        <span className="md:hidden"> · {l.money.daysPaid}/{l.money.daysDue} days</span>
+                  <tr key={l.dw.id} onClick={() => setOpenLine(l.dw.driver_id)} className="group border-b border-line last:border-0 cursor-pointer hover:bg-hover/40">
+                    <td className={`px-4 py-2 sticky left-0 z-10 bg-surface group-hover:bg-hover border-l-[3px] ${l.money.owesNow > 0 ? 'border-l-danger' : 'border-l-success'}`}>
+                      <p className="font-medium truncate max-w-[210px]">{l.name}</p>
+                      <p className="text-caption text-fg-muted">{l.dw.plate ?? 'No car'} · {k(Number(l.dw.daily_rate))}/day</p>
+                      <p className="flex flex-wrap gap-1 mt-0.5 empty:hidden">
+                        {l.dw.joined_on && <Label tone="info">New from {dayShort(l.dw.joined_on)}</Label>}
+                        {l.fines.length > 0 && <Label tone="danger" icon={Gavel}>Fine {k(l.fines.reduce((s, f) => s + f.left, 0))}</Label>}
+                        {l.pending && <Label tone="attention">Adjustment waiting</Label>}
+                        {!!Number(l.dw.adjustment ?? 0) && <Label tone="neutral">Adjusted</Label>}
                       </p>
+                      <MiniDays l={l} />
                     </td>
                     <td className="px-2 py-2 text-right tabular-nums hidden lg:table-cell">
-                      {Number(l.dw.carried) > 0 ? <span className={l.money.carriedLeft > 0 ? 'text-danger' : 'text-success'}>{k(l.money.carriedLeft)}<span className="text-fg-subtle"> / {k(Number(l.dw.carried))}</span></span>
+                      {Number(l.dw.carried) > 0 ? <span className={l.money.carriedLeft > 0 ? 'text-danger' : 'text-success'}>{l.money.carriedLeft > 0 ? k(l.money.carriedLeft) : <Check size={13} className="inline" />}<span className="text-fg-subtle"> / {k(Number(l.dw.carried))}</span></span>
                         : Number(l.dw.carried) < 0 ? <span className="text-success">+{k(-Number(l.dw.carried))}</span> : <span className="text-fg-subtle">—</span>}
                     </td>
-                    {l.money.days.map((c) => <td key={c.day} className="px-0.5 py-2 hidden md:table-cell"><Day c={c} /></td>)}
-                    <td className="px-2 py-2 text-right tabular-nums">{rwf(l.money.paid)}</td>
-                    <td className="px-4 py-2 text-right">
-                      {l.money.owesNow > 0 ? <Label tone="danger">Owes {k(l.money.owesNow)}</Label> : l.money.owesNow < 0 ? <Label tone="success">Ahead {k(-l.money.owesNow)}</Label> : <Label tone="success">Paid up</Label>}
-                    </td>
+                    {l.money.days.map((c) => <td key={c.day} className={`px-0.5 py-2 hidden md:table-cell ${c.day === today ? 'bg-accent/5' : ''}`}><Day c={c} /></td>)}
+                    <td className="px-2 py-2 text-right tabular-nums">{rwf(l.money.paid)}<p className="text-caption text-fg-muted">{l.money.daysPaid}/{l.money.daysDue} days</p></td>
+                    <td className="px-4 py-2"><Owes l={l} /></td>
                   </tr>
                 ))}
               </tbody>
               <tfoot>
                 <tr className="border-t border-line text-caption text-fg-muted">
-                  <td className="px-4 py-2 font-semibold">Paid each day</td>
+                  <td className="px-4 py-2 font-semibold sticky left-0 bg-surface">Paid each day (everyone)</td>
                   <td className="hidden lg:table-cell" />
-                  {days.map((d) => <td key={d} className="px-0.5 py-2 text-center tabular-nums hidden md:table-cell">{k(data.payments.filter((p) => p.paid_date === d).reduce((s, p) => s + Number(p.amount), 0))}</td>)}
+                  {days.map((d) => <td key={d} className={`px-0.5 py-2 text-center tabular-nums hidden md:table-cell ${d === today ? 'font-semibold text-fg' : ''}`}>{paidOn(d) ? k(paidOn(d)) : '—'}</td>)}
                   <td className="px-2 py-2 text-right tabular-nums font-semibold text-fg">{rwf(collected)}</td>
                   <td />
                 </tr>
@@ -223,6 +305,39 @@ function WeekGrid({ week, meta }: { week: string; meta: RecoveryWeek }) {
         <span><span className="inline-block w-2.5 h-2.5 rounded-sm bg-danger/30 mr-1" />Not paid</span>
         <span><span className="inline-block w-2.5 h-2.5 rounded-sm bg-inset border border-line mr-1" />Not charged (reason shown) or still to come</span>
       </p>
+
+      {stopped.length > 0 && (
+        <Box padded={false} title={<span className="flex items-center gap-2"><UserMinus size={15} className="text-fg-muted" /> Stopped this week <span className="text-fg-subtle font-normal">{stopped.length}</span></span>}
+          right={owedStopped > 0 ? <span className="text-caption text-fg-muted">Still owe <b className="text-danger">{rwf(owedStopped)}</b></span> : undefined}>
+          <div className="overflow-x-auto">
+            <table className="w-full text-body">
+              <thead>
+                <tr className="text-micro uppercase tracking-wide text-fg-subtle border-b border-line">
+                  <th className="px-4 py-2 text-left font-semibold">Driver</th>
+                  <th className="px-2 py-2 text-left font-semibold">Stopped</th>
+                  <th className="px-2 py-2 text-left font-semibold hidden md:table-cell">Why</th>
+                  <th className="px-2 py-2 text-right font-semibold hidden sm:table-cell">Paid this week</th>
+                  <th className="px-4 py-2 text-right font-semibold">Still owes</th>
+                </tr>
+              </thead>
+              <tbody>
+                {stoppedShown.map((l) => {
+                  const before = !!l.dw.left_on && l.dw.left_on < l.dw.week_start;
+                  return (
+                    <tr key={l.dw.id} onClick={() => setOpenLine(l.dw.driver_id)} className="border-b border-line last:border-0 cursor-pointer hover:bg-hover/40">
+                      <td className="px-4 py-2"><p className="font-medium">{l.name}</p><p className="text-caption text-fg-muted">{l.dw.plate ?? 'No car'}{l.driver?.contract_status === 'ended' ? ' · contract ended' : ''}</p></td>
+                      <td className="px-2 py-2 whitespace-nowrap">{before ? <span className="text-fg-muted">Before this week</span> : l.dw.left_on ? `After ${dayShort(l.dw.left_on)} ${dayNum(l.dw.left_on)}` : <span className="text-fg-muted">—</span>}</td>
+                      <td className="px-2 py-2 hidden md:table-cell text-fg-muted max-w-[280px] truncate">{l.dw.left_reason ?? '—'}</td>
+                      <td className="px-2 py-2 text-right tabular-nums hidden sm:table-cell">{l.money.paid ? rwf(l.money.paid) : <span className="text-fg-subtle">—</span>}</td>
+                      <td className="px-4 py-2 text-right tabular-nums">{l.money.owesNow > 0 ? <span className="font-semibold text-danger">{rwf(l.money.owesNow)}</span> : <Label tone="success">Nothing</Label>}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </Box>
+      )}
 
       {line && <DriverPanel line={line} week={week} editable={editable} isMd={access.isMd} people={data.people} onClose={() => setOpenLine(null)} onPay={() => setPaying(line)} onStop={() => { setOpenLine(null); setEditing(line); }} onAdjust={() => setAdjusting(line)} />}
       {adjusting && <AdjustModal line={adjusting} week={week} isMd={access.isMd} onClose={() => setAdjusting(null)} />}
