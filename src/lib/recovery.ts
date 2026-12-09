@@ -33,7 +33,20 @@ export interface DriverWeek {
   left_on: string | null;
   left_reason: string | null;
   closing_balance: number | null;
+  /** Approved by the MD: + an extra charge, - a discount, on this week. */
+  adjustment?: number;
 }
+
+export interface Adjustment {
+  id: string; week_start: string; driver_id: string;
+  changes: { carried?: number; daily_rate?: number; adjustment?: number };
+  before: { carried: number; daily_rate: number; adjustment: number };
+  reason: string; status: 'pending' | 'approved' | 'rejected';
+  requested_by: string | null; requested_at: string; decided_by: string | null; decided_at: string | null; decision_note: string | null;
+}
+export const ADJUST_FIELDS: { key: 'carried' | 'daily_rate' | 'adjustment'; label: string }[] = [
+  { key: 'carried', label: 'Carried in' }, { key: 'daily_rate', label: 'Daily rate' }, { key: 'adjustment', label: 'Adjustment' },
+];
 
 export interface DayNote { driver_id: string; day: string; kind: DayKind; reason: string | null; charged: boolean }
 export type DayKind = 'garage' | 'off' | 'sick' | 'accident' | 'police' | 'counted' | 'other';
@@ -80,7 +93,8 @@ export interface WeekMoney {
   paidBalance: number;     // marked as clearing the balance carried in
   carriedLeft: number;     // carried in, still owed
   owesNow: number;         // carried + days up to today - paid (+ owes, - ahead)
-  closing: number;         // carried + whole week - paid
+  closing: number;         // carried + whole week - paid (+ adjustment)
+  adjustment: number;      // approved by the MD: + charge, - discount
   daysPaid: number;        // days fully paid
   daysDue: number;         // days charged
 }
@@ -91,6 +105,7 @@ export function weekMoney(dw: DriverWeek, payments: Payment[], notes: DayNote[],
   const paid = payments.reduce((s, p) => s + Number(p.amount), 0);
   const paidBalance = payments.filter((p) => p.covers === 'balance').reduce((s, p) => s + Number(p.amount), 0);
   const carried = Number(dw.carried);
+  const adjustment = Number(dw.adjustment ?? 0);
   // Balance payments clear what was carried in; anything over pays days. A credit carried in pays days too.
   let pool = paid - paidBalance + Math.max(paidBalance - Math.max(carried, 0), 0) + Math.max(-carried, 0);
   const carriedLeft = Math.max(Math.max(carried, 0) - paidBalance, 0);
@@ -111,7 +126,7 @@ export function weekMoney(dw: DriverWeek, payments: Payment[], notes: DayNote[],
   }
   return {
     days: cells, expected, expectedToDate, paid, paidDays, paidBalance, carriedLeft,
-    owesNow: carried + expectedToDate - paid, closing: carried + expected - paid, daysPaid, daysDue,
+    owesNow: carried + expectedToDate - paid + adjustment, closing: carried + expected - paid + adjustment, daysPaid, daysDue, adjustment,
   };
 }
 
@@ -136,6 +151,8 @@ export interface RecoveryData {
   notes: DayNote[];
   fines: Fine[];
   ownerPayouts: number;
+  adjustments: Adjustment[];
+  people: Map<string, string>;
 }
 
 export function useRecoveryWeek(week: string | null) {
@@ -144,7 +161,7 @@ export function useRecoveryWeek(week: string | null) {
     enabled: !!week,
     queryFn: async (): Promise<RecoveryData> => {
       const we = weekEnd(week!);
-      const [rows, drivers, cars, pays, notes, fines, finePays, owners] = await Promise.all([
+      const [rows, drivers, cars, pays, notes, fines, finePays, owners, adjs, people] = await Promise.all([
         supabase.from('recovery_driver_weeks').select('*').eq('week_start', week!),
         supabase.from('drivers').select('id, full_name, phone, stage, contract_status, vehicle_id, model, rate_history'),
         supabase.from('vehicles').select('id, plate_number').order('plate_number'),
@@ -153,6 +170,8 @@ export function useRecoveryWeek(week: string | null) {
         supabase.from('driver_fines').select('id, driver_id, amount, fine_date, reason, kind'),
         supabase.from('driver_fine_payments').select('fine_id, amount'),
         supabase.from('finance_transactions').select('amount, status').eq('type', 'vehicle_owner_payment').eq('system_generated', true).gte('transaction_date', week!).lte('transaction_date', we),
+        supabase.from('recovery_adjustments').select('*').eq('week_start', week!).order('requested_at', { ascending: false }),
+        supabase.from('profiles').select('id, full_name'),
       ]);
       if (rows.error) throw rows.error;
       const paidOf = new Map<string, number>();
@@ -171,6 +190,8 @@ export function useRecoveryWeek(week: string | null) {
         payments: ((pays.data ?? []) as Payment[]).map((p) => ({ ...p, covers: p.covers ?? 'days' })),
         notes: (notes.data ?? []) as DayNote[],
         fines: allFines.filter((f) => f.left > 0 || (f.fine_date >= week! && f.fine_date <= we)),
+        adjustments: (adjs.data ?? []) as Adjustment[],
+        people: new Map(((people.data ?? []) as { id: string; full_name: string }[]).map((p) => [p.id, p.full_name])),
         ownerPayouts: ((owners.data ?? []) as { amount: number; status: string }[]).filter((t) => t.status !== 'rejected').reduce((s, t) => s + Number(t.amount), 0),
       };
     },
@@ -184,7 +205,8 @@ export function weekLines(data: RecoveryData, today = todayStr()) {
     const pays = data.payments.filter((p) => p.driver_id === dw.driver_id).sort((a, b) => a.paid_date.localeCompare(b.paid_date) || a.created_at.localeCompare(b.created_at));
     const notes = data.notes.filter((n) => n.driver_id === dw.driver_id);
     const fines = data.fines.filter((f) => f.driver_id === dw.driver_id && f.left > 0);
-    return { dw, driver, name: driver?.full_name ?? 'Driver', pays, notes, fines, money: weekMoney(dw, pays, notes, today) };
+    const adjustments = data.adjustments.filter((a) => a.driver_id === dw.driver_id);
+    return { dw, driver, name: driver?.full_name ?? 'Driver', pays, notes, fines, adjustments, pending: adjustments.find((a) => a.status === 'pending') ?? null, money: weekMoney(dw, pays, notes, today) };
   }).sort((a, b) => b.money.owesNow - a.money.owesNow || a.name.localeCompare(b.name));
 }
 export type WeekLine = ReturnType<typeof weekLines>[number];

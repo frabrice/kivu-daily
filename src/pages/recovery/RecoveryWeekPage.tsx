@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, Banknote, CalendarCheck, CalendarPlus, Check, ChevronLeft, ChevronRight, Gavel, Lock, Plus, Search, Unlock, UserMinus, UserPlus, Wallet } from 'lucide-react';
+import { AlertTriangle, Banknote, CalendarCheck, CalendarPlus, Check, ChevronLeft, ChevronRight, Gavel, Lock, Plus, Search, SlidersHorizontal, Unlock, UserMinus, UserPlus, Wallet, X } from 'lucide-react';
 import { WeekDriverModal } from './RecoveryWeeksPage';
 import { supabase } from '../../lib/supabase';
 import { useAccess } from '../../os/access';
@@ -12,7 +12,7 @@ import { Box, EmptyState, Label, PageHeader, rwf, StatCard, StatGrid } from '../
 import Modal from '../../components/Modal';
 import DateInput from '../../components/DateInput';
 import {
-  DAY_KIND_LABEL, DAY_KINDS, DayCell, DayKind, dayNum, dayShort, k, RecoveryWeek, sundayOf, useRecoveryWeek, useRecoveryWeeks,
+  ADJUST_FIELDS, Adjustment, DAY_KIND_LABEL, DAY_KINDS, DayCell, DayKind, dayNum, dayShort, k, RecoveryWeek, sundayOf, useRecoveryWeek, useRecoveryWeeks,
   WeekLine, weekLines, weekName, weekDays, weekEnd,
 } from '../../lib/recovery';
 
@@ -95,9 +95,15 @@ function WeekGrid({ week, meta }: { week: string; meta: RecoveryWeek }) {
   const access = useAccess();
   const [filter, setFilter] = useState<'all' | 'behind' | 'ok' | 'fines'>('all');
   const [q, setQ] = useState('');
-  const [openLine, setOpenLine] = useState<string | null>(null);
+  const [params, setParams] = useSearchParams();
+  const [openLine, setOpenLineRaw] = useState<string | null>(params.get('driver'));
+  const setOpenLine = (id: string | null) => {
+    setOpenLineRaw(id);
+    if (!id && params.get('driver')) { const n = new URLSearchParams(params); n.delete('driver'); setParams(n, { replace: true }); }
+  };
   const [paying, setPaying] = useState<WeekLine | 'pick' | null>(null);
   const [editing, setEditing] = useState<WeekLine | 'add' | null>(null);
+  const [adjusting, setAdjusting] = useState<WeekLine | null>(null);
   const today = todayStr();
   const lines = useMemo(() => (data ? weekLines(data, today) : []), [data, today]);
   const days = weekDays(week);
@@ -116,6 +122,7 @@ function WeekGrid({ week, meta }: { week: string; meta: RecoveryWeek }) {
   const fineLeft = data.fines.reduce((s, f) => s + f.left, 0);
   const margin = collected - data.ownerPayouts;
   const line = lines.find((l) => l.dw.driver_id === openLine) ?? null;
+  const waiting = lines.filter((l) => l.pending);
 
   return (
     <div className="space-y-4">
@@ -124,6 +131,15 @@ function WeekGrid({ week, meta }: { week: string; meta: RecoveryWeek }) {
           <CalendarCheck size={16} className="text-attention" />
           <p className="flex-1 text-body">It's the end of the week: record what's missing, then close it.</p>
           <Link to="/recovery/weeks" className="btn-primary">Close the week</Link>
+        </div>
+      )}
+      {waiting.length > 0 && (
+        <div className="rounded-card border border-attention/40 bg-attention/5 px-4 py-3 space-y-2">
+          <p className="text-body font-medium flex items-center gap-2"><SlidersHorizontal size={15} className="text-attention" />
+            {waiting.length === 1 ? 'One adjustment waits' : `${waiting.length} adjustments wait`} {access.isMd ? 'for you to approve' : 'for the MD to approve'}. The table shows the numbers before them.</p>
+          <div className="flex flex-wrap gap-1.5">
+            {waiting.map((l) => <button key={l.dw.id} onClick={() => setOpenLine(l.dw.driver_id)} className="rounded-full border border-line bg-surface px-3 h-8 text-body hover:bg-hover">{l.name}</button>)}
+          </div>
         </div>
       )}
       <StatGrid cols={5}>
@@ -171,6 +187,8 @@ function WeekGrid({ week, meta }: { week: string; meta: RecoveryWeek }) {
                         {l.dw.joined_on && <span className="text-success"> · new</span>}
                         {l.dw.left_on && (l.dw.left_on < l.dw.week_start ? <span className="text-fg-subtle"> · not driving</span> : <span className="text-danger"> · stopped</span>)}
                         {l.fines.length > 0 && <span className="text-danger"> · fine</span>}
+                        {l.pending && <span className="text-attention"> · adjustment waiting</span>}
+                        {!!Number(l.dw.adjustment ?? 0) && <span className="text-fg-subtle"> · adjusted</span>}
                         <span className="md:hidden"> · {l.money.daysPaid}/{l.money.daysDue} days</span>
                       </p>
                     </td>
@@ -206,7 +224,8 @@ function WeekGrid({ week, meta }: { week: string; meta: RecoveryWeek }) {
         <span><span className="inline-block w-2.5 h-2.5 rounded-sm bg-inset border border-line mr-1" />Not charged (reason shown) or still to come</span>
       </p>
 
-      {line && <DriverPanel line={line} week={week} editable={editable} onClose={() => setOpenLine(null)} onPay={() => setPaying(line)} onStop={() => { setOpenLine(null); setEditing(line); }} />}
+      {line && <DriverPanel line={line} week={week} editable={editable} isMd={access.isMd} people={data.people} onClose={() => setOpenLine(null)} onPay={() => setPaying(line)} onStop={() => { setOpenLine(null); setEditing(line); }} onAdjust={() => setAdjusting(line)} />}
+      {adjusting && <AdjustModal line={adjusting} week={week} isMd={access.isMd} onClose={() => setAdjusting(null)} />}
       {editing && <WeekDriverModal week={week} row={editing === 'add' ? undefined : editing.dw} name={editing === 'add' ? undefined : editing.name}
         drivers={[...data.drivers.values()].filter((d) => !lines.some((l) => l.dw.driver_id === d.id))} cars={data.cars} onClose={() => setEditing(null)} />}
       {paying && <PaymentModal lines={lines} initial={paying === 'pick' ? null : paying} week={week} onClose={() => setPaying(null)} />}
@@ -216,7 +235,7 @@ function WeekGrid({ week, meta }: { week: string; meta: RecoveryWeek }) {
 
 // ------------------------------------------------------------ one driver
 
-function DriverPanel({ line, week, editable, onClose, onPay, onStop }: { line: WeekLine; week: string; editable: boolean; onClose: () => void; onPay: () => void; onStop: () => void }) {
+function DriverPanel({ line, week, editable, isMd, people, onClose, onPay, onStop, onAdjust }: { line: WeekLine; week: string; editable: boolean; isMd: boolean; people: Map<string, string>; onClose: () => void; onPay: () => void; onStop: () => void; onAdjust: () => void }) {
   const qc = useQueryClient();
   const [dayEdit, setDayEdit] = useState<DayCell | null>(null);
   const m = line.money;
@@ -238,6 +257,7 @@ function DriverPanel({ line, week, editable, onClose, onPay, onStop }: { line: W
             ['Carried in', Number(line.dw.carried) ? rwf(Number(line.dw.carried)) : '—'],
             ['This week', rwf(m.expected)],
             ['Paid', rwf(m.paid)],
+            ...(m.adjustment ? [['Adjustment', `${m.adjustment > 0 ? '+' : '−'}${rwf(Math.abs(m.adjustment))}`]] : []),
             [m.owesNow > 0 ? 'Owes now' : 'Ahead', rwf(Math.abs(m.owesNow))],
           ].map(([a, b]) => <div key={a} className="rounded-lg bg-inset px-3 py-2"><dt className="text-micro uppercase text-fg-subtle">{a}</dt><dd className="font-semibold tabular-nums">{b}</dd></div>)}
         </dl>
@@ -263,6 +283,8 @@ function DriverPanel({ line, week, editable, onClose, onPay, onStop }: { line: W
           )}
         </div>
 
+        {line.adjustments.length > 0 && <Adjustments list={line.adjustments} isMd={isMd} people={people} week={week} />}
+
         {line.fines.length > 0 && (
           <div>
             <p className="text-micro font-semibold uppercase tracking-wide text-fg-subtle mb-1.5">Fines not paid</p>
@@ -282,6 +304,7 @@ function DriverPanel({ line, week, editable, onClose, onPay, onStop }: { line: W
 
         <div className="flex flex-wrap justify-end gap-2 pt-1">
           <Link to={`/fleet/drivers/${line.dw.driver_id}`} className="btn-ghost">Open driver</Link>
+          {editable && <button className="btn-secondary" onClick={onAdjust} disabled={!!line.pending} title={line.pending ? 'An adjustment already waits for the MD' : undefined}><SlidersHorizontal size={14} /> Adjust</button>}
           {editable && <button className="btn-secondary" onClick={onStop}><UserMinus size={14} /> {line.dw.left_on ? `Stopped ${line.dw.left_on}` : 'Stopped driving'}</button>}
           {editable && <button className="btn-primary" onClick={onPay}><Plus size={14} /> Record a payment</button>}
         </div>
@@ -337,17 +360,18 @@ function PaymentModal({ lines, initial, week, onClose }: { lines: WeekLine[]; in
   const [amount, setAmount] = useState(line ? String(Number(line.dw.daily_rate)) : '');
   const [method, setMethod] = useState<'momo' | 'bank'>('momo');
   const [bank, setBank] = useState('');
-  const [covers, setCovers] = useState<'days' | 'balance'>('days');
+  const [covers, setCovers] = useState<'days' | 'balance' | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const n = Number(amount);
   const daysCovered = line && Number(line.dw.daily_rate) ? n / Number(line.dw.daily_rate) : 0;
   const hasBalance = !!line && line.money.carriedLeft > 0;
+  const pick = (id: string) => { setDriverId(id); setCovers(null); const l = lines.find((x) => x.dw.driver_id === id); if (l) setAmount(String(Number(l.dw.daily_rate))); };
 
   const save = async () => {
     if (!line || !n) return;
     setSaving(true); setError('');
-    const { error } = await supabase.from('driver_deposits').insert({ driver_id: line.dw.driver_id, amount: n, paid_date: date, payment_method: method, bank_name: method === 'bank' ? bank.trim() || null : null, covers: hasBalance ? covers : 'days', created_by: profile?.id });
+    const { error } = await supabase.from('driver_deposits').insert({ driver_id: line.dw.driver_id, amount: n, paid_date: date, payment_method: method, bank_name: method === 'bank' ? bank.trim() || null : null, covers: hasBalance ? covers ?? 'days' : 'days', created_by: profile?.id });
     setSaving(false);
     if (error) { setError(error.message); return; }
     qc.invalidateQueries({ queryKey: ['recovery-week', week] });
@@ -357,13 +381,10 @@ function PaymentModal({ lines, initial, week, onClose }: { lines: WeekLine[]; in
   return (
     <Modal open onClose={onClose} title="Record a payment" subtitle={`Week of ${weekName(week)}`}>
       <div className="space-y-3">
-        <label className="block space-y-1">
+        <div className="space-y-1">
           <span className="text-caption font-medium text-fg-muted">Driver</span>
-          <select className="input" value={driverId} onChange={(e) => { setDriverId(e.target.value); const l = lines.find((x) => x.dw.driver_id === e.target.value); if (l) setAmount(String(Number(l.dw.daily_rate))); }}>
-            <option value="">Choose…</option>
-            {[...lines].sort((a, b) => a.name.localeCompare(b.name)).map((l) => <option key={l.dw.driver_id} value={l.dw.driver_id}>{l.name} · {l.dw.plate ?? 'no car'}</option>)}
-          </select>
-        </label>
+          <DriverSearch lines={lines} value={line} onPick={pick} />
+        </div>
         <div className="grid grid-cols-2 gap-3">
           <label className="block space-y-1">
             <span className="text-caption font-medium text-fg-muted">Amount (RWF)</span>
@@ -379,21 +400,172 @@ function PaymentModal({ lines, initial, week, onClose }: { lines: WeekLine[]; in
         </div>
         {method === 'bank' && <input className="input" placeholder="Which bank" value={bank} onChange={(e) => setBank(e.target.value)} />}
         {hasBalance && (
-          <div className="rounded-lg border border-line p-3 space-y-2">
-            <p className="text-body font-medium">{line!.name.split(' ')[0]} carries {rwf(line!.money.carriedLeft)} from before. This payment covers:</p>
-            <div className="flex gap-1.5">
-              <button onClick={() => setCovers('days')} className={`flex-1 rounded-lg border px-3 py-2 text-body ${covers === 'days' ? 'border-accent bg-accent/10 font-semibold' : 'border-line hover:bg-hover'}`}>This week's days</button>
-              <button onClick={() => setCovers('balance')} className={`flex-1 rounded-lg border px-3 py-2 text-body ${covers === 'balance' ? 'border-accent bg-accent/10 font-semibold' : 'border-line hover:bg-hover'}`}>The balance from before</button>
+          <div className={`rounded-lg border p-3 space-y-2 ${covers ? 'border-line' : 'border-attention/50 bg-attention/5'}`}>
+            <p className="text-body font-medium">{line!.name.split(' ')[0]} carries {rwf(line!.money.carriedLeft)} from before. What does this payment pay?</p>
+            <div className="grid grid-cols-2 gap-1.5">
+              <button onClick={() => setCovers('balance')} className={`rounded-lg border px-3 py-2 text-left text-body ${covers === 'balance' ? 'border-accent bg-accent/10' : 'border-line hover:bg-hover'}`}>
+                <span className="block font-semibold">The carried-in balance</span>
+                <span className="block text-caption text-fg-muted">{rwf(line!.money.carriedLeft)} left to clear{line!.dw.carried_promise ? ` · promised by ${line!.dw.carried_promise}` : ''}</span>
+              </button>
+              <button onClick={() => setCovers('days')} className={`rounded-lg border px-3 py-2 text-left text-body ${covers === 'days' ? 'border-accent bg-accent/10' : 'border-line hover:bg-hover'}`}>
+                <span className="block font-semibold">This week's days</span>
+                <span className="block text-caption text-fg-muted">{rwf(Number(line!.dw.daily_rate))} a day</span>
+              </button>
             </div>
+            {!covers && <p className="text-caption text-attention">Choose one to record the payment.</p>}
+            {covers === 'balance' && n > line!.money.carriedLeft && <p className="text-caption text-fg-muted">{rwf(n - line!.money.carriedLeft)} more than the balance: it goes to this week's days.</p>}
           </div>
         )}
-        {line && n > 0 && covers === 'days' && <p className="text-caption text-fg-muted">Covers {daysCovered >= 1 ? `${Math.floor(daysCovered)} day${Math.floor(daysCovered) === 1 ? '' : 's'}` : ''}{daysCovered % 1 ? `${daysCovered >= 1 ? ' and ' : ''}${rwf(n % Number(line.dw.daily_rate))} of a day` : ''} at {rwf(Number(line.dw.daily_rate))} a day.</p>}
+        {line && n > 0 && (covers === 'days' || !hasBalance) && <p className="text-caption text-fg-muted">Covers {daysCovered >= 1 ? `${Math.floor(daysCovered)} day${Math.floor(daysCovered) === 1 ? '' : 's'}` : ''}{daysCovered % 1 ? `${daysCovered >= 1 ? ' and ' : ''}${rwf(n % Number(line.dw.daily_rate))} of a day` : ''} at {rwf(Number(line.dw.daily_rate))} a day.</p>}
         {error && <p className="text-caption text-danger flex items-center gap-1"><AlertTriangle size={13} /> {error}</p>}
         <div className="flex justify-end gap-2">
           <button className="btn-secondary" onClick={onClose}>Cancel</button>
-          <button className="btn-primary" disabled={!line || !n || saving || (method === 'bank' && !bank.trim())} onClick={save}>{saving ? 'Saving…' : 'Record'}</button>
+          <button className="btn-primary" disabled={!line || !n || saving || (hasBalance && !covers) || (method === 'bank' && !bank.trim())} onClick={save}>{saving ? 'Saving…' : 'Record'}</button>
         </div>
       </div>
     </Modal>
+  );
+}
+
+// ------------------------------------------------------------ finding a driver by typing
+
+function DriverSearch({ lines, value, onPick }: { lines: WeekLine[]; value: WeekLine | null; onPick: (id: string) => void }) {
+  const [q, setQ] = useState('');
+  const [open, setOpen] = useState(!value);
+  const [hi, setHi] = useState(0);
+  const input = useRef<HTMLInputElement>(null);
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const found = [...lines].sort((a, b) => a.name.localeCompare(b.name))
+    .filter((l) => { const t = `${l.name} ${l.dw.plate ?? ''} ${(l.dw.plate ?? '').replace(/\s/g, '')} ${l.driver?.phone ?? ''}`.toLowerCase(); return words.every((w) => t.includes(w)); });
+  useEffect(() => { setHi(0); }, [q]);
+  useEffect(() => { if (open) input.current?.focus(); }, [open]);
+  if (value && !open) return (
+    <div className="flex items-center gap-2 rounded-lg border border-line px-3 h-10">
+      <span className="flex-1 truncate"><span className="font-medium">{value.name}</span> <span className="text-caption text-fg-muted">· {value.dw.plate ?? 'no car'}</span></span>
+      <button className="link text-caption" onClick={() => { setQ(''); setOpen(true); }}>Change</button>
+    </div>
+  );
+  const choose = (l: WeekLine) => { onPick(l.dw.driver_id); setOpen(false); setQ(''); };
+  return (
+    <div className="space-y-1">
+      <div className="relative">
+        <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-fg-subtle" />
+        <input ref={input} className="input pl-8" placeholder="Type a name, plate or phone" value={q} onChange={(e) => setQ(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowDown') { e.preventDefault(); setHi((h) => Math.min(h + 1, found.length - 1)); }
+            else if (e.key === 'ArrowUp') { e.preventDefault(); setHi((h) => Math.max(h - 1, 0)); }
+            else if (e.key === 'Enter' && found[hi]) { e.preventDefault(); choose(found[hi]); }
+            else if (e.key === 'Escape' && value) { e.stopPropagation(); setOpen(false); }
+          }} />
+        {value && <button className="absolute right-2 top-1/2 -translate-y-1/2 btn-ghost px-1.5 h-7" aria-label="Keep the driver" onClick={() => setOpen(false)}><X size={14} /></button>}
+      </div>
+      <ul className="max-h-56 overflow-y-auto rounded-lg border border-line divide-y divide-line" role="listbox">
+        {found.length === 0 ? <li className="px-3 py-2 text-caption text-fg-muted">No driver of this week matches.</li> : found.map((l, i) => (
+          <li key={l.dw.driver_id} role="option" aria-selected={i === hi}>
+            <button onMouseEnter={() => setHi(i)} onClick={() => choose(l)} className={`w-full flex items-center gap-2 px-3 py-2 text-left text-body ${i === hi ? 'bg-hover' : ''}`}>
+              <span className="flex-1 truncate font-medium">{l.name}</span>
+              <span className="text-caption text-fg-muted">{l.dw.plate ?? 'no car'}</span>
+              {l.money.owesNow > 0 && <span className="text-caption text-danger tabular-nums">owes {k(l.money.owesNow)}</span>}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+// ------------------------------------------------------------ adjusting a driver's week (the MD approves)
+
+const fmtField = (key: string, v: number | undefined) => v === undefined ? '—' : key === 'adjustment' ? (v ? `${v > 0 ? '+' : '−'}${rwf(Math.abs(v))}` : '0') : rwf(v);
+
+function AdjustModal({ line, week, isMd, onClose }: { line: WeekLine; week: string; isMd: boolean; onClose: () => void }) {
+  const qc = useQueryClient();
+  const now = { carried: Number(line.dw.carried), daily_rate: Number(line.dw.daily_rate), adjustment: Number(line.dw.adjustment ?? 0) };
+  const [vals, setVals] = useState<Record<string, string>>({ carried: String(now.carried), daily_rate: String(now.daily_rate), adjustment: String(now.adjustment) });
+  const [reason, setReason] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const changes = Object.fromEntries(ADJUST_FIELDS.filter((f) => vals[f.key] !== '' && vals[f.key] !== '-' && Number(vals[f.key]) !== now[f.key]).map((f) => [f.key, Number(vals[f.key])]));
+  const changed = Object.keys(changes).length > 0;
+  const after = { ...now, ...changes } as typeof now;
+  const m = line.money;
+  const owesAfter = after.carried + (m.expectedToDate / (now.daily_rate || 1)) * after.daily_rate - m.paid + after.adjustment;
+
+  const send = async () => {
+    setSaving(true); setError('');
+    const { data, error } = await supabase.rpc('recovery_request_adjustment', { p_week: week, p_driver: line.dw.driver_id, p_changes: changes, p_reason: reason.trim() });
+    setSaving(false);
+    if (error) { setError(error.message); return; }
+    qc.invalidateQueries({ queryKey: ['recovery-week', week] });
+    window.alert(data === 'approved' ? 'Adjusted.' : 'Sent to the MD. The week changes when it is approved.');
+    onClose();
+  };
+
+  return (
+    <Modal open onClose={onClose} title={`Adjust ${line.name}'s week`} subtitle={isMd ? 'Your adjustment applies at once, and is recorded.' : 'Recorded and sent to the MD: nothing changes until it is approved.'}>
+      <div className="space-y-3">
+        <div className="rounded-lg border border-line divide-y divide-line">
+          {ADJUST_FIELDS.map((f) => (
+            <label key={f.key} className="flex items-center gap-3 px-3 py-2">
+              <span className="flex-1">
+                <span className="block text-body font-medium">{f.label}</span>
+                <span className="block text-caption text-fg-muted">{f.key === 'carried' ? 'Owed from before (a minus is credit)' : f.key === 'daily_rate' ? 'What the driver pays a day this week' : '+ an extra charge, − a discount on this week'} · now {fmtField(f.key, now[f.key])}</span>
+              </span>
+              <input className={`input h-9 w-32 text-right tabular-nums ${changes[f.key] !== undefined ? 'border-accent' : ''}`} inputMode="numeric" value={vals[f.key]}
+                onChange={(e) => setVals({ ...vals, [f.key]: e.target.value.replace(f.key === 'daily_rate' ? /[^\d]/g : /[^\d-]/g, '') })} />
+            </label>
+          ))}
+        </div>
+        <label className="block space-y-1">
+          <span className="text-caption font-medium text-fg-muted">Why (required)</span>
+          <textarea className="input min-h-[64px]" placeholder="e.g. Car was in the garage two days; the balance from the sheet was wrong…" value={reason} onChange={(e) => setReason(e.target.value)} />
+        </label>
+        {changed && <p className="text-caption text-fg-muted">Owed now would go from <b>{rwf(m.owesNow)}</b> to <b>{rwf(Math.round(owesAfter))}</b>.</p>}
+        {error && <p className="text-caption text-danger flex items-center gap-1"><AlertTriangle size={13} /> {error}</p>}
+        <div className="flex justify-end gap-2">
+          <button className="btn-secondary" onClick={onClose}>Cancel</button>
+          <button className="btn-primary" disabled={!changed || !reason.trim() || saving} onClick={send}>{saving ? 'Saving…' : isMd ? 'Adjust' : 'Send to the MD'}</button>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
+function Adjustments({ list, isMd, people, week }: { list: Adjustment[]; isMd: boolean; people: Map<string, string>; week: string }) {
+  const qc = useQueryClient();
+  const [busy, setBusy] = useState<string | null>(null);
+  const decide = async (a: Adjustment, approve: boolean) => {
+    const note = approve ? '' : window.prompt('Why not? (the person who asked sees it)') ?? null;
+    if (note === null) return;
+    setBusy(a.id);
+    const { error } = await supabase.rpc('recovery_decide_adjustment', { p_id: a.id, p_approve: approve, p_note: note || null });
+    setBusy(null);
+    if (error) { window.alert(error.message); return; }
+    qc.invalidateQueries({ queryKey: ['recovery-week', week] });
+  };
+  return (
+    <div>
+      <p className="text-micro font-semibold uppercase tracking-wide text-fg-subtle mb-1.5">Adjustments</p>
+      <ul className="divide-y divide-line rounded-lg border border-line">
+        {list.map((a) => (
+          <li key={a.id} className={`px-3 py-2 space-y-1 ${a.status === 'pending' ? 'bg-attention/5' : ''}`}>
+            <div className="flex flex-wrap items-center gap-2 text-body">
+              {Object.entries(a.changes).map(([key, v]) => (
+                <span key={key}>{ADJUST_FIELDS.find((f) => f.key === key)?.label}: <span className="text-fg-muted line-through">{fmtField(key, (a.before as Record<string, number>)[key])}</span> → <b>{fmtField(key, v)}</b></span>
+              ))}
+              <span className="flex-1" />
+              {a.status === 'pending' ? <Label tone="attention">Waiting for the MD</Label> : a.status === 'approved' ? <Label tone="success">Approved</Label> : <Label tone="danger">Not approved</Label>}
+            </div>
+            <p className="text-caption text-fg-muted">{a.reason} · {people.get(a.requested_by ?? '') ?? 'Someone'}, {a.requested_at.slice(0, 10)}{a.decision_note ? ` · MD: ${a.decision_note}` : ''}</p>
+            {a.status === 'pending' && isMd && (
+              <div className="flex justify-end gap-2 pt-1">
+                <button className="btn-secondary" disabled={busy === a.id} onClick={() => decide(a, false)}>Don't approve</button>
+                <button className="btn-primary" disabled={busy === a.id} onClick={() => decide(a, true)}><Check size={14} /> Approve</button>
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
