@@ -6,7 +6,7 @@ interface ModalProps {
   onClose: () => void;
   children: ReactNode;
   title?: string;
-  subtitle?: string;
+  subtitle?: ReactNode;
   maxWidth?: string;
 }
 

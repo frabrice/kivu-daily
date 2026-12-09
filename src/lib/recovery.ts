@@ -76,7 +76,7 @@ export const DAY_KIND_LABEL: Record<DayKind, string> = { garage: 'Garage', off: 
 
 export interface Payment { id: string; driver_id: string; amount: number; paid_date: string; payment_method: string | null; bank_name: string | null; status: string; covers: 'days' | 'balance'; created_at: string }
 export interface Fine { id: string; driver_id: string; amount: number; fine_date: string; reason: string | null; kind: string | null; paid: number; left: number; due: string; overdue: boolean }
-export interface DriverLite { id: string; full_name: string; phone: string | null; stage: string; contract_status: string; vehicle_id: string | null; model: string | null; rate_history: { daily?: number }[] | null }
+export interface DriverLite { id: string; full_name: string; phone: string | null; phone_alt?: string | null; stage: string; contract_status: string; vehicle_id: string | null; model: string | null; rate_history: { daily?: number }[] | null }
 export interface CarLite { id: string; plate_number: string }
 
 export const weekEnd = (w: string) => shiftDay(w, 6);
@@ -177,7 +177,7 @@ export function useRecoveryWeek(week: string | null) {
       const we = weekEnd(week!);
       const [rows, drivers, cars, pays, notes, fines, finePays, owners, adjs, people] = await Promise.all([
         supabase.from('recovery_driver_weeks').select('*').eq('week_start', week!),
-        supabase.from('drivers').select('id, full_name, phone, stage, contract_status, vehicle_id, model, rate_history'),
+        supabase.from('drivers').select('id, full_name, phone, phone_alt, stage, contract_status, vehicle_id, model, rate_history'),
         supabase.from('vehicles').select('id, plate_number').order('plate_number'),
         supabase.from('driver_deposits').select('id, driver_id, amount, paid_date, payment_method, bank_name, status, covers, created_at').gte('paid_date', week!).lte('paid_date', we),
         supabase.from('recovery_day_notes').select('driver_id, day, kind, reason, charged').gte('day', week!).lte('day', we),

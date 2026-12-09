@@ -1,7 +1,7 @@
 import { ReactNode, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, Car, Check, CheckCircle2, Gavel, Plus, Search, Trash2, UserCheck, X } from 'lucide-react';
+import { AlertTriangle, Car, Check, CheckCircle2, Copy, Gavel, Phone, Plus, Search, Trash2, UserCheck, X } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAccess } from '../../os/access';
 import { useAuth } from '../../lib/auth';
@@ -43,6 +43,23 @@ function useDriversData(week: string | null) {
       };
     },
   });
+}
+
+/** The driver's phone numbers ("—" and blanks are not numbers). */
+const phonesOf = (l: WeekLine) => [l.driver?.phone, l.driver?.phone_alt].map((p) => (p ?? '').trim()).filter((p) => /\d{6,}/.test(p.replace(/\D/g, '')));
+
+/** A phone number to tap (calls on a phone) with a copy button. */
+function PhoneLink({ phone }: { phone: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <span className="inline-flex items-center gap-1 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+      <a href={`tel:${phone.replace(/[^\d+]/g, '')}`} className="link tabular-nums inline-flex items-center gap-1"><Phone size={12} />{phone}</a>
+      <button className="btn-ghost h-6 px-1" title="Copy the number" aria-label={`Copy ${phone}`}
+        onClick={() => { navigator.clipboard?.writeText(phone).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1200); }); }}>
+        {copied ? <Check size={12} className="text-success" /> : <Copy size={12} />}
+      </button>
+    </span>
+  );
 }
 
 /** The last day of the week paid in full, with every day before it paid or excused. */
@@ -96,7 +113,7 @@ export default function RecoveryDriversPage() {
   const base = scope === 'mine' ? mine : lines;
   const shown = base
     .filter((l) => state === 'all' || (state === 'done' ? !!openingOf(l) : !openingOf(l)))
-    .filter((l) => !q || `${l.name} ${l.dw.plate ?? ''}`.toLowerCase().includes(q.toLowerCase()))
+    .filter((l) => !q || `${l.name} ${l.dw.plate ?? ''} ${phonesOf(l).join(' ')} ${phonesOf(l).map((p) => p.replace(/\D/g, '')).join(' ')}`.toLowerCase().includes(q.toLowerCase().trim()))
     .sort((a, b) => Number(!!openingOf(a)) - Number(!!openingOf(b)) || a.name.localeCompare(b.name));
   const done = base.filter((l) => openingOf(l)).length;
   const line = lines.find((l) => l.dw.driver_id === opening) ?? null;
@@ -128,13 +145,14 @@ export default function RecoveryDriversPage() {
             <button key={key} onClick={() => setState(key)} className={`px-3 h-8 rounded-[10px] text-sm font-medium ${state === key ? 'bg-hover text-fg' : 'text-fg-muted hover:bg-hover'}`}>{label}</button>
           ))}
         </div>}
-        right={<div className="relative"><Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-fg-subtle" /><input className="input pl-8 h-8 w-44" placeholder="Driver or plate" value={q} onChange={(e) => setQ(e.target.value)} /></div>}>
+        right={<div className="relative"><Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-fg-subtle" /><input className="input pl-8 h-8 w-44" placeholder="Driver, plate or phone" value={q} onChange={(e) => setQ(e.target.value)} /></div>}>
         {shown.length === 0 ? <EmptyState icon={UserCheck} title="Nobody here" /> : (
           <div className="overflow-x-auto">
             <table className="w-full text-body">
               <thead>
                 <tr className="text-micro uppercase tracking-wide text-fg-subtle border-b border-line">
                   <th className="px-4 py-2 text-left font-semibold">Driver</th>
+                  <th className="px-2 py-2 text-left font-semibold">Phone</th>
                   {scope === 'all' && <th className="px-2 py-2 text-left font-semibold hidden md:table-cell">Followed by</th>}
                   <th className="px-2 py-2 text-left font-semibold hidden sm:table-cell">Last payment</th>
                   <th className="px-2 py-2 text-left font-semibold hidden sm:table-cell">Next payment</th>
@@ -153,10 +171,11 @@ export default function RecoveryDriversPage() {
                         <p className="font-medium">{l.name}</p>
                         <p className="text-caption text-fg-muted">{l.dw.plate ?? 'No car'} · {k(Number(l.dw.daily_rate))}/day{l.fines.length > 0 && <span className="text-danger"> · {l.fines.length} fine{l.fines.length === 1 ? '' : 's'}</span>}</p>
                       </td>
+                      <td className="px-2 py-2">{phonesOf(l).length ? <div className="space-y-0.5">{phonesOf(l).map((p) => <div key={p}><PhoneLink phone={p} /></div>)}</div> : <span className="text-caption text-fg-subtle">No number</span>}</td>
                       {scope === 'all' && <td className="px-2 py-2 hidden md:table-cell text-fg-muted">{follower ? nameOf.get(follower) ?? '—' : <span className="text-fg-subtle">{l.dw.vehicle_id ? 'Nobody yet' : 'No car'}</span>}</td>}
                       <td className="px-2 py-2 hidden sm:table-cell text-fg-muted">{lp ? <>{rwf(Number(lp.amount))} <span className="text-fg-subtle">· {lp.paid_date}</span></> : '—'}</td>
                       <td className="px-2 py-2 hidden sm:table-cell">{l.dw.next_payment_on ? <span className={l.dw.next_payment_on < todayStr() && l.money.owesNow > 0 ? 'text-danger' : ''}>{dayShort(l.dw.next_payment_on)} {dayNum(l.dw.next_payment_on)}</span> : <span className="text-fg-subtle">—</span>}</td>
-                      <td className="px-2 py-2 text-right tabular-nums">{l.money.owesNow > 0 ? <span className="text-danger">{rwf(l.money.owesNow)}</span> : l.money.owesNow < 0 ? <span className="text-success">Ahead {k(-l.money.owesNow)}</span> : 'Paid up'}</td>
+                      <td className="px-2 py-2 text-right tabular-nums whitespace-nowrap">{l.money.owesNow > 0 ? <span className="text-danger">{rwf(l.money.owesNow)}</span> : l.money.owesNow < 0 ? <span className="text-success">Ahead {k(-l.money.owesNow)}</span> : 'Paid up'}</td>
                       <td className="px-4 py-2 text-right">{op ? <Label tone="success" icon={CheckCircle2}>{op.opened_at.slice(5, 10).split('-').reverse().join('/')}</Label> : <Label tone="attention">To open</Label>}</td>
                     </tr>
                   );
@@ -240,7 +259,7 @@ function OpenDriverModal({ line, week, last, mine, others, nameOf, onClose }: {
   const choice = (on: boolean) => `rounded-lg border px-3 h-9 text-body ${on ? 'border-accent bg-accent/10 font-semibold' : 'border-line hover:bg-hover'}`;
 
   return (
-    <Modal open onClose={onClose} title={`Open ${line.name}`} subtitle={`${line.dw.plate ?? 'No car'} · ${rwf(rate)} a day · confirm each part with the driver`} maxWidth="max-w-2xl">
+    <Modal open onClose={onClose} title={`Open ${line.name}`} subtitle={<>{line.dw.plate ?? 'No car'} · {rwf(rate)} a day{phonesOf(line).map((p) => <span key={p}> · <PhoneLink phone={p} /></span>)}</>} maxWidth="max-w-2xl">
       <div className="space-y-3">
         {(mine || others.length > 0) && (
           <div className="rounded-lg bg-inset px-3 py-2 text-caption text-fg-muted space-y-0.5">
