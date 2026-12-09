@@ -53,6 +53,8 @@ export interface Opening {
   new_fines: { amount: number; fine_date: string; reason: string | null }[];
   paid_now?: { amount: number; method: 'momo' | 'bank'; bank: string | null } | null;
   promise_on?: string | null;
+  terminated_on?: string | null;
+  terminated_reason?: string | null;
   plan?: { pays: PayRhythm; amount: number | null; works: WorkMode; note: string | null } | null;
   note: string | null;
 }

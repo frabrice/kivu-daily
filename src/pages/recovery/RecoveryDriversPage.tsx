@@ -9,6 +9,7 @@ import { todayStr } from '../../lib/utils';
 import { Box, EmptyState, Label, PageHeader, rwf, StatCard, StatGrid } from '../../ui/kit';
 import Modal from '../../components/Modal';
 import DateInput from '../../components/DateInput';
+import { CONTRACT_END_REASONS } from '../../lib/fleet';
 import {
   Assignment, dayNum, dayShort, FineAnswer, k, Opening, PAY_RHYTHM, PayRhythm, useRecoveryWeek, WORK_MODE, WorkMode, useRecoveryWeeks, WeekLine, weekLines, weekName,
 } from '../../lib/recovery';
@@ -84,7 +85,7 @@ export default function RecoveryDriversPage() {
   const { data: dd, isLoading: ldd } = useDriversData(week);
   const lines = useMemo(() => (wd ? weekLines(wd, todayStr()) : []), [wd]);
   const [scope, setScope] = useState<'mine' | 'all'>('mine');
-  const [state, setState] = useState<'all' | 'todo' | 'done'>('all');
+  const [state, setState] = useState<'all' | 'todo' | 'done' | 'ended'>('all');
   const [q, setQ] = useState('');
   const [opening, setOpening] = useState<string | null>(params.get('driver'));
   const [assigning, setAssigning] = useState(false);
@@ -109,13 +110,19 @@ export default function RecoveryDriversPage() {
     return dd.openings.find((o) => o.driver_id === l.dw.driver_id && o.profile_id === who) ?? null;
   };
   const myOpening = (l: WeekLine) => dd.openings.find((o) => o.driver_id === l.dw.driver_id && o.profile_id === me) ?? null;
-  const mine = lines.filter((l) => followerOf(l) === me);
-  const base = scope === 'mine' ? mine : lines;
+  // A driver whose contract ended (here or by Fleet) is out of the list; the balance is still in the week.
+  const ended = (l: WeekLine) => l.driver?.contract_status === 'ended' || dd.openings.some((o) => o.driver_id === l.dw.driver_id && !!o.terminated_on);
+  const mineAll = lines.filter((l) => followerOf(l) === me);
+  const allBase = scope === 'mine' ? mineAll : lines;
+  const endedLines = allBase.filter(ended);
+  const mine = mineAll.filter((l) => !ended(l));
+  const active = allBase.filter((l) => !ended(l));
+  const base = state === 'ended' ? endedLines : active;
   const shown = base
-    .filter((l) => state === 'all' || (state === 'done' ? !!openingOf(l) : !openingOf(l)))
+    .filter((l) => state === 'all' || state === 'ended' || (state === 'done' ? !!openingOf(l) : !openingOf(l)))
     .filter((l) => !q || `${l.name} ${l.dw.plate ?? ''} ${phonesOf(l).join(' ')} ${phonesOf(l).map((p) => p.replace(/\D/g, '')).join(' ')}`.toLowerCase().includes(q.toLowerCase().trim()))
     .sort((a, b) => Number(!!openingOf(a)) - Number(!!openingOf(b)) || a.name.localeCompare(b.name));
-  const done = base.filter((l) => openingOf(l)).length;
+  const done = active.filter((l) => openingOf(l)).length;
   const line = lines.find((l) => l.dw.driver_id === opening) ?? null;
   const close = () => { setOpening(null); if (params.get('driver')) { const n = new URLSearchParams(params); n.delete('driver'); setParams(n, { replace: true }); } };
 
@@ -126,8 +133,8 @@ export default function RecoveryDriversPage() {
         actions={access.isMd ? <button className="btn-primary" onClick={() => setAssigning(true)}><Car size={14} /> Give cars to Recovery</button> : undefined} />
 
       <StatGrid cols={3}>
-        <StatCard label={scope === 'mine' ? 'Your drivers' : 'Drivers this week'} value={base.length} sub={scope === 'mine' ? `On the ${new Set(mine.map((l) => l.dw.vehicle_id)).size} cars you follow` : undefined} />
-        <StatCard label="Opened" value={`${done} of ${base.length}`} tone={done === base.length && base.length ? 'success' : 'attention'} sub={done === base.length && base.length ? 'All confirmed' : `${base.length - done} still to open`} />
+        <StatCard label={scope === 'mine' ? 'Your drivers' : 'Drivers this week'} value={active.length} sub={scope === 'mine' ? `On the ${new Set(mine.map((l) => l.dw.vehicle_id)).size} cars you follow` : undefined} />
+        <StatCard label="Opened" value={`${done} of ${active.length}`} tone={done === active.length && active.length ? 'success' : 'attention'} sub={done === active.length && active.length ? 'All confirmed' : `${active.length - done} still to open`} />
         <StatCard label="They owe now" value={rwf(base.reduce((s, l) => s + Math.max(l.money.owesNow, 0), 0))} tone="danger" />
       </StatGrid>
 
@@ -137,11 +144,11 @@ export default function RecoveryDriversPage() {
 
       <Box padded={false}
         title={<div className="flex flex-wrap items-center gap-1">
-          {([['mine', 'Mine', mine.length], ['all', 'All', lines.length]] as const).map(([key, label, n]) => (
+          {([['mine', 'Mine', mine.length], ['all', 'All', lines.filter((l) => !ended(l)).length]] as const).map(([key, label, n]) => (
             <button key={key} onClick={() => setScope(key)} className={`px-3 h-8 rounded-[10px] text-sm font-medium ${scope === key ? 'bg-navy-800 text-white dark:bg-white/15' : 'text-fg-muted hover:bg-hover'}`}>{label} <span className={scope === key ? 'text-white/70' : 'text-fg-subtle'}>{n}</span></button>
           ))}
           <span className="w-px h-5 bg-line mx-1" />
-          {([['all', 'Any'], ['todo', 'To open'], ['done', 'Opened']] as const).map(([key, label]) => (
+          {([['all', 'Any'], ['todo', 'To open'], ['done', 'Opened'], ['ended', `Contract ended ${endedLines.length}`]] as const).map(([key, label]) => (
             <button key={key} onClick={() => setState(key)} className={`px-3 h-8 rounded-[10px] text-sm font-medium ${state === key ? 'bg-hover text-fg' : 'text-fg-muted hover:bg-hover'}`}>{label}</button>
           ))}
         </div>}
@@ -176,7 +183,7 @@ export default function RecoveryDriversPage() {
                       <td className="px-2 py-2 hidden sm:table-cell text-fg-muted">{lp ? <>{rwf(Number(lp.amount))} <span className="text-fg-subtle">· {lp.paid_date}</span></> : '—'}</td>
                       <td className="px-2 py-2 hidden sm:table-cell">{(() => { const p = openingOf(l)?.promise_on; return p && l.money.owesNow > 0 ? <p className={`text-caption ${p < todayStr() ? 'text-danger font-medium' : 'text-fg-muted'}`}>{p < todayStr() ? 'Promise missed' : 'Promised'}: clear by {dayNum(p)}</p> : null; })()}{l.dw.next_payment_on ? <span className={l.dw.next_payment_on < todayStr() && l.money.owesNow > 0 ? 'text-danger' : ''}>{dayShort(l.dw.next_payment_on)} {dayNum(l.dw.next_payment_on)}</span> : <span className="text-fg-subtle">—</span>}</td>
                       <td className="px-2 py-2 text-right tabular-nums whitespace-nowrap">{l.money.owesNow > 0 ? <span className="text-danger">{rwf(l.money.owesNow)}</span> : l.money.owesNow < 0 ? <span className="text-success">Ahead {k(-l.money.owesNow)}</span> : 'Paid up'}</td>
-                      <td className="px-4 py-2 text-right">{op ? <Label tone="success" icon={CheckCircle2}>{op.opened_at.slice(5, 10).split('-').reverse().join('/')}</Label> : <Label tone="attention">To open</Label>}</td>
+                      <td className="px-4 py-2 text-right">{ended(l) ? <Label tone="danger">Contract ended</Label> : op ? <Label tone="success" icon={CheckCircle2}>{op.opened_at.slice(5, 10).split('-').reverse().join('/')}</Label> : <Label tone="attention">To open</Label>}</td>
                     </tr>
                   );
                 })}
@@ -229,6 +236,23 @@ function OpenDriverModal({ line, week, last, mine, others, nameOf, onClose }: {
     Object.fromEntries(line.fines.map((f) => [f.id, { answer: null, amount: String(f.left) }])));
   const [added, setAdded] = useState<{ amount: string; fine_date: string; reason: string }[]>([]);
   const prev = mine ?? others[0] ?? null;
+  const [leaving, setLeaving] = useState(false);
+  const [endDate, setEndDate] = useState(todayStr());
+  const [endKey, setEndKey] = useState('');
+  const [endOther, setEndOther] = useState('');
+  const [endDetails, setEndDetails] = useState('');
+  const endReason = endKey === 'other' ? endOther.trim() : CONTRACT_END_REASONS.find((r) => r.key === endKey)?.label ?? '';
+  const endReady = !!endDate && endDate <= todayStr() && !!endReason;
+  const terminate = async () => {
+    setSaving(true); setError('');
+    const { error } = await supabase.rpc('recovery_terminate_driver', { p_week: week, p_driver: line.dw.driver_id,
+      p: { event_date: endDate, reason_key: endKey, reason: endReason, details: endDetails.trim() || null, owes: Math.round(m.owesNow) } });
+    setSaving(false);
+    if (error) { setError(error.message); return; }
+    qc.invalidateQueries({ queryKey: ['recovery-week', week] });
+    qc.invalidateQueries({ queryKey: ['recovery-drivers', week] });
+    onClose();
+  };
   const [paid, setPaid] = useState('');
   const [paidMethod, setPaidMethod] = useState<'momo' | 'bank'>('momo');
   const [paidBank, setPaidBank] = useState('');
@@ -286,6 +310,33 @@ function OpenDriverModal({ line, week, last, mine, others, nameOf, onClose }: {
           </div>
         )}
 
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-body font-medium mr-1">Still working with Kivu Ride?</span>
+          <button className={choice(!leaving)} onClick={() => setLeaving(false)}>Yes, still working</button>
+          <button className={choice(leaving)} onClick={() => setLeaving(true)}>No longer working</button>
+        </div>
+
+        {leaving ? (
+          <section className="rounded-lg border border-danger/40 p-3 space-y-2.5">
+            <p className="text-body">Nothing else is confirmed: their contract ends, they come off the car and leave My drivers. {m.owesNow > 0 ? <>They still owe <b className="text-danger">{rwf(m.owesNow)}</b>; it stays in the week as a balance to follow.</> : 'They owe nothing.'}</p>
+            <label className="block space-y-1"><span className="text-caption text-fg-muted">Stopped working on</span>
+              <DateInput value={endDate} onChange={setEndDate} max={todayStr()} /></label>
+            <label className="block space-y-1"><span className="text-caption text-fg-muted">Why</span>
+              <select className="input h-9" value={endKey} onChange={(e) => setEndKey(e.target.value)}>
+                <option value="">Choose the reason</option>
+                {[...new Set(CONTRACT_END_REASONS.map((r) => r.group))].map((g) => (
+                  <optgroup key={g} label={g}>{CONTRACT_END_REASONS.filter((r) => r.group === g).map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}</optgroup>
+                ))}
+              </select></label>
+            {endKey === 'other' && <input className="input" placeholder="The reason" value={endOther} onChange={(e) => setEndOther(e.target.value)} />}
+            <input className="input" placeholder="Anything to add (optional)" value={endDetails} onChange={(e) => setEndDetails(e.target.value)} />
+            {error && <p className="text-caption text-danger flex items-center gap-1"><AlertTriangle size={13} /> {error}</p>}
+            <div className="flex justify-end gap-2">
+              <button className="btn-secondary" onClick={onClose}>Cancel</button>
+              <button className="btn-primary bg-danger hover:bg-danger/90 border-danger" disabled={!endReady || saving} onClick={terminate}><X size={14} /> {saving ? 'Saving…' : 'End their contract'}</button>
+            </div>
+          </section>
+        ) : <>
         <Step n={1} title="What the driver owes us now" ok={owesValid}>
           <p className="text-caption text-fg-muted">Kivu Daily: carried in {rwf(Number(line.dw.carried))} + this week so far {rwf(m.expectedToDate)} − paid {rwf(m.paid)}{m.adjustment ? ` ${m.adjustment > 0 ? '+' : '−'} adjustment ${rwf(Math.abs(m.adjustment))}` : ''} = <b className="text-fg">{rwf(m.owesNow)}</b></p>
           <div className="flex items-center gap-2">
@@ -380,6 +431,7 @@ function OpenDriverModal({ line, week, last, mine, others, nameOf, onClose }: {
           <button className="btn-secondary" onClick={onClose}>Cancel</button>
           <button className="btn-primary" disabled={!ready || saving} onClick={save}><UserCheck size={14} /> {saving ? 'Saving…' : mine ? 'Open again' : 'Confirm and open'}</button>
         </div>
+        </>}
       </div>
     </Modal>
   );
