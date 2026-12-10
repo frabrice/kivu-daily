@@ -157,6 +157,10 @@ export interface Vehicle {
   created_at: string;
   updated_at: string;
   owner?: VehicleOwner | null;
+  // Why the car has no driver (migration 20261214090000).
+  idle_reason?: 'fines' | 'garage' | 'rest_day' | 'looking' | 'other' | null;
+  idle_note?: string | null;
+  idle_since?: string | null;
 }
 
 // Days a driver is off (sick, car in the garage...): they cost nothing

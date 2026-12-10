@@ -1,6 +1,8 @@
 import { useState, useMemo } from 'react';
 import { Pager, usePaged } from '../../ui/Pager';
-import { Search, Plus, Car, ShieldCheck, ShieldAlert, Smartphone, FileCheck2, FileSignature, Receipt, Wallet, UserRound } from 'lucide-react';
+import { Search, Plus, Car, ShieldCheck, ShieldAlert, Smartphone, FileCheck2, FileSignature, Receipt, Wallet, UserRound, UserPlus, Wrench, Moon, Search as SearchIcon, MoreHorizontal, Check } from 'lucide-react';
+import Modal from '../../components/Modal';
+import DateInput from '../../components/DateInput';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../../lib/auth';
 import { useFleetData, canEditFleet, driverShiftShort, canSeeDriverPayments, fineAmountPaid, formatDateLabelSafe } from '../../lib/fleet';
@@ -39,6 +41,9 @@ function FleetVehiclesPageView({ data }: { data: ReturnType<typeof useFleetData>
   const [view, setView] = useState<ViewMode>('table');
   const [search, setSearch] = useState('');
   const [vehicleDrawer, setVehicleDrawer] = useState<VehicleDrawerState | null>(null);
+  // Put a driver on a car / say why it has none.
+  const [assigning, setAssigning] = useState<Vehicle | null>(null);
+  const [explaining, setExplaining] = useState<Vehicle | null>(null);
   // Kivu Ride's inspection document, uploaded when a car is added.
   const legal = useLegalDocs();
   const seesDocs = profile?.role === 'managing_director' || ['fleet', 'it', 'finance'].includes(profile?.department?.slug ?? '');
@@ -165,7 +170,7 @@ function FleetVehiclesPageView({ data }: { data: ReturnType<typeof useFleetData>
                 </div>
                 <div className="pt-2 border-t border-line-muted ">
                   {assigned.length === 0 ? (
-                    <p className="text-micro text-fg-subtle">Unassigned</p>
+                    <IdleChip v={v} />
                   ) : (
                     <p className="text-micro text-fg-muted ">
                       {assigned.map((d) => `${d.full_name} (${driverShiftShort(d)})`).join(' · ')}
@@ -214,7 +219,12 @@ function FleetVehiclesPageView({ data }: { data: ReturnType<typeof useFleetData>
               key: 'driver', header: 'Driver now · since', className: 'min-w-[14rem]',
               cell: (v) => {
                 const ds = driversForVehicle(v.id);
-                if (!ds.length) return <span className="text-caption text-fg-subtle">No driver</span>;
+                if (!ds.length) return (
+                  <div className="flex flex-wrap items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+                    <IdleChip v={v} onClick={canEdit ? () => setExplaining(v) : undefined} />
+                    {canEdit && <button className="btn-ghost h-7 px-2 text-caption" onClick={() => setAssigning(v)}><UserPlus size={13} /> Put a driver on</button>}
+                  </div>
+                );
                 return (
                   <div className="space-y-1.5">
                     {ds.map((d) => {
@@ -282,6 +292,8 @@ function FleetVehiclesPageView({ data }: { data: ReturnType<typeof useFleetData>
       )}
       {showMoney && view === 'table' && <p className="text-caption text-fg-subtle">Driver owes: the balance carried in plus every day up to yesterday ({yesterday}), less what they paid. Today can still be paid until it ends.</p>}
 
+      {assigning && <AssignDriverModal car={assigning} drivers={drivers} vehicles={vehicles} onClose={() => setAssigning(null)} onDone={() => { setAssigning(null); reload(); since.refresh(); }} />}
+      {explaining && <IdleReasonModal car={explaining} onClose={() => setExplaining(null)} onDone={() => { setExplaining(null); reload(); }} />}
       {vehicleDrawer && (
         <VehicleDrawer
           vehicle={vehicleDrawer.vehicle}
@@ -305,5 +317,128 @@ function useCarSince() {
       return (data ?? []) as { driver_id: string; vehicle_id: string | null; from_date: string }[];
     },
   });
-  return useMemo(() => new Map((q.data ?? []).filter((r) => r.vehicle_id).map((r) => [`${r.driver_id}:${r.vehicle_id}`, r.from_date])), [q.data]);
+  const map = useMemo(() => new Map((q.data ?? []).filter((r) => r.vehicle_id).map((r) => [`${r.driver_id}:${r.vehicle_id}`, r.from_date])), [q.data]);
+  return Object.assign(map, { refresh: () => { q.refetch(); } });
+}
+
+// ------------------------------------------------------------ cars without a driver
+
+type IdleReason = NonNullable<Vehicle['idle_reason']>;
+const IDLE: Record<IdleReason, { label: string; icon: typeof Car; tone: 'danger' | 'attention' | 'neutral' | 'done' }> = {
+  fines: { label: 'Too many fines', icon: Receipt, tone: 'danger' },
+  garage: { label: 'In the garage', icon: Wrench, tone: 'attention' },
+  rest_day: { label: 'Rest day', icon: Moon, tone: 'done' },
+  looking: { label: 'Looking for a driver', icon: SearchIcon, tone: 'neutral' },
+  other: { label: 'Other', icon: MoreHorizontal, tone: 'neutral' },
+};
+
+/** "No driver" and, when known, why. */
+function IdleChip({ v, onClick }: { v: Vehicle; onClick?: () => void }) {
+  const r = v.idle_reason ? IDLE[v.idle_reason] : null;
+  const body = r ? (
+    <span className="inline-flex flex-col items-start text-left">
+      <Label tone={r.tone} icon={r.icon}>{v.idle_reason === 'other' && v.idle_note ? v.idle_note : r.label}</Label>
+      <span className="text-micro text-fg-subtle mt-0.5">{v.idle_since ? `since ${formatDateLabelSafe(v.idle_since)}` : ''}{v.idle_note && v.idle_reason !== 'other' ? `${v.idle_since ? ' · ' : ''}${v.idle_note}` : ''}</span>
+    </span>
+  ) : <span className="inline-flex items-center gap-1 text-caption text-fg-subtle">No driver{onClick && <span className="text-accent-fg underline-offset-2 hover:underline"> · why?</span>}</span>;
+  return onClick ? <button onClick={onClick} className="rounded-md hover:bg-hover px-1 -mx-1 py-0.5" title="Say why this car has no driver">{body}</button> : body;
+}
+
+function IdleReasonModal({ car, onClose, onDone }: { car: Vehicle; onClose: () => void; onDone: () => void }) {
+  const [reason, setReason] = useState<IdleReason | null>(car.idle_reason ?? null);
+  const [note, setNote] = useState(car.idle_note ?? '');
+  const [from, setFrom] = useState(car.idle_since ?? todayStr());
+  const [saving, setSaving] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const save = async (r: IdleReason | null) => {
+    setSaving(true); setErr(null);
+    const { error } = await supabase.rpc('set_car_idle_reason', { p_vehicle: car.id, p_reason: r, p_note: note.trim() || null, p_since: r ? from : null });
+    setSaving(false);
+    if (error) { setErr(error.message); return; }
+    onDone();
+  };
+  return (
+    <Modal open onClose={onClose} title={`Why has ${car.plate_number} no driver?`} subtitle="Shown on the Cars page until a driver is put on it." maxWidth="max-w-md">
+      <div className="space-y-4">
+        <div className="grid grid-cols-1 gap-1.5">
+          {(Object.keys(IDLE) as IdleReason[]).map((k) => {
+            const r = IDLE[k]; const Icon = r.icon;
+            return (
+              <button key={k} type="button" onClick={() => setReason(k)}
+                className={`flex items-center gap-2.5 h-10 px-3 rounded-lg border text-body text-left ${reason === k ? 'border-accent bg-accent-muted/50 font-medium' : 'border-line hover:bg-hover'}`}>
+                <Icon size={15} className="text-fg-muted" /><span className="flex-1">{r.label}</span>{reason === k && <Check size={15} className="text-accent-fg" />}
+              </button>
+            );
+          })}
+        </div>
+        <div className="grid sm:grid-cols-2 gap-3">
+          <label className="block"><span className="text-caption text-fg-muted">Since</span><DateInput value={from} onChange={setFrom} max={todayStr()} /></label>
+          <label className="block"><span className="text-caption text-fg-muted">{reason === 'other' ? 'Why' : 'Note (optional)'}{reason === 'other' && <span className="text-danger"> *</span>}</span>
+            <input className="input mt-1" value={note} onChange={(e) => setNote(e.target.value)} placeholder={reason === 'garage' ? 'e.g. brakes, at Kicukiro garage' : reason === 'fines' ? 'e.g. 270,000 unpaid' : ''} /></label>
+        </div>
+        {err && <p className="text-caption text-danger">{err}</p>}
+        <div className="flex items-center gap-2">
+          {car.idle_reason && <button className="btn-ghost text-danger mr-auto" disabled={saving} onClick={() => save(null)}>Clear the reason</button>}
+          <div className="flex gap-2 ml-auto">
+            <button className="btn-secondary" onClick={onClose}>Cancel</button>
+            <button className="btn-primary" disabled={!reason || saving || (reason === 'other' && !note.trim())} onClick={() => save(reason)}>{saving ? 'Saving…' : 'Save'}</button>
+          </div>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
+function AssignDriverModal({ car, drivers, vehicles, onClose, onDone }: { car: Vehicle; drivers: Driver[]; vehicles: Vehicle[]; onClose: () => void; onDone: () => void }) {
+  const [q, setQ] = useState('');
+  const [pick, setPick] = useState<string | null>(null);
+  const [from, setFrom] = useState(todayStr());
+  const [saving, setSaving] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const plate = (id: string | null) => vehicles.find((x) => x.id === id)?.plate_number ?? null;
+  // Drivers with a contract running: without a car first, then those on another car.
+  const pool = useMemo(() => drivers
+    .filter((d) => d.contract_status !== 'ended' && d.vehicle_id !== car.id)
+    .filter((d) => !q.trim() || d.full_name.toLowerCase().includes(q.trim().toLowerCase()) || (d.phone ?? '').includes(q.trim()))
+    .sort((a, b) => Number(!!a.vehicle_id) - Number(!!b.vehicle_id) || a.full_name.localeCompare(b.full_name)), [drivers, q, car.id]);
+  const chosen = drivers.find((d) => d.id === pick) ?? null;
+  const save = async () => {
+    if (!pick) return;
+    setSaving(true); setErr(null);
+    const { error } = await supabase.rpc('put_driver_on_car', { p_driver: pick, p_vehicle: car.id, p_from: from });
+    setSaving(false);
+    if (error) { setErr(error.message); return; }
+    onDone();
+  };
+  return (
+    <Modal open onClose={onClose} title={`Put a driver on ${car.plate_number}`} subtitle="A driver already in Kivu Daily, with a contract running." maxWidth="max-w-lg">
+      <div className="space-y-3">
+        <div className="relative">
+          <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-fg-subtle" />
+          <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search a driver" className="input pl-8" />
+        </div>
+        <div className="max-h-72 overflow-y-auto rounded-lg border border-line divide-y divide-line-muted">
+          {pool.length === 0 && <p className="p-4 text-center text-caption text-fg-subtle">No driver with a contract running matches.</p>}
+          {pool.map((d) => (
+            <button key={d.id} type="button" onClick={() => setPick(d.id)}
+              className={`w-full flex items-center gap-2.5 px-3 py-2 text-left ${pick === d.id ? 'bg-accent-muted/50' : 'hover:bg-hover'}`}>
+              <DriverAvatar name={d.full_name} size={28} />
+              <span className="flex-1 min-w-0">
+                <span className="block truncate font-medium">{d.full_name}</span>
+                <span className="block text-caption text-fg-muted truncate">{d.vehicle_id ? `Now on ${plate(d.vehicle_id) ?? 'another car'}` : 'No car'}{d.phone ? ` · ${d.phone}` : ''}</span>
+              </span>
+              {pick === d.id && <Check size={16} className="text-accent-fg" />}
+            </button>
+          ))}
+        </div>
+        <label className="block max-w-[14rem]"><span className="text-caption text-fg-muted">On the car since</span><DateInput value={from} onChange={setFrom} max={todayStr()} /></label>
+        {chosen?.vehicle_id && <p className="rounded-lg border border-attention/40 bg-attention/5 px-3 py-2 text-caption">{chosen.full_name} leaves <b>{plate(chosen.vehicle_id)}</b>, which will then have no driver.</p>}
+        {err && <p className="text-caption text-danger">{err}</p>}
+        <div className="flex justify-end gap-2">
+          <button className="btn-secondary" onClick={onClose}>Cancel</button>
+          <button className="btn-primary" disabled={!pick || saving || !from} onClick={save}><UserPlus size={14} /> {saving ? 'Saving…' : chosen ? `Put ${chosen.full_name.split(' ')[0]} on ${car.plate_number}` : 'Put on the car'}</button>
+        </div>
+      </div>
+    </Modal>
+  );
 }
