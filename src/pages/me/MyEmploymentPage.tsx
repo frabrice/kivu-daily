@@ -15,6 +15,7 @@ import { CHANGE_KIND, CONTRACT_STATUS, EMPLOYMENT_LABEL, EmploymentType, monthNa
 interface Mine {
   employee: {
     id: string; full_name: string; position: string | null; title: string | null; email: string | null; phone: string | null;
+    national_id: string | null; address: string | null;
     start_date: string | null; employment_type: EmploymentType; probation_end: string | null; monthly_salary: number;
     incentives: number; incentives_note: string | null; pay_day: number | null; payment_method: string | null; salary_from: string | null; pay_lag: number; pay_setup_at: string | null;
   };
@@ -73,6 +74,7 @@ export default function MyEmploymentPage() {
         subtitle={`${e.position ?? ''}${e.title && e.title !== e.position ? ` · “${e.title}” on the website` : ''}`}
         labels={probation ? <Label tone="attention">On probation</Label> : <Label tone="success" icon={BadgeCheck}>Full-time</Label>} />
 
+      {(!e.national_id || !e.phone || !e.address) && <MyDetails e={e} />}
       {contract && contract.status === 'issued' && <SignContract contract={contract} employeeId={e.id} />}
 
       <StatGrid cols={4}>
@@ -169,6 +171,34 @@ export default function MyEmploymentPage() {
           </div>
         </Box>
       )}
+    </div>
+  );
+}
+
+/** Asks the employee for their own ID, phone and address, which the contract needs. */
+function MyDetails({ e }: { e: Mine['employee'] }) {
+  const qc = useQueryClient();
+  const [v, setV] = useState({ national_id: e.national_id ?? '', phone: e.phone ?? '', address: e.address ?? '' });
+  const [saving, setSaving] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const ok = v.national_id.trim() && v.phone.trim() && v.address.trim();
+  const save = async () => {
+    setSaving(true); setErr(null);
+    const { error } = await supabase.rpc('update_my_employment_details', { p: v });
+    setSaving(false);
+    if (error) { setErr(error.message); return; }
+    qc.invalidateQueries({ queryKey: ['my-employment'] });
+  };
+  return (
+    <div className="rounded-card border border-attention/40 bg-attention/5 px-4 py-3 space-y-3">
+      <p className="text-body font-medium">Complete your details for your contract</p>
+      <div className="grid sm:grid-cols-3 gap-3">
+        <label className="block"><span className="text-caption text-fg-muted">National ID <span className="text-danger">*</span></span><input className="input mt-1" value={v.national_id} onChange={(x) => setV({ ...v, national_id: x.target.value })} placeholder="1 1990 8 0012345 6 78" /></label>
+        <label className="block"><span className="text-caption text-fg-muted">Phone <span className="text-danger">*</span></span><input className="input mt-1" value={v.phone} onChange={(x) => setV({ ...v, phone: x.target.value })} /></label>
+        <label className="block"><span className="text-caption text-fg-muted">Address <span className="text-danger">*</span></span><input className="input mt-1" value={v.address} onChange={(x) => setV({ ...v, address: x.target.value })} placeholder="District, sector, cell" /></label>
+      </div>
+      {err && <p className="text-caption text-danger">{err}</p>}
+      <div className="flex justify-end"><button className="btn-primary" disabled={!ok || saving} onClick={save}>{saving ? 'Saving…' : 'Save my details'}</button></div>
     </div>
   );
 }

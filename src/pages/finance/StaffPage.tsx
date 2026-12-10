@@ -248,7 +248,7 @@ function PersonPanel({ row, sharedDay, contracts, onClose }: { row: Row; sharedD
           </div>
         )}
 
-        {tab === 'contract' && <ContractTab p={p} sharedDay={sharedDay} contracts={contracts} onEdit={() => { setTab('details'); setEditing(true); }} />}
+        {tab === 'contract' && <ContractTab p={p} sharedDay={sharedDay} contracts={contracts} onSetUpPay={() => setSettingUp(true)} />}
 
         {tab === 'details' && (editing ? <PersonForm person={p} onDone={() => setEditing(false)} /> : (
           <div className="space-y-3">
@@ -413,16 +413,12 @@ export async function openStaffFile(path: string) {
   if (w) w.location.href = data.signedUrl; else window.location.href = data.signedUrl;
 }
 
-function ContractTab({ p, sharedDay, contracts, onEdit }: { p: PayrollEmployee; sharedDay: number; contracts: StaffContract[]; onEdit: () => void }) {
+function ContractTab({ p, sharedDay, contracts, onSetUpPay }: { p: PayrollEmployee; sharedDay: number; contracts: StaffContract[]; onSetUpPay: () => void }) {
   const qc = useQueryClient();
   const [busy, setBusy] = useState<string | null>(null);
   const current = contracts.find((c) => c.status !== 'replaced') ?? null;
   const old = contracts.filter((c) => c.status === 'replaced');
-  const missing = [
-    !p.position && 'position', !p.start_date && 'start date', !(Number(p.monthly_salary) > 0) && 'net salary',
-    p.employment_type === 'probation' && !p.probation_end && 'probation end',
-  ].filter(Boolean) as string[];
-  const soft = [!p.national_id && 'national ID', !p.phone && 'phone', !p.address && 'address'].filter(Boolean) as string[];
+  const missing = contractGaps(p);
   const t = current?.terms;
   const outOfDate = !!t && (t.position !== (p.position ?? '') || (t.title ?? null) !== (p.title ?? null) || Number(t.monthly_salary) !== Number(p.monthly_salary)
     || Number(t.incentives) !== Number(p.incentives ?? 0) || t.employment_type !== (p.employment_type ?? 'full_time') || (t.probation_end ?? null) !== (p.probation_end ?? null)
@@ -493,11 +489,8 @@ function ContractTab({ p, sharedDay, contracts, onEdit }: { p: PayrollEmployee; 
         <p className="rounded-lg border border-attention/40 bg-attention/5 px-3 py-2 text-body flex items-start gap-2"><AlertTriangle size={15} className="text-attention mt-0.5 shrink-0" />
           Their job or pay changed since {current!.number} was issued. Issue an updated contract so the signed one matches.</p>
       )}
-      {missing.length > 0 ? (
-        <p className="rounded-lg border border-attention/40 bg-attention/5 px-3 py-2 text-caption"><b>Before a contract can be drafted, add:</b> {missing.join(', ')}. <button className="underline" onClick={onEdit}>Edit details</button></p>
-      ) : (
+      {missing.length > 0 ? <FillGaps p={p} gaps={missing} onSetUpPay={onSetUpPay} /> : (
         <>
-          {soft.length > 0 && <p className="text-caption text-fg-muted">Not filled in yet (left blank on the contract): {soft.join(', ')}. <button className="underline" onClick={onEdit}>Edit details</button></p>}
           <div className="flex flex-wrap justify-end gap-2">
             <button className="btn-secondary" disabled={!!busy} onClick={preview}><Eye size={14} /> {busy === 'preview' ? 'Drafting…' : 'Preview'}</button>
             <button className="btn-primary" disabled={!!busy} onClick={issue}><Send size={14} /> {busy === 'issue' ? 'Issuing…' : current ? 'Issue a new contract' : 'Issue the contract'}</button>
@@ -801,5 +794,72 @@ function SetupPayModal({ p, changes, payments, sharedDay, onClose }: { p: Payrol
         </div>
       </div>
     </Modal>
+  );
+}
+
+// ------------------------------------------------------------ what a contract needs
+
+type Gap = { key: keyof PayrollEmployee | 'pay_setup'; label: string; kind: 'text' | 'email' | 'date' | 'money' | 'setup'; placeholder?: string };
+
+/** Everything the contract prints, that isn't filled in yet. */
+function contractGaps(p: PayrollEmployee): Gap[] {
+  const g: (Gap | false)[] = [
+    !p.full_name?.trim() && { key: 'full_name', label: 'Full name', kind: 'text' },
+    !p.email && { key: 'email', label: 'Email (their Kivu Daily login)', kind: 'email' },
+    !p.phone && { key: 'phone', label: 'Phone', kind: 'text' },
+    !p.national_id && { key: 'national_id', label: 'National ID', kind: 'text', placeholder: '1 1990 8 0012345 6 78' },
+    !p.address && { key: 'address', label: 'Address', kind: 'text', placeholder: 'District, sector, cell' },
+    !p.position && { key: 'position', label: 'Position', kind: 'text' },
+    !p.title && { key: 'title', label: 'Title on the website', kind: 'text' },
+    !p.start_date && { key: 'start_date', label: 'Start date', kind: 'date' },
+    !(Number(p.monthly_salary) > 0) && { key: 'monthly_salary', label: 'Net monthly salary (RWF)', kind: 'money' },
+    p.employment_type === 'probation' && !p.probation_end && { key: 'probation_end', label: 'Probation ends on', kind: 'date' },
+    !p.payment_method && { key: 'payment_method', label: 'Paid by', kind: 'text', placeholder: 'e.g. Bank of Kigali transfer, MTN MoMo' },
+    !p.pay_setup_at && { key: 'pay_setup', label: 'Pay set-up (when their salary is due)', kind: 'setup' },
+  ];
+  return g.filter(Boolean) as Gap[];
+}
+
+/** Asks for every missing detail before a contract can be previewed or issued. */
+function FillGaps({ p, gaps, onSetUpPay }: { p: PayrollEmployee; gaps: Gap[]; onSetUpPay: () => void }) {
+  const qc = useQueryClient();
+  const fields = gaps.filter((g) => g.kind !== 'setup');
+  const needsSetup = gaps.some((g) => g.kind === 'setup');
+  const [v, setV] = useState<Record<string, string>>({});
+  const [saving, setSaving] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const filled = fields.filter((g) => (v[g.key] ?? '').trim()).length;
+  const save = async () => {
+    setSaving(true); setErr(null);
+    const row: Record<string, unknown> = { updated_at: new Date().toISOString() };
+    for (const g of fields) { const x = (v[g.key] ?? '').trim(); if (x) row[g.key] = g.kind === 'money' ? Number(x) : x; }
+    const { error } = await supabase.from('payroll_employees').update(row).eq('id', p.id);
+    setSaving(false);
+    if (error) { setErr(error.message); return; }
+    setV({});
+    qc.invalidateQueries({ queryKey: ['staff-pay'] });
+  };
+  return (
+    <div className="rounded-lg border border-attention/40 bg-attention/5 p-3 space-y-3">
+      <p className="text-body font-medium">Fill in what the contract needs first ({gaps.length} missing)</p>
+      {fields.length > 0 && (
+        <div className="grid sm:grid-cols-2 gap-3">
+          {fields.map((g) => (
+            <label key={g.key} className="block"><span className="text-caption text-fg-muted">{g.label} <span className="text-danger">*</span></span>
+              {g.kind === 'date'
+                ? <DateInput value={v[g.key] ?? ''} onChange={(x) => setV({ ...v, [g.key]: x })} />
+                : <input className="input mt-1" type={g.kind === 'email' ? 'email' : 'text'} inputMode={g.kind === 'money' ? 'numeric' : undefined} placeholder={g.placeholder}
+                    value={v[g.key] ?? ''} onChange={(e) => setV({ ...v, [g.key]: g.kind === 'money' ? e.target.value.replace(/[^\d]/g, '') : e.target.value })} />}
+            </label>
+          ))}
+        </div>
+      )}
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        {needsSetup && <button className="btn-secondary mr-auto" onClick={onSetUpPay}><CalendarClock size={14} /> Set up pay</button>}
+        {fields.length > 0 && <button className="btn-primary" disabled={!filled || saving} onClick={save}><Check size={14} /> {saving ? 'Saving…' : `Save ${filled ? `(${filled} of ${fields.length})` : ''}`}</button>}
+      </div>
+      {err && <p className="text-caption text-danger">{err}</p>}
+      <p className="text-caption text-fg-muted">Preview and Issue appear once everything is filled in.{fields.some((g) => ['national_id', 'phone', 'address'].includes(g.key)) && p.linked_profile_id ? ' They can also fill in their own ID, phone and address on My contract & pay.' : ''}</p>
+    </div>
   );
 }
