@@ -2,7 +2,7 @@ import { lazy, ReactNode, Suspense, useCallback, useEffect, useMemo, useRef, use
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   CalendarPlus, ChevronDown, Eye, Keyboard, LogOut, Megaphone, Menu, Moon, PanelLeftClose, PanelLeftOpen, Pin, PinOff,
-  PhoneIncoming, Plus, Rocket, Search, Settings, Sun, X, ListTodo, CalendarOff,
+  PhoneIncoming, Plus, Rocket, Search, Settings, Sun, X, ListTodo, CalendarOff, Briefcase,
 } from 'lucide-react';
 import { useAuth } from '../../lib/auth';
 import { useTheme } from '../../lib/theme';
@@ -269,6 +269,7 @@ function TopBar({ access, current, onPalette, onMenu, onNew, onShortcuts, signOu
               <p className="text-body font-semibold truncate">{profile?.full_name}</p>
               <p className="text-caption text-fg-muted truncate">{access.isMd ? 'Managing Director' : profile?.department?.name ?? 'Employee'}</p>
             </div>
+            <MenuItem icon={Briefcase} label="My contract & pay" onClick={() => { close(); nav('/me/employment'); }} />
             <MenuItem icon={theme === 'dark' ? Sun : Moon} label={theme === 'dark' ? 'Light mode' : 'Dark mode'} onClick={() => { toggle(); close(); }} />
             <MenuItem icon={Settings} label="Settings" onClick={() => { close(); nav('/settings'); }} />
             <MenuItem icon={Keyboard} label="Keyboard shortcuts" hint="?" onClick={() => { close(); onShortcuts(); }} />
