@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Users2, Plus, Pencil, Trash2, ShieldCheck, Wallet, CalendarClock, ExternalLink, CheckCircle2, UserX } from 'lucide-react';
+import { Users2, Plus, Pencil, Trash2, ShieldCheck, Wallet, CalendarClock, ExternalLink, CheckCircle2, UserX, FileSignature, ArrowRight } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { supabase, PayrollRun, PayrollEmployee } from '../../lib/supabase';
 import { useAuth } from '../../lib/auth';
 import { useFinanceData, fmt, nextInternalPaymentDate, daysUntil } from '../../lib/finance';
@@ -38,9 +39,9 @@ export default function FinancePayrollPage() {
           <p className="text-caption text-fg-subtle mt-0.5">Funded Equity → I&M, paid from I&M. Every employee is paid on the same shared date each month.</p>
         </div>
         {canEdit && tab === 'employees' && (
-          <button onClick={() => setEmployeeDrawer({ employee: null, startEditing: true })} className="btn-primary flex items-center gap-1.5 whitespace-nowrap">
-            <Plus size={14} /> Add Employee
-          </button>
+          <Link to="/finance/staff" className="btn-primary flex items-center gap-1.5 whitespace-nowrap">
+            <Plus size={14} /> Add a person
+          </Link>
         )}
         {canEdit && tab === 'runs' && (
           <button onClick={() => setRunDrawer('new')} className="btn-primary flex items-center gap-1.5 whitespace-nowrap">
@@ -48,6 +49,11 @@ export default function FinancePayrollPage() {
           </button>
         )}
       </div>
+      <Link to="/finance/staff" className="flex items-center gap-3 rounded-card border border-accent/40 bg-accent-muted/40 px-4 py-3 hover:bg-accent-muted/60">
+        <FileSignature size={18} className="text-accent-fg shrink-0" />
+        <span className="flex-1 text-body"><b>Each person's details, probation, net salary, incentives, the months already paid and their contract</b> are on <b>Staff &amp; contracts</b>. This page only keeps the monthly payroll runs.</span>
+        <span className="btn-secondary shrink-0">Open Staff &amp; contracts <ArrowRight size={14} /></span>
+      </Link>
 
       <div className="flex gap-0.5 p-0.5 bg-inset rounded-lg w-fit">
         <button onClick={() => setTab('employees')} className={`px-3 py-1.5 rounded-md text-small font-medium transition-all ${tab === 'employees' ? 'bg-surface-2 text-brand-600 dark:text-brand-300 shadow-sm' : 'text-fg-muted'}`}>
