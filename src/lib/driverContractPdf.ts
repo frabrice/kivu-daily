@@ -33,6 +33,7 @@ export interface ContractData {
   firstPaymentTo?: string | null;    // YYYY-MM-DD
   defaultDays: number;         // unpaid days in a row after which the car can be taken back
   noticeDays: number;
+  sample?: boolean;            // blanks instead of amounts and dates, no signature
 }
 
 export interface ContractImages { logo: string | null; signature: string | null; stamp: string | null }
@@ -99,8 +100,8 @@ type Para = Run[];
 /** Every word of the agreement, per language. */
 function texts(d: ContractData) {
   const L = d.lang;
-  const D = (x: string) => dateIn(L, x);
-  const amt = (n: number) => L === 'en' ? `${num(n)} RWF (${enWords(n)} Rwandan francs)` : L === 'fr' ? `${num(n)} FRW (${frWords(n)} francs rwandais)` : `amafaranga y'u Rwanda ${num(n)} (${num(n)} FRW)`;
+  const D = (x: string) => (d.sample || !x ? '____ / ____ / ________' : dateIn(L, x));
+  const amt = (n: number) => d.sample ? `__________ ${L === 'en' ? 'RWF' : 'FRW'}` : L === 'en' ? `${num(n)} RWF (${enWords(n)} Rwandan francs)` : L === 'fr' ? `${num(n)} FRW (${frWords(n)} francs rwandais)` : `amafaranga y'u Rwanda ${num(n)} (${num(n)} FRW)`;
   const daily = d.rhythm === 'daily';
   const firstSpan = d.firstPaymentDays && d.firstPaymentFrom && d.firstPaymentTo;
   const B = (text: string) => ({ text, bold: true });
@@ -301,16 +302,17 @@ export function contractDoc(d: ContractData, img: ContractImages) {
       { text: T.sign.role, fontSize: 8, color: MUTED, margin: [0, 2, 0, 0] },
       { text: ' ', fontSize: 8, margin: [0, 2, 0, 0] },
       { ...box(), margin: [0, 6, 0, 2] },
-      {
+      // drawn over the box only when there is a signature or stamp (a sample has none)
+      ...((img.signature || img.stamp) ? [{
         // drawn over the box: the signature on the left, the stamp landing on its right
         margin: [0, -(BOX_H + 2), 0, 2], columnGap: 0, height: BOX_H,
         columns: [
           img.signature ? { image: img.signature, width: 138, margin: [14, 20, 0, 0] } : { text: '', width: 152 },
           img.stamp ? { image: img.stamp, width: 82, margin: [6, 1, 0, 0] } : { text: '' },
         ],
-      },
+      }] : []),
       { text: `${T.sign.signature} · ${d.lang === 'rw' ? "kashe y'ikigo" : d.lang === 'fr' ? 'cachet' : 'stamp'}`, fontSize: 7, color: MUTED },
-      { text: `${T.sign.date} ${dateIn(d.lang, d.issuedOn).replace(/^ku wa /, '')}`, fontSize: 8, color: MUTED, margin: [0, 8, 0, 0] },
+      { text: `${T.sign.date} ${d.sample ? '____ / ____ / ________' : dateIn(d.lang, d.issuedOn).replace(/^ku wa /, '')}`, fontSize: 8, color: MUTED, margin: [0, 8, 0, 0] },
     ],
   };
 
@@ -319,6 +321,7 @@ export function contractDoc(d: ContractData, img: ContractImages) {
     pageMargins: [40, 92, 40, 44],
     info: { title: `${T.title} ${d.number} · ${d.driver.full_name}`, author: c.legal_name, subject: T.title },
     defaultStyle: { fontSize: 8.6, lineHeight: 1.18, color: '#1F2A37' },
+    ...(d.sample ? { watermark: { text: d.lang === 'rw' ? 'URUGERO' : d.lang === 'fr' ? 'MODÈLE' : 'SAMPLE', color: GREEN, opacity: 0.06, bold: true } } : {}),
     header: (page: number) => ({
       margin: [40, 24, 40, 0],
       stack: [
@@ -370,7 +373,7 @@ export function contractDoc(d: ContractData, img: ContractImages) {
           body: [
             [cell(T.f.phone, [d.driver.phone, d.driver.phone_alt].filter(Boolean).join(' / ')), cell(T.f.lives, T.addr.filter(Boolean).join(', ')), cell(T.f.exact, d.driver.address_detail ?? '')],
             [cell(T.f.chief, [d.driver.village_chief_name, d.driver.village_chief_phone].filter(Boolean).join(', ')), cell(T.f.contact, `${d.driver.emergency_name} (${d.driver.emergency_relation})`), cell(T.f.contactPhone, d.driver.emergency_phone)],
-            [cell(T.f.car, d.car ? `${d.car.plate}${d.car.model ? ` · ${d.car.model}` : ''}` : T.carNone), cell(T.f.start, dateIn(d.lang, d.startDate).replace(/^ku wa /, '')), cell(T.f.pay, `${num(d.rate)} ${d.lang === 'en' ? 'RWF' : 'FRW'} ${d.rhythm === 'daily' ? T.perDay : T.perWeek}`)],
+            [cell(T.f.car, d.car ? `${d.car.plate}${d.car.model ? ` · ${d.car.model}` : ''}` : T.carNone), cell(T.f.start, d.sample ? '___ / ___ / _____' : dateIn(d.lang, d.startDate).replace(/^ku wa /, '')), cell(T.f.pay, `${d.sample ? '__________' : num(d.rate)} ${d.lang === 'en' ? 'RWF' : 'FRW'} ${d.rhythm === 'daily' ? T.perDay : T.perWeek}`)],
           ],
         },
         layout: { hLineWidth: (i: number, node: { table: { body: unknown[] } }) => (i === 0 || i === node.table.body.length ? 0 : 0.6), vLineWidth: () => 0, hLineColor: () => LINE, paddingLeft: () => 0 },

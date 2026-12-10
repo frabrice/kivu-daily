@@ -12,6 +12,7 @@ import {
   SalaryMonth, SalaryPayment, salaryMonths, StaffChange, StaffContract, StaffContractTerms,
 } from '../../lib/staff';
 import { staffContractBlob } from '../../lib/staffContractPdf';
+import { SampleAgreementsButton } from '../../components/legal/ContractPreview';
 
 // Finance → Staff: everyone Kivu Ride pays a salary. The MD and Finance keep
 // each person's details, issue the employment contract (with the MD's
@@ -99,6 +100,7 @@ export default function StaffPage() {
       <PageHeader icon={Users2} title="Staff"
         subtitle="Everyone Kivu Ride pays a salary: their details, their contract, and each salary as it is paid. Salaries are net; Kivu Ride pays tax and RSSB on top."
         actions={<>
+          <SampleAgreementsButton initial="staff" />
           <button className="btn-secondary" onClick={() => setPayAll(true)}><Banknote size={14} /> Record salaries paid</button>
           <button className="btn-primary" onClick={() => setOpen('new')}><Plus size={14} /> Add a person</button>
         </>} />

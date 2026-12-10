@@ -9,6 +9,7 @@ import DateInput from '../../components/DateInput';
 import { CONTRACT_LANGS, ContractLang } from '../../lib/driverContractPdf';
 import { AgreementRow, AgreementStatus, DriverAgreement, issueDriverAgreement, openAgreementFile, UploadSigned, useDriverAgreements } from '../../lib/driverAgreements';
 import { dailyRateOn, DRIVER_MODELS } from '../../lib/fleet';
+import { SampleAgreementsButton } from '../../components/legal/ContractPreview';
 
 // Fleet → Driver agreements: every driver agreement on file. One is made
 // either from an application (Start working) or here, by filling in the
@@ -43,7 +44,7 @@ export default function DriverAgreementsPage() {
     <div className="space-y-4 animate-fade-in">
       <PageHeader icon={FileSignature} title="Driver agreements"
         subtitle="Every driver agreement, already signed by the MD and stamped, and the copy the driver signed. Make one here, or from an application when a driver starts working."
-        actions={<button className="btn-primary" onClick={() => setMaking(true)}><FilePlus2 size={14} /> Make a driver agreement</button>} />
+        actions={<><SampleAgreementsButton initial="driver" /><button className="btn-primary" onClick={() => setMaking(true)}><FilePlus2 size={14} /> Make a driver agreement</button></>} />
 
       <StatGrid cols={3}>
         <StatCard label="Waiting for the driver's signature" value={waiting} tone={waiting ? 'attention' : 'success'} sub="Print, have them sign, upload the signed copy" onClick={() => setTab('issued')} />

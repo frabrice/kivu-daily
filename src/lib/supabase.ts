@@ -132,6 +132,15 @@ export interface VehicleOwner {
   created_by: string | null;
   created_at: string;
   updated_at: string;
+  // For the management agreement (migration 20261215090000).
+  owner_type?: 'person' | 'company';
+  national_id?: string | null;
+  tin?: string | null;
+  representative_name?: string | null;
+  representative_title?: string | null;
+  address?: string | null;
+  account_name?: string | null;
+  lang?: 'rw' | 'en' | 'fr' | null;
 }
 
 export interface Vehicle {
@@ -161,6 +170,9 @@ export interface Vehicle {
   idle_reason?: 'fines' | 'garage' | 'rest_day' | 'looking' | 'other' | null;
   idle_note?: string | null;
   idle_since?: string | null;
+  // For the owner's management agreement (migration 20261215090000).
+  year?: number | null;
+  chassis_number?: string | null;
 }
 
 // Days a driver is off (sick, car in the garage...): they cost nothing

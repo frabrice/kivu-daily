@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Car, Landmark, UserRound, Wallet, Hourglass, FileSignature } from 'lucide-react';
+import { Car, Landmark, UserRound, Wallet, Hourglass, FileSignature, FilePlus2 } from 'lucide-react';
+import MakeOwnerAgreementModal from '../../components/finance/MakeOwnerAgreementModal';
 import { EntityViewProps } from '../../os/peek';
 import { EntityLink, useEntityMeta } from '../../os/EntityLink';
 import { useAuth } from '../../lib/auth';
@@ -18,6 +19,7 @@ export default function OwnerEntity({ id, mode }: EntityViewProps) {
   const { vehicles, owners, transactions, adjustments, loading, reload } = useFinanceData();
   const [editing, setEditing] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [making, setMaking] = useState(false);
   const legal = useLegalDocs();
   const owner = owners.find((o) => o.id === id) ?? null;
   const canEdit = profile?.role === 'managing_director' || profile?.department?.slug === 'finance';
@@ -29,12 +31,16 @@ export default function OwnerEntity({ id, mode }: EntityViewProps) {
   const cars = vehicles.filter((v) => v.owner_id === id);
   const missing = !legal.loading && missingForOwner(id, vehicles, legal.docs);
   const agreementBox = (
-    <Box title="Management agreement" icon={FileSignature}>
+    <Box title="Management agreement" icon={FileSignature}
+      right={canEdit ? <button className="btn-ghost text-caption" onClick={() => setMaking(true)}><FilePlus2 size={13} /> Make agreement</button> : undefined}>
       <LegalDocsBox docs={legal.docs.filter((x) => x.owner_id === id)} missing={missing ? 'owner_management_agreement' : null} canAdd={canEdit}
         addKinds={['owner_management_agreement']} onAdd={() => setAdding(true)} />
     </Box>
   );
-  const addModal = adding && <AddLegalDocModal kind="owner_management_agreement" ownerId={id} name={owner.full_name} onClose={() => setAdding(false)} onSaved={legal.reload} />;
+  const addModal = <>
+    {adding && <AddLegalDocModal kind="owner_management_agreement" ownerId={id} name={owner.full_name} onClose={() => setAdding(false)} onSaved={legal.reload} />}
+    {making && <MakeOwnerAgreementModal ownerId={id} onClose={() => setMaking(false)} />}
+  </>;
   const carIds = new Set(cars.map((c) => c.id));
   const tx = transactions.filter((t) => t.linked_vehicle_id && carIds.has(t.linked_vehicle_id) && t.type === 'vehicle_owner_payment');
   const paid = tx.filter((t) => t.status === 'posted').reduce((s, t) => s + t.amount, 0);

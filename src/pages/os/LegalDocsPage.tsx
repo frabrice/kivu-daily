@@ -1,5 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ExternalLink, FileSignature, Plus, Search } from 'lucide-react';
+import { ExternalLink, FilePlus2, FileSignature, Plus, Search } from 'lucide-react';
+import { CONTRACT_LANGS } from '../../lib/driverContractPdf';
+import { openOwnerAgreementFile, OwnerAgreementStatus, UploadSignedOwnerAgreement, useOwnerAgreements } from '../../lib/ownerAgreements';
+import MakeOwnerAgreementModal from '../../components/finance/MakeOwnerAgreementModal';
+import { SampleAgreementsButton } from '../../components/legal/ContractPreview';
 import { supabase, Driver, Vehicle } from '../../lib/supabase';
 import {
   DELIVERED_HOW, LEGAL_KIND, LegalDoc, LegalKind, missingForDriver, missingForOwner, missingInspection, openLegalDoc, useLegalDocs,
@@ -23,7 +27,7 @@ const day = (d: string | null) => (d ? new Date(`${d}T12:00:00`).toLocaleDateStr
 const th = 'px-3 py-2 font-medium whitespace-nowrap';
 const td = 'px-3 py-2 whitespace-nowrap';
 
-export function LegalDocsBoard({ scope }: { scope: Scope }) {
+export function LegalDocsBoard({ scope, onMakeOwnerAgreement }: { scope: Scope; onMakeOwnerAgreement?: (ownerId: string) => void }) {
   const a = useAccess();
   const { docs, loading } = useLegalDocs();
   const [drivers, setDrivers] = useState<Driver[]>([]);
@@ -109,7 +113,10 @@ export function LegalDocsBoard({ scope }: { scope: Scope }) {
                         <td className={td}>{linkOf(m, m.name)}</td>
                         <td className={td}><Label tone="danger" icon={FileSignature}>{LEGAL_KIND[m.kind].missing}</Label></td>
                         <td className={`${td} text-caption text-fg-muted`}>{m.context}</td>
-                        <td className={`${td} text-right`}>{can && <button onClick={() => setAdding(m)} className="btn-primary text-caption"><Plus size={13} /> Add</button>}</td>
+                        <td className={`${td} text-right`}>
+                          {can && m.ownerId && onMakeOwnerAgreement && <button onClick={() => onMakeOwnerAgreement(m.ownerId!)} className="btn-primary text-caption mr-1"><FilePlus2 size={13} /> Make one</button>}
+                          {can && <button onClick={() => setAdding(m)} className={`${m.ownerId && onMakeOwnerAgreement ? 'btn-ghost' : 'btn-primary'} text-caption`}><Plus size={13} /> {m.ownerId && onMakeOwnerAgreement ? 'Upload a signed one' : 'Add'}</button>}
+                        </td>
                       </tr>
                     );
                   })}
@@ -159,10 +166,60 @@ export function FleetContractsPage() {
 
 export function FinanceAgreementsPage() {
   usePageTitle('Agreements');
+  const a = useAccess();
+  const canMake = a.isMd || a.in('finance');
+  // undefined: closed; '': open with no owner chosen yet.
+  const [making, setMaking] = useState<string | undefined>(undefined);
   return (
-    <div className="animate-fade-in">
-      <PageHeader icon={FileSignature} title="Owner agreements" subtitle="Every owner whose car we manage needs their signed and stamped management agreement." />
-      <LegalDocsBoard scope="owners" />
+    <div className="animate-fade-in space-y-4">
+      <PageHeader icon={FileSignature} title="Owner agreements"
+        subtitle="Every owner whose car we manage needs their signed and stamped management agreement. Make one here from what we know about the owner and their cars; it comes out signed by the MD and stamped."
+        actions={<>
+          <SampleAgreementsButton initial="owner" />
+          {canMake && <button className="btn-primary" onClick={() => setMaking('')}><FilePlus2 size={14} /> Make an owner agreement</button>}
+        </>} />
+      <OwnerAgreementsList />
+      <LegalDocsBoard scope="owners" onMakeOwnerAgreement={canMake ? (id) => setMaking(id) : undefined} />
+      {making !== undefined && <MakeOwnerAgreementModal ownerId={making || undefined} onClose={() => setMaking(undefined)} />}
+    </div>
+  );
+}
+
+/** The agreements made in Kivu Daily: download what was issued, upload what the owner signed. */
+function OwnerAgreementsList() {
+  const { data = [], isLoading } = useOwnerAgreements();
+  const [all, setAll] = useState(false);
+  const live = data.filter((x) => x.status !== 'replaced');
+  const shown = all ? data : live;
+  if (isLoading || data.length === 0) return null;
+  const waiting = live.filter((x) => x.status === 'issued').length;
+  return (
+    <div className="card overflow-x-auto p-0">
+      <div className="flex items-center justify-between gap-2 px-3 py-2 border-b border-line-muted">
+        <p className="text-small font-semibold">Agreements made here <span className="text-fg-subtle font-normal">· {live.length}{waiting ? ` · ${waiting} waiting for the owner's signature` : ''}</span></p>
+        {data.length > live.length && <button className="btn-ghost text-caption" onClick={() => setAll((x) => !x)}>{all ? 'Hide replaced' : `Show replaced (${data.length - live.length})`}</button>}
+      </div>
+      <table className="w-full text-body min-w-[760px]">
+        <thead><tr className="text-caption text-fg-muted text-left bg-inset">{['Owner', 'Agreement', 'Cars', 'Term', 'Status', ''].map((h) => <th key={h} className={th}>{h}</th>)}</tr></thead>
+        <tbody>
+          {shown.map((x) => (
+            <tr key={x.id} className="border-t border-line-muted align-top">
+              <td className={td}><EntityLink type="owner" id={x.owner_id} label={x.data.owner.full_name} /></td>
+              <td className={td}><p className="tabular-nums">{x.number}</p><p className="text-caption text-fg-muted">{CONTRACT_LANGS.find((l) => l.key === x.lang)?.label} · {x.model === 'guaranteed' ? 'Guaranteed' : 'Shared risk'}</p></td>
+              <td className={`${td} text-caption`}>{x.data.cars.map((c) => c.plate).join(', ')}</td>
+              <td className={`${td} tabular-nums text-caption`}>{day(x.start_date)} - {day(x.end_date)}</td>
+              <td className={td}><OwnerAgreementStatus a={x} /></td>
+              <td className={`${td} text-right`}>
+                <div className="flex justify-end gap-1">
+                  <button className="btn-ghost text-caption" onClick={() => openOwnerAgreementFile(x.issued_file)}><ExternalLink size={13} /> Issued</button>
+                  {x.signed_file && <button className="btn-ghost text-caption" onClick={() => openOwnerAgreementFile(x.signed_file!)}><ExternalLink size={13} /> Signed</button>}
+                  {x.status === 'issued' && <UploadSignedOwnerAgreement a={x} />}
+                </div>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }

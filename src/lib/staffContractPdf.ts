@@ -13,6 +13,7 @@ export interface StaffContractData {
   issuedOn: string;
   company: { legal_name: string; tin: string; address: string; phone: string; email: string; website: string };
   t: StaffContractTerms;
+  sample?: boolean;            // blanks instead of amounts and dates, no signature
 }
 
 const NAVY = '#17263A';
@@ -21,9 +22,11 @@ const MUTED = '#5B6B7F';
 const LINE = '#D5DCE4';
 const TINT = '#F3F6F2';
 
-const num = (n: number) => Math.round(n).toLocaleString('en-US');
-const date = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
-const money = (n: number) => `${num(n)} RWF (${enWords(n)} Rwandan francs)`;
+// A sample has no amounts or dates: they print as blanks to fill in.
+const num = (n: number) => (Number.isFinite(n) ? Math.round(n).toLocaleString('en-US') : '__________');
+const date = (d: string | null) => (d ? new Date(`${d}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : '____ / ____ / ________');
+const money = (n: number) => (Number.isFinite(n) ? `${num(n)} RWF (${enWords(n)} Rwandan francs)` : '__________ RWF');
+const nth = (n: number) => (Number.isFinite(n) && n > 0 ? ordinal(n) : '____');
 
 type Run = string | { text: string; bold?: boolean };
 
@@ -47,7 +50,7 @@ function clauses(d: StaffContractData): [string, Run[][]][] {
     ]],
     ['Salary and incentives', [
       ['Kivu Ride pays the Employee a ', b('net monthly salary of ' + money(t.monthly_salary)), '. This is the amount the Employee receives.'],
-      ['The salary for each month is paid by the ', b(ordinal(t.pay_day) + (t.pay_lag ? ' day of the following month' : ' day of that month')), ...(t.payment_method ? [' by ', b(t.payment_method)] : []), '. The first month is paid for the days from the start date. If the pay day falls on a weekend or a public holiday, the salary is paid on the working day before it.'],
+      ['The salary for each month is paid by the ', b(nth(t.pay_day) + (t.pay_lag ? ' day of the following month' : ' day of that month')), ...(t.payment_method ? [' by ', b(t.payment_method)] : []), '. The first month is paid for the days from the start date. If the pay day falls on a weekend or a public holiday, the salary is paid on the working day before it.'],
       ...(t.incentives > 0 ? [[
         'In addition, the Employee can earn ', b('incentives of up to ' + money(t.incentives) + ' a month'),
         t.incentives_note ? `, ${t.incentives_note.replace(/\.$/, '')}` : '',
@@ -113,15 +116,16 @@ export function staffContractDoc(d: StaffContractData, img: StaffContractImages)
       { text: 'Managing Director', fontSize: 8, color: MUTED, margin: [0, 2, 0, 0] },
       { text: ' ', fontSize: 8, margin: [0, 2, 0, 0] },
       { ...box(), margin: [0, 6, 0, 2] },
-      {
+      // drawn over the box only when there is a signature or stamp (a sample has none)
+      ...((img.signature || img.stamp) ? [{
         margin: [0, -(BOX_H + 2), 0, 2], columnGap: 0, height: BOX_H,
         columns: [
           img.signature ? { image: img.signature, width: 138, margin: [14, 20, 0, 0] } : { text: '', width: 152 },
           img.stamp ? { image: img.stamp, width: 82, margin: [6, 1, 0, 0] } : { text: '' },
         ],
-      },
+      }] : []),
       { text: 'Signature · stamp', fontSize: 7, color: MUTED },
-      { text: `Date ${date(d.issuedOn)}`, fontSize: 8, color: MUTED, margin: [0, 8, 0, 0] },
+      { text: `Date ${d.sample ? '____ / ____ / ________' : date(d.issuedOn)}`, fontSize: 8, color: MUTED, margin: [0, 8, 0, 0] },
     ],
   };
 
@@ -130,6 +134,7 @@ export function staffContractDoc(d: StaffContractData, img: StaffContractImages)
     pageMargins: [40, 92, 40, 44],
     info: { title: `${title} ${d.number} · ${t.full_name}`, author: c.legal_name, subject: title },
     defaultStyle: { fontSize: 8.8, lineHeight: 1.2, color: '#1F2A37' },
+    ...(d.sample ? { watermark: { text: 'SAMPLE', color: GREEN, opacity: 0.06, bold: true } } : {}),
     header: (page: number, pages: number) => ({
       margin: [40, 24, 40, 0],
       stack: [
@@ -181,7 +186,7 @@ export function staffContractDoc(d: StaffContractData, img: StaffContractImages)
           body: [
             [cell('National ID', t.national_id ?? ''), cell('Phone', t.phone ?? ''), cell('Email', t.email ?? '')],
             [cell('Address', t.address ?? ''), cell('Position', t.position + (t.title && t.title !== t.position ? ` (${t.title})` : '')), cell('Type', t.employment_type === 'probation' ? `On probation until ${date(t.probation_end!)}` : 'Full-time, indefinite')],
-            [cell('Start date', date(t.start_date)), cell('Net monthly salary', `${num(t.monthly_salary)} RWF`), cell('Paid on', `The ${ordinal(t.pay_day)} of ${t.pay_lag ? 'the following month' : 'each month'}${t.incentives > 0 ? ` · incentives up to ${num(t.incentives)} RWF` : ''}`)],
+            [cell('Start date', date(t.start_date)), cell('Net monthly salary', `${num(t.monthly_salary)} RWF`), cell('Paid on', `The ${nth(t.pay_day)} of ${t.pay_lag ? 'the following month' : 'each month'}${t.incentives > 0 ? ` · incentives up to ${num(t.incentives)} RWF` : ''}`)],
           ],
         },
         layout: { hLineWidth: (i: number, node: { table: { body: unknown[] } }) => (i === 0 || i === node.table.body.length ? 0 : 0.6), vLineWidth: () => 0, hLineColor: () => LINE, paddingLeft: () => 0 },
