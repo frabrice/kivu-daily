@@ -80,9 +80,16 @@ function FleetVehiclesPageView({ data }: { data: ReturnType<typeof useFleetData>
     );
   }, [vehicles, drivers, search]);
 
-  const pgFilteredVehicles = usePaged(filteredVehicles, { key: 'cars-cards' });
-  // Numbered 1, 2, 3… by plate, the same number whatever the search.
-  const numberOf = useMemo(() => new Map([...vehicles].sort((a, b) => a.plate_number.localeCompare(b.plate_number)).map((v, i) => [v.id, i + 1])), [vehicles]);
+  // Cars with a driver first; cars without one in a group of their own.
+  const hasDriver = (v: Vehicle) => driversForVehicle(v.id).length > 0;
+  const carsWithDriver = useMemo(() => filteredVehicles.filter(hasDriver), [filteredVehicles, drivers]);
+  const carsNoDriver = useMemo(() => filteredVehicles.filter((v) => !hasDriver(v)), [filteredVehicles, drivers]);
+  const pgWithDriver = usePaged(carsWithDriver, { key: 'cars-cards' });
+  const pgNoDriver = usePaged(carsNoDriver, { key: 'cars-cards' });
+  // Numbered 1, 2, 3… by plate (cars with a driver first), the same number whatever the search.
+  const numberOf = useMemo(() => new Map([...vehicles]
+    .sort((a, b) => Number(!hasDriver(a)) - Number(!hasDriver(b)) || a.plate_number.localeCompare(b.plate_number))
+    .map((v, i) => [v.id, i + 1])), [vehicles, drivers]);
   const totals = useMemo(() => {
     let withDriver = 0, owed = 0, owing = 0, fineUnpaid = 0, fineTotal = 0;
     for (const v of vehicles) {
@@ -124,9 +131,20 @@ function FleetVehiclesPageView({ data }: { data: ReturnType<typeof useFleetData>
         <StatCard label="Fines not paid" icon={Receipt} value={totals.fineUnpaid.toLocaleString('en-US')} tone={totals.fineUnpaid > 0 ? 'attention' : undefined} sub={`of ${totals.fineTotal.toLocaleString('en-US')} in fines on the cars`} />
       </div>
 
-      {view === 'cards' && (
+      {view === 'cards' && filteredVehicles.length === 0 && (
+        <div className="card p-10 text-center">
+          <Car size={26} className="text-fg-subtle mx-auto mb-2" />
+          <p className="text-small text-fg-subtle">{search ? 'No car matches.' : 'No vehicles yet.'}</p>
+        </div>
+      )}
+      {view === 'cards' && [
+        { key: 'with', title: 'With a driver', pg: pgWithDriver },
+        { key: 'none', title: 'No driver', pg: pgNoDriver },
+      ].filter((g) => g.pg.pager.total > 0).map((g) => (
+        <section key={g.key} className="space-y-2">
+          <GroupHeading title={g.title} n={g.pg.pager.total} />
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
-          {pgFilteredVehicles.rows.map((v) => {
+          {g.pg.rows.map((v) => {
             const assigned = driversForVehicle(v.id);
             return (
               <div
@@ -180,19 +198,19 @@ function FleetVehiclesPageView({ data }: { data: ReturnType<typeof useFleetData>
               </div>
             );
           })}
-          <Pager pager={pgFilteredVehicles.pager} noun="cars" className="col-span-full" />
-          {filteredVehicles.length === 0 && (
-            <div className="card p-10 text-center col-span-full">
-              <Car size={26} className="text-fg-subtle mx-auto mb-2" />
-              <p className="text-small text-fg-subtle">No vehicles yet.</p>
-            </div>
-          )}
+          <Pager pager={g.pg.pager} noun="cars" className="col-span-full" />
         </div>
-      )}
+        </section>
+      ))}
 
-      {view === 'table' && (
+      {view === 'table' && [
+        { key: 'with', title: 'With a driver', rows: carsWithDriver },
+        { key: 'none', title: 'No driver', rows: carsNoDriver },
+      ].filter((g) => g.rows.length > 0 || (g.key === 'with' && filteredVehicles.length === 0)).map((g) => (
+        <section key={g.key} className="space-y-2">
+          {filteredVehicles.length > 0 && <GroupHeading title={g.title} n={g.rows.length} />}
         <Table
-          rows={filteredVehicles}
+          rows={g.rows}
           rowKey={(v) => v.id}
           paged={false}
           noun="cars"
@@ -289,7 +307,8 @@ function FleetVehiclesPageView({ data }: { data: ReturnType<typeof useFleetData>
             />
           )}
         />
-      )}
+        </section>
+      ))}
       {showMoney && view === 'table' && <p className="text-caption text-fg-subtle">Driver owes: the balance carried in plus every day up to yesterday ({yesterday}), less what they paid. Today can still be paid until it ends.</p>}
 
       {assigning && <AssignDriverModal car={assigning} drivers={drivers} vehicles={vehicles} onClose={() => setAssigning(null)} onDone={() => { setAssigning(null); reload(); since.refresh(); }} />}
@@ -331,6 +350,11 @@ const IDLE: Record<IdleReason, { label: string; icon: typeof Car; tone: 'danger'
   looking: { label: 'Looking for a driver', icon: SearchIcon, tone: 'neutral' },
   other: { label: 'Other', icon: MoreHorizontal, tone: 'neutral' },
 };
+
+/** Heading above a group of cars: "With a driver · 12". */
+function GroupHeading({ title, n }: { title: string; n: number }) {
+  return <h3 className="text-small font-semibold text-fg-muted">{title} <span className="text-fg-subtle font-normal">· {n}</span></h3>;
+}
 
 /** "No driver" and, when known, why. */
 function IdleChip({ v, onClick }: { v: Vehicle; onClick?: () => void }) {
