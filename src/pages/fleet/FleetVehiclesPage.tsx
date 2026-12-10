@@ -195,19 +195,23 @@ function FleetVehiclesPageView({ data }: { data: ReturnType<typeof useFleetData>
           rowClassName={(v) => (driversForVehicle(v.id).length ? '' : 'bg-inset/40')}
           onRowClick={(v) => peek.open({ type: 'car', id: v.id, label: v.plate_number })}
           columns={[
-            { key: 'n', header: '#', className: 'w-10', cell: (v) => <span className="text-caption font-semibold tabular-nums text-fg-subtle">{numberOf.get(v.id)}</span> },
             {
-              key: 'car', header: 'Plate',
+              key: 'car', header: <span className="pl-8">Car</span>, className: '!w-[1%] !max-w-none whitespace-nowrap',
               cell: (v) => (
-                <div className="min-w-0">
-                  <span onClick={(e) => e.stopPropagation()}><EntityLink type="car" id={v.id} label={v.plate_number} className="font-mono font-semibold tracking-wide" /></span>
-                  <p className="text-caption text-fg-muted truncate">{[v.make, v.model, v.color].filter(Boolean).join(' · ') || '—'}</p>
-                  {noInspection(v) && <div className="mt-1"><Label tone="danger" icon={FileSignature} title="Inspection missing">Inspection</Label></div>}
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span className="w-6 h-6 shrink-0 rounded-md bg-inset border border-line-muted flex items-center justify-center text-micro font-semibold tabular-nums text-fg-muted">{numberOf.get(v.id)}</span>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span onClick={(e) => e.stopPropagation()} className="whitespace-nowrap"><EntityLink type="car" id={v.id} label={v.plate_number} className="font-mono font-semibold tracking-wide" /></span>
+                      {noInspection(v) && <Label tone="danger" icon={FileSignature} title="Inspection missing">Inspection</Label>}
+                    </div>
+                    <p className="text-caption text-fg-muted truncate">{[v.make, v.model, v.color].filter(Boolean).join(' · ') || '—'}</p>
+                  </div>
                 </div>
               ),
             },
             {
-              key: 'driver', header: 'Driver now · since',
+              key: 'driver', header: 'Driver now · since', className: 'min-w-[14rem]',
               cell: (v) => {
                 const ds = driversForVehicle(v.id);
                 if (!ds.length) return <span className="text-caption text-fg-subtle">No driver</span>;
