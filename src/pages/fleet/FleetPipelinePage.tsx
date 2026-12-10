@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { Plus, Phone, Truck, FileSignature, ArrowDownWideNarrow, PauseCircle } from 'lucide-react';
+import { Plus, Phone, Truck, FileSignature, ArrowDownWideNarrow, PauseCircle, BadgeCheck, AlertOctagon } from 'lucide-react';
 import { useAuth } from '../../lib/auth';
 import { useFleetData, STAGES, effectiveStage, canEditFleet, canSeeDriverPayments, PAUSE_REASON_LABEL, driverShiftShort, DRIVER_MODELS, computeDepositStanding, formatDateLabelSafe, DepositStanding } from '../../lib/fleet';
 import { usePaymentCalls, latestCall, carTaken, callLine, promiseState, lastPayment, PaymentCall } from '../../lib/paymentCalls';
@@ -17,6 +17,7 @@ import { FilterChips, Fields, Main, Num, SearchBox, Table } from '../../ui/Table
 import { Label } from '../../ui/kit';
 import ExportButton from '../../components/fleet/ExportButton';
 import { kigaliToday } from '../../lib/kigali';
+import { useOwedNow } from '../../lib/recovery';
 import { moneyStatus, MoneyStatus, StatusPill, DriverAvatar, PlateChip, Amount, CallChip, STATUS_STYLE } from '../../components/fleet/driverUi';
 
 interface DriverDrawerState { driver: Driver | null; startEditing: boolean }
@@ -67,6 +68,9 @@ function FleetPipelinePageView({ data }: { data: ReturnType<typeof useFleetData>
   const showMoney = canSeeDriverPayments(profile);
   const { calls } = usePaymentCalls();
   const today = kigaliToday();
+  // What each driver on this week's sheet owes: days up to yesterday (today can still be paid).
+  const owedNow = useOwedNow(showMoney);
+  const owesOf = (d: Driver): number | null => (d.contract_status === 'ended' ? null : owedNow.owed.get(d.id)?.owes ?? money.get(d.id)?.standing.owes ?? null);
   const money = useMemo(() => {
     const out = new Map<string, Money>();
     if (!showMoney) return out;
@@ -80,12 +84,12 @@ function FleetPipelinePageView({ data }: { data: ReturnType<typeof useFleetData>
       let lost30 = 0;
       if (!ended) for (let i = 1; i <= 30; i++) { const day = addDays(today, -i); if (day >= d.start_date && driverDay(d, mine, day) === 'unpaid') lost30++; }
       out.set(d.id, {
-        standing, status: moneyStatus(standing, { ended, taken: !!taken, today }), last: lastPayment(d, mine), call, taken, lost30,
+        standing, status: sheetStatus(moneyStatus(standing, { ended, taken: !!taken, today }), owedNow.owed.get(d.id)?.owes), last: lastPayment(d, mine), call, taken, lost30,
         promiseDue: call && promiseState(call, deposits) === 'pending' ? call.promised_at : null,
       });
     }
     return out;
-  }, [drivers, deposits, calls, showMoney, today]);
+  }, [drivers, deposits, calls, showMoney, today, owedNow.owed]);
 
   // Sort: by name, by who owes most, or by the earliest promise due.
   const [sortBy, setSortBy] = useState<'name' | 'owes' | 'promise'>('name');
@@ -95,10 +99,10 @@ function FleetPipelinePageView({ data }: { data: ReturnType<typeof useFleetData>
     const rows = drivers.filter((d) => inScope(d, scope) && (!modelFilter || d.model === modelFilter)
       && (!q || d.full_name.toLowerCase().includes(q) || d.phone.includes(q) || (d.vehicle?.plate_number ?? '').toLowerCase().includes(q)));
     const byName = (a: Driver, b: Driver) => a.full_name.localeCompare(b.full_name);
-    if (sortBy === 'owes') return [...rows].sort((a, b) => (money.get(b.id)?.standing.owes ?? -1) - (money.get(a.id)?.standing.owes ?? -1) || byName(a, b));
+    if (sortBy === 'owes') return [...rows].sort((a, b) => (owesOf(b) ?? -1e12) - (owesOf(a) ?? -1e12) || byName(a, b));
     if (sortBy === 'promise') return [...rows].sort((a, b) => (money.get(a.id)?.promiseDue ?? '9').localeCompare(money.get(b.id)?.promiseDue ?? '9') || byName(a, b));
     return [...rows].sort(byName);
-  }, [drivers, search, scope, modelFilter, sortBy, money]);
+  }, [drivers, search, scope, modelFilter, sortBy, money, owedNow.owed]);
 
   const byStage = useMemo(() => {
     const map: Record<string, Driver[]> = { applying: [], raw: [], ready: [], active: [], flagged: [], inactive: [] };
@@ -201,7 +205,7 @@ function FleetPipelinePageView({ data }: { data: ReturnType<typeof useFleetData>
                     {(m || paused || miss) && (
                       <div className="flex items-center gap-1.5 flex-wrap">
                         {m && <StatusPill status={m.status} size="sm" />}
-                        {m && m.standing.owes > 0 && m.status.key !== 'ended' && <span className="text-caption font-semibold text-danger">{m.standing.owes.toLocaleString('en-US')}</span>}
+                        {(owesOf(d) ?? 0) > 0 && <span className="text-caption font-semibold text-danger">{(owesOf(d) ?? 0).toLocaleString('en-US')}</span>}
                         {paused && <span className="label border-done/30 bg-done-muted text-done !h-5 !text-micro"><PauseCircle size={11} /> {paused}</span>}
                         {miss && <span className="label border-danger/30 bg-danger-muted text-danger !h-5 !text-micro"><FileSignature size={11} /> {LEGAL_KIND[miss].missing}</span>}
                       </div>
@@ -249,15 +253,23 @@ function FleetPipelinePageView({ data }: { data: ReturnType<typeof useFleetData>
               cell: (d) => {
                 const m = money.get(d.id);
                 if (m) return <StatusPill status={m.status} size="sm" />;
+                const o = showMoney && d.contract_status !== 'ended' ? owedNow.owed.get(d.id) : undefined;
+                if (o) return <StatusPill status={o.owes > 0 ? STATUS_LATE : { key: 'paid', label: 'Paid up', Icon: BadgeCheck, rank: 4 }} size="sm" />;
                 const st = stageOf(d);
                 return <span className="inline-flex items-center gap-1.5 text-caption text-fg-muted whitespace-nowrap"><span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: st.color }} />{st.label}</span>;
               },
             },
             ...(showMoney ? [
               {
-                key: 'money', header: 'Owes · next', align: 'right' as const,
+                key: 'money', header: 'Owes', align: 'right' as const,
                 cell: (d: Driver) => {
                   const m = money.get(d.id);
+                  const o = d.contract_status === 'ended' ? undefined : owedNow.owed.get(d.id);
+                  if (o) {
+                    const days = o.rate > 0 ? o.owes / o.rate : 0;
+                    if (o.owes > 0) return <Num value={o.owes.toLocaleString('en-US')} tone="danger" sub={days >= 1 ? `${Math.round(days * 10) / 10} day${days >= 1.05 ? 's' : ''} · to yesterday` : 'to yesterday'} />;
+                    return <Num value={o.owes < 0 ? `+${(-o.owes).toLocaleString('en-US')}` : '0'} tone="success" sub={o.owes < 0 ? 'ahead' : 'paid up'} />;
+                  }
                   if (!m || d.contract_status === 'ended') return <span className="text-fg-subtle">—</span>;
                   if (m.standing.owes > 0) return <Num value={m.standing.owes.toLocaleString('en-US')} tone="danger" sub="owes" />;
                   if (m.standing.hasStarted && m.standing.nextDueDate && m.standing.nextDueAmount > 0) {
@@ -289,6 +301,15 @@ function FleetPipelinePageView({ data }: { data: ReturnType<typeof useFleetData>
     </div>
   );
 }
+
+// On this week's sheet, owing or paid up follows what they owe up to
+// yesterday; a car taken back, a day off or an ended contract still show.
+function sheetStatus(st: MoneyStatus, owes: number | undefined): MoneyStatus {
+  if (owes === undefined || ['taken', 'ended', 'paused', 'not_started'].includes(st.key)) return st;
+  if (owes > 0) return { ...STATUS_LATE, Icon: st.key === 'late' ? st.Icon : STATUS_LATE.Icon };
+  return st.key === 'paid' ? st : { key: 'paid', label: 'Paid up', Icon: BadgeCheck, rank: 4 };
+}
+const STATUS_LATE: MoneyStatus = { key: 'late', label: 'Owes', Icon: AlertOctagon, rank: 1 };
 
 // Working days lost in the last 30: the number and a small bar out of 30.
 function LostBar({ n }: { n: number }) {

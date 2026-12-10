@@ -1,18 +1,23 @@
 import { useState, useMemo } from 'react';
 import { Pager, usePaged } from '../../ui/Pager';
-import { Search, Plus, Car, ShieldCheck, ShieldAlert, Smartphone, FileCheck2, FileSignature } from 'lucide-react';
+import { Search, Plus, Car, ShieldCheck, ShieldAlert, Smartphone, FileCheck2, FileSignature, Receipt, Wallet, UserRound } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../../lib/auth';
-import { useFleetData, canEditFleet, driverShiftShort } from '../../lib/fleet';
-import { Vehicle } from '../../lib/supabase';
+import { useFleetData, canEditFleet, driverShiftShort, canSeeDriverPayments, fineAmountPaid, formatDateLabelSafe } from '../../lib/fleet';
+import { supabase } from '../../lib/supabase';
+import { useOwedNow } from '../../lib/recovery';
+import { todayStr } from '../../lib/utils';
+import { DriverAvatar } from '../../components/fleet/driverUi';
+import { Driver, Vehicle } from '../../lib/supabase';
 import ViewToggle, { ViewMode } from '../../components/ViewToggle';
-import { Main, Table } from '../../ui/Table';
+import { Num, Table } from '../../ui/Table';
 import EntryActions from '../../components/EntryActions';
 import VehicleDrawer from '../../components/fleet/VehicleDrawer';
 import { EntityLink } from '../../os/EntityLink';
 import { usePeek } from '../../os/peek';
 import ExportButton from '../../components/fleet/ExportButton';
 import { missingInspection, useLegalDocs } from '../../lib/legalDocs';
-import { Label } from '../../ui/kit';
+import { Label, StatCard } from '../../ui/kit';
 
 interface VehicleDrawerState { vehicle: Vehicle | null; startEditing: boolean }
 
@@ -29,9 +34,9 @@ function FleetVehiclesPageWithData() {
 function FleetVehiclesPageView({ data }: { data: ReturnType<typeof useFleetData> }) {
   const { profile } = useAuth();
   const peek = usePeek();
-  const { drivers, vehicles, loading, reload } = data;
+  const { drivers, vehicles, fines, finePayments, loading, reload } = data;
   const canEdit = canEditFleet(profile);
-  const [view, setView] = useState<ViewMode>('cards');
+  const [view, setView] = useState<ViewMode>('table');
   const [search, setSearch] = useState('');
   const [vehicleDrawer, setVehicleDrawer] = useState<VehicleDrawerState | null>(null);
   // Kivu Ride's inspection document, uploaded when a car is added.
@@ -39,18 +44,50 @@ function FleetVehiclesPageView({ data }: { data: ReturnType<typeof useFleetData>
   const seesDocs = profile?.role === 'managing_director' || ['fleet', 'it', 'finance'].includes(profile?.department?.slug ?? '');
   const noInspection = (v: Vehicle) => seesDocs && !legal.loading && missingInspection(v, legal.docs);
 
-  const driversForVehicle = (vehicleId: string) => drivers.filter((d) => d.vehicle_id === vehicleId);
+  const driversForVehicle = (vehicleId: string) => drivers.filter((d) => d.vehicle_id === vehicleId && d.contract_status !== 'ended');
+
+  // Money (never shown to the Call Center): what each driver owes up to yesterday.
+  const showMoney = canSeeDriverPayments(profile);
+  const owedNow = useOwedNow(showMoney);
+  // Since when each driver has been on their car.
+  const since = useCarSince();
+  const sinceOf = (d: Driver, vehicleId: string) => since.get(`${d.id}:${vehicleId}`) ?? d.start_date ?? null;
+  // Every fine on the car, whoever was driving; what is still unpaid.
+  const finesOf = useMemo(() => {
+    const out = new Map<string, { n: number; total: number; unpaid: number }>();
+    for (const f of fines) {
+      if (!f.vehicle_id) continue;
+      const x = out.get(f.vehicle_id) ?? { n: 0, total: 0, unpaid: 0 };
+      x.n++; x.total += Number(f.amount); x.unpaid += Math.max(Number(f.amount) - fineAmountPaid(f.id, finePayments), 0);
+      out.set(f.vehicle_id, x);
+    }
+    return out;
+  }, [fines, finePayments]);
+  const yesterday = formatDateLabelSafe(new Date(Date.parse(`${todayStr()}T12:00:00Z`) - 864e5).toISOString().slice(0, 10));
 
   const filteredVehicles = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return vehicles;
-    return vehicles.filter((v) =>
+    const sorted = [...vehicles].sort((a, b) => a.plate_number.localeCompare(b.plate_number));
+    if (!q) return sorted;
+    return sorted.filter((v) =>
       v.plate_number.toLowerCase().includes(q) ||
       driversForVehicle(v.id).some((d) => d.full_name.toLowerCase().includes(q))
     );
   }, [vehicles, drivers, search]);
 
   const pgFilteredVehicles = usePaged(filteredVehicles, { key: 'cars-cards' });
+  // Numbered 1, 2, 3… by plate, the same number whatever the search.
+  const numberOf = useMemo(() => new Map([...vehicles].sort((a, b) => a.plate_number.localeCompare(b.plate_number)).map((v, i) => [v.id, i + 1])), [vehicles]);
+  const totals = useMemo(() => {
+    let withDriver = 0, owed = 0, owing = 0, fineUnpaid = 0, fineTotal = 0;
+    for (const v of vehicles) {
+      const ds = driversForVehicle(v.id);
+      if (ds.length) withDriver++;
+      for (const d of ds) { const o = owedNow.owed.get(d.id)?.owes ?? 0; if (o > 0) { owed += o; owing++; } }
+      const f = finesOf.get(v.id); if (f) { fineUnpaid += f.unpaid; fineTotal += f.total; }
+    }
+    return { withDriver, owed, owing, fineUnpaid, fineTotal };
+  }, [vehicles, drivers, owedNow.owed, finesOf]);
   if (loading) return <div className="space-y-2">{[0, 1, 2].map((i) => <div key={i} className="h-28 skeleton rounded-xl" />)}</div>;
 
   return (
@@ -73,6 +110,13 @@ function FleetVehiclesPageView({ data }: { data: ReturnType<typeof useFleetData>
             </button>
           )}
         </div>
+      </div>
+
+      <div className={`grid grid-cols-2 ${showMoney ? 'lg:grid-cols-4' : 'lg:grid-cols-3'} gap-3`}>
+        <StatCard label="Cars" icon={Car} value={vehicles.length} sub={`${vehicles.length - totals.withDriver} without a driver`} />
+        <StatCard label="With a driver now" icon={UserRound} value={totals.withDriver} sub={`of ${vehicles.length} cars`} />
+        {showMoney && <StatCard label="Drivers owe" icon={Wallet} value={totals.owed.toLocaleString('en-US')} tone={totals.owed > 0 ? 'danger' : 'success'} sub={totals.owing ? `${totals.owing} driver${totals.owing === 1 ? '' : 's'} · days up to ${yesterday}` : `Nothing owed up to ${yesterday}`} />}
+        <StatCard label="Fines not paid" icon={Receipt} value={totals.fineUnpaid.toLocaleString('en-US')} tone={totals.fineUnpaid > 0 ? 'attention' : undefined} sub={`of ${totals.fineTotal.toLocaleString('en-US')} in fines on the cars`} />
       </div>
 
       {view === 'cards' && (
@@ -145,35 +189,81 @@ function FleetVehiclesPageView({ data }: { data: ReturnType<typeof useFleetData>
         <Table
           rows={filteredVehicles}
           rowKey={(v) => v.id}
-          pageKey="cars-table"
-          resetKey={search}
+          paged={false}
           noun="cars"
           empty={{ icon: Car, title: search ? 'No car matches.' : 'No vehicles yet.' }}
+          rowClassName={(v) => (driversForVehicle(v.id).length ? '' : 'bg-inset/40')}
           onRowClick={(v) => peek.open({ type: 'car', id: v.id, label: v.plate_number })}
           columns={[
+            { key: 'n', header: '#', className: 'w-10', cell: (v) => <span className="text-caption font-semibold tabular-nums text-fg-subtle">{numberOf.get(v.id)}</span> },
             {
-              key: 'car', header: 'Car',
+              key: 'car', header: 'Plate',
               cell: (v) => (
-                <Main title={<span onClick={(e) => e.stopPropagation()}><EntityLink type="car" id={v.id} label={v.plate_number} className="font-mono" /></span>}
-                  sub={[v.make, v.model, v.color].filter(Boolean).join(' · ') || '—'}
-                  tags={noInspection(v) ? <Label tone="danger" icon={FileSignature} title="Inspection missing">Inspection</Label> : undefined} />
+                <div className="min-w-0">
+                  <span onClick={(e) => e.stopPropagation()}><EntityLink type="car" id={v.id} label={v.plate_number} className="font-mono font-semibold tracking-wide" /></span>
+                  <p className="text-caption text-fg-muted truncate">{[v.make, v.model, v.color].filter(Boolean).join(' · ') || '—'}</p>
+                  {noInspection(v) && <div className="mt-1"><Label tone="danger" icon={FileSignature} title="Inspection missing">Inspection</Label></div>}
+                </div>
               ),
             },
             {
-              key: 'drivers', header: 'Drivers', hide: 'sm',
+              key: 'driver', header: 'Driver now · since',
               cell: (v) => {
-                const assigned = driversForVehicle(v.id);
-                return assigned.length === 0 ? <span className="text-fg-subtle">Unassigned</span> : (
-                  <div className="min-w-0">
-                    <p className="truncate">{assigned.map((d) => d.full_name).join(', ')}</p>
-                    <p className="text-caption text-fg-muted truncate">{assigned.map((d) => driverShiftShort(d)).filter(Boolean).join(' · ')}</p>
+                const ds = driversForVehicle(v.id);
+                if (!ds.length) return <span className="text-caption text-fg-subtle">No driver</span>;
+                return (
+                  <div className="space-y-1.5">
+                    {ds.map((d) => {
+                      const from = sinceOf(d, v.id);
+                      return (
+                        <div key={d.id} className="flex items-center gap-2 min-w-0">
+                          <DriverAvatar name={d.full_name} size={26} />
+                          <div className="min-w-0">
+                            <p className="truncate font-medium" onClick={(e) => e.stopPropagation()}><EntityLink type="driver" id={d.id} label={d.full_name} /></p>
+                            <p className="text-caption text-fg-muted truncate">{from ? `since ${formatDateLabelSafe(from)}` : 'since —'}{driverShiftShort(d) ? ` · ${driverShiftShort(d)}` : ''}</p>
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
                 );
               },
             },
-            { key: 'device', header: 'Device', hide: 'md', cell: (v) => v.device_label ? <span className="text-fg-muted">{v.device_label}</span> : <span className="text-fg-subtle">—</span> },
+            ...(showMoney ? [{
+              key: 'owes', header: 'Driver owes', align: 'right' as const,
+              cell: (v: Vehicle) => {
+                const ds = driversForVehicle(v.id);
+                if (!ds.length) return <span className="text-fg-subtle">—</span>;
+                return (
+                  <div className="space-y-1.5">
+                    {ds.map((d) => {
+                      const o = owedNow.owed.get(d.id);
+                      if (!o) return <p key={d.id} className="h-[26px] flex items-center justify-end text-caption text-fg-subtle" title="Recovery has no week for this driver yet">Not on the sheet</p>;
+                      const days = o.rate > 0 ? o.owes / o.rate : 0;
+                      return (
+                        <div key={d.id} className="min-h-[26px]">
+                          <Num value={o.owes > 0 ? o.owes.toLocaleString('en-US') : o.owes < 0 ? `+${(-o.owes).toLocaleString('en-US')}` : '0'}
+                            tone={o.owes > 0 ? 'danger' : 'success'}
+                            sub={o.owes > 0 ? `${days >= 1 ? `${Math.round(days * 10) / 10} day${days >= 1.05 ? 's' : ''}` : 'part of a day'}` : o.owes < 0 ? 'ahead' : 'paid up'} />
+                        </div>
+                      );
+                    })}
+                  </div>
+                );
+              },
+            }] : []),
             {
-              key: 'rura', header: 'RURA',
+              key: 'fines', header: 'Fines on the car', align: 'right' as const,
+              cell: (v) => {
+                const f = finesOf.get(v.id);
+                if (!f) return <span className="text-caption text-fg-subtle">None</span>;
+                return <Num value={f.total.toLocaleString('en-US')} tone={f.unpaid > 0 ? 'attention' : 'muted'}
+                  sub={<>{f.n} fine{f.n === 1 ? '' : 's'} · {f.unpaid > 0 ? <span className="text-attention font-medium">{f.unpaid.toLocaleString('en-US')} unpaid</span> : 'all paid'}</>} />;
+              },
+            },
+            { key: 'device', header: 'Device', hide: 'lg', cell: (v) => v.device_label ? <span className="inline-flex items-center gap-1 text-caption text-fg-muted"><Smartphone size={12} />{v.device_label}</span> : <span className="text-fg-subtle">—</span> },
+            {
+              key: 'rura', header: 'RURA', hide: 'md',
               cell: (v) => v.rura_license_status === 'provided' ? <Label tone="success" icon={ShieldCheck}>Provided</Label> : <Label tone="attention" icon={ShieldAlert}>Pending</Label>,
             },
           ]}
@@ -186,6 +276,7 @@ function FleetVehiclesPageView({ data }: { data: ReturnType<typeof useFleetData>
           )}
         />
       )}
+      {showMoney && view === 'table' && <p className="text-caption text-fg-subtle">Driver owes: the balance carried in plus every day up to yesterday ({yesterday}), less what they paid. Today can still be paid until it ends.</p>}
 
       {vehicleDrawer && (
         <VehicleDrawer
@@ -198,4 +289,17 @@ function FleetVehiclesPageView({ data }: { data: ReturnType<typeof useFleetData>
       )}
     </div>
   );
+}
+
+/** When each driver started on each car: the open row of driver_car_assignments. */
+function useCarSince() {
+  const q = useQuery({
+    queryKey: ['car-since'],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('driver_car_assignments').select('driver_id, vehicle_id, from_date, to_date').is('to_date', null);
+      if (error) throw error;
+      return (data ?? []) as { driver_id: string; vehicle_id: string | null; from_date: string }[];
+    },
+  });
+  return useMemo(() => new Map((q.data ?? []).filter((r) => r.vehicle_id).map((r) => [`${r.driver_id}:${r.vehicle_id}`, r.from_date])), [q.data]);
 }

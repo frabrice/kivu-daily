@@ -82,7 +82,7 @@ export const DAY_KINDS: { key: DayKind; label: string; charged: boolean }[] = [
   { key: 'sick', label: 'Driver sick', charged: true },
   { key: 'other', label: 'Other reason', charged: true },
 ];
-export const DAY_KIND_LABEL: Record<DayKind, string> = { garage: 'Garage', off: 'Day off', sick: 'Sick', accident: 'Accident', police: 'Police', counted: 'Sheet', other: 'Other' };
+export const DAY_KIND_LABEL: Record<DayKind, string> = { garage: 'Garage', off: 'Day off', sick: 'Sick', accident: 'Accident', police: 'Police', counted: 'Paid in last sheet', other: 'Other' };
 
 export interface Payment { id: string; driver_id: string; amount: number; paid_date: string; payment_method: string | null; bank_name: string | null; status: string; covers: 'days' | 'balance'; created_at: string }
 export interface Fine { id: string; driver_id: string; amount: number; fine_date: string; reason: string | null; kind: string | null; paid: number; left: number; due: string; overdue: boolean }
@@ -111,12 +111,12 @@ export interface DayCell { day: string; state: DayState; due: number; paid: numb
 export interface WeekMoney {
   days: DayCell[];
   expected: number;        // the whole week
-  expectedToDate: number;  // days up to today
+  expectedToDate: number;  // days before today (today can still be paid all day)
   paid: number;            // every payment of the week
   paidDays: number;        // spread over this week's days
   paidBalance: number;     // marked as clearing the balance carried in
   carriedLeft: number;     // carried in, still owed
-  owesNow: number;         // carried + days up to today - paid (+ owes, - ahead)
+  owesNow: number;         // carried + days up to yesterday - paid (+ owes, - ahead)
   closing: number;         // carried + whole week - paid (+ adjustment)
   adjustment: number;      // approved by the MD: + charge, - discount
   daysPaid: number;        // days fully paid
@@ -140,13 +140,16 @@ export function weekMoney(dw: DriverWeek, payments: Payment[], notes: DayNote[],
     const note = notes.find((n) => n.day === day) ?? null;
     const active = (!dw.joined_on || day >= dw.joined_on) && (!dw.left_on || day <= dw.left_on);
     if (!active) { cells.push({ day, state: 'none', due: 0, paid: 0, note }); continue; }
+    // Counted in the last sheet: already paid for there, shown as paid here.
+    if (note?.kind === 'counted') { cells.push({ day, state: 'paid', due: 0, paid: 0, note }); daysPaid++; continue; }
     if (note && !note.charged) { cells.push({ day, state: 'excused', due: 0, paid: 0, note }); continue; }
     expected += rate; daysDue++;
-    if (day <= today) expectedToDate += rate;
+    // What a driver owes counts the days before today: today can be paid until it ends.
+    if (day < today) expectedToDate += rate;
     const got = Math.min(pool, rate);
     pool -= got;
     if (got >= rate && rate > 0) daysPaid++;
-    cells.push({ day, due: rate, paid: got, note, state: got >= rate ? 'paid' : got > 0 ? 'part' : day > today ? 'future' : 'unpaid' });
+    cells.push({ day, due: rate, paid: got, note, state: got >= rate ? 'paid' : got > 0 ? 'part' : day >= today ? 'future' : 'unpaid' });
   }
   return {
     days: cells, expected, expectedToDate, paid, paidDays, paidBalance, carriedLeft,
@@ -220,6 +223,19 @@ export function useRecoveryWeek(week: string | null) {
       };
     },
   });
+}
+
+/**
+ * What each driver owes right now, from this week's sheet: the balance
+ * carried in plus every day before today, less what they paid. Today is
+ * left out: it can still be paid until it ends.
+ */
+export function useOwedNow(enabled = true) {
+  const week = sundayOf(todayStr());
+  const q = useRecoveryWeek(enabled ? week : null);
+  const owed = new Map<string, { owes: number; through: string; rate: number }>();
+  if (q.data) for (const l of weekLines(q.data)) owed.set(l.dw.driver_id, { owes: l.money.owesNow, through: shiftDay(todayStr(), -1), rate: Number(l.dw.daily_rate) });
+  return { owed, loading: enabled && q.isLoading, hasWeek: !!q.data?.rows.length };
 }
 
 /** Every driver's week, worked out. */

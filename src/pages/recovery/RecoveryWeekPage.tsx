@@ -81,7 +81,7 @@ const CELL: Record<DayCell['state'], string> = {
 
 function Day({ c }: { c: DayCell }) {
   const title = c.note ? `${DAY_KIND_LABEL[c.note.kind]}${c.note.reason ? `: ${c.note.reason}` : ''}${c.note.charged ? ' (still owed)' : ''}` : undefined;
-  const text = c.state === 'none' ? '·' : c.state === 'excused' ? DAY_KIND_LABEL[c.note!.kind] : c.state === 'paid' ? k(c.paid) : c.state === 'part' ? k(c.paid) : c.state === 'unpaid' ? (c.note ? DAY_KIND_LABEL[c.note.kind] : '0') : '';
+  const text = c.state === 'none' ? '·' : c.state === 'excused' ? DAY_KIND_LABEL[c.note!.kind] : c.state === 'paid' ? (c.note?.kind === 'counted' ? 'Paid' : k(c.paid)) : c.state === 'part' ? k(c.paid) : c.state === 'unpaid' ? (c.note ? DAY_KIND_LABEL[c.note.kind] : '0') : '';
   return (
     <span title={title} className={`flex h-9 min-w-[44px] flex-col items-center justify-center rounded-md text-[11px] font-semibold leading-tight tabular-nums ${CELL[c.state]}`}>
       {c.state === 'paid' && <Check size={11} />}
@@ -195,7 +195,7 @@ function WeekGrid({ week, meta }: { week: string; meta: RecoveryWeek }) {
           <div>
             <p className="text-caption text-fg-muted">Collected this week</p>
             <p className="text-[28px] font-semibold leading-tight tabular-nums">{rwf(collected)}</p>
-            <p className="text-caption text-fg-muted">of {rwf(dueToDate)} due so far · {rwf(dueWeek)} for the whole week</p>
+            <p className="text-caption text-fg-muted">of {rwf(dueToDate)} due up to yesterday · {rwf(dueWeek)} for the whole week</p>
           </div>
           {inWeek && (
             <div className="rounded-lg bg-inset px-3 py-2 text-right">
@@ -207,7 +207,7 @@ function WeekGrid({ week, meta }: { week: string; meta: RecoveryWeek }) {
         </div>
         <div>
           <div className="h-2.5 rounded-full bg-inset overflow-hidden"><div className={`h-full rounded-full ${pct >= 100 ? 'bg-success' : pct >= 80 ? 'bg-attention' : 'bg-danger'}`} style={{ width: `${pct}%` }} /></div>
-          <p className="mt-1 text-caption text-fg-muted">{pct}% of what is due so far{dueToDate > collected ? ` · ${rwf(dueToDate - collected)} short` : ''}</p>
+          <p className="mt-1 text-caption text-fg-muted">{pct}% of what was due up to yesterday{dueToDate > collected ? ` · ${rwf(dueToDate - collected)} short` : ''}</p>
         </div>
         <div className="flex items-end gap-1 pt-1">
           {days.map((d) => {

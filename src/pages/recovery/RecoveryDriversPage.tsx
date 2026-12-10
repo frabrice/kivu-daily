@@ -353,7 +353,7 @@ function OpenDriverModal({ line, week, last, mine, others, nameOf, onClose }: {
           </section>
         ) : <>
         <Step n={1} title="What the driver owes us now" ok={owesValid}>
-          <p className="text-caption text-fg-muted">Kivu Daily: carried in {rwf(Number(line.dw.carried))} + this week so far {rwf(m.expectedToDate)} − paid {rwf(m.paid)}{m.adjustment ? ` ${m.adjustment > 0 ? '+' : '−'} adjustment ${rwf(Math.abs(m.adjustment))}` : ''} = <b className="text-fg">{rwf(m.owesNow)}</b></p>
+          <p className="text-caption text-fg-muted">Kivu Daily: carried in {rwf(Number(line.dw.carried))} + this week up to yesterday {rwf(m.expectedToDate)} − paid {rwf(m.paid)}{m.adjustment ? ` ${m.adjustment > 0 ? '+' : '−'} adjustment ${rwf(Math.abs(m.adjustment))}` : ''} = <b className="text-fg">{rwf(m.owesNow)}</b></p>
           <div className="flex items-center gap-2">
             <input className={`input h-9 w-40 text-right tabular-nums ${owesN !== Math.round(m.owesNow) ? 'border-accent' : ''}`} inputMode="numeric" value={owes} onChange={(e) => setOwes(e.target.value.replace(/[^\d-]/g, ''))} />
             <span className="text-caption text-fg-muted">{owesValid && owesN !== Math.round(m.owesNow) ? `Changes the balance by ${owesN > m.owesNow ? '+' : '−'}${rwf(Math.abs(owesN - Math.round(m.owesNow)))}` : 'Same as Kivu Daily. A minus means they are ahead.'}</span>
