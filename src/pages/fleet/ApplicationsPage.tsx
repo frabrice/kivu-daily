@@ -8,7 +8,8 @@ import { todayStr } from '../../lib/utils';
 import { Box, EmptyState, Label, PageHeader, rwf, StatCard, StatGrid, Tone } from '../../ui/kit';
 import Modal from '../../components/Modal';
 import DateInput from '../../components/DateInput';
-import { CONTRACT_LANGS, ContractData, ContractLang, downloadDriverContract } from '../../lib/driverContractPdf';
+import { CONTRACT_LANGS, ContractData, ContractLang } from '../../lib/driverContractPdf';
+import { AgreementRow, issueDriverAgreement, useDriverAgreements } from '../../lib/driverAgreements';
 import { DRIVER_MODELS } from '../../lib/fleet';
 import { EntityLink } from '../../os/EntityLink';
 
@@ -229,6 +230,7 @@ function ApplicationModal({ app, cars, onCars, onClose }: { app: App; cars: { id
               {CONTRACT_LANGS.map((l) => <button key={l.key} onClick={() => setLang(l.key)} className={`rounded-lg border px-3 h-8 text-sm ${lang === l.key ? 'border-accent bg-accent/10 font-semibold' : 'border-line hover:bg-hover'}`}>{l.label}</button>)}
               <GenerateButton app={app} lang={lang} />
             </div>
+            <StoredAgreements appId={app.id} />
           </section>
         ) : asking ? (
           <section className="space-y-2">
@@ -286,19 +288,33 @@ async function buildContract(app: App, lang: ContractLang): Promise<{ data: Cont
   };
 }
 
+/** Issues the agreement (signed and stamped), keeps it on file and downloads it. */
 function GenerateButton({ app, lang }: { app: App; lang: ContractLang }) {
+  const qc = useQueryClient();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   return (
     <>
       <button className="btn-primary" disabled={busy || !app.contract_terms} onClick={async () => {
         setBusy(true); setError('');
-        try { const { data, signing } = await buildContract(app, lang); await downloadDriverContract(data, signing); } catch (e) { setError((e as Error).message); }
+        try {
+          const { data } = await buildContract(app, lang);
+          await issueDriverAgreement(data, { driverId: app.driver_id, applicationId: app.id });
+          qc.invalidateQueries({ queryKey: ['driver-agreements'] });
+        } catch (e) { setError((e as Error).message); }
         setBusy(false);
       }}><FileSignature size={14} /> {busy ? 'Making the PDF…' : 'Generate agreement'}</button>
       {error && <span className="text-caption text-danger">{error}</span>}
     </>
   );
+}
+
+/** The agreements issued for this application, with the signed copies. */
+function StoredAgreements({ appId }: { appId: string }) {
+  const { data = [] } = useDriverAgreements();
+  const mine = data.filter((a) => a.application_id === appId && a.status !== 'replaced');
+  if (!mine.length) return <p className="text-caption text-fg-muted">Generate the agreement: it is kept here, already signed and stamped. Once the driver signs it, upload the signed copy.</p>;
+  return <div className="space-y-1.5">{mine.map((a) => <AgreementRow key={a.id} a={a} />)}</div>;
 }
 
 function StartModal({ app, cars, onCars, onClose }: { app: App; cars: { id: string; plate_number: string; model: string | null }[]; onCars: { id: string; full_name: string; vehicle_id: string | null; shift: string | null; stage: string }[]; onClose: () => void }) {

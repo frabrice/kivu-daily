@@ -46,7 +46,7 @@ const TINT = '#F3F6F2';
 const num = (n: number) => Math.round(n).toLocaleString('en-US');
 
 // ---- amounts in words ------------------------------------------------------
-function enWords(n: number): string {
+export function enWords(n: number): string {
   n = Math.round(n);
   if (n === 0) return 'zero';
   const a = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
@@ -392,4 +392,13 @@ export async function downloadDriverContract(d: ContractData, signing: { signatu
   const [pdfMake, logo] = await Promise.all([getPdfMake(), getLogoDataUrl()]);
   const safe = d.driver.full_name.replace(/[^\w]+/g, '-').replace(/^-|-$/g, '');
   pdfMake.createPdf(contractDoc(d, { logo, ...signing })).download(`Kivu-Ride-Driver-Agreement-${d.lang.toUpperCase()}-${safe}-${d.number}.pdf`);
+}
+
+/** Builds the PDF in the browser and returns it, to be stored and downloaded. */
+export async function driverContractBlob(d: ContractData, signing: { signature: string | null; stamp: string | null }) {
+  const { getPdfMake, getLogoDataUrl } = await import('./newsletterPdf');
+  const [pdfMake, logo] = await Promise.all([getPdfMake(), getLogoDataUrl()]);
+  const safe = d.driver.full_name.replace(/[^\w]+/g, '-').replace(/^-|-$/g, '');
+  const blob: Blob = await new Promise((res) => pdfMake.createPdf(contractDoc(d, { logo, ...signing })).getBlob(res));
+  return { blob, name: `Kivu-Ride-Driver-Agreement-${d.lang.toUpperCase()}-${safe}-${d.number}.pdf` };
 }
