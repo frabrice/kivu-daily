@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Camera, CheckCircle2, ChevronLeft, ChevronRight, Loader2, X } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 
@@ -8,6 +8,12 @@ import { supabase } from '../../lib/supabase';
 // The moment they send is the application date. Everything is re-checked on
 // the server (submit_driver_application); the photos go to a private bucket
 // only Fleet can read.
+//
+// Phones with little memory often close the browser while the camera is open,
+// and the page then starts again. So the answers are kept on the phone as they
+// are typed (localStorage) and each photo, made small as soon as it is taken,
+// is kept too (IndexedDB): coming back to the page picks up where they were.
+// Both are cleared once the application is sent.
 
 type Lang = 'rw' | 'en' | 'fr';
 type FileKey = 'id_front' | 'id_back' | 'licence_front' | 'licence_back' | 'photo';
@@ -26,7 +32,7 @@ const T = {
       years_driving: 'Umaze imyaka ingahe utwara?', other_apps: 'Wigeze ukorera izindi porogaramu (Yego, Move…)?', heard_from: 'Watumenye ute?',
     },
     files: { id_front: "Indangamuntu (imbere)", id_back: 'Indangamuntu (inyuma)', licence_front: 'Uruhushya (imbere)', licence_back: 'Uruhushya (inyuma, si ngombwa)', photo: "Ifoto y'isura yawe" },
-    take: 'Fata ifoto', change: 'Hindura', photoHint: 'Amafoto agomba gusomeka neza, nta rumuri rwinshi.',
+    take: 'Fata cyangwa uhitemo ifoto', change: 'Hindura', photoHint: 'Amafoto agomba gusomeka neza, nta rumuri rwinshi.',
     agreeTitle: "Ingingo z'ingenzi z'amasezerano",
     agree: [
       'Wishyura Kivu Ride buri munsi (cyangwa buri cyumweru) ku giciro twumvikanye, kuri MoMo cyangwa banki za Kivu Ride gusa.',
@@ -54,7 +60,7 @@ const T = {
       years_driving: 'How many years have you been driving?', other_apps: 'Have you driven for other apps (Yego, Move…)?', heard_from: 'How did you hear about Kivu Ride?',
     },
     files: { id_front: 'National ID (front)', id_back: 'National ID (back)', licence_front: 'Driving licence (front)', licence_back: 'Driving licence (back, optional)', photo: 'A photo of your face' },
-    take: 'Take a photo', change: 'Change', photoHint: 'Photos must be sharp and readable, without glare.',
+    take: 'Take or choose a photo', change: 'Change', photoHint: 'Photos must be sharp and readable, without glare.',
     agreeTitle: 'The main points of the agreement',
     agree: [
       "You pay Kivu Ride every day (or every week) at the agreed rate, only by MoMo or to Kivu Ride's bank accounts.",
@@ -82,7 +88,7 @@ const T = {
       years_driving: "Depuis combien d'années conduisez-vous ?", other_apps: 'Avez-vous conduit pour d\'autres applications (Yego, Move…) ?', heard_from: 'Comment avez-vous connu Kivu Ride ?',
     },
     files: { id_front: "Carte d'identité (recto)", id_back: "Carte d'identité (verso)", licence_front: 'Permis (recto)', licence_back: 'Permis (verso, facultatif)', photo: 'Une photo de votre visage' },
-    take: 'Prendre une photo', change: 'Changer', photoHint: 'Les photos doivent être nettes et lisibles, sans reflet.',
+    take: 'Prendre ou choisir une photo', change: 'Changer', photoHint: 'Les photos doivent être nettes et lisibles, sans reflet.',
     agreeTitle: 'Les points principaux du contrat',
     agree: [
       'Vous versez à Kivu Ride chaque jour (ou chaque semaine) le montant convenu, uniquement par MoMo ou sur les comptes bancaires de Kivu Ride.',
@@ -119,20 +125,72 @@ async function shrink(file: File): Promise<Blob> {
     const c = document.createElement('canvas');
     c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
     c.getContext('2d')!.drawImage(bmp, 0, 0, c.width, c.height);
+    bmp.close(); // free the full-size picture at once: low-memory phones need it
     return await new Promise<Blob>((res) => c.toBlob((b) => res(b ?? file), 'image/jpeg', 0.85));
   } catch { return file; }
 }
 
+/** Keeps the answers and photos on the phone until the application is sent. */
+const SAVE_KEY = 'kivu-apply-v1';
+interface Saved { lang: Lang; step: number; v: Record<string, string>; agreed: boolean }
+function loadSaved(): Saved | null {
+  try { const x = JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null'); return x && typeof x === 'object' ? x as Saved : null; } catch { return null; }
+}
+function photoStore<T>(mode: IDBTransactionMode, run: (s: IDBObjectStore) => IDBRequest<T> | void): Promise<T | undefined> {
+  return new Promise((res) => {
+    try {
+      const open = indexedDB.open('kivu-apply', 1);
+      open.onupgradeneeded = () => open.result.createObjectStore('photos');
+      open.onerror = () => res(undefined);
+      open.onsuccess = () => {
+        const db = open.result;
+        const tx = db.transaction('photos', mode);
+        const req = run(tx.objectStore('photos'));
+        tx.oncomplete = () => { db.close(); res(req ? req.result : undefined); };
+        tx.onerror = tx.onabort = () => { db.close(); res(undefined); };
+      };
+    } catch { res(undefined); }
+  });
+}
+const savePhoto = (k: FileKey, f: File) => photoStore('readwrite', (s) => { s.put(f, k); });
+const dropPhoto = (k: FileKey) => photoStore('readwrite', (s) => { s.delete(k); });
+const clearPhotos = () => photoStore('readwrite', (s) => { s.clear(); });
+async function loadPhotos(): Promise<Partial<Record<FileKey, File>>> {
+  const out: Partial<Record<FileKey, File>> = {};
+  for (const f of FILES) {
+    const x = await photoStore<File>('readonly', (s) => s.get(f.k));
+    if (x instanceof Blob && x.size > 0) out[f.k] = x instanceof File ? x : new File([x], `${f.k}.jpg`, { type: (x as Blob).type });
+  }
+  return out;
+}
+
 export default function ApplyPage() {
-  const [lang, setLang] = useState<Lang>('rw');
+  const saved = useRef(loadSaved()).current;
+  const [lang, setLang] = useState<Lang>(saved?.lang ?? 'rw');
   const t = T[lang];
-  const [step, setStep] = useState(0);
-  const [v, setV] = useState<Record<string, string>>({});
+  const [step, setStep] = useState(Math.min(Math.max(saved?.step ?? 0, 0), 4));
+  const [v, setV] = useState<Record<string, string>>(saved?.v ?? {});
   const [files, setFiles] = useState<Partial<Record<FileKey, File>>>({});
-  const [agreed, setAgreed] = useState(false);
+  const [agreed, setAgreed] = useState(saved?.agreed ?? false);
   const [error, setError] = useState('');
   const [sending, setSending] = useState(false);
   const [done, setDone] = useState(false);
+  // Bring back the photos taken before the page was closed.
+  useEffect(() => { loadPhotos().then((p) => { if (Object.keys(p).length) setFiles((cur) => ({ ...p, ...cur })); }); }, []);
+  // Keep the answers as they are typed.
+  useEffect(() => {
+    if (done) return;
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify({ lang, step, v, agreed })); } catch { /* storage full or blocked: the form still works */ }
+  }, [lang, step, v, agreed, done]);
+  const [shrinking, setShrinking] = useState<FileKey | null>(null);
+  const pick = async (k: FileKey, x: File) => {
+    setShrinking(k);
+    const b = await shrink(x);
+    const f = b === x ? x : new File([b], `${k}.jpg`, { type: 'image/jpeg' });
+    setFiles((p) => ({ ...p, [k]: f }));
+    setShrinking(null);
+    savePhoto(k, f);
+  };
   const previews = useMemo(() => Object.fromEntries(Object.entries(files).map(([k, f]) => [k, f ? URL.createObjectURL(f) : ''])), [files]);
 
   const set = (k: string, x: string) => setV((p) => ({ ...p, [k]: x }));
@@ -154,7 +212,8 @@ export default function ApplyPage() {
     for (const f of FILES) {
       const file = files[f.k];
       if (!file) continue;
-      const blob = await shrink(file);
+      // Made small when picked; only something larger (a PDF stays as it is) goes through again.
+    const blob = file.type === 'image/jpeg' && file.size < 1_200_000 ? file : await shrink(file);
       const ext = blob.type === 'image/jpeg' ? 'jpg' : (file.name.split('.').pop() ?? 'bin').toLowerCase();
       const path = `${folder}/${f.k}.${ext}`;
       const { error: up } = await supabase.storage.from('driver-applications').upload(path, blob, { contentType: blob.type || file.type });
@@ -167,6 +226,8 @@ export default function ApplyPage() {
       setError(err.message.includes('already sent') ? t.errors.already : err.message.includes('busy') ? t.errors.busy : t.errors.generic);
       return;
     }
+    try { localStorage.removeItem(SAVE_KEY); } catch { /* ignore */ }
+    clearPhotos();
     setDone(true); window.scrollTo({ top: 0 });
   };
 
@@ -222,11 +283,12 @@ export default function ApplyPage() {
                       <p className="text-sm font-medium">{t.files[f.k]}{f.req && <span className="text-[#C0392B]"> *</span>}</p>
                       <div className="mt-1 flex items-center gap-2">
                         <label className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg bg-[#17263A] px-3 text-sm font-medium text-white">
-                          <Camera size={15} />{files[f.k] ? t.change : t.take}
-                          <input type="file" accept="image/*,application/pdf" capture={f.k === 'photo' ? 'user' : 'environment'} className="hidden"
-                            onChange={(e) => { const x = e.target.files?.[0]; if (x) setFiles((p) => ({ ...p, [f.k]: x })); e.target.value = ''; }} />
+                          {shrinking === f.k ? <Loader2 size={15} className="animate-spin" /> : <Camera size={15} />}{files[f.k] ? t.change : t.take}
+                          {/* no capture=: the phone offers camera or gallery, and a photo taken earlier can be used */}
+                          <input type="file" accept="image/*,application/pdf" className="hidden" disabled={shrinking !== null}
+                            onChange={(e) => { const x = e.target.files?.[0]; e.target.value = ''; if (x) pick(f.k, x); }} />
                         </label>
-                        {files[f.k] && <button aria-label="remove" className="h-9 w-9 rounded-lg text-[#5B6B7F]" onClick={() => setFiles((p) => { const n = { ...p }; delete n[f.k]; return n; })}><X size={16} className="mx-auto" /></button>}
+                        {files[f.k] && <button aria-label="remove" className="h-9 w-9 rounded-lg text-[#5B6B7F]" onClick={() => { setFiles((p) => { const n = { ...p }; delete n[f.k]; return n; }); dropPhoto(f.k); }}><X size={16} className="mx-auto" /></button>}
                       </div>
                     </div>
                   </div>
