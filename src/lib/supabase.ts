@@ -824,6 +824,21 @@ export interface PayrollEmployee {
   created_by: string | null;
   created_at: string;
   updated_at: string;
+  // employment details (Finance → Staff)
+  email?: string | null;
+  phone?: string | null;
+  national_id?: string | null;
+  address?: string | null;
+  title?: string | null;
+  employment_type?: 'probation' | 'full_time';
+  probation_end?: string | null;
+  incentives?: number;
+  incentives_note?: string | null;
+  pay_day?: number | null;
+  payment_method?: string | null;
+  salary_from?: string | null;
+  pay_lag?: number | null;
+  pay_setup_at?: string | null;
 }
 
 export interface PayrollSettings {
