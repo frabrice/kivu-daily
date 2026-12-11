@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { FilePlus2, FileSignature, Search } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
@@ -33,7 +34,10 @@ export default function DriverAgreementsPage() {
   const { data = [], isLoading } = useDriverAgreements();
   const [tab, setTab] = useState<'issued' | 'signed' | 'all'>('issued');
   const [q, setQ] = useState('');
-  const [making, setMaking] = useState(false);
+  // ?make=<driver id>: open the form for that driver (from Recovery's week page).
+  const [params, setParams] = useSearchParams();
+  const makeFor = params.get('make');
+  const [making, setMaking] = useState(!!makeFor);
   const live = data.filter((a) => a.status !== 'replaced');
   const shown = (tab === 'all' ? data : live.filter((a) => a.status === tab))
     .filter((a) => !q || `${a.driver_name} ${a.driver_phone ?? ''} ${a.number}`.toLowerCase().includes(q.toLowerCase().trim()));
@@ -93,7 +97,7 @@ export default function DriverAgreementsPage() {
         )}
       </Box>
 
-      {making && <MakeAgreementModal onClose={() => setMaking(false)} />}
+      {making && <MakeAgreementModal driverId={makeFor ?? undefined} onClose={() => { setMaking(false); if (makeFor) { const n = new URLSearchParams(params); n.delete('make'); setParams(n, { replace: true }); } }} />}
     </div>
   );
 }
@@ -106,7 +110,7 @@ const EMPTY = {
   emergency_name: '', emergency_relation: '', emergency_phone: '',
 };
 
-function MakeAgreementModal({ onClose }: { onClose: () => void }) {
+function MakeAgreementModal({ onClose, driverId: forDriver }: { onClose: () => void; driverId?: string }) {
   const qc = useQueryClient();
   const today = todayStr();
   const { data: drivers = [] } = useQuery({
@@ -158,6 +162,13 @@ function MakeAgreementModal({ onClose }: { onClose: () => void }) {
     if (Number(d.collateral_amount) > 0) { setMoney('collateral'); setAmount(String(Number(d.collateral_amount))); }
     if (a.lang) setLang(a.lang as ContractLang);
   };
+  // Opened for one driver: pick them once their list has loaded.
+  const [prefilled, setPrefilled] = useState(false);
+  useEffect(() => {
+    if (!forDriver || prefilled || !drivers.length || !cars.length) return;
+    setPrefilled(true);
+    if (drivers.some((x) => x.id === forDriver)) { setWho('driver'); pickDriver(forDriver); }
+  }, [forDriver, prefilled, drivers, cars]);
   const already = driverId ? agreements.filter((a) => a.driver_id === driverId && a.status !== 'replaced') : [];
 
   const rate = Number(daily) || 0;

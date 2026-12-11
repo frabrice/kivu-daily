@@ -73,22 +73,25 @@ export const ADJUST_FIELDS: { key: 'carried' | 'daily_rate' | 'adjustment'; labe
 ];
 
 export interface DayNote { driver_id: string; day: string; kind: DayKind; reason: string | null; charged: boolean }
-export type DayKind = 'garage' | 'off' | 'sick' | 'accident' | 'police' | 'counted' | 'other';
+export type DayKind = 'garage' | 'battery' | 'off' | 'sick' | 'accident' | 'police' | 'counted' | 'other';
 export const DAY_KINDS: { key: DayKind; label: string; charged: boolean }[] = [
   { key: 'garage', label: 'Car in the garage', charged: false },
+  { key: 'battery', label: 'Battery or charging problem', charged: false },
   { key: 'off', label: 'Day off agreed', charged: false },
   { key: 'accident', label: 'Accident', charged: false },
   { key: 'police', label: 'Car held by police', charged: true },
   { key: 'sick', label: 'Driver sick', charged: true },
   { key: 'other', label: 'Other reason', charged: true },
 ];
-export const DAY_KIND_LABEL: Record<DayKind, string> = { garage: 'Garage', off: 'Day off', sick: 'Sick', accident: 'Accident', police: 'Police', counted: 'Paid in last sheet', other: 'Other' };
+export const DAY_KIND_LABEL: Record<DayKind, string> = { garage: 'Garage', battery: 'Battery', off: 'Day off', sick: 'Sick', accident: 'Accident', police: 'Police', counted: 'Paid in last sheet', other: 'Other' };
 
 export interface Payment { id: string; driver_id: string; amount: number; paid_date: string; payment_method: string | null; bank_name: string | null; status: string; covers: 'days' | 'balance'; created_at: string }
 export interface Fine { id: string; driver_id: string; amount: number; fine_date: string; reason: string | null; kind: string | null; paid: number; left: number; due: string; overdue: boolean }
 export interface DriverLite { id: string; full_name: string; phone: string | null; phone_alt?: string | null; stage: string; contract_status: string; vehicle_id: string | null; model: string | null; rate_history: { daily?: number }[] | null }
 export interface CarLite { id: string; plate_number: string }
 
+/** The first week in Kivu Daily: nothing is recorded before it. */
+export const FIRST_RECOVERY_WEEK = '2026-11-29';
 export const weekEnd = (w: string) => shiftDay(w, 6);
 export const weekDays = (w: string) => Array.from({ length: 7 }, (_, i) => shiftDay(w, i));
 /** The Sunday that starts the week holding `day`. */

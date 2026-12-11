@@ -3,16 +3,16 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, Banknote, CalendarCheck, CalendarPlus, Check, ChevronLeft, ChevronRight, Gavel, Lock, Plus, Search, SlidersHorizontal, Unlock, UserMinus, UserPlus, Wallet, X } from 'lucide-react';
 import { WeekDriverModal } from './RecoveryWeeksPage';
+import { AddToWeekModal, DayMenu, useRefreshClosing, WeekPicker } from './weekTools';
 import { supabase } from '../../lib/supabase';
 import { useAccess } from '../../os/access';
-import { useAuth } from '../../lib/auth';
 import { todayStr } from '../../lib/utils';
 import { shiftDay } from '../../lib/fleet';
 import { Box, EmptyState, Label, PageHeader, rwf, StatCard, StatGrid } from '../../ui/kit';
 import Modal from '../../components/Modal';
 import DateInput from '../../components/DateInput';
 import {
-  ADJUST_FIELDS, Adjustment, DAY_KIND_LABEL, DAY_KINDS, DayCell, DayKind, dayNum, dayShort, k, RecoveryWeek, sundayOf, useRecoveryWeek, useRecoveryWeeks,
+  ADJUST_FIELDS, Adjustment, DAY_KIND_LABEL, FIRST_RECOVERY_WEEK, DayCell, dayNum, dayShort, k, RecoveryWeek, sundayOf, useRecoveryWeek, useRecoveryWeeks,
   WeekLine, weekLines, weekName, weekDays, weekEnd,
 } from '../../lib/recovery';
 
@@ -41,6 +41,7 @@ export default function RecoveryWeekPage() {
         actions={<>
           <button className="btn-ghost px-2" aria-label="Week before" disabled={idx >= weeks.length - 1} onClick={() => setWeek(weeks[idx + 1].week_start)}><ChevronLeft size={16} /></button>
           <button className="btn-ghost px-2" aria-label="Week after" disabled={idx <= 0} onClick={() => setWeek(weeks[idx - 1].week_start)}><ChevronRight size={16} /></button>
+          <WeekPicker week={week} weeks={weeks} onPick={setWeek} />
           {meta.status === 'closed' && access.isMd && idx === 0 && <button className="btn-secondary" onClick={async () => {
             const reason = window.prompt('Why reopen this week? (saved with it)');
             if (!reason) return;
@@ -50,7 +51,7 @@ export default function RecoveryWeekPage() {
           }}><Unlock size={14} /> Reopen</button>}
           <Link to="/recovery/weeks" className="btn-secondary"><CalendarPlus size={14} /> Open & close weeks</Link>
         </>} />
-      <WeekGrid week={week} meta={meta} />
+      <WeekGrid key={week} week={week} meta={meta} />
     </div>
   );
 }
@@ -127,12 +128,21 @@ function WeekGrid({ week, meta }: { week: string; meta: RecoveryWeek }) {
     if (!id && params.get('driver')) { const n = new URLSearchParams(params); n.delete('driver'); setParams(n, { replace: true }); }
   };
   const [paying, setPaying] = useState<WeekLine | 'pick' | null>(null);
-  const [editing, setEditing] = useState<WeekLine | 'add' | null>(null);
+  const [editing, setEditing] = useState<WeekLine | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [dayOf, setDayOf] = useState<{ line: WeekLine; cell: DayCell } | null>(null);
   const [adjusting, setAdjusting] = useState<WeekLine | null>(null);
   const today = todayStr();
   const lines = useMemo(() => (data ? weekLines(data, today) : []), [data, today]);
   const days = weekDays(week);
-  const editable = meta.status === 'open' && (access.isMd || access.in('fleet', 'finance', 'it') || access.grants.has('recovery'));
+  const qc = useQueryClient();
+  const staff = access.isMd || access.in('fleet', 'finance', 'it') || access.grants.has('recovery');
+  const editable = meta.status === 'open' && staff;
+  // Payments, day reasons and drivers can be recorded in any week from the first, closed ones too (logged).
+  const closed = meta.status === 'closed';
+  const recordable = staff && week >= FIRST_RECOVERY_WEEK;
+  const markDirty = useRefreshClosing(week, meta, data);
+  const saved = () => { markDirty(); qc.invalidateQueries({ queryKey: ['recovery-week', week] }); };
 
   if (isLoading || !data) return <div className="space-y-2">{[0, 1, 2, 3].map((i) => <div key={i} className="skeleton h-12 rounded-lg" />)}</div>;
 
@@ -172,6 +182,12 @@ function WeekGrid({ week, meta }: { week: string; meta: RecoveryWeek }) {
 
   return (
     <div className="space-y-4">
+      {closed && recordable && (
+        <div className="flex flex-wrap items-center gap-3 rounded-card border border-line bg-inset px-4 py-3 text-body">
+          <Lock size={16} className="text-fg-muted shrink-0" />
+          <p className="flex-1">This week is closed. You can still click a day, record a payment or add a driver: each change is logged for the MD and the week's closing is worked out again. Later weeks' balances don't change by themselves.</p>
+        </div>
+      )}
       {meta.status === 'open' && today >= weekEnd(week) && (
         <div className="rounded-card border border-attention/40 bg-attention/5 px-4 py-3 flex flex-wrap items-center gap-3">
           <CalendarCheck size={16} className="text-attention" />
@@ -247,8 +263,8 @@ function WeekGrid({ week, meta }: { week: string; meta: RecoveryWeek }) {
           <select className="input h-8 w-auto text-sm" value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Sort">
             <option value="owed">Most owed first</option><option value="name">By name</option><option value="car">By car</option>
           </select>
-          {editable && <button className="btn-secondary" onClick={() => setEditing('add')}><UserPlus size={14} /> Add a driver</button>}
-          {editable && <button className="btn-primary" onClick={() => setPaying('pick')}><Banknote size={14} /> Record a payment</button>}
+          {recordable && <button className="btn-secondary" onClick={() => setAdding(true)}><UserPlus size={14} /> Add a driver</button>}
+          {recordable && <button className="btn-primary" onClick={() => setPaying('pick')}><Banknote size={14} /> Record a payment</button>}
         </div>}>
         {active.length === 0 ? <EmptyState title="No drivers driving this week" /> : shown.length === 0 ? <EmptyState icon={Search} title="Nobody matches" /> : (
           <div className="overflow-x-auto">
@@ -280,7 +296,13 @@ function WeekGrid({ week, meta }: { week: string; meta: RecoveryWeek }) {
                       {Number(l.dw.carried) > 0 ? <span className={l.money.carriedLeft > 0 ? 'text-danger' : 'text-success'}>{l.money.carriedLeft > 0 ? k(l.money.carriedLeft) : <Check size={13} className="inline" />}<span className="text-fg-subtle"> / {k(Number(l.dw.carried))}</span></span>
                         : Number(l.dw.carried) < 0 ? <span className="text-success">+{k(-Number(l.dw.carried))}</span> : <span className="text-fg-subtle">—</span>}
                     </td>
-                    {l.money.days.map((c) => <td key={c.day} className={`px-0.5 py-2 hidden md:table-cell ${c.day === today ? 'bg-accent/5' : ''}`}><Day c={c} /></td>)}
+                    {l.money.days.map((c) => (
+                      <td key={c.day} className={`px-0.5 py-2 hidden md:table-cell ${c.day === today ? 'bg-accent/5' : ''}`}>
+                        {recordable && c.state !== 'none'
+                          ? <button className="block w-full rounded-md hover:ring-2 hover:ring-accent/40" title="Record this day" onClick={(e) => { e.stopPropagation(); setDayOf({ line: l, cell: c }); }}><Day c={c} /></button>
+                          : <Day c={c} />}
+                      </td>
+                    ))}
                     <td className="px-2 py-2 text-right tabular-nums">{rwf(l.money.paid)}<p className="text-caption text-fg-muted">{l.money.daysPaid}/{l.money.daysDue} days</p></td>
                     <td className="px-4 py-2"><Owes l={l} /></td>
                   </tr>
@@ -339,33 +361,33 @@ function WeekGrid({ week, meta }: { week: string; meta: RecoveryWeek }) {
         </Box>
       )}
 
-      {line && <DriverPanel line={line} week={week} editable={editable} isMd={access.isMd} people={data.people} onClose={() => setOpenLine(null)} onPay={() => setPaying(line)} onStop={() => { setOpenLine(null); setEditing(line); }} onAdjust={() => setAdjusting(line)} />}
+      {line && <DriverPanel line={line} week={week} editable={editable} recordable={recordable} isMd={access.isMd} people={data.people} onClose={() => setOpenLine(null)} onPay={() => setPaying(line)} onStop={() => { setOpenLine(null); setEditing(line); }} onAdjust={() => setAdjusting(line)} onDay={(cell) => setDayOf({ line, cell })} />}
+      {dayOf && <DayMenu line={lines.find((x) => x.dw.driver_id === dayOf.line.dw.driver_id) ?? dayOf.line} cell={dayOf.cell} week={week} closed={closed} onClose={() => setDayOf(null)} onSaved={() => { setDayOf(null); saved(); }} />}
+      {adding && <AddToWeekModal week={week} data={data} closed={closed} onClose={() => setAdding(false)} onSaved={saved} />}
       {adjusting && <AdjustModal line={adjusting} week={week} isMd={access.isMd} onClose={() => setAdjusting(null)} />}
-      {editing && <WeekDriverModal week={week} row={editing === 'add' ? undefined : editing.dw} name={editing === 'add' ? undefined : editing.name}
+      {editing && <WeekDriverModal week={week} row={editing.dw} name={editing.name}
         drivers={[...data.drivers.values()].filter((d) => !lines.some((l) => l.dw.driver_id === d.id))} cars={data.cars} onClose={() => setEditing(null)} />}
-      {paying && <PaymentModal lines={lines} initial={paying === 'pick' ? null : paying} week={week} onClose={() => setPaying(null)} />}
+      {paying && <PaymentModal lines={lines} initial={paying === 'pick' ? null : paying} week={week} onClose={() => setPaying(null)} onSaved={markDirty} />}
     </div>
   );
 }
 
 // ------------------------------------------------------------ one driver
 
-function DriverPanel({ line, week, editable, isMd, people, onClose, onPay, onStop, onAdjust }: { line: WeekLine; week: string; editable: boolean; isMd: boolean; people: Map<string, string>; onClose: () => void; onPay: () => void; onStop: () => void; onAdjust: () => void }) {
-  const qc = useQueryClient();
-  const [dayEdit, setDayEdit] = useState<DayCell | null>(null);
+function DriverPanel({ line, week, editable, recordable, isMd, people, onClose, onPay, onStop, onAdjust, onDay }: { line: WeekLine; week: string; editable: boolean; recordable: boolean; isMd: boolean; people: Map<string, string>; onClose: () => void; onPay: () => void; onStop: () => void; onAdjust: () => void; onDay: (c: DayCell) => void }) {
   const m = line.money;
   return (
     <Modal open onClose={onClose} title={line.name} subtitle={`${line.dw.plate ?? 'No car'} · ${rwf(Number(line.dw.daily_rate))} a day · week of ${weekName(week)}`} maxWidth="max-w-2xl">
       <div className="space-y-4">
         <div className="grid grid-cols-7 gap-1">
           {m.days.map((c) => (
-            <button key={c.day} disabled={!editable || c.state === 'none'} onClick={() => setDayEdit(c)} className="text-center space-y-1 disabled:cursor-default">
+            <button key={c.day} disabled={!recordable || c.state === 'none'} onClick={() => onDay(c)} className="text-center space-y-1 disabled:cursor-default">
               <span className="block text-micro text-fg-subtle uppercase">{dayShort(c.day)} {dayNum(c.day)}</span>
               <Day c={c} />
             </button>
           ))}
         </div>
-        {editable && <p className="text-caption text-fg-muted">Tap a day to give the reason it wasn't paid (garage, day off…).</p>}
+        {recordable && <p className="text-caption text-fg-muted">Tap a day to record it: paid, or the reason it wasn't (garage, battery, day off…).</p>}
 
         <dl className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-body">
           {[
@@ -421,53 +443,15 @@ function DriverPanel({ line, week, editable, isMd, people, onClose, onPay, onSto
           <Link to={`/fleet/drivers/${line.dw.driver_id}`} className="btn-ghost">Open driver</Link>
           {editable && <button className="btn-secondary" onClick={onAdjust} disabled={!!line.pending} title={line.pending ? 'An adjustment already waits for the MD' : undefined}><SlidersHorizontal size={14} /> Adjust</button>}
           {editable && <button className="btn-secondary" onClick={onStop}><UserMinus size={14} /> {line.dw.left_on ? `Stopped ${line.dw.left_on}` : 'Stopped driving'}</button>}
-          {editable && <button className="btn-primary" onClick={onPay}><Plus size={14} /> Record a payment</button>}
-        </div>
-      </div>
-      {dayEdit && <DayModal driverId={line.dw.driver_id} cell={dayEdit} onClose={() => setDayEdit(null)} onSaved={() => { setDayEdit(null); qc.invalidateQueries({ queryKey: ['recovery-week', week] }); }} />}
-    </Modal>
-  );
-}
-
-function DayModal({ driverId, cell, onClose, onSaved }: { driverId: string; cell: DayCell; onClose: () => void; onSaved: () => void }) {
-  const [kind, setKind] = useState<DayKind>(cell.note?.kind && cell.note.kind !== 'counted' ? cell.note.kind : 'garage');
-  const [reason, setReason] = useState(cell.note?.reason ?? '');
-  const [charged, setCharged] = useState(cell.note?.charged ?? DAY_KINDS.find((x) => x.key === kind)!.charged);
-  const [error, setError] = useState('');
-  const save = async (remove = false) => {
-    const { error } = await supabase.rpc('recovery_set_day', { p_driver: driverId, p_day: cell.day, p_kind: remove ? null : kind, p_reason: reason, p_charged: charged });
-    if (error) setError(error.message); else onSaved();
-  };
-  return (
-    <Modal open onClose={onClose} title={`${dayShort(cell.day)} ${dayNum(cell.day)}: why not paid?`}>
-      <div className="space-y-3">
-        <div className="grid grid-cols-2 gap-1.5">
-          {DAY_KINDS.map((x) => (
-            <button key={x.key} onClick={() => { setKind(x.key); setCharged(x.charged); }}
-              className={`rounded-lg border px-3 py-2 text-left text-body ${kind === x.key ? 'border-accent bg-accent/10 font-semibold' : 'border-line hover:bg-hover'}`}>{x.label}</button>
-          ))}
-        </div>
-        <input className="input" placeholder="Details (garage name, what happened…)" value={reason} onChange={(e) => setReason(e.target.value)} />
-        <label className="flex items-center gap-2 text-body">
-          <input type="checkbox" checked={!charged} onChange={(e) => setCharged(!e.target.checked)} />
-          The driver doesn't pay this day
-        </label>
-        {error && <p className="text-caption text-danger">{error}</p>}
-        <div className="flex justify-between gap-2">
-          {cell.note ? <button className="btn-ghost text-danger" onClick={() => save(true)}>Remove the reason</button> : <span />}
-          <div className="flex gap-2">
-            <button className="btn-secondary" onClick={onClose}>Cancel</button>
-            <button className="btn-primary" onClick={() => save()}>Save</button>
-          </div>
+          {recordable && <button className="btn-primary" onClick={onPay}><Plus size={14} /> Record a payment</button>}
         </div>
       </div>
     </Modal>
   );
 }
 
-function PaymentModal({ lines, initial, week, onClose }: { lines: WeekLine[]; initial: WeekLine | null; week: string; onClose: () => void }) {
+function PaymentModal({ lines, initial, week, onClose, onSaved }: { lines: WeekLine[]; initial: WeekLine | null; week: string; onClose: () => void; onSaved?: () => void }) {
   const qc = useQueryClient();
-  const { profile } = useAuth();
   const [driverId, setDriverId] = useState(initial?.dw.driver_id ?? '');
   const line = lines.find((l) => l.dw.driver_id === driverId) ?? null;
   const today = todayStr();
@@ -486,9 +470,11 @@ function PaymentModal({ lines, initial, week, onClose }: { lines: WeekLine[]; in
   const save = async () => {
     if (!line || !n) return;
     setSaving(true); setError('');
-    const { error } = await supabase.from('driver_deposits').insert({ driver_id: line.dw.driver_id, amount: n, paid_date: date, payment_method: method, bank_name: method === 'bank' ? bank.trim() || null : null, covers: hasBalance ? covers ?? 'days' : 'days', created_by: profile?.id });
+    // Through Recovery's function: it also records into a closed week (logged).
+    const { error } = await supabase.rpc('recovery_record_payment', { p_driver: line.dw.driver_id, p_day: date, p_amount: n, p_method: method, p_bank: method === 'bank' ? bank.trim() || null : null, p_covers: hasBalance ? covers ?? 'days' : 'days' });
     setSaving(false);
     if (error) { setError(error.message); return; }
+    onSaved?.();
     qc.invalidateQueries({ queryKey: ['recovery-week', week] });
     onClose();
   };
