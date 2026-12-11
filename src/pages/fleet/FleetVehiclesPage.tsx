@@ -1,13 +1,14 @@
 import { useState, useMemo } from 'react';
 import { Pager, usePaged } from '../../ui/Pager';
-import { Search, Plus, Car, ShieldCheck, ShieldAlert, Smartphone, FileCheck2, FileSignature, Receipt, Wallet, UserRound, UserPlus, Wrench, Moon, Search as SearchIcon, MoreHorizontal, Check, Settings2, BatteryWarning, AlertTriangle, StopCircle } from 'lucide-react';
+import { Search, Plus, Car, ShieldCheck, ShieldAlert, Smartphone, FileCheck2, FileSignature, Receipt, Wallet, UserRound, UserPlus, Wrench, Moon, Search as SearchIcon, MoreHorizontal, Check, Settings2, BatteryWarning, AlertTriangle, StopCircle, Building2 } from 'lucide-react';
 import Modal from '../../components/Modal';
 import DateInput from '../../components/DateInput';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../../lib/auth';
 import { useFleetData, canEditFleet, driverShiftShort, canSeeDriverPayments, fineAmountPaid, formatDateLabelSafe } from '../../lib/fleet';
 import { supabase } from '../../lib/supabase';
 import { useOwedNow, type DayCell } from '../../lib/recovery';
+import { CompaniesModal, useCompanyCars, termText, type CompanyCar } from '../../components/fleet/CompanyWork';
 import { todayStr } from '../../lib/utils';
 import { DriverAvatar } from '../../components/fleet/driverUi';
 import { Driver, Vehicle } from '../../lib/supabase';
@@ -36,6 +37,7 @@ function FleetVehiclesPageWithData() {
 function FleetVehiclesPageView({ data }: { data: ReturnType<typeof useFleetData> }) {
   const { profile } = useAuth();
   const peek = usePeek();
+  const qc = useQueryClient();
   const { drivers, vehicles, fines, finePayments, loading, reload } = data;
   const canEdit = canEditFleet(profile);
   const [view, setView] = useState<ViewMode>('table');
@@ -45,6 +47,8 @@ function FleetVehiclesPageView({ data }: { data: ReturnType<typeof useFleetData>
   const [assigning, setAssigning] = useState<Vehicle | null>(null);
   const [explaining, setExplaining] = useState<Vehicle | null>(null);
   const [only, setOnly] = useState<CarState | 'stopped' | null>(null);
+  // The companies window: on its own, from a car ("Working for a company"), or open at one company.
+  const [companies, setCompanies] = useState<{ forCar?: Vehicle | null; open?: string | null } | null>(null);
   // Kivu Ride's inspection document, uploaded when a car is added.
   const legal = useLegalDocs();
   const seesDocs = profile?.role === 'managing_director' || ['fleet', 'it', 'finance'].includes(profile?.department?.slug ?? '');
@@ -57,6 +61,8 @@ function FleetVehiclesPageView({ data }: { data: ReturnType<typeof useFleetData>
   const owedNow = useOwedNow(showMoney);
   // Since when each driver has been on their car.
   const since = useCarSince();
+  // Cars working for a company: the company, its driver and this week's trips.
+  const company = useCompanyCars();
   const sinceOf = (d: Driver, vehicleId: string) => since.get(`${d.id}:${vehicleId}`) ?? d.start_date ?? null;
   // Every fine on the car, whoever was driving; what is still unpaid.
   const finesOf = useMemo(() => {
@@ -83,29 +89,31 @@ function FleetVehiclesPageView({ data }: { data: ReturnType<typeof useFleetData>
 
   // The state of each car: on the road, or what Fleet said is going on.
   const hasDriver = (v: Vehicle) => driversForVehicle(v.id).length > 0;
-  const stateOf = (v: Vehicle): CarState => v.idle_reason ?? (hasDriver(v) ? 'road' : 'unknown');
+  const stateOf = (v: Vehicle): CarState => v.company_client_id ? 'company' : v.idle_reason ?? (hasDriver(v) ? 'road' : 'unknown');
   const rank = (v: Vehicle) => STATE_ORDER.indexOf(stateOf(v));
   const counts = useMemo(() => {
     const c = new Map<CarState, number>();
     for (const v of vehicles) c.set(stateOf(v), (c.get(stateOf(v)) ?? 0) + 1);
     return c;
   }, [vehicles, drivers]);
-  const isStopped = (v: Vehicle) => hasDriver(v) && stateOf(v) !== 'road';
+  const isStopped = (v: Vehicle) => hasDriver(v) && stateOf(v) !== 'road' && stateOf(v) !== 'company';
   const shown = useMemo(() => filteredVehicles.filter((v) => !only || (only === 'stopped' ? isStopped(v) : stateOf(v) === only)), [filteredVehicles, only, drivers]);
   // Three groups: working this week; with a driver but off the road; no driver. Longest off the road first.
   const byState = (a: Vehicle, b: Vehicle) => rank(a) - rank(b) || (a.idle_since ?? '9').localeCompare(b.idle_since ?? '9') || a.plate_number.localeCompare(b.plate_number);
   const groups = useMemo(() => [
     { key: 'road', title: 'On the road', sub: 'working this week', rows: shown.filter((v) => stateOf(v) === 'road') },
+    { key: 'company', title: 'Working for a company', sub: 'driver paid monthly, the company pays the trips', rows: shown.filter((v) => stateOf(v) === 'company') },
     { key: 'stopped', title: 'With a driver, off the road', sub: 'follow up', rows: shown.filter(isStopped).sort(byState) },
-    { key: 'none', title: 'No driver', sub: undefined, rows: shown.filter((v) => !hasDriver(v)).sort(byState) },
+    { key: 'none', title: 'No driver', sub: undefined, rows: shown.filter((v) => !hasDriver(v) && stateOf(v) !== 'company').sort(byState) },
   ].filter((g) => g.rows.length > 0), [shown, drivers]);
   const pgRoad = usePaged(groups.find((g) => g.key === 'road')?.rows ?? [], { key: 'cars-cards' });
   const pgStopped = usePaged(groups.find((g) => g.key === 'stopped')?.rows ?? [], { key: 'cars-cards' });
   const pgNone = usePaged(groups.find((g) => g.key === 'none')?.rows ?? [], { key: 'cars-cards' });
-  const pagers: Record<string, ReturnType<typeof usePaged<Vehicle>>> = { road: pgRoad, stopped: pgStopped, none: pgNone };
+  const pgCompany = usePaged(groups.find((g) => g.key === 'company')?.rows ?? [], { key: 'cars-cards' });
+  const pagers: Record<string, ReturnType<typeof usePaged<Vehicle>>> = { road: pgRoad, company: pgCompany, stopped: pgStopped, none: pgNone };
   // Numbered 1, 2, 3… in the order shown (working first), the same number whatever the search.
   const numberOf = useMemo(() => new Map([...vehicles]
-    .sort((a, b) => Number(!hasDriver(a)) - Number(!hasDriver(b)) || Number(isStopped(a)) - Number(isStopped(b)) || byState(a, b))
+    .sort((a, b) => Number(!hasDriver(a) && !a.company_client_id) - Number(!hasDriver(b) && !b.company_client_id) || Number(isStopped(a)) - Number(isStopped(b)) || byState(a, b))
     .map((v, i) => [v.id, i + 1])), [vehicles, drivers]);
   const totals = useMemo(() => {
     let withDriver = 0, owed = 0, owing = 0, fineUnpaid = 0, fineTotal = 0;
@@ -132,6 +140,7 @@ function FleetVehiclesPageView({ data }: { data: ReturnType<typeof useFleetData>
             <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-fg-subtle" />
             <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search plate or driver" className="input pl-8 w-full sm:w-52" />
           </div>
+          <button onClick={() => setCompanies({})} className="btn-secondary flex items-center gap-1.5 whitespace-nowrap"><Building2 size={14} /> Companies</button>
           <ExportButton initial="cars" />
           {canEdit && (
             <button onClick={() => setVehicleDrawer({ vehicle: null, startEditing: true })} className="btn-primary flex items-center gap-1.5 whitespace-nowrap">
@@ -142,8 +151,8 @@ function FleetVehiclesPageView({ data }: { data: ReturnType<typeof useFleetData>
       </div>
 
       <div className={`grid grid-cols-2 ${showMoney ? 'lg:grid-cols-4' : 'lg:grid-cols-3'} gap-3`}>
-        <StatCard label="On the road" icon={Car} value={counts.get('road') ?? 0} tone="success" sub={`of ${vehicles.length} cars`} />
-        <StatCard label="Off the road" icon={StopCircle} value={vehicles.length - (counts.get('road') ?? 0)} tone={vehicles.length - (counts.get('road') ?? 0) > 0 ? 'attention' : undefined}
+        <StatCard label="On the road" icon={Car} value={(counts.get('road') ?? 0) + (counts.get('company') ?? 0)} tone="success" sub={`of ${vehicles.length} cars${counts.get('company') ? ` · ${counts.get('company')} for companies` : ''}`} />
+        <StatCard label="Off the road" icon={StopCircle} value={vehicles.length - (counts.get('road') ?? 0) - (counts.get('company') ?? 0)} tone={vehicles.length - (counts.get('road') ?? 0) - (counts.get('company') ?? 0) > 0 ? 'attention' : undefined}
           sub={`${vehicles.filter(isStopped).length} with a driver · ${vehicles.length - totals.withDriver} without`} />
         {showMoney && <StatCard label="Drivers owe" icon={Wallet} value={totals.owed.toLocaleString('en-US')} tone={totals.owed > 0 ? 'danger' : 'success'} sub={totals.owing ? `${totals.owing} driver${totals.owing === 1 ? '' : 's'} · days up to ${yesterday}` : `Nothing owed up to ${yesterday}`} />}
         <StatCard label="Fines not paid" icon={Receipt} value={totals.fineUnpaid.toLocaleString('en-US')} tone={totals.fineUnpaid > 0 ? 'attention' : undefined} sub={`of ${totals.fineTotal.toLocaleString('en-US')} in fines on the cars`} />
@@ -216,7 +225,8 @@ function FleetVehiclesPageView({ data }: { data: ReturnType<typeof useFleetData>
                   ))}
                 </div>
                 <div className="pt-2 border-t border-line-muted space-y-1.5">
-                  <StateChip v={v} state={stateOf(v)} onClick={canEdit ? () => setExplaining(v) : undefined} />
+                  <StateChip v={v} state={stateOf(v)} company={company.get(v.id)} onClick={canEdit ? () => setExplaining(v) : undefined} />
+                  {company.get(v.id) && <p className="text-micro text-fg-muted">{company.get(v.id)!.driver ?? 'No driver named'} · paid monthly · {Number(company.get(v.id)!.fares).toLocaleString('en-US')} in {company.get(v.id)!.trips} trips this week</p>}
                   {assigned.length > 0 && (
                     <p className="text-micro text-fg-muted ">
                       {assigned.map((d) => `${d.full_name} (${driverShiftShort(d)})`).join(' · ')}
@@ -241,7 +251,7 @@ function FleetVehiclesPageView({ data }: { data: ReturnType<typeof useFleetData>
           paged={false}
           noun="cars"
           empty={{ icon: Car, title: search || only ? 'No car matches.' : 'No vehicles yet.' }}
-          rowClassName={(v) => (stateOf(v) === 'road' ? '' : 'bg-inset/40')}
+          rowClassName={(v) => (stateOf(v) === 'road' || stateOf(v) === 'company' ? '' : 'bg-inset/40')}
           onRowClick={(v) => peek.open({ type: 'car', id: v.id, label: v.plate_number })}
           columns={[
             {
@@ -261,12 +271,22 @@ function FleetVehiclesPageView({ data }: { data: ReturnType<typeof useFleetData>
             },
             {
               key: 'state', header: 'State', className: 'min-w-[10rem]',
-              cell: (v) => <StateChip v={v} state={stateOf(v)} onClick={canEdit ? () => setExplaining(v) : undefined} />,
+              cell: (v) => <StateChip v={v} state={stateOf(v)} company={company.get(v.id)} onClick={canEdit ? () => setExplaining(v) : undefined} />,
             },
             {
               key: 'driver', header: 'Driver now · since', className: 'min-w-[13rem]',
               cell: (v) => {
                 const ds = driversForVehicle(v.id);
+                const co = company.get(v.id);
+                if (co && !ds.length) return (
+                  <div className="flex items-center gap-2 min-w-0">
+                    <DriverAvatar name={co.driver ?? '?'} size={26} />
+                    <div className="min-w-0">
+                      <p className="truncate font-medium" onClick={(e) => e.stopPropagation()}>{co.driver_id ? <EntityLink type="driver" id={co.driver_id} label={co.driver ?? 'Driver'} /> : <span className="text-fg-subtle">No driver named</span>}</p>
+                      <p className="text-caption text-fg-muted truncate">Paid monthly · {co.client}{co.since ? ` since ${formatDateLabelSafe(co.since)}` : ''}</p>
+                    </div>
+                  </div>
+                );
                 if (!ds.length) return (
                   <div className="flex flex-wrap items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
                     <span className="text-caption text-fg-subtle">No driver</span>
@@ -295,6 +315,7 @@ function FleetVehiclesPageView({ data }: { data: ReturnType<typeof useFleetData>
               key: 'owes', header: 'Driver owes', align: 'right' as const,
               cell: (v: Vehicle) => {
                 const ds = driversForVehicle(v.id);
+                if (!ds.length && company.get(v.id)) return <span className="text-caption text-fg-muted">Company pays</span>;
                 if (!ds.length) return <span className="text-fg-subtle">—</span>;
                 return (
                   <div className="space-y-1.5">
@@ -317,6 +338,13 @@ function FleetVehiclesPageView({ data }: { data: ReturnType<typeof useFleetData>
               key: 'week', header: 'This week', hide: 'md' as const,
               cell: (v: Vehicle) => {
                 const ds = driversForVehicle(v.id);
+                const co = company.get(v.id);
+                if (co && !ds.length) return (
+                  <div title={`Finished trips on this car from Sunday, from the ride platform. ${co.tagged} already put on ${co.client}.`}>
+                    <p className="font-semibold tabular-nums">{Number(co.fares).toLocaleString('en-US')} <span className="text-caption font-normal text-fg-muted">in trips</span></p>
+                    <p className="text-micro text-fg-subtle tabular-nums">{co.trips} trip{co.trips === 1 ? '' : 's'} · {co.tagged} on {co.client}</p>
+                  </div>
+                );
                 if (!ds.length) return <span className="text-fg-subtle">—</span>;
                 return (
                   <div className="space-y-1.5">
@@ -362,7 +390,11 @@ function FleetVehiclesPageView({ data }: { data: ReturnType<typeof useFleetData>
       {showMoney && view === 'table' && <p className="text-caption text-fg-subtle">Driver owes: the balance carried in plus every day up to yesterday ({yesterday}), less what they paid. Today can still be paid until it ends. This week: one square a day from Sunday, green paid, amber part paid, red not paid, grey not charged.</p>}
 
       {assigning && <AssignDriverModal car={assigning} drivers={drivers} vehicles={vehicles} onClose={() => setAssigning(null)} onDone={() => { setAssigning(null); reload(); since.refresh(); }} />}
-      {explaining && <CarStateModal car={explaining} hasDriver={hasDriver(explaining)} onClose={() => setExplaining(null)} onDone={() => { setExplaining(null); reload(); }} />}
+      {explaining && <CarStateModal car={explaining} hasDriver={hasDriver(explaining)} company={company.get(explaining.id)}
+        onCompany={(open) => { setCompanies({ forCar: explaining, open }); setExplaining(null); }}
+        onClose={() => setExplaining(null)} onDone={() => { setExplaining(null); reload(); qc.invalidateQueries({ queryKey: ['company-cars'] }); }} />}
+      {companies && <CompaniesModal vehicles={vehicles} drivers={drivers} canEdit={canEdit} forCar={companies.forCar} openCompany={companies.open}
+        onClose={() => setCompanies(null)} onSaved={() => { setCompanies(null); reload(); }} />}
       {vehicleDrawer && (
         <VehicleDrawer
           vehicle={vehicleDrawer.vehicle}
@@ -394,9 +426,10 @@ function useCarSince() {
 
 type IdleReason = NonNullable<Vehicle['idle_reason']>;
 /** What a car can be, for Fleet's follow-up. 'road': a driver and nothing wrong; 'unknown': no driver and no reason given. */
-export type CarState = IdleReason | 'road' | 'unknown';
+export type CarState = IdleReason | 'road' | 'company' | 'unknown';
 const STATES: Record<CarState, { label: string; short: string; icon: typeof Car; tone: 'danger' | 'attention' | 'neutral' | 'done' | 'success'; hint?: string }> = {
   road: { label: 'On the road', short: 'On the road', icon: Check, tone: 'success' },
+  company: { label: 'Working for a company', short: 'Company', icon: Building2, tone: 'success' },
   garage: { label: 'In the garage', short: 'Garage', icon: Wrench, tone: 'danger', hint: 'e.g. brakes, at Kicukiro garage' },
   maintenance: { label: 'Maintenance or service', short: 'Maintenance', icon: Settings2, tone: 'attention', hint: 'e.g. 20,000 km service' },
   battery: { label: 'Battery or charging problem', short: 'Battery', icon: BatteryWarning, tone: 'danger', hint: 'e.g. not charging above 60%' },
@@ -408,7 +441,7 @@ const STATES: Record<CarState, { label: string; short: string; icon: typeof Car;
   unknown: { label: 'No driver, no reason given', short: 'No reason given', icon: UserRound, tone: 'attention' },
 };
 /** The order cars and filters are shown in: working first, then what needs following up. */
-const STATE_ORDER: CarState[] = ['road', 'garage', 'battery', 'accident', 'maintenance', 'fines', 'rest_day', 'looking', 'other', 'unknown'];
+const STATE_ORDER: CarState[] = ['road', 'company', 'garage', 'battery', 'accident', 'maintenance', 'fines', 'rest_day', 'looking', 'other', 'unknown'];
 /** States Fleet can pick (the others follow from the driver). */
 const PICKABLE: IdleReason[] = ['garage', 'maintenance', 'battery', 'accident', 'fines', 'rest_day', 'looking', 'other'];
 
@@ -420,13 +453,16 @@ function GroupHeading({ title, n, sub }: { title: string; n: number; sub?: strin
 }
 
 /** The car's state, since when, and the note; click to change it. */
-function StateChip({ v, state, onClick }: { v: Vehicle; state: CarState; onClick?: () => void }) {
+function StateChip({ v, state, company, onClick }: { v: Vehicle; state: CarState; company?: CompanyCar; onClick?: () => void }) {
   const r = STATES[state];
-  const n = state === 'road' || state === 'unknown' ? null : daysSince(v.idle_since);
+  const n = state === 'road' || state === 'unknown' ? null : daysSince(state === 'company' ? v.company_since : v.idle_since);
   const body = (
     <span className="inline-flex flex-col items-start text-left min-w-0">
-      <Label tone={r.tone} icon={r.icon}>{state === 'other' && v.idle_note ? v.idle_note : r.short}</Label>
-      {state !== 'road' && state !== 'unknown' && (v.idle_since || v.idle_note) && (
+      <Label tone={r.tone} icon={r.icon}>{state === 'other' && v.idle_note ? v.idle_note : state === 'company' && company ? company.client : r.short}</Label>
+      {state === 'company' && (company?.until && company.until < todayStr()
+        ? <span className="text-micro text-danger mt-0.5">Ended {formatDateLabelSafe(company.until)}: say what it does now</span>
+        : <span className="text-micro text-fg-subtle mt-0.5">{company?.term === 'temporary' && company.until ? `Until ${formatDateLabelSafe(company.until)}` : 'Ongoing'}{v.company_since ? ` · ${n ? `${n} day${n === 1 ? '' : 's'}` : 'since today'}` : ''}</span>)}
+      {state !== 'road' && state !== 'unknown' && state !== 'company' && (v.idle_since || v.idle_note) && (
         <span className="text-micro text-fg-subtle mt-0.5 max-w-[13rem] truncate" title={v.idle_note ?? undefined}>
           {v.idle_since ? `since ${formatDateLabelSafe(v.idle_since)}${n ? ` · ${n} day${n === 1 ? '' : 's'}` : ' · today'}` : ''}{v.idle_note && state !== 'other' ? `${v.idle_since ? ' · ' : ''}${v.idle_note}` : ''}
         </span>
@@ -450,7 +486,7 @@ function WeekDots({ days }: { days: DayCell[] }) {
   );
 }
 
-function CarStateModal({ car, hasDriver, onClose, onDone }: { car: Vehicle; hasDriver: boolean; onClose: () => void; onDone: () => void }) {
+function CarStateModal({ car, hasDriver, company, onCompany, onClose, onDone }: { car: Vehicle; hasDriver: boolean; company?: CompanyCar; onCompany: (open: string | null) => void; onClose: () => void; onDone: () => void }) {
   const [reason, setReason] = useState<IdleReason | null>(car.idle_reason ?? null);
   const [note, setNote] = useState(car.idle_note ?? '');
   const [from, setFrom] = useState(car.idle_since ?? todayStr());
@@ -466,6 +502,11 @@ function CarStateModal({ car, hasDriver, onClose, onDone }: { car: Vehicle; hasD
   });
   const save = async (r: IdleReason | null) => {
     setSaving(true); setErr(null);
+    // A car that worked for a company and now has another state stops working for it.
+    if (car.company_client_id) {
+      const c = await supabase.rpc('end_car_company', { p_vehicle: car.id });
+      if (c.error) { setSaving(false); setErr(c.error.message); return; }
+    }
     const { error } = await supabase.rpc('set_car_idle_reason', { p_vehicle: car.id, p_reason: r, p_note: r ? note.trim() || null : null, p_since: r ? from : null });
     setSaving(false);
     if (error) { setErr(error.message); return; }
@@ -481,6 +522,27 @@ function CarStateModal({ car, hasDriver, onClose, onDone }: { car: Vehicle; hasD
             <button type="button" onClick={() => setReason(null)}
               className={`flex items-center gap-2.5 h-10 px-3 rounded-lg border text-body text-left ${reason === null ? 'border-accent bg-accent-muted/50 font-medium' : 'border-line hover:bg-hover'}`}>
               <Check size={15} className="text-positive" /><span className="flex-1">On the road, all good</span>{reason === null && <Check size={15} className="text-accent-fg" />}
+            </button>
+          )}
+          {company ? (
+            <div className="rounded-lg border-2 border-accent bg-accent-muted/40 px-3 py-2.5">
+              <p className="flex items-center gap-2 font-medium"><Building2 size={15} className="text-accent-fg" /> Works for {company.client}</p>
+              <p className="text-caption text-fg-muted mt-0.5">{company.driver ?? 'No driver named'} · {termText(company.term, company.from, company.until)}</p>
+              <div className="flex gap-2 mt-2">
+                <button type="button" className="btn-secondary h-8 text-caption" onClick={() => onCompany(company.client_id)}>Open {company.client}</button>
+                <button type="button" className="btn-ghost h-8 text-caption text-danger" disabled={saving} onClick={async () => {
+                  setSaving(true); setErr(null);
+                  const { error } = await supabase.rpc('end_car_company', { p_vehicle: car.id });
+                  setSaving(false);
+                  if (error) setErr(error.message); else onDone();
+                }}>Take it off {company.client}'s work</button>
+              </div>
+              <p className="text-micro text-fg-subtle mt-1.5">Choosing another state below also takes it off.</p>
+            </div>
+          ) : (
+            <button type="button" onClick={() => onCompany(null)}
+              className="flex items-center gap-2.5 h-10 px-3 rounded-lg border text-body text-left border-line hover:bg-hover">
+              <Building2 size={15} className="text-fg-muted" /><span className="flex-1">Working for a company (e.g. CEVR)</span><span className="text-caption text-fg-subtle">choose →</span>
             </button>
           )}
           {choices.map((k) => {
@@ -580,3 +642,4 @@ function AssignDriverModal({ car, drivers, vehicles, onClose, onDone }: { car: V
     </Modal>
   );
 }
+

@@ -168,6 +168,10 @@ export interface Vehicle {
   owner?: VehicleOwner | null;
   // Why the car has no driver (migration 20261214090000).
   idle_reason?: 'garage' | 'maintenance' | 'battery' | 'accident' | 'fines' | 'rest_day' | 'looking' | 'other' | null;
+  /** Working for a company (e.g. CEVR): its driver is paid monthly, the company pays the trips. */
+  company_client_id?: string | null;
+  company_driver_id?: string | null;
+  company_since?: string | null;
   idle_note?: string | null;
   idle_since?: string | null;
   // For the owner's management agreement (migration 20261215090000).
