@@ -167,7 +167,7 @@ export interface Vehicle {
   updated_at: string;
   owner?: VehicleOwner | null;
   // Why the car has no driver (migration 20261214090000).
-  idle_reason?: 'fines' | 'garage' | 'rest_day' | 'looking' | 'other' | null;
+  idle_reason?: 'garage' | 'maintenance' | 'battery' | 'accident' | 'fines' | 'rest_day' | 'looking' | 'other' | null;
   idle_note?: string | null;
   idle_since?: string | null;
   // For the owner's management agreement (migration 20261215090000).

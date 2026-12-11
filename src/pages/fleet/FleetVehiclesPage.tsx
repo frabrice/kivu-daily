@@ -1,13 +1,13 @@
 import { useState, useMemo } from 'react';
 import { Pager, usePaged } from '../../ui/Pager';
-import { Search, Plus, Car, ShieldCheck, ShieldAlert, Smartphone, FileCheck2, FileSignature, Receipt, Wallet, UserRound, UserPlus, Wrench, Moon, Search as SearchIcon, MoreHorizontal, Check } from 'lucide-react';
+import { Search, Plus, Car, ShieldCheck, ShieldAlert, Smartphone, FileCheck2, FileSignature, Receipt, Wallet, UserRound, UserPlus, Wrench, Moon, Search as SearchIcon, MoreHorizontal, Check, Settings2, BatteryWarning, AlertTriangle, StopCircle } from 'lucide-react';
 import Modal from '../../components/Modal';
 import DateInput from '../../components/DateInput';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../../lib/auth';
 import { useFleetData, canEditFleet, driverShiftShort, canSeeDriverPayments, fineAmountPaid, formatDateLabelSafe } from '../../lib/fleet';
 import { supabase } from '../../lib/supabase';
-import { useOwedNow } from '../../lib/recovery';
+import { useOwedNow, type DayCell } from '../../lib/recovery';
 import { todayStr } from '../../lib/utils';
 import { DriverAvatar } from '../../components/fleet/driverUi';
 import { Driver, Vehicle } from '../../lib/supabase';
@@ -44,6 +44,7 @@ function FleetVehiclesPageView({ data }: { data: ReturnType<typeof useFleetData>
   // Put a driver on a car / say why it has none.
   const [assigning, setAssigning] = useState<Vehicle | null>(null);
   const [explaining, setExplaining] = useState<Vehicle | null>(null);
+  const [only, setOnly] = useState<CarState | 'stopped' | null>(null);
   // Kivu Ride's inspection document, uploaded when a car is added.
   const legal = useLegalDocs();
   const seesDocs = profile?.role === 'managing_director' || ['fleet', 'it', 'finance'].includes(profile?.department?.slug ?? '');
@@ -80,15 +81,31 @@ function FleetVehiclesPageView({ data }: { data: ReturnType<typeof useFleetData>
     );
   }, [vehicles, drivers, search]);
 
-  // Cars with a driver first; cars without one in a group of their own.
+  // The state of each car: on the road, or what Fleet said is going on.
   const hasDriver = (v: Vehicle) => driversForVehicle(v.id).length > 0;
-  const carsWithDriver = useMemo(() => filteredVehicles.filter(hasDriver), [filteredVehicles, drivers]);
-  const carsNoDriver = useMemo(() => filteredVehicles.filter((v) => !hasDriver(v)), [filteredVehicles, drivers]);
-  const pgWithDriver = usePaged(carsWithDriver, { key: 'cars-cards' });
-  const pgNoDriver = usePaged(carsNoDriver, { key: 'cars-cards' });
-  // Numbered 1, 2, 3… by plate (cars with a driver first), the same number whatever the search.
+  const stateOf = (v: Vehicle): CarState => v.idle_reason ?? (hasDriver(v) ? 'road' : 'unknown');
+  const rank = (v: Vehicle) => STATE_ORDER.indexOf(stateOf(v));
+  const counts = useMemo(() => {
+    const c = new Map<CarState, number>();
+    for (const v of vehicles) c.set(stateOf(v), (c.get(stateOf(v)) ?? 0) + 1);
+    return c;
+  }, [vehicles, drivers]);
+  const isStopped = (v: Vehicle) => hasDriver(v) && stateOf(v) !== 'road';
+  const shown = useMemo(() => filteredVehicles.filter((v) => !only || (only === 'stopped' ? isStopped(v) : stateOf(v) === only)), [filteredVehicles, only, drivers]);
+  // Three groups: working this week; with a driver but off the road; no driver. Longest off the road first.
+  const byState = (a: Vehicle, b: Vehicle) => rank(a) - rank(b) || (a.idle_since ?? '9').localeCompare(b.idle_since ?? '9') || a.plate_number.localeCompare(b.plate_number);
+  const groups = useMemo(() => [
+    { key: 'road', title: 'On the road', sub: 'working this week', rows: shown.filter((v) => stateOf(v) === 'road') },
+    { key: 'stopped', title: 'With a driver, off the road', sub: 'follow up', rows: shown.filter(isStopped).sort(byState) },
+    { key: 'none', title: 'No driver', sub: undefined, rows: shown.filter((v) => !hasDriver(v)).sort(byState) },
+  ].filter((g) => g.rows.length > 0), [shown, drivers]);
+  const pgRoad = usePaged(groups.find((g) => g.key === 'road')?.rows ?? [], { key: 'cars-cards' });
+  const pgStopped = usePaged(groups.find((g) => g.key === 'stopped')?.rows ?? [], { key: 'cars-cards' });
+  const pgNone = usePaged(groups.find((g) => g.key === 'none')?.rows ?? [], { key: 'cars-cards' });
+  const pagers: Record<string, ReturnType<typeof usePaged<Vehicle>>> = { road: pgRoad, stopped: pgStopped, none: pgNone };
+  // Numbered 1, 2, 3… in the order shown (working first), the same number whatever the search.
   const numberOf = useMemo(() => new Map([...vehicles]
-    .sort((a, b) => Number(!hasDriver(a)) - Number(!hasDriver(b)) || a.plate_number.localeCompare(b.plate_number))
+    .sort((a, b) => Number(!hasDriver(a)) - Number(!hasDriver(b)) || Number(isStopped(a)) - Number(isStopped(b)) || byState(a, b))
     .map((v, i) => [v.id, i + 1])), [vehicles, drivers]);
   const totals = useMemo(() => {
     let withDriver = 0, owed = 0, owing = 0, fineUnpaid = 0, fineTotal = 0;
@@ -125,24 +142,36 @@ function FleetVehiclesPageView({ data }: { data: ReturnType<typeof useFleetData>
       </div>
 
       <div className={`grid grid-cols-2 ${showMoney ? 'lg:grid-cols-4' : 'lg:grid-cols-3'} gap-3`}>
-        <StatCard label="Cars" icon={Car} value={vehicles.length} sub={`${vehicles.length - totals.withDriver} without a driver`} />
-        <StatCard label="With a driver now" icon={UserRound} value={totals.withDriver} sub={`of ${vehicles.length} cars`} />
+        <StatCard label="On the road" icon={Car} value={counts.get('road') ?? 0} tone="success" sub={`of ${vehicles.length} cars`} />
+        <StatCard label="Off the road" icon={StopCircle} value={vehicles.length - (counts.get('road') ?? 0)} tone={vehicles.length - (counts.get('road') ?? 0) > 0 ? 'attention' : undefined}
+          sub={`${vehicles.filter(isStopped).length} with a driver · ${vehicles.length - totals.withDriver} without`} />
         {showMoney && <StatCard label="Drivers owe" icon={Wallet} value={totals.owed.toLocaleString('en-US')} tone={totals.owed > 0 ? 'danger' : 'success'} sub={totals.owing ? `${totals.owing} driver${totals.owing === 1 ? '' : 's'} · days up to ${yesterday}` : `Nothing owed up to ${yesterday}`} />}
         <StatCard label="Fines not paid" icon={Receipt} value={totals.fineUnpaid.toLocaleString('en-US')} tone={totals.fineUnpaid > 0 ? 'attention' : undefined} sub={`of ${totals.fineTotal.toLocaleString('en-US')} in fines on the cars`} />
       </div>
 
-      {view === 'cards' && filteredVehicles.length === 0 && (
+      <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Show cars by state">
+        <button onClick={() => setOnly(null)} className={`h-8 px-3 rounded-full border text-caption ${only === null ? 'border-accent bg-accent-muted/50 font-semibold' : 'border-line hover:bg-hover'}`}>All · {vehicles.length}</button>
+        {vehicles.some(isStopped) && <button onClick={() => setOnly(only === 'stopped' ? null : 'stopped')} className={`h-8 px-3 rounded-full border text-caption ${only === 'stopped' ? 'border-accent bg-accent-muted/50 font-semibold' : 'border-line hover:bg-hover'}`}>Driver but off the road · {vehicles.filter(isStopped).length}</button>}
+        {STATE_ORDER.filter((k) => counts.get(k)).map((k) => {
+          const r = STATES[k]; const Icon = r.icon;
+          return (
+            <button key={k} onClick={() => setOnly(only === k ? null : k)}
+              className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-full border text-caption ${only === k ? 'border-accent bg-accent-muted/50 font-semibold' : 'border-line hover:bg-hover'}`}>
+              <Icon size={13} className="text-fg-muted" />{r.short} · {counts.get(k)}
+            </button>
+          );
+        })}
+      </div>
+
+      {view === 'cards' && shown.length === 0 && (
         <div className="card p-10 text-center">
           <Car size={26} className="text-fg-subtle mx-auto mb-2" />
-          <p className="text-small text-fg-subtle">{search ? 'No car matches.' : 'No vehicles yet.'}</p>
+          <p className="text-small text-fg-subtle">{search || only ? 'No car matches.' : 'No vehicles yet.'}</p>
         </div>
       )}
-      {view === 'cards' && [
-        { key: 'with', title: 'With a driver', pg: pgWithDriver },
-        { key: 'none', title: 'No driver', pg: pgNoDriver },
-      ].filter((g) => g.pg.pager.total > 0).map((g) => (
+      {view === 'cards' && groups.map((gr) => ({ ...gr, pg: pagers[gr.key] })).map((g) => (
         <section key={g.key} className="space-y-2">
-          <GroupHeading title={g.title} n={g.pg.pager.total} />
+          <GroupHeading title={g.title} n={g.rows.length} sub={g.sub} />
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
           {g.pg.rows.map((v) => {
             const assigned = driversForVehicle(v.id);
@@ -186,14 +215,14 @@ function FleetVehiclesPageView({ data }: { data: ReturnType<typeof useFleetData>
                     </span>
                   ))}
                 </div>
-                <div className="pt-2 border-t border-line-muted ">
-                  {assigned.length === 0 ? (
-                    <IdleChip v={v} />
-                  ) : (
+                <div className="pt-2 border-t border-line-muted space-y-1.5">
+                  <StateChip v={v} state={stateOf(v)} onClick={canEdit ? () => setExplaining(v) : undefined} />
+                  {assigned.length > 0 && (
                     <p className="text-micro text-fg-muted ">
                       {assigned.map((d) => `${d.full_name} (${driverShiftShort(d)})`).join(' · ')}
                     </p>
                   )}
+                  {showMoney && assigned.map((d) => { const o = owedNow.owed.get(d.id); return o ? <WeekDots key={d.id} days={o.days} /> : null; })}
                 </div>
               </div>
             );
@@ -203,19 +232,16 @@ function FleetVehiclesPageView({ data }: { data: ReturnType<typeof useFleetData>
         </section>
       ))}
 
-      {view === 'table' && [
-        { key: 'with', title: 'With a driver', rows: carsWithDriver },
-        { key: 'none', title: 'No driver', rows: carsNoDriver },
-      ].filter((g) => g.rows.length > 0 || (g.key === 'with' && filteredVehicles.length === 0)).map((g) => (
+      {view === 'table' && (groups.length ? groups : [{ key: 'road', title: '', sub: undefined, rows: [] as Vehicle[] }]).map((g) => (
         <section key={g.key} className="space-y-2">
-          {filteredVehicles.length > 0 && <GroupHeading title={g.title} n={g.rows.length} />}
+          {shown.length > 0 && <GroupHeading title={g.title} n={g.rows.length} sub={g.sub} />}
         <Table
           rows={g.rows}
           rowKey={(v) => v.id}
           paged={false}
           noun="cars"
-          empty={{ icon: Car, title: search ? 'No car matches.' : 'No vehicles yet.' }}
-          rowClassName={(v) => (driversForVehicle(v.id).length ? '' : 'bg-inset/40')}
+          empty={{ icon: Car, title: search || only ? 'No car matches.' : 'No vehicles yet.' }}
+          rowClassName={(v) => (stateOf(v) === 'road' ? '' : 'bg-inset/40')}
           onRowClick={(v) => peek.open({ type: 'car', id: v.id, label: v.plate_number })}
           columns={[
             {
@@ -234,12 +260,16 @@ function FleetVehiclesPageView({ data }: { data: ReturnType<typeof useFleetData>
               ),
             },
             {
-              key: 'driver', header: 'Driver now · since', className: 'min-w-[14rem]',
+              key: 'state', header: 'State', className: 'min-w-[10rem]',
+              cell: (v) => <StateChip v={v} state={stateOf(v)} onClick={canEdit ? () => setExplaining(v) : undefined} />,
+            },
+            {
+              key: 'driver', header: 'Driver now · since', className: 'min-w-[13rem]',
               cell: (v) => {
                 const ds = driversForVehicle(v.id);
                 if (!ds.length) return (
                   <div className="flex flex-wrap items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
-                    <IdleChip v={v} onClick={canEdit ? () => setExplaining(v) : undefined} />
+                    <span className="text-caption text-fg-subtle">No driver</span>
                     {canEdit && <button className="btn-ghost h-7 px-2 text-caption" onClick={() => setAssigning(v)}><UserPlus size={13} /> Put a driver on</button>}
                   </div>
                 );
@@ -283,6 +313,26 @@ function FleetVehiclesPageView({ data }: { data: ReturnType<typeof useFleetData>
                   </div>
                 );
               },
+            }, {
+              key: 'week', header: 'This week', hide: 'md' as const,
+              cell: (v: Vehicle) => {
+                const ds = driversForVehicle(v.id);
+                if (!ds.length) return <span className="text-fg-subtle">—</span>;
+                return (
+                  <div className="space-y-1.5">
+                    {ds.map((d) => {
+                      const o = owedNow.owed.get(d.id);
+                      if (!o) return <p key={d.id} className="h-[26px] flex items-center text-caption text-fg-subtle">—</p>;
+                      return (
+                        <div key={d.id} className="min-h-[26px]">
+                          <WeekDots days={o.days} />
+                          <p className="text-micro text-fg-subtle mt-0.5 tabular-nums">{o.paid.toLocaleString('en-US')} paid · {Math.min(o.daysPaid, o.daysDue)} of {o.daysDue} day{o.daysDue === 1 ? '' : 's'}</p>
+                        </div>
+                      );
+                    })}
+                  </div>
+                );
+              },
             }] : []),
             {
               key: 'fines', header: 'Fines on the car', align: 'right' as const,
@@ -309,10 +359,10 @@ function FleetVehiclesPageView({ data }: { data: ReturnType<typeof useFleetData>
         />
         </section>
       ))}
-      {showMoney && view === 'table' && <p className="text-caption text-fg-subtle">Driver owes: the balance carried in plus every day up to yesterday ({yesterday}), less what they paid. Today can still be paid until it ends.</p>}
+      {showMoney && view === 'table' && <p className="text-caption text-fg-subtle">Driver owes: the balance carried in plus every day up to yesterday ({yesterday}), less what they paid. Today can still be paid until it ends. This week: one square a day from Sunday, green paid, amber part paid, red not paid, grey not charged.</p>}
 
       {assigning && <AssignDriverModal car={assigning} drivers={drivers} vehicles={vehicles} onClose={() => setAssigning(null)} onDone={() => { setAssigning(null); reload(); since.refresh(); }} />}
-      {explaining && <IdleReasonModal car={explaining} onClose={() => setExplaining(null)} onDone={() => { setExplaining(null); reload(); }} />}
+      {explaining && <CarStateModal car={explaining} hasDriver={hasDriver(explaining)} onClose={() => setExplaining(null)} onDone={() => { setExplaining(null); reload(); }} />}
       {vehicleDrawer && (
         <VehicleDrawer
           vehicle={vehicleDrawer.vehicle}
@@ -340,53 +390,101 @@ function useCarSince() {
   return Object.assign(map, { refresh: () => { q.refetch(); } });
 }
 
-// ------------------------------------------------------------ cars without a driver
+// ------------------------------------------------------------ the state of each car
 
 type IdleReason = NonNullable<Vehicle['idle_reason']>;
-const IDLE: Record<IdleReason, { label: string; icon: typeof Car; tone: 'danger' | 'attention' | 'neutral' | 'done' }> = {
-  fines: { label: 'Too many fines', icon: Receipt, tone: 'danger' },
-  garage: { label: 'In the garage', icon: Wrench, tone: 'attention' },
-  rest_day: { label: 'Rest day', icon: Moon, tone: 'done' },
-  looking: { label: 'Looking for a driver', icon: SearchIcon, tone: 'neutral' },
-  other: { label: 'Other', icon: MoreHorizontal, tone: 'neutral' },
+/** What a car can be, for Fleet's follow-up. 'road': a driver and nothing wrong; 'unknown': no driver and no reason given. */
+export type CarState = IdleReason | 'road' | 'unknown';
+const STATES: Record<CarState, { label: string; short: string; icon: typeof Car; tone: 'danger' | 'attention' | 'neutral' | 'done' | 'success'; hint?: string }> = {
+  road: { label: 'On the road', short: 'On the road', icon: Check, tone: 'success' },
+  garage: { label: 'In the garage', short: 'Garage', icon: Wrench, tone: 'danger', hint: 'e.g. brakes, at Kicukiro garage' },
+  maintenance: { label: 'Maintenance or service', short: 'Maintenance', icon: Settings2, tone: 'attention', hint: 'e.g. 20,000 km service' },
+  battery: { label: 'Battery or charging problem', short: 'Battery', icon: BatteryWarning, tone: 'danger', hint: 'e.g. not charging above 60%' },
+  accident: { label: 'Accident', short: 'Accident', icon: AlertTriangle, tone: 'danger', hint: 'e.g. waiting for the insurance' },
+  fines: { label: 'Stopped for fines', short: 'Fines', icon: Receipt, tone: 'danger', hint: 'e.g. 270,000 unpaid' },
+  rest_day: { label: 'Rest day', short: 'Rest day', icon: Moon, tone: 'done' },
+  looking: { label: 'Waiting for a driver', short: 'Waiting for a driver', icon: SearchIcon, tone: 'neutral' },
+  other: { label: 'Other', short: 'Other', icon: MoreHorizontal, tone: 'neutral' },
+  unknown: { label: 'No driver, no reason given', short: 'No reason given', icon: UserRound, tone: 'attention' },
 };
+/** The order cars and filters are shown in: working first, then what needs following up. */
+const STATE_ORDER: CarState[] = ['road', 'garage', 'battery', 'accident', 'maintenance', 'fines', 'rest_day', 'looking', 'other', 'unknown'];
+/** States Fleet can pick (the others follow from the driver). */
+const PICKABLE: IdleReason[] = ['garage', 'maintenance', 'battery', 'accident', 'fines', 'rest_day', 'looking', 'other'];
 
-/** Heading above a group of cars: "With a driver · 12". */
-function GroupHeading({ title, n }: { title: string; n: number }) {
-  return <h3 className="text-small font-semibold text-fg-muted">{title} <span className="text-fg-subtle font-normal">· {n}</span></h3>;
+const daysSince = (d: string | null | undefined) => d ? Math.max(0, Math.round((Date.parse(`${todayStr()}T12:00:00Z`) - Date.parse(`${d}T12:00:00Z`)) / 864e5)) : null;
+
+/** Heading above a group of cars: "On the road · 12". */
+function GroupHeading({ title, n, sub }: { title: string; n: number; sub?: string }) {
+  return <h3 className="text-small font-semibold text-fg-muted">{title} <span className="text-fg-subtle font-normal">· {n}{sub ? ` · ${sub}` : ''}</span></h3>;
 }
 
-/** "No driver" and, when known, why. */
-function IdleChip({ v, onClick }: { v: Vehicle; onClick?: () => void }) {
-  const r = v.idle_reason ? IDLE[v.idle_reason] : null;
-  const body = r ? (
-    <span className="inline-flex flex-col items-start text-left">
-      <Label tone={r.tone} icon={r.icon}>{v.idle_reason === 'other' && v.idle_note ? v.idle_note : r.label}</Label>
-      <span className="text-micro text-fg-subtle mt-0.5">{v.idle_since ? `since ${formatDateLabelSafe(v.idle_since)}` : ''}{v.idle_note && v.idle_reason !== 'other' ? `${v.idle_since ? ' · ' : ''}${v.idle_note}` : ''}</span>
+/** The car's state, since when, and the note; click to change it. */
+function StateChip({ v, state, onClick }: { v: Vehicle; state: CarState; onClick?: () => void }) {
+  const r = STATES[state];
+  const n = state === 'road' || state === 'unknown' ? null : daysSince(v.idle_since);
+  const body = (
+    <span className="inline-flex flex-col items-start text-left min-w-0">
+      <Label tone={r.tone} icon={r.icon}>{state === 'other' && v.idle_note ? v.idle_note : r.short}</Label>
+      {state !== 'road' && state !== 'unknown' && (v.idle_since || v.idle_note) && (
+        <span className="text-micro text-fg-subtle mt-0.5 max-w-[13rem] truncate" title={v.idle_note ?? undefined}>
+          {v.idle_since ? `since ${formatDateLabelSafe(v.idle_since)}${n ? ` · ${n} day${n === 1 ? '' : 's'}` : ' · today'}` : ''}{v.idle_note && state !== 'other' ? `${v.idle_since ? ' · ' : ''}${v.idle_note}` : ''}
+        </span>
+      )}
+      {state === 'unknown' && onClick && <span className="text-micro text-accent-fg mt-0.5">Say why</span>}
     </span>
-  ) : <span className="inline-flex items-center gap-1 text-caption text-fg-subtle">No driver{onClick && <span className="text-accent-fg underline-offset-2 hover:underline"> · why?</span>}</span>;
-  return onClick ? <button onClick={onClick} className="rounded-md hover:bg-hover px-1 -mx-1 py-0.5" title="Say why this car has no driver">{body}</button> : body;
+  );
+  return onClick ? <button onClick={(e) => { e.stopPropagation(); onClick(); }} className="rounded-md hover:bg-hover px-1 -mx-1 py-0.5" title="Change the car's state">{body}</button> : body;
 }
 
-function IdleReasonModal({ car, onClose, onDone }: { car: Vehicle; onClose: () => void; onDone: () => void }) {
+/** The driver's week, Sunday to Saturday: one square a day. */
+function WeekDots({ days }: { days: DayCell[] }) {
+  const tone: Record<DayCell['state'], string> = {
+    paid: 'bg-positive', part: 'bg-attention', unpaid: 'bg-danger', future: 'bg-inset border border-line', excused: 'bg-fg-subtle/40', none: 'bg-transparent border border-dashed border-line-muted',
+  };
+  const word: Record<DayCell['state'], string> = { paid: 'paid', part: 'part paid', unpaid: 'not paid', future: 'still to come', excused: 'not charged', none: 'not on the car' };
+  return (
+    <span className="inline-flex gap-0.5" aria-label="This week, day by day">
+      {days.map((c) => <span key={c.day} title={`${formatDateLabelSafe(c.day)}: ${word[c.state]}${c.note?.reason ? ` (${c.note.reason})` : ''}`} className={`w-2.5 h-2.5 rounded-[3px] ${tone[c.state]}`} />)}
+    </span>
+  );
+}
+
+function CarStateModal({ car, hasDriver, onClose, onDone }: { car: Vehicle; hasDriver: boolean; onClose: () => void; onDone: () => void }) {
   const [reason, setReason] = useState<IdleReason | null>(car.idle_reason ?? null);
   const [note, setNote] = useState(car.idle_note ?? '');
   const [from, setFrom] = useState(car.idle_since ?? todayStr());
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const log = useQuery({
+    queryKey: ['car-state-log', car.id],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('car_state_log').select('state, note, since, set_at, set_by_profile:profiles!car_state_log_set_by_fkey(full_name)').eq('vehicle_id', car.id).order('set_at', { ascending: false }).limit(8);
+      if (error) throw error;
+      return (data ?? []) as unknown as { state: IdleReason | null; note: string | null; since: string | null; set_at: string; set_by_profile: { full_name: string } | null }[];
+    },
+  });
   const save = async (r: IdleReason | null) => {
     setSaving(true); setErr(null);
-    const { error } = await supabase.rpc('set_car_idle_reason', { p_vehicle: car.id, p_reason: r, p_note: note.trim() || null, p_since: r ? from : null });
+    const { error } = await supabase.rpc('set_car_idle_reason', { p_vehicle: car.id, p_reason: r, p_note: r ? note.trim() || null : null, p_since: r ? from : null });
     setSaving(false);
     if (error) { setErr(error.message); return; }
     onDone();
   };
+  const choices = PICKABLE.filter((k) => hasDriver ? k !== 'looking' : true);
   return (
-    <Modal open onClose={onClose} title={`Why has ${car.plate_number} no driver?`} subtitle="Shown on the Cars page until a driver is put on it." maxWidth="max-w-md">
+    <Modal open onClose={onClose} title={`${car.plate_number}: what is going on?`} maxWidth="max-w-md"
+      subtitle={hasDriver ? 'The car has a driver. Say if it is off the road, and since when.' : 'The car has no driver. Say why, and since when.'}>
       <div className="space-y-4">
         <div className="grid grid-cols-1 gap-1.5">
-          {(Object.keys(IDLE) as IdleReason[]).map((k) => {
-            const r = IDLE[k]; const Icon = r.icon;
+          {hasDriver && (
+            <button type="button" onClick={() => setReason(null)}
+              className={`flex items-center gap-2.5 h-10 px-3 rounded-lg border text-body text-left ${reason === null ? 'border-accent bg-accent-muted/50 font-medium' : 'border-line hover:bg-hover'}`}>
+              <Check size={15} className="text-positive" /><span className="flex-1">On the road, all good</span>{reason === null && <Check size={15} className="text-accent-fg" />}
+            </button>
+          )}
+          {choices.map((k) => {
+            const r = STATES[k]; const Icon = r.icon;
             return (
               <button key={k} type="button" onClick={() => setReason(k)}
                 className={`flex items-center gap-2.5 h-10 px-3 rounded-lg border text-body text-left ${reason === k ? 'border-accent bg-accent-muted/50 font-medium' : 'border-line hover:bg-hover'}`}>
@@ -395,17 +493,33 @@ function IdleReasonModal({ car, onClose, onDone }: { car: Vehicle; onClose: () =
             );
           })}
         </div>
-        <div className="grid sm:grid-cols-2 gap-3">
-          <label className="block"><span className="text-caption text-fg-muted">Since</span><DateInput value={from} onChange={setFrom} max={todayStr()} /></label>
-          <label className="block"><span className="text-caption text-fg-muted">{reason === 'other' ? 'Why' : 'Note (optional)'}{reason === 'other' && <span className="text-danger"> *</span>}</span>
-            <input className="input mt-1" value={note} onChange={(e) => setNote(e.target.value)} placeholder={reason === 'garage' ? 'e.g. brakes, at Kicukiro garage' : reason === 'fines' ? 'e.g. 270,000 unpaid' : ''} /></label>
-        </div>
+        {reason && (
+          <div className="grid sm:grid-cols-2 gap-3">
+            <label className="block"><span className="text-caption text-fg-muted">Since</span><DateInput value={from} onChange={setFrom} max={todayStr()} /></label>
+            <label className="block"><span className="text-caption text-fg-muted">{reason === 'other' ? 'What is going on' : 'Note (optional)'}{reason === 'other' && <span className="text-danger"> *</span>}</span>
+              <input className="input mt-1" value={note} onChange={(e) => setNote(e.target.value)} placeholder={STATES[reason].hint ?? ''} /></label>
+          </div>
+        )}
+        {(log.data?.length ?? 0) > 0 && (
+          <div>
+            <p className="text-caption font-semibold text-fg-muted mb-1">Before</p>
+            <ul className="space-y-1 text-caption">
+              {log.data!.map((x, i) => (
+                <li key={i} className="flex gap-2">
+                  <span className="text-fg-subtle tabular-nums shrink-0 w-24">{x.since ? formatDateLabelSafe(x.since) : formatDateLabelSafe(x.set_at.slice(0, 10))}</span>
+                  <span className="min-w-0"><b className="font-medium">{x.state ? STATES[x.state].label : 'Back on the road'}</b>{x.note ? ` · ${x.note}` : ''}{x.set_by_profile ? <span className="text-fg-subtle"> · {x.set_by_profile.full_name}</span> : null}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         {err && <p className="text-caption text-danger">{err}</p>}
         <div className="flex items-center gap-2">
-          {car.idle_reason && <button className="btn-ghost text-danger mr-auto" disabled={saving} onClick={() => save(null)}>Clear the reason</button>}
+          {!hasDriver && car.idle_reason && <button className="btn-ghost text-danger mr-auto" disabled={saving} onClick={() => save(null)}>Clear the reason</button>}
           <div className="flex gap-2 ml-auto">
             <button className="btn-secondary" onClick={onClose}>Cancel</button>
-            <button className="btn-primary" disabled={!reason || saving || (reason === 'other' && !note.trim())} onClick={() => save(reason)}>{saving ? 'Saving…' : 'Save'}</button>
+            <button className="btn-primary" disabled={saving || (!reason && !hasDriver) || (reason === 'other' && !note.trim()) || (reason === (car.idle_reason ?? null) && note === (car.idle_note ?? '') && from === (car.idle_since ?? todayStr()))}
+              onClick={() => save(reason)}>{saving ? 'Saving…' : 'Save'}</button>
           </div>
         </div>
       </div>

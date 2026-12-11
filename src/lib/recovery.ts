@@ -233,8 +233,12 @@ export function useRecoveryWeek(week: string | null) {
 export function useOwedNow(enabled = true) {
   const week = sundayOf(todayStr());
   const q = useRecoveryWeek(enabled ? week : null);
-  const owed = new Map<string, { owes: number; through: string; rate: number }>();
-  if (q.data) for (const l of weekLines(q.data)) owed.set(l.dw.driver_id, { owes: l.money.owesNow, through: shiftDay(todayStr(), -1), rate: Number(l.dw.daily_rate) });
+  // The week's days too (paid, part, unpaid, excused, still to come) and what was paid, for the Cars page.
+  const owed = new Map<string, { owes: number; through: string; rate: number; days: DayCell[]; paid: number; daysPaid: number; daysDue: number }>();
+  if (q.data) for (const l of weekLines(q.data)) owed.set(l.dw.driver_id, {
+    owes: l.money.owesNow, through: shiftDay(todayStr(), -1), rate: Number(l.dw.daily_rate),
+    days: l.money.days, paid: l.money.paid, daysPaid: l.money.daysPaid, daysDue: l.money.days.filter((c) => c.day < todayStr() && c.due > 0).length,
+  });
   return { owed, loading: enabled && q.isLoading, hasWeek: !!q.data?.rows.length };
 }
 
