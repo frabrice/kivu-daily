@@ -51,10 +51,14 @@ const surveyMatch = window.location.pathname.match(/^\/survey\/([^/]+)/);
 // /apply is the public driver application: no login either.
 const isApply = /^\/apply\/?$/.test(window.location.pathname);
 const ApplyPage = lazy(() => import('./pages/apply/ApplyPage'));
+// /receipt/<number>?c=<code>: the public check behind a receipt's QR code, no login.
+const receiptMatch = window.location.pathname.match(/^\/receipt\/([^/]+)\/?$/);
+const ReceiptCheckPage = lazy(() => import('./pages/apply/ReceiptCheckPage'));
 
 export default function App() {
   if (surveyMatch) return <PublicSurveyApp token={surveyMatch[1]} />;
   if (isApply) return <Suspense fallback={null}><ApplyPage /></Suspense>;
+  if (receiptMatch) return <Suspense fallback={null}><ReceiptCheckPage number={decodeURIComponent(receiptMatch[1])} /></Suspense>;
 
   return (
     <ThemeProvider>
