@@ -203,6 +203,30 @@ Deno.serve(async (req) => {
       const one = await api(`/admin/trips/${o.id}`).catch(() => null);
       if (one?.data) byId.set(Number(one.data.id), one.data);
     }
+    // 1b. Gaps (13 Dec 2026): the app's list leaves some trips out (1513, 1514
+    // and 1533 never came back from /admin/trips, though the app shows them).
+    // Any trip number missing among the last 400 is read on its own. A number
+    // the app doesn't know either is tried 5 times, then left (kept under the
+    // "trip_gaps" sync state so it isn't asked every 2 minutes).
+    const { data: gapState } = await db.from("platform_sync_state").select("last_error").eq("key", "trip_gaps").maybeSingle();
+    const gapTries: Record<string, number> = (() => { try { return JSON.parse(gapState?.last_error ?? "{}"); } catch { return {}; } })();
+    const { data: top } = await db.from("platform_trips").select("id").order("id", { ascending: false }).limit(1);
+    const maxId = Math.max(Number(top?.[0]?.id ?? 0), ...[...byId.keys()]);
+    let gapsFound = 0;
+    if (maxId > 0) {
+      const { data: near } = await db.from("platform_trips").select("id").gte("id", maxId - 400);
+      const have = new Set((near ?? []).map((r) => Number(r.id)));
+      const gaps: number[] = [];
+      for (let id = maxId; id > maxId - 400 && id > 0; id--) if (!have.has(id) && !byId.has(id) && (gapTries[id] ?? 0) < 5) gaps.push(id);
+      for (const id of gaps.slice(0, 15)) {
+        if (left() < 45_000) break;
+        const one = await api(`/admin/trips/${id}`).catch(() => null);
+        if (one?.data?.id) { byId.set(Number(one.data.id), one.data); delete gapTries[id]; gapsFound++; }
+        else gapTries[id] = (gapTries[id] ?? 0) + 1;
+      }
+      await db.from("platform_sync_state").upsert({ key: "trip_gaps", last_run_at: new Date().toISOString(), last_error: JSON.stringify(gapTries).slice(0, 4000), last_changed: gapsFound });
+    }
+
     // 2. The full re-read, when due, with the time left; the recent trips are kept either way.
     let total: number | null = null;
     let fullError: string | null = null;
@@ -286,7 +310,7 @@ Deno.serve(async (req) => {
       last_error: fullError ? `New trips synced; the full re-read failed: ${fullError}`.slice(0, 500) : null,
       ...(didFull ? { last_full_at: new Date().toISOString(), platform_total: total } : {}),
     });
-    return json({ ok: true, full: didFull, fullError, since, read: rows.length, changed: changed.length, new: changed.filter((r) => !existing.has(r.id)).length, offersRead, offersSaved });
+    return json({ ok: true, full: didFull, fullError, since, gapsFound, read: rows.length, changed: changed.length, new: changed.filter((r) => !existing.has(r.id)).length, offersRead, offersSaved });
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
     await db.from("platform_sync_state").upsert({ key: "trips", last_run_at: started, last_error: msg.slice(0, 500) });
