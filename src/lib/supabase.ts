@@ -878,6 +878,7 @@ export interface PayrollEmployee {
   salary_after_probation?: number | null;
   id_copy_file?: string | null;
   id_copy_back_file?: string | null;
+  benefits?: unknown;   // Benefit[] (lib/rwPayroll)
 }
 
 export interface PayrollSettings {

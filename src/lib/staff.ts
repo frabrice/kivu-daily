@@ -1,3 +1,4 @@
+import type { Benefit } from './rwPayroll';
 // Staff pay and contracts: the month-by-month salary picture shared by
 // Finance → Staff and each employee's "My contract & pay".
 //
@@ -140,6 +141,8 @@ export interface StaffContractTerms {
   pay_day: number; pay_lag: number; payment_method: string | null;
   // added 14 Dec 2026; older contracts don't have them
   id_type?: 'national_id' | 'passport'; date_of_birth?: string | null; nationality?: string | null; rssb_number?: string | null;
+  // added 14 Dec 2026 (later): benefits Kivu Ride pays and the gross salary worked out from the net
+  benefits?: Benefit[]; gross_salary?: number;
 }
 
 /** The employee's own details, as they fill them in (My contract & pay). */

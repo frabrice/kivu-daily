@@ -7,6 +7,7 @@
 
 import { enWords } from './driverContractPdf';
 import { ordinal, type StaffContractTerms } from './staff';
+import { benefitName } from './rwPayroll';
 
 export interface StaffContractData {
   number: string;
@@ -50,7 +51,7 @@ function clauses(d: StaffContractData): [string, Run[][]][] {
       ['The Employee works from Kivu Ride’s office in Kigali and wherever the work requires. Normal working time is forty-five (45) hours a week, on the schedule Kivu Ride sets. Extra hours are worked only when agreed, as the law provides.'],
     ]],
     ['Salary and incentives', [
-      ['Kivu Ride pays the Employee a ', b('net monthly salary of ' + money(t.monthly_salary)), '. This is the amount the Employee receives.'],
+      ['Kivu Ride pays the Employee a ', b('net monthly salary of ' + money(t.monthly_salary)), '. This is the amount the Employee receives', ...(t.gross_salary ? ['; with the tax and contributions Kivu Ride pays on top of it (clause 5), it is a ', b('gross monthly salary of ' + money(t.gross_salary))] : []), '.'],
       ['The salary for each month is paid by the ', b(nth(t.pay_day) + (t.pay_lag ? ' day of the following month' : ' day of that month')), ...(t.payment_method ? [' by ', b(t.payment_method)] : []), '. The first month is paid for the days from the start date. If the pay day falls on a weekend or a public holiday, the salary is paid on the working day before it.'],
       ...(t.incentives > 0 ? [[
         'In addition, the Employee can earn ', b('incentives of up to ' + money(t.incentives) + ' a month'),
@@ -58,11 +59,17 @@ function clauses(d: StaffContractData): [string, Run[][]][] {
         '. Incentives depend on the targets the Managing Director sets and reviews; they are not part of the fixed salary and are paid only when earned.',
       ] as Run[]] : []),
     ]],
-    ['Tax, social security and insurance', [
+    [t.benefits?.length ? 'Tax, social security and benefits' : 'Tax, social security and insurance', [
       ['Because the salary is stated net, ', b('Kivu Ride pays on top of it'), ' the income tax (PAYE), the employee’s and the employer’s contributions to the Rwanda Social Security Board (RSSB) and the other charges the law puts on salaries. Nothing is taken from the net salary for them.'],
-      probation
+      // Contracts from 14 Dec 2026 list the benefits; earlier ones (and the sample) keep the insurance sentence.
+      ...(t.benefits === undefined ? [probation
         ? ['Medical insurance: once the Employee is confirmed full-time, Kivu Ride provides them with medical insurance. It is not provided during probation.']
-        : [b('Medical insurance: '), 'Kivu Ride provides the Employee with medical insurance for as long as they work full-time for Kivu Ride.'],
+        : [b('Medical insurance: '), 'Kivu Ride provides the Employee with medical insurance for as long as they work full-time for Kivu Ride.']] as Run[][]
+        : t.benefits.length ? [
+          ['In addition, Kivu Ride provides the Employee with the following benefits, paid by Kivu Ride directly:'],
+          ...t.benefits.map((x) => ['•  ', b(benefitName(x)), `: ${money(Number(x.amount))} a ${x.per}${x.kind === 'medical' ? ', the cost of the Employee’s medical insurance' : x.kind === 'rent' ? ' towards the Employee’s housing' : ''}.`] as Run[]),
+          ['Kivu Ride also pays any tax due on these benefits. They are part of this employment and end with it; Kivu Ride may change a provider (such as the insurer or the landlord) as long as the benefit stays the same.'],
+        ] : []),
     ]],
     ['Leave and holidays', [
       ['The Employee has paid annual leave of one and a half (1.5) working days for each month worked (eighteen days a year), taken on dates agreed with Kivu Ride, plus the official public holidays. Sick leave needs a medical certificate. Maternity, paternity and other leave are given as the law provides.'],
@@ -188,7 +195,7 @@ export function staffContractDoc(d: StaffContractData, img: StaffContractImages)
             [cell(t.id_type === 'passport' ? 'Passport number' : 'National ID', t.national_id ?? ''), cell('Date of birth', t.date_of_birth ? date(t.date_of_birth) : (d.sample ? date(null) : '')), cell('Nationality', t.nationality ?? '')],
             [cell('Phone', t.phone ?? ''), cell('Email', t.email ?? ''), cell('Address', t.address ?? '')],
             [cell('Position', t.position + (t.title && t.title !== t.position ? ` (${t.title})` : '')), cell('Type', t.employment_type === 'probation' ? `On probation until ${date(t.probation_end!)}` : 'Full-time, indefinite'), cell('Start date', date(t.start_date))],
-            [cell('Net monthly salary', `${num(t.monthly_salary)} RWF`), cell('Paid on', `The ${nth(t.pay_day)} of ${t.pay_lag ? 'the following month' : 'each month'}${t.incentives > 0 ? ` · incentives up to ${num(t.incentives)} RWF` : ''}`), cell('Salary paid to', t.payment_method ?? '')],
+            [cell('Net monthly salary', `${num(t.monthly_salary)} RWF${t.gross_salary ? ` (gross ${num(t.gross_salary)})` : ''}`), cell('Paid on', `The ${nth(t.pay_day)} of ${t.pay_lag ? 'the following month' : 'each month'}${t.incentives > 0 ? ` · incentives up to ${num(t.incentives)} RWF` : ''}`), cell('Salary paid to', t.payment_method ?? '')],
           ],
         },
         layout: { hLineWidth: (i: number, node: { table: { body: unknown[] } }) => (i === 0 || i === node.table.body.length ? 0 : 0.6), vLineWidth: () => 0, hLineColor: () => LINE, paddingLeft: () => 0 },

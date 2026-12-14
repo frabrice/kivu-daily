@@ -7,6 +7,8 @@ import { Box, EmptyState, Label, rwf, StatCard, StatGrid } from '../../ui/kit';
 import Modal from '../../components/Modal';
 import DateInput from '../../components/DateInput';
 import { ageOn, CONTRACT_STATUS, EMPLOYMENT_LABEL, EmploymentType, ownDetailGaps, payAccountOf, StaffContract } from '../../lib/staff';
+import { benefitsOf, payFromNet, type Benefit } from '../../lib/rwPayroll';
+import { BenefitsEditor, PayCard } from '../../components/finance/StaffPayParts';
 import { ContractStage, contractStage, issueContract, openStaffFile, outOfDate, previewContract, termsGaps } from '../../lib/staffContractIssue';
 
 // Finance → Staff & contracts → Contracts: everyone with a Kivu Daily
@@ -84,7 +86,7 @@ export default function ContractsBoard({ rows, sharedDay, openId, onOpen }: {
                   <th className="px-2 py-2 text-left font-semibold">Their details</th>
                   <th className="px-2 py-2 text-left font-semibold">Type · start</th>
                   <th className="px-2 py-2 text-right font-semibold">Net salary</th>
-                  <th className="px-2 py-2 text-right font-semibold hidden lg:table-cell">Incentives</th>
+                  <th className="px-2 py-2 text-right font-semibold hidden lg:table-cell">Gross · cost</th>
                   <th className="px-2 py-2 text-right font-semibold hidden md:table-cell">Pay day</th>
                   <th className="px-4 py-2 text-left font-semibold">Contract</th>
                 </tr>
@@ -112,7 +114,7 @@ export default function ContractsBoard({ rows, sharedDay, openId, onOpen }: {
                       </td>
                       <td className="px-2 py-2.5 text-right tabular-nums whitespace-nowrap">{Number(p.monthly_salary) > 0 ? rwf(Number(p.monthly_salary)) : <span className="text-fg-subtle">—</span>}
                         {p.employment_type === 'probation' && Number(p.salary_after_probation) > 0 && <p className="text-caption text-fg-muted">then {rwf(Number(p.salary_after_probation))}</p>}</td>
-                      <td className="px-2 py-2.5 text-right tabular-nums hidden lg:table-cell whitespace-nowrap">{Number(p.incentives) > 0 ? `up to ${rwf(Number(p.incentives))}` : <span className="text-fg-subtle">—</span>}</td>
+                      <td className="px-2 py-2.5 text-right tabular-nums hidden lg:table-cell whitespace-nowrap">{Number(p.monthly_salary) > 0 ? (() => { const b = benefitsOf(p.benefits); const x = payFromNet(Number(p.monthly_salary), b); return <>{rwf(x.gross)}<p className="text-caption text-fg-muted">costs {rwf(x.cost)}{b.length ? ` · ${b.length} benefit${b.length === 1 ? '' : 's'}` : ''}</p></>; })() : <span className="text-fg-subtle">—</span>}</td>
                       <td className="px-2 py-2.5 text-right tabular-nums hidden md:table-cell">{p.pay_day ?? sharedDay}</td>
                       <td className="px-4 py-2.5">
                         <Label tone={STAGE[stage].tone}>{STAGE[stage].label}</Label>
@@ -144,9 +146,11 @@ function TermsModal({ row, sharedDay, onClose }: { row: BoardRow & { stage: Cont
     monthly_salary: Number(p.monthly_salary) > 0 ? String(Number(p.monthly_salary)) : '', salary_after_probation: Number(p.salary_after_probation) > 0 ? String(Number(p.salary_after_probation)) : '',
     incentives: Number(p.incentives) > 0 ? String(Number(p.incentives)) : '', incentives_note: p.incentives_note ?? '', pay_day: p.pay_day ? String(p.pay_day) : '',
   });
+  const [benefits, setBenefitsRaw] = useState<Benefit[]>(() => benefitsOf(p.benefits));
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
+  const setBenefits = (b: Benefit[]) => { setBenefitsRaw(b); setDone(null); };
   const set = (k: keyof typeof f) => (v: string) => { setF((x) => ({ ...x, [k]: v })); setDone(null); };
   const digits = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => set(k)(e.target.value.replace(/[^\d]/g, ''));
 
@@ -156,20 +160,23 @@ function TermsModal({ row, sharedDay, onClose }: { row: BoardRow & { stage: Cont
     probation_end: probation ? f.probation_end || null : null, monthly_salary: Number(f.monthly_salary) || 0,
     salary_after_probation: probation && f.salary_after_probation ? Number(f.salary_after_probation) : null,
     incentives: Number(f.incentives) || 0, incentives_note: f.incentives_note.trim() || null, pay_day: f.pay_day ? Number(f.pay_day) : null,
+    benefits: benefitsOf(benefits),
   };
+  const pay = payFromNet(merged.monthly_salary, benefitsOf(benefits));
+  const otherUnnamed = benefits.some((b) => b.kind === 'other' && b.amount > 0 && !b.label?.trim());
   const yours = termsGaps(merged);
   const theirs = ownDetailGaps(merged);
   const payDayBad = !!f.pay_day && (Number(f.pay_day) < 1 || Number(f.pay_day) > 31);
   const changed = (['position', 'title', 'employment_type', 'start_date', 'probation_end', 'monthly_salary', 'salary_after_probation', 'incentives', 'incentives_note', 'pay_day'] as const)
-    .some((k) => String(merged[k] ?? '') !== String(p[k] ?? ''));
+    .some((k) => String(merged[k] ?? '') !== String(p[k] ?? '')) || JSON.stringify(benefitsOf(benefits)) !== JSON.stringify(benefitsOf(p.benefits));
   const willBeStale = contract ? outOfDate(merged, contract, sharedDay) : false;
-  const canIssue = !yours.length && !theirs.length && !payDayBad && (!contract || willBeStale || contract.status === 'replaced');
+  const canIssue = !yours.length && !theirs.length && !payDayBad && !otherUnnamed && (!contract || willBeStale || contract.status === 'replaced');
 
   const save = async () => {
     const { error } = await supabase.from('payroll_employees').update({
       position: merged.position, title: merged.title, employment_type: merged.employment_type, start_date: merged.start_date, probation_end: merged.probation_end,
       monthly_salary: merged.monthly_salary, salary_after_probation: merged.salary_after_probation, incentives: merged.incentives, incentives_note: merged.incentives_note,
-      pay_day: merged.pay_day, updated_at: new Date().toISOString(),
+      pay_day: merged.pay_day, benefits: merged.benefits, updated_at: new Date().toISOString(),
     }).eq('id', p.id);
     if (error) throw error;
   };
@@ -261,12 +268,22 @@ function TermsModal({ row, sharedDay, onClose }: { row: BoardRow & { stage: Cont
             {probation && field('Net salary after probation', 'salary_after_probation', { inputMode: 'numeric', onChange: digits('salary_after_probation'), placeholder: 'RWF' }, false, 'Your note only; not on this contract')}
           </div>
           <div className="grid grid-cols-2 gap-3">
-            {field('Incentives up to, a month', 'incentives', { inputMode: 'numeric', onChange: digits('incentives'), placeholder: '0' })}
+            {field('Performance bonus, up to a month', 'incentives', { inputMode: 'numeric', onChange: digits('incentives'), placeholder: '0' })}
             {field('Pay day', 'pay_day', { inputMode: 'numeric', onChange: digits('pay_day'), placeholder: `${sharedDay} (usual)` }, false, 'Day of the month')}
           </div>
-          {Number(f.incentives) > 0 && field('Incentives are paid for', 'incentives_note', { placeholder: 'e.g. reaching the monthly targets' })}
+          {Number(f.incentives) > 0 && field('The bonus is paid for', 'incentives_note', { placeholder: 'e.g. reaching the monthly targets' })}
         </section>
       </div>
+
+      <section className="mt-5 space-y-2">
+        <p className="text-caption font-semibold uppercase tracking-wide text-fg-subtle">Benefits and incentives</p>
+        <p className="text-caption text-fg-muted -mt-1">What Kivu Ride pays for them besides the salary. Each one goes on the contract; a yearly cost is counted a month.</p>
+        <BenefitsEditor value={benefits} onChange={setBenefits} />
+        {otherUnnamed && <p className="text-caption text-danger">Name the "Other" benefit.</p>}
+      </section>
+      <section className="mt-4">
+        <PayCard pay={pay} benefits={benefitsOf(benefits)} bonus={merged.incentives || undefined} />
+      </section>
 
       <div className="mt-5 border-t border-line pt-3 space-y-2">
         {(yours.length > 0 || theirs.length > 0) && (
@@ -279,7 +296,7 @@ function TermsModal({ row, sharedDay, onClose }: { row: BoardRow & { stage: Cont
         <div className="flex flex-wrap items-center gap-2">
           {contract && <button className="btn-secondary mr-auto" onClick={() => openStaffFile(contract.signed_file ?? contract.issued_file)}><Download size={14} /> {contract.signed_file ? 'Signed copy' : 'Issued contract'}</button>}
           <span className="flex-1" />
-          <button className="btn-secondary" disabled={!!busy || !changed || payDayBad} onClick={() => run('save')}><Check size={14} /> {busy === 'save' ? 'Saving…' : 'Save'}</button>
+          <button className="btn-secondary" disabled={!!busy || !changed || payDayBad || otherUnnamed} onClick={() => run('save')}><Check size={14} /> {busy === 'save' ? 'Saving…' : 'Save'}</button>
           <button className="btn-secondary" disabled={!!busy || yours.length > 0} onClick={() => run('preview')}><Eye size={14} /> {busy === 'preview' ? 'Drafting…' : 'Preview'}</button>
           <button className="btn-primary" disabled={!!busy || !canIssue} onClick={() => run('issue')}>{contract && contract.status !== 'replaced' ? <ShieldCheck size={14} /> : <Send size={14} />} {busy === 'issue' ? 'Issuing…' : contract && contract.status !== 'replaced' ? 'Save and issue again' : 'Save and issue'}</button>
         </div>

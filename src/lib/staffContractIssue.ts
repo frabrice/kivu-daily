@@ -2,6 +2,7 @@ import { supabase, PayrollEmployee } from './supabase';
 import { todayStr } from './utils';
 import { EmploymentType, ownDetailGaps, payAccountOf, StaffContract, StaffContractTerms } from './staff';
 import { staffContractBlob } from './staffContractPdf';
+import { benefitsOf, payFromNet } from './rwPayroll';
 
 // Making and issuing a staff employment contract (Finance → Staff & contracts).
 // The employee's own details come from what they filled in on My contract &
@@ -17,6 +18,7 @@ export function buildTerms(p: PayrollEmployee, sharedDay: number): StaffContract
     start_date: p.start_date!, probation_end: p.employment_type === 'probation' ? p.probation_end ?? null : null,
     monthly_salary: Number(p.monthly_salary), incentives: Number(p.incentives ?? 0), incentives_note: p.incentives_note ?? null,
     pay_day: p.pay_day ?? sharedDay, pay_lag: p.pay_lag ?? 0, payment_method: payAccountOf(p) ?? p.payment_method ?? null,
+    benefits: benefitsOf(p.benefits), gross_salary: payFromNet(Number(p.monthly_salary), benefitsOf(p.benefits)).gross,
   };
 }
 
@@ -82,7 +84,8 @@ export function outOfDate(p: PayrollEmployee, c: StaffContract | null, sharedDay
   if (!t) return false;
   return t.position !== (p.position ?? '') || (t.title ?? null) !== (p.title ?? null) || Number(t.monthly_salary) !== Number(p.monthly_salary)
     || Number(t.incentives) !== Number(p.incentives ?? 0) || t.employment_type !== (p.employment_type ?? 'full_time') || (t.probation_end ?? null) !== (p.probation_end ?? null)
-    || Number(t.pay_day) !== Number(p.pay_day ?? sharedDay) || Number(t.pay_lag ?? 0) !== Number(p.pay_lag ?? 0) || t.start_date !== p.start_date;
+    || Number(t.pay_day) !== Number(p.pay_day ?? sharedDay) || Number(t.pay_lag ?? 0) !== Number(p.pay_lag ?? 0) || t.start_date !== p.start_date
+    || JSON.stringify(t.benefits ?? []) !== JSON.stringify(benefitsOf(p.benefits));
 }
 
 export type ContractStage = 'confirmed' | 'signed' | 'issued' | 'ready' | 'needs_you' | 'waiting';

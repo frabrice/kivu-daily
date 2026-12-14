@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowRight, BadgeCheck, Briefcase, CalendarClock, Check, CheckCircle2, Download, FileSignature, HeartPulse, History, Pencil, Send, Upload, Wallet } from 'lucide-react';
 import DateInput from '../../components/DateInput';
+import { benefitName, benefitsOf, payFromNet } from '../../lib/rwPayroll';
 import { supabase } from '../../lib/supabase';
 import { todayStr } from '../../lib/utils';
 import { Box, EmptyState, Label, PageHeader, rwf, StatCard, StatGrid } from '../../ui/kit';
@@ -23,6 +24,7 @@ interface Mine {
     pay_to: 'bank' | 'momo' | null; bank_name: string | null; bank_account_name: string | null; bank_account_number: string | null;
     momo_number: string | null; momo_name: string | null; rssb_number: string | null; stated_start_date: string | null; details_sent_at: string | null;
     id_copy_file: string | null; id_copy_back_file: string | null;
+    benefits?: unknown;
     start_date: string | null; employment_type: EmploymentType; probation_end: string | null; monthly_salary: number;
     incentives: number; incentives_note: string | null; pay_day: number | null; payment_method: string | null; salary_from: string | null; pay_lag: number; pay_setup_at: string | null;
   };
@@ -128,14 +130,16 @@ export default function MyEmploymentPage() {
               ['Started', e.start_date && dmy(e.start_date)],
               ['Type', !hasTerms ? null : probation ? `Probation until ${e.probation_end ? dmy(e.probation_end) : '—'}${probationLeft !== null && probationLeft >= 0 ? ` (${probationLeft} days left)` : ''}` : `${EMPLOYMENT_LABEL.full_time}, no end date`],
               ['Net salary', hasTerms ? `${rwf(Number(e.monthly_salary))} a month${setup ? `, paid ${rule}` : ''}${payAccountOf(e) ?? e.payment_method ? ` by ${payAccountOf(e) ?? e.payment_method}` : ''}` : 'Being set by the MD'],
-              ['Incentives', Number(e.incentives) ? `Up to ${rwf(Number(e.incentives))} a month${e.incentives_note ? `, ${e.incentives_note}` : ''}` : null],
+              ['Gross salary', hasTerms ? `${rwf(payFromNet(Number(e.monthly_salary), benefitsOf(e.benefits)).gross)} a month, before the PAYE, RSSB and CBHI Kivu Ride pays for you` : null],
+              ['Benefits', benefitsOf(e.benefits).length ? benefitsOf(e.benefits).map((b) => `${benefitName(b)} (${rwf(b.amount)} a ${b.per})`).join(' · ') : null],
+              ['Performance bonus', Number(e.incentives) ? `Up to ${rwf(Number(e.incentives))} a month${e.incentives_note ? `, ${e.incentives_note}` : ''}` : null],
             ] as [string, string | null][]).filter(([, v]) => v).map(([l, v]) => (
               <div key={l} className="flex gap-3"><dt className="w-40 shrink-0 text-fg-muted">{l}</dt><dd>{v}</dd></div>
             ))}
           </dl>
           <div className="mt-3 rounded-lg bg-inset px-3 py-2 text-caption text-fg-muted flex gap-2">
             <HeartPulse size={15} className="shrink-0 text-fg-subtle mt-0.5" />
-            <span>Your salary is what you receive: Kivu Ride pays your income tax (PAYE) and RSSB on top. {probation ? 'Medical insurance starts once you are confirmed full-time.' : 'Kivu Ride also provides your medical insurance.'}</span>
+            <span>Your salary is what you receive: Kivu Ride pays your income tax (PAYE), RSSB and CBHI on top.{benefitsOf(e.benefits).some((b) => b.kind === 'medical') ? ' Kivu Ride also pays your medical insurance.' : ''}</span>
           </div>
         </Box>
 
