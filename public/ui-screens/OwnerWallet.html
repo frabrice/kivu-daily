@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=390, initial-scale=1">
-<title>Owner view: wallet</title>
+<title>Owner view: payments</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
 <style>
 body{margin:0}
@@ -37,28 +37,30 @@ a[data-missing]{cursor:default}
 <div id="dc-root"></div>
 <script type="text/x-dc-template" id="dc-tpl"><div style="width: 390px; height: 844px; position: relative; overflow: hidden; font-family: Inter, sans-serif; color: #141B26; background: #fff">
   <div style="background: #14233A; color: #fff; padding: 16px 20px 20px; border-radius: 0 0 24px 24px; box-shadow: 0 10px 26px rgba(20,35,58,.22); position: relative; z-index: 2">
-    <div style="display: flex; align-items: center; justify-content: space-between"><div style="font-weight: 700; font-size: 20px">Wallet</div><span style="font-size: 11.5px; font-weight: 600; color: #9DCB99">Powered by Bank of Kigali</span></div>
-    <div style="font-size: 32px; font-weight: 700; letter-spacing: -0.5px; margin-top: 14px">574,000 <span style="font-size: 16px; font-weight: 600">RWF</span></div>
-    <div style="font-size: 13px; color: #9FB0C5; margin-top: 2px">Next payout Mon 30 Nov · weekly</div>
-    <div style="display: flex; gap: 10px; margin-top: 14px">
-      <a href="Withdraw.html" style="flex: 1; height: 48px; border-radius: 12px; background: #517A4F; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 15px">Withdraw</a>
-      <a href="OwnerMonth.html" style="flex: 1; height: 48px; border-radius: 12px; background: #1B2D47; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 15px">Statement</a>
+    <div style="display: flex; align-items: center; justify-content: space-between"><div style="font-weight: 700; font-size: 20px">Payments</div><span style="font-size: 11.5px; font-weight: 600; color: #9DCB99">From Kivu Ride</span></div>
+    <div style="font-size: 12.5px; color: #9FB0C5; margin-top: 12px">Paid to you so far</div>
+    <div style="font-size: 32px; font-weight: 700; letter-spacing: -0.5px; margin-top: 2px">6,480,000 <span style="font-size: 16px; font-weight: 600">RWF</span></div>
+    <div style="font-size: 13px; color: #9FB0C5; margin-top: 2px">Since 1 Sep · 13 payments · 3 cars</div>
+    <div style="display: flex; align-items: center; gap: 12px; margin-top: 14px; background: #1B2D47; border-radius: 14px; padding: 12px 14px">
+      <div style="flex: 1"><div style="font-size: 12.5px; color: #9FB0C5">Next payment · Mon 30 Nov</div><div style="font-size: 18px; font-weight: 700; margin-top: 2px">about 720,000 <span style="font-size: 13px; font-weight: 600">RWF</span></div></div>
+      <a href="OwnerMonth.html" style="height: 40px; padding: 0 16px; border-radius: 10px; background: #517A4F; color: #fff; display: flex; align-items: center; font-weight: 600; font-size: 14px">Statement</a>
     </div>
   </div>
   <div style="padding: 14px 20px 0">
-    <div style="display: flex; gap: 8px"><span class="chip on">All</span><span class="chip">Payouts</span><span class="chip">Loan</span><span class="chip">Withdrawals</span></div>
-    <div style="margin-top: 14px; background: #F3F7F2; border-radius: 14px; padding: 12px 14px; font-size: 13px; color: #3E6340; line-height: 1.45"><b>480,000 collected for you this week.</b> Kivu Ride collects from drivers every day; you are paid on Monday.</div>
-    <div style="font-size: 12.5px; font-weight: 600; color: #6B7280; margin-top: 14px">Mon 23 Nov</div>
-      <div class="row"><div style="flex: 1"><div class="t" style="font-weight: 500">Weekly payout · 3 cars</div><div class="s">6 paid days × 40,000 for each car</div></div><b style="font-size: 14.5px; color: #3E6340">+720,000</b></div>
-      <div class="row"><div style="flex: 1"><div class="t" style="font-weight: 500">BK loan instalment · RAH 509 D</div><div class="s">Taken before the payout</div></div><b style="font-size: 14.5px; color: #141B26">−146,000</b></div>
-    <div style="font-size: 12.5px; font-weight: 600; color: #6B7280; margin-top: 14px">Mon 16 Nov</div>
-      <div class="row"><div style="flex: 1"><div class="t" style="font-weight: 500">Withdrawal to BK ••• 2041</div><div class="s">Free · instant</div></div><b style="font-size: 14.5px; color: #141B26">−574,000</b></div>
+    <div style="display: flex; gap: 8px"><span class="chip on">All</span><span class="chip">Upcoming</span><span class="chip">Paid</span></div>
+    <div style="margin-top: 14px; background: #F3F7F2; border-radius: 14px; padding: 12px 14px; font-size: 13px; color: #3E6340; line-height: 1.45"><b>480,000 collected for you this week.</b> Kivu Ride collects from drivers every day and pays you every Monday. A payment shows here once it is made and approved.</div>
+    <div style="font-size: 12.5px; font-weight: 600; color: #6B7280; margin-top: 14px">Upcoming</div>
+      <div class="row"><div style="flex: 1"><div class="t" style="font-weight: 500">Mon 30 Nov · weekly payment</div><div class="s">3 cars · from what drivers pay this week</div></div><span class="pill" style="background: #F3F5F8; color: #4B5563">about 720,000</span></div>
+    <div style="font-size: 12.5px; font-weight: 600; color: #6B7280; margin-top: 14px">Paid</div>
+      <div class="row"><div style="flex: 1"><div class="t" style="font-weight: 500">Mon 23 Nov · weekly payment</div><div class="s">Bank transfer to BK ••• 2041 · car loan 146,000 taken first</div></div><b style="font-size: 14.5px; color: #3E6340">+574,000</b></div>
+      <div class="row"><div style="flex: 1"><div class="t" style="font-weight: 500">Mon 16 Nov · weekly payment</div><div class="s">Bank transfer to BK ••• 2041</div></div><b style="font-size: 14.5px; color: #3E6340">+720,000</b></div>
+    <div style="margin-top: 12px; font-size: 12px; color: #9CA3AF; line-height: 1.4">Withdrawing from the app is not available yet: Kivu Ride sends each payment to your bank account.</div>
   </div>
   <nav aria-label="Owner menu" style="position: absolute; left: 0; right: 0; bottom: 0; height: 80px; background: #fff; border-top: 1px solid #EEF0F3; display: flex; justify-content: space-around; padding-top: 12px; box-sizing: border-box">
     <a href="OwnerHome.html" class="tb"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect></svg>Overview</a>
     <a href="OwnerCars.html" class="tb"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14v-5l-2-5H7l-2 5z"></path><circle cx="8" cy="17" r="1.6"></circle><circle cx="16" cy="17" r="1.6"></circle></svg>Cars</a>
     <a href="OwnerAnalytics.html" class="tb"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"></path><path d="M7 15v3M12 10v8M17 6v12"></path></svg>Analytics</a>
-    <a href="OwnerWallet.html" class="tb on"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7H5a2 2 0 0 1 0-4h13v4"></path><path d="M3 5v14a2 2 0 0 0 2 2h15V7"></path><path d="M16 14h.01"></path></svg>Wallet</a>
+    <a href="OwnerWallet.html" class="tb on"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7H5a2 2 0 0 1 0-4h13v4"></path><path d="M3 5v14a2 2 0 0 0 2 2h15V7"></path><path d="M16 14h.01"></path></svg>Payments</a>
     <a href="OwnerAlerts.html" class="tb"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.27 21a2 2 0 0 0 3.46 0"></path><path d="M3.26 15.33A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.67C19.41 13.96 18 12.5 18 8A6 6 0 0 0 6 8c0 4.5-1.41 5.96-2.74 7.33"></path></svg><span class="bd">2</span>Alerts</a>
   </nav>
 </div></script>

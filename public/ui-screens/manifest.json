@@ -304,7 +304,7 @@
     "ReportPDF"
    ],
    "notes": [
-    "Owner view: one app, two views\n\nOwners use the same Kivu Ride app and login. From the Menu (05) they open Settings (10a), switch to Owner view and confirm their cars once (10b).\n\nMenu: Overview (O1) · Cars (list 10c, live map 10k) · Analytics (all cars 10i, one car 10o) · Wallet (10d) · Alerts (10f).\nCar statuses: Working, In garage, No driver, Off today, Contract ended.\nEach car (O2) has four tabs: Overview and history · Money (10l) · Drivers, current and past (10m) · Fines (10n).\nExport (10p) makes a Kivu Ride branded PDF (10q) or Excel file.\n\nPayments and wallet come from BK, location, speed and fines from Sawa, drivers and service from Kivu Ride."
+    "Owner view: one app, two views\n\nOwners use the same Kivu Ride app and login. From the Menu (05) they open Settings (10a), switch to Owner view and confirm their cars once (10b).\n\nMenu: Overview (O1) · Cars (list 10c, live map 10k) · Analytics (all cars 10i, one car 10o) · Payments (10d) · Alerts (10f).\nCar statuses: Working, In garage, No driver, Off today, Contract ended.\nEach car (O2) has four tabs: Overview and history · Money (10l) · Drivers, current and past (10m) · Fines (10n).\nExport (10p) makes a Kivu Ride branded PDF (10q) or Excel file.\n\nPayments come from Kivu Daily (recorded and approved there), location, speed and fines from Sawa, drivers and service from Kivu Ride."
    ]
   },
   {
@@ -322,7 +322,7 @@
     "OpenBKDone"
    ],
    "notes": [
-    "Owner wallet, powered by Bank of Kigali\n\nBK holds every owner's money in a client account, with a sub-account in the owner's name. Kivu Ride only shows it.\n\nKivu Ride collects from drivers every day and follows up on late payments. Owners are paid into the wallet weekly (every Monday) or monthly (on the 1st), as they choose. Any BK loan instalment is taken first.\nWithdraw in 3 taps: amount, Send to (BK is the default: free and instant), confirm with a code.\nNo BK account? Open one inside the app in about 2 minutes (to confirm with BK)."
+    "Owner payments (MD, 14 Dec 2026): no withdraw in the app yet\n\nKivu Ride collects from drivers every day and pays each owner by bank transfer, weekly (every Monday) or monthly (on the 1st), as they choose; any car loan instalment is taken first. Each payment is recorded in Kivu Daily and shows in the app once it is approved.\n\nThe owner app shows only: the total paid so far, the next (upcoming) payment and what it should come to, and the payments made. There is no Withdraw button for now: the Withdraw and Open a BK account screens (O3–O7) are kept for later and are not to be built yet."
    ]
   },
   {
@@ -989,8 +989,7 @@
     "OwnerCars",
     "OwnerCarsMap",
     "OwnerMore",
-    "OwnerWallet",
-    "Withdraw"
+    "OwnerWallet"
    ]
   },
   {
@@ -1013,7 +1012,7 @@
   {
    "id": "Withdraw",
    "code": "O3",
-   "title": "Withdraw: BK is free and instant",
+   "title": "LATER: Withdraw: BK is free and instant",
    "section": "owner-wallet",
    "w": 390,
    "h": 844,
@@ -1027,7 +1026,7 @@
   {
    "id": "WithdrawCode",
    "code": "O4",
-   "title": "Confirm with a code",
+   "title": "LATER: Confirm with a code",
    "section": "owner-wallet",
    "w": 390,
    "h": 844,
@@ -1040,7 +1039,7 @@
   {
    "id": "WithdrawDone",
    "code": "O5",
-   "title": "Sent",
+   "title": "LATER: Sent",
    "section": "owner-wallet",
    "w": 390,
    "h": 844,
@@ -1052,7 +1051,7 @@
   {
    "id": "OpenBK",
    "code": "O6",
-   "title": "Open a BK account in 2 minutes",
+   "title": "LATER: Open a BK account in 2 minutes",
    "section": "owner-wallet",
    "w": 390,
    "h": 844,
@@ -1065,7 +1064,7 @@
   {
    "id": "OpenBKDone",
    "code": "O7",
-   "title": "BK account ready",
+   "title": "LATER: BK account ready",
    "section": "owner-wallet",
    "w": 390,
    "h": 844,
@@ -1119,9 +1118,7 @@
    "w": 1280,
    "h": 1000,
    "interactive": true,
-   "links": [
-    "Withdraw"
-   ]
+   "links": []
   },
   {
    "id": "OwnerSwitch",
@@ -1177,7 +1174,7 @@
   {
    "id": "OwnerWallet",
    "code": "10d",
-   "title": "Wallet tab: every credit, instalment, withdrawal",
+   "title": "Payments tab: total paid so far, upcoming and paid (no withdraw yet)",
    "section": "owner-view",
    "w": 390,
    "h": 844,
@@ -1187,8 +1184,7 @@
     "OwnerAnalytics",
     "OwnerCars",
     "OwnerHome",
-    "OwnerMonth",
-    "Withdraw"
+    "OwnerMonth"
    ]
   },
   {
@@ -1273,7 +1269,7 @@
   {
    "id": "PayoutSchedule",
    "code": "10j",
-   "title": "Payouts: weekly or monthly, the owner's choice",
+   "title": "Payments: weekly or monthly, the owner's choice",
    "section": "owner-view",
    "w": 390,
    "h": 844,
