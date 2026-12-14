@@ -26,13 +26,14 @@ const STAGE: Record<ContractStage, { label: string; tone: 'neutral' | 'attention
 };
 const dmy = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 
-export default function ContractsBoard({ rows, sharedDay, mdIds, openId, onOpen }: {
-  rows: BoardRow[]; sharedDay: number; mdIds: Set<string>; openId: string | null; onOpen: (id: string | null) => void;
+export default function ContractsBoard({ rows, sharedDay, openId, onOpen }: {
+  rows: BoardRow[]; sharedDay: number; openId: string | null; onOpen: (id: string | null) => void;
 }) {
   const qc = useQueryClient();
   const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
-  const people = rows.filter((r) => !(r.p.linked_profile_id && mdIds.has(r.p.linked_profile_id)))
+  // The MD is listed too (14 Dec 2026: to test the process with his own contract).
+  const people = rows
     .map((r) => ({ ...r, stage: contractStage(r.p, r.contract, sharedDay), stale: outOfDate(r.p, r.contract, sharedDay) }));
   const count = (s: ContractStage[]) => people.filter((r) => s.includes(r.stage)).length;
   const ready = people.filter((r) => r.stage === 'ready');
@@ -220,6 +221,12 @@ function TermsModal({ row, sharedDay, onClose }: { row: BoardRow & { stage: Cont
           <dl>
             {fact('Full name', p.full_name, true)}
             {fact(p.id_type === 'passport' ? 'Passport' : 'National ID', p.national_id, true)}
+            <div className="flex gap-3 py-1 border-b border-line/60">
+              <dt className="w-32 shrink-0 text-caption text-fg-muted pt-0.5">{p.id_type === 'passport' ? 'Passport copy' : 'ID copy'}</dt>
+              <dd className="text-body">{p.id_copy_file
+                ? <span className="flex gap-3"><button className="text-accent hover:underline" onClick={() => openStaffFile(p.id_copy_file!)}>{p.id_copy_back_file ? 'Front' : 'View'}</button>{p.id_copy_back_file && <button className="text-accent hover:underline" onClick={() => openStaffFile(p.id_copy_back_file!)}>Back</button>}</span>
+                : <span className="text-danger">Missing</span>}</dd>
+            </div>
             {fact('Date of birth', p.date_of_birth ? `${dmy(p.date_of_birth)} (${ageOn(p.date_of_birth, todayStr())})` : null, true)}
             {fact('Nationality', p.nationality, true)}
             {fact('Phone', p.phone, true)}

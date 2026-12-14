@@ -22,6 +22,7 @@ interface Mine {
     next_of_kin_name: string | null; next_of_kin_relationship: string | null; next_of_kin_phone: string | null;
     pay_to: 'bank' | 'momo' | null; bank_name: string | null; bank_account_name: string | null; bank_account_number: string | null;
     momo_number: string | null; momo_name: string | null; rssb_number: string | null; stated_start_date: string | null; details_sent_at: string | null;
+    id_copy_file: string | null; id_copy_back_file: string | null;
     start_date: string | null; employment_type: EmploymentType; probation_end: string | null; monthly_salary: number;
     incentives: number; incentives_note: string | null; pay_day: number | null; payment_method: string | null; salary_from: string | null; pay_lag: number; pay_setup_at: string | null;
   };
@@ -240,6 +241,7 @@ function MyContractDetails({ e, onDone }: { e: Mine['employee']; onDone: () => v
     next_of_kin_name: e.next_of_kin_name ?? '', next_of_kin_relationship: e.next_of_kin_relationship ?? '', next_of_kin_phone: e.next_of_kin_phone ?? '',
     pay_to: (e.pay_to ?? '') as '' | 'bank' | 'momo', bank_name: e.bank_name ?? '', bank_account_name: e.bank_account_name ?? '', bank_account_number: e.bank_account_number ?? '',
     momo_number: e.momo_number ?? '', momo_name: e.momo_name ?? '', rssb_number: e.rssb_number ?? '', stated_start_date: e.stated_start_date ?? e.start_date ?? '',
+    id_copy_file: e.id_copy_file ?? '', id_copy_back_file: e.id_copy_back_file ?? '',
   });
   const [saving, setSaving] = useState<'draft' | 'send' | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -286,6 +288,10 @@ function MyContractDetails({ e, onDone }: { e: Mine['employee']; onDone: () => v
             {field(v.id_type === 'passport' ? 'Passport number' : 'National ID number', 'national_id', { placeholder: v.id_type === 'passport' ? '' : '1 1990 8 0012345 6 78' })}
             <label className="block"><span className="text-caption text-fg-muted">Date of birth <span className="text-danger">*</span></span><DateInput value={v.date_of_birth} onChange={set('date_of_birth')} /></label>
             {field('Nationality', 'nationality')}
+            <div className="sm:col-span-2 grid sm:grid-cols-2 gap-3">
+              <IdCopy label={`A photo or scan of your ${v.id_type === 'passport' ? 'passport' : 'ID'} (front)`} side="front" employeeId={e.id} file={v.id_copy_file} onFile={set('id_copy_file')} required />
+              {v.id_type !== 'passport' && <IdCopy label="The back of your ID" side="back" employeeId={e.id} file={v.id_copy_back_file} onFile={set('id_copy_back_file')} />}
+            </div>
             {field('Phone', 'phone', { inputMode: 'tel', placeholder: '07…' })}
             {field('Where you live', 'address', { placeholder: 'District, sector, cell, village' })}
           </div>
@@ -320,6 +326,37 @@ function MyContractDetails({ e, onDone }: { e: Mine['employee']; onDone: () => v
         </div>
       </div>
     </Box>
+  );
+}
+
+/** Uploads a photo or scan of the ID to their own folder (kept for the records). */
+function IdCopy({ label, side, employeeId, file, onFile, required }: { label: string; side: 'front' | 'back'; employeeId: string; file: string; onFile: (path: string) => void; required?: boolean }) {
+  const input = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const upload = async (f: File) => {
+    setErr(null);
+    if (f.size > 10 * 1024 * 1024) { setErr('The file is over 10 MB. Take the photo again, or scan it smaller.'); return; }
+    const ext = f.type === 'application/pdf' ? 'pdf' : f.type === 'image/png' ? 'png' : f.type === 'image/jpeg' ? 'jpg' : null;
+    if (!ext) { setErr('Upload a photo (JPG or PNG) or a PDF.'); return; }
+    setBusy(true);
+    const path = `${employeeId}/id-${side}-${Date.now()}.${ext}`;
+    const up = await supabase.storage.from('staff-contracts').upload(path, f, { contentType: f.type });
+    setBusy(false);
+    if (up.error) { setErr(up.error.message); return; }
+    onFile(path);
+  };
+  return (
+    <div>
+      <span className="text-caption text-fg-muted">{label}{required && <span className="text-danger"> *</span>}</span>
+      <div className={`mt-1 flex items-center gap-2 rounded-lg border px-3 h-10 ${file ? 'border-success/40 bg-success/5' : 'border-dashed border-line'}`}>
+        {file ? <><CheckCircle2 size={15} className="text-success" /><span className="flex-1 text-body">Added</span><button type="button" className="text-caption text-accent hover:underline" onClick={() => openFile(file)}>View</button></>
+          : <span className="flex-1 text-caption text-fg-subtle">Photo or PDF, up to 10 MB</span>}
+        <button type="button" className="btn-secondary h-7 text-caption" disabled={busy} onClick={() => input.current?.click()}><Upload size={13} /> {busy ? 'Uploading…' : file ? 'Replace' : 'Add'}</button>
+        <input ref={input} type="file" accept="image/jpeg,image/png,application/pdf" capture="environment" className="hidden" onChange={(ev) => { const x = ev.target.files?.[0]; ev.target.value = ''; if (x) upload(x); }} />
+      </div>
+      {err && <p className="text-caption text-danger mt-1">{err}</p>}
+    </div>
   );
 }
 

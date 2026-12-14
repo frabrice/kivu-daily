@@ -27,20 +27,18 @@ interface StaffData {
   contracts: StaffContract[];
   changes: StaffChange[];
   sharedDay: number;
-  mdIds: Set<string>;
 }
 
 function useStaff() {
   return useQuery({
     queryKey: ['staff-pay'],
     queryFn: async (): Promise<StaffData> => {
-      const [p, pay, c, s, ch, md] = await Promise.all([
+      const [p, pay, c, s, ch] = await Promise.all([
         supabase.from('payroll_employees').select('*').eq('status', 'active').order('full_name'),
         supabase.from('staff_salary_payments').select('*').order('paid_on', { ascending: false }),
         supabase.from('staff_contracts').select('*').order('created_at', { ascending: false }),
         supabase.from('payroll_settings').select('internal_payment_day').maybeSingle(),
         supabase.from('staff_changes').select('*').order('effective_from', { ascending: false }),
-        supabase.from('profiles').select('id').eq('role', 'managing_director'),
       ]);
       if (p.error) throw p.error;
       return {
@@ -49,7 +47,6 @@ function useStaff() {
         contracts: (c.data ?? []) as StaffContract[],
         changes: (ch.data ?? []) as StaffChange[],
         sharedDay: Number(s.data?.internal_payment_day ?? 28),
-        mdIds: new Set(((md.data ?? []) as { id: string }[]).map((x) => x.id)),
       };
     },
   });
@@ -119,7 +116,7 @@ export default function StaffPage() {
       </div>
 
       {view === 'contracts' ? (
-        <ContractsBoard rows={rows} sharedDay={data.sharedDay} mdIds={data.mdIds} openId={open && open !== 'new' ? open : null} onOpen={(id) => setOpen(id)} />
+        <ContractsBoard rows={rows} sharedDay={data.sharedDay} openId={open && open !== 'new' ? open : null} onOpen={(id) => setOpen(id)} />
       ) : <>
       <StatGrid cols={4}>
         <StatCard label={`Due in ${monthName(thisMonth)}`} value={rwf(paidMonth)} sub={`paid of ${rwf(dueMonth)} · ${rwf(Math.max(dueMonth - paidMonth, 0))} left`} tone={dueMonth && paidMonth >= dueMonth ? 'success' : undefined} />

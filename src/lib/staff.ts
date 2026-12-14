@@ -149,6 +149,7 @@ export interface OwnDetails {
   next_of_kin_name?: string | null; next_of_kin_relationship?: string | null; next_of_kin_phone?: string | null;
   pay_to?: 'bank' | 'momo' | null; bank_name?: string | null; bank_account_name?: string | null; bank_account_number?: string | null;
   momo_number?: string | null; momo_name?: string | null; rssb_number?: string | null; stated_start_date?: string | null; start_date?: string | null;
+  id_copy_file?: string | null;
 }
 
 /** Where the salary goes, as the contract states it. */
@@ -163,6 +164,7 @@ export function ownDetailGaps(p: OwnDetails): string[] {
   return [
     !p.full_name?.trim() && 'full name',
     !p.national_id && (p.id_type === 'passport' ? 'passport number' : 'national ID number'),
+    !p.id_copy_file && (p.id_type === 'passport' ? 'passport copy' : 'ID copy'),
     !p.date_of_birth && 'date of birth',
     !p.nationality && 'nationality',
     !p.phone && 'phone',

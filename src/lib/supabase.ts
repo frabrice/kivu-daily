@@ -876,6 +876,8 @@ export interface PayrollEmployee {
   stated_start_date?: string | null;
   details_sent_at?: string | null;
   salary_after_probation?: number | null;
+  id_copy_file?: string | null;
+  id_copy_back_file?: string | null;
 }
 
 export interface PayrollSettings {
