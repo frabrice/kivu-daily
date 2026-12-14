@@ -32,6 +32,6 @@ Kivu Daily is our staff app. Every department works in it: Recovery, Fleet, Fina
 
 ## Where to get help
 
-- Ask Mr. Kivu first.
+- Ask Mr. Kivu first. He explains how to do things, and he can look up live information: drivers (what they owe, payments, fines), this week, cars, owners and their payments, fines, payments, shifts, trips, the team, tasks, companies and invoices, and Non-Insider drivers and branding sign-ups. He only sees what you are allowed to see, and he can only read: he never records or approves anything.
 - For something broken, an idea or a need: the + button at the top of Kivu Daily, then "Request to IT".
 - For a decision, an approval or access to a page: the MD.

@@ -1,6 +1,7 @@
 import Anthropic from "npm:@anthropic-ai/sdk";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { HANDBOOK } from "./handbook.ts";
+import { Ctx, kigaliToday, runLookup, TOOLS } from "./lookups.ts";
 
 // Mr. Kivu: the helper staff ask "how do I...?" questions in Kivu Daily.
 // He answers from the handbook (docs/mr-kivu/*.md, built into handbook.ts
@@ -9,6 +10,9 @@ import { HANDBOOK } from "./handbook.ts";
 // Every question is kept in assistant_questions (the id goes back in the
 // X-Question-Id header) so people can rate answers and the MD can see
 // what is missing from the handbook.
+//
+// He can also look up live data (lookups.ts), always as the asker, so he
+// sees only what they may see. Each question's lookups are logged.
 //
 // Secrets: ANTHROPIC_API_KEY (required). Optional: MR_KIVU_MODEL
 // (default claude-opus-5-5), MR_KIVU_EFFORT (default low),
@@ -33,8 +37,10 @@ How you answer:
 - When you name a page, link it as a Markdown link with its path from the handbook, like [Open & close weeks](/recovery/weeks), so the person can tap it.
 - Use only the handbook below. If it does not cover the question, or you are not sure, say so plainly and tell them to ask the MD or to send a "Request to IT" (the + button at the top of Kivu Daily). Never invent a page, a button, a rule, an amount or a person's duty.
 - Look at who is asking. If their department or duties do not let them open the page a task needs, say so and say who does it or who can give them access.
-- You cannot see or change data in Kivu Daily: you cannot look up a driver, record a payment or approve anything. Explain how the person does it.
-- Do not give personal opinions about colleagues or drivers, and never share or guess anyone's salary or private details.
+- You can look up live data with your lookups: drivers (what they owe, payments, fines), this Recovery week, cars, car owners and their payments, fines, driver payments, shifts, trips, the team, tasks, companies and their invoices, and Non-Insider drivers with branding sign-ups. Use them whenever the question is about a specific driver, car, number or "now". Each lookup sees only what the person asking is allowed to see in Kivu Daily; if it says they cannot see something, tell them so and who can help. For "who is best" questions use the performance lookups. For "how many" questions (cars, drivers, team, owners, Non-Insiders) use the overview lookup; to list every car, use find_car with no plate. Never guess a number: give the figures the lookup returned, in RWF, and say when payments are not confirmed yet. If several drivers match, ask which one.
+- You can only read. You cannot record a payment, add a fine, change anything or approve anything. Explain how the person does it, with the page link.
+- When asked who works best or worst (drivers or staff), answer from the numbers: use driver_performance or staff_performance, rank on what they measure, name the measure you used (for example "most trips" or "most tasks done on the day"), and give one caveat if it matters (a short period, different jobs, someone new). Compare people doing the same kind of work. Do not add personal opinions or judge someone's character beyond the numbers.
+- Never share or guess anyone's salary or private details.
 - If someone is upset or the question is about a dispute, stay calm and kind, explain the rule from the handbook, and point them to the right person.`;
 
 type Msg = { role: "user" | "assistant"; content: string };
@@ -88,46 +94,74 @@ Deno.serve(async (req) => {
   ].filter(Boolean).join("\n");
 
   const client = new Anthropic({ apiKey: key, timeout: 90_000, maxRetries: 1 });
-  const stream = client.beta.messages.stream({
-    model,
-    max_tokens: 3000,
-    betas: ["server-side-fallback-2026-07-01"],
-    fallbacks: "default",
-    output_config: { effort: SECRET("MR_KIVU_EFFORT") ?? "low" },
-    system: [
-      { type: "text", text: `${CHARACTER}\n\n<handbook>\n${HANDBOOK}\n</handbook>`, cache_control: { type: "ephemeral" } },
-      { type: "text", text: asker },
-    ],
-    messages: history,
-  } as unknown as Parameters<typeof client.beta.messages.stream>[0]);
+  const ctx: Ctx = { db: asUser, userId: user.id, today: kigaliToday() };
+  // deno-lint-ignore no-explicit-any
+  const messages: any[] = [...history];
+  const lookups: { name: string; input: unknown }[] = [];
 
   const enc = new TextEncoder();
   let answer = "";
   const out = new ReadableStream<Uint8Array>({
     async start(ctrl) {
       let failed: string | null = null;
+      let lastModel = model;
+      const used = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
+      const say = (t: string) => { answer += t; ctrl.enqueue(enc.encode(t)); };
       try {
-        for await (const ev of stream) {
-          if (ev.type === "content_block_delta" && ev.delta.type === "text_delta") {
-            answer += ev.delta.text;
-            ctrl.enqueue(enc.encode(ev.delta.text));
+        // Up to 5 rounds: Mr. Kivu may look things up before he answers.
+        for (let round = 0; round < 5; round++) {
+          const stream = client.beta.messages.stream({
+            model,
+            max_tokens: 3000,
+            betas: ["server-side-fallback-2026-07-01"],
+            fallbacks: "default",
+            output_config: { effort: SECRET("MR_KIVU_EFFORT") ?? "low" },
+            tools: TOOLS,
+            system: [
+              { type: "text", text: `${CHARACTER}\n\n<handbook>\n${HANDBOOK}\n</handbook>`, cache_control: { type: "ephemeral" } },
+              { type: "text", text: asker },
+            ],
+            messages,
+          } as unknown as Parameters<typeof client.beta.messages.stream>[0]);
+          for await (const ev of stream) {
+            if (ev.type === "content_block_delta" && ev.delta.type === "text_delta") say(ev.delta.text);
           }
+          const msg = await stream.finalMessage();
+          lastModel = msg.model;
+          used.input += msg.usage.input_tokens; used.output += msg.usage.output_tokens;
+          used.cacheRead += msg.usage.cache_read_input_tokens ?? 0; used.cacheWrite += msg.usage.cache_creation_input_tokens ?? 0;
+          if (msg.stop_reason === "tool_use") {
+            messages.push({ role: "assistant", content: msg.content });
+            const results = [];
+            for (const b of msg.content) {
+              if (b.type !== "tool_use") continue;
+              const input = b.input && typeof b.input === "object" && !Array.isArray(b.input) ? b.input as Record<string, unknown> : null;
+              let result: Record<string, unknown>;
+              if (!input) result = { error: "INVALID_JSON: the lookup input was not an object. Try again." };
+              else {
+                try { result = await runLookup(b.name, input, ctx); } catch (e) { console.error("mr-kivu lookup:", b.name, e); result = { error: "The lookup failed. Say so and suggest checking the page in Kivu Daily." }; }
+              }
+              lookups.push({ name: b.name, input: b.input });
+              results.push({ type: "tool_result", tool_use_id: b.id, content: JSON.stringify(result), ...(result.error ? { is_error: true } : {}) });
+            }
+            messages.push({ role: "user", content: results });
+            if (answer && !answer.endsWith("\n")) say("\n\n");
+            continue;
+          }
+          if (msg.stop_reason === "refusal") failed = "refusal";
+          else if (msg.stop_reason === "max_tokens") failed = "too long";
+          break;
         }
-        const msg = await stream.finalMessage();
-        if (msg.stop_reason === "refusal") failed = "refusal";
-        else if (msg.stop_reason === "max_tokens") failed = "too long";
-        if (failed && !answer) ctrl.enqueue(enc.encode("Sorry, I can't answer that one. Please ask the MD."));
-        const u = msg.usage;
+        if (!answer.trim()) say(failed === "refusal" ? "Sorry, I can't answer that one. Please ask the MD." : "Sorry, I couldn't finish that answer. Please ask again in fewer words.");
         if (row) await db.from("assistant_questions").update({
-          answer, failed, model: msg.model,
-          input_tokens: u.input_tokens, output_tokens: u.output_tokens,
-          cache_read_tokens: u.cache_read_input_tokens ?? 0, cache_write_tokens: u.cache_creation_input_tokens ?? 0,
+          answer, failed, model: lastModel, lookups: lookups.length ? lookups : null,
+          input_tokens: used.input, output_tokens: used.output, cache_read_tokens: used.cacheRead, cache_write_tokens: used.cacheWrite,
         }).eq("id", row.id);
       } catch (e) {
         failed = e instanceof Error ? e.message.slice(0, 300) : "error";
         console.error("mr-kivu:", failed);
         ctrl.enqueue(enc.encode(answer ? "\n\n(Sorry, I was cut off. Please ask again.)" : "Sorry, I couldn't answer just now. Please try again in a minute."));
-        if (row) await db.from("assistant_questions").update({ answer: answer || null, failed }).eq("id", row.id);
+        if (row) await db.from("assistant_questions").update({ answer: answer || null, failed, lookups: lookups.length ? lookups : null }).eq("id", row.id);
       }
       ctrl.close();
     },
