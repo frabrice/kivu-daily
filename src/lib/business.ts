@@ -11,7 +11,7 @@ import { kigaliToday as kTodayFast } from './kigali';
 export interface BusinessClient {
   id: string; name: string; legal_name: string | null; tin: string | null; contact_name: string | null; contact_phone: string | null;
   billing_emails: string[]; address: string | null; billing_cycle: 'weekly' | 'monthly'; payment_terms_days: number;
-  agreement: string | null; notes: string | null; status: 'active' | 'paused' | 'ended'; created_at: string;
+  agreement: string | null; notes: string | null; status: 'active' | 'paused' | 'ended'; created_at: string; fare_discount_pct: number;
 }
 export interface ClientRider { id: string; client_id: string; name: string | null; phone: string; phone_key: string }
 export interface ClientTrip {
@@ -22,7 +22,7 @@ export interface TripLogEntry { id: number; trip_id: number; client_id: string |
 export const LOG_ACTION: Record<TripLogEntry['action'], string> = { added: 'added', verified: 'verified', rejected: 'rejected', removed: 'took off', invoiced: 'invoiced', released: 'released (invoice cancelled)' };
 export interface BusinessInvoice {
   id: string; number: string; client_id: string; period_from: string; period_to: string; issue_date: string; due_date: string;
-  trip_count: number; distance_km: number; subtotal: number; vat_rate: number; vat_amount: number; total: number; amount_paid: number;
+  trip_count: number; distance_km: number; subtotal: number; discount_pct: number; discount_amount: number; vat_rate: number; vat_amount: number; total: number; amount_paid: number;
   status: 'issued' | 'part_paid' | 'paid' | 'void'; notes: string | null; pdf_path: string | null; sent_at: string | null; sent_to: string[] | null;
   void_reason: string | null; voided_at: string | null; created_at: string; created_by: string | null;
 }
@@ -98,7 +98,7 @@ export function useBusinessData() {
       supabase.from('business_clients').select('*').order('name'),
       supabase.from('business_client_riders').select('*').order('name'),
       fetchAll<ClientTrip>(() => supabase.from('business_client_trips').select(`*, trip:platform_trips(${TRIP_COLS})`).order('added_at', { ascending: false }).order('trip_id')),
-      fetchAll<BusinessInvoice>(() => supabase.from('business_invoices').select('id, number, client_id, period_from, period_to, issue_date, due_date, trip_count, distance_km, subtotal, vat_rate, vat_amount, total, amount_paid, status, notes, pdf_path, sent_at, sent_to, void_reason, voided_at, created_at, created_by').order('issue_date', { ascending: false }).order('number', { ascending: false })),
+      fetchAll<BusinessInvoice>(() => supabase.from('business_invoices').select('id, number, client_id, period_from, period_to, issue_date, due_date, trip_count, distance_km, subtotal, discount_pct, discount_amount, vat_rate, vat_amount, total, amount_paid, status, notes, pdf_path, sent_at, sent_to, void_reason, voided_at, created_at, created_by').order('issue_date', { ascending: false }).order('number', { ascending: false })),
       fetchAll<InvoicePayment>(() => supabase.from('business_invoice_payments').select('*').order('paid_on', { ascending: false }).order('id')),
       supabase.from('invoice_settings').select('*').maybeSingle(),
       fetchAll<TripLogEntry>(() => supabase.from('business_client_trip_log').select('*').order('at', { ascending: false }).order('id', { ascending: false })),

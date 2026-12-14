@@ -144,6 +144,7 @@ export async function invoicePdfBlob(inv: BusinessInvoice, snap: InvoiceSnapshot
 
   const totalsRows: Content[] = [
     kv('Subtotal (trip fares)', rwf(Number(inv.subtotal))),
+    ...(Number(inv.discount_amount) > 0 ? [kv(`Discount ${Number(inv.discount_pct)}%`, `− ${rwf(Number(inv.discount_amount))}`), kv('After discount', rwf(Number(inv.subtotal) - Number(inv.discount_amount)))] : []),
     kv(`VAT ${Math.round(Number(inv.vat_rate) * 100)}%`, rwf(Number(inv.vat_amount))),
   ];
   if (Number(inv.amount_paid) > 0) totalsRows.push(kv('Total', rwf(Number(inv.total))), kv('Paid', `− ${rwf(Number(inv.amount_paid))}`));

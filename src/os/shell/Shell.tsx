@@ -17,6 +17,7 @@ import { useWorkspace } from '../workspace';
 import { PeekPanel, usePeek } from '../peek';
 import { Popover, MenuItem, MenuDivider, MenuLabel, Tooltip } from '../../ui/Popover';
 import CommandPalette from './CommandPalette';
+import MrKivu from '../../components/MrKivu';
 import PageBoundary from '../PageBoundary';
 import { withChunkReload } from '../../lib/chunkReload';
 
@@ -175,6 +176,7 @@ export default function Shell({ access, children }: { access: Access; children: 
           <button onClick={() => void closeDashboard()} className="shrink-0 h-7 px-3 rounded-full bg-black/85 text-white font-medium hover:bg-black">Exit</button>
         </div>
       )}
+      <MrKivu pageLabel={pageOfPath(loc.pathname, access)?.label} />
       <MobileBar access={access} badges={badges} onMenu={() => setMobileMenu(true)} onSearch={() => setPalette(true)} />
       {mobileMenu && <MobileMenu access={access} badges={badges} onClose={() => setMobileMenu(false)} signOut={signOut} />}
       <CommandPalette open={palette} onClose={() => setPalette(false)} access={access} onSignOut={signOut} onShortcuts={() => setShortcuts(true)} />

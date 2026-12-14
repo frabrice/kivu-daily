@@ -336,7 +336,7 @@ export default function NewCallDrawer({
                   <button key={k} type="button" aria-pressed={bookingOutcome === k} onClick={() => setBookingOutcome(k)}
                     className={`px-2.5 py-1.5 rounded-lg text-caption font-medium border ${bookingOutcome === k ? 'border-brand bg-brand/10 text-brand-700 dark:text-brand-300' : 'border-line text-fg-muted'}`}>{l}</button>
                 ))}
-                <p className="text-caption text-fg-subtle w-full">Dispatch itself happens in the operations platform — this just records the call.</p>
+                <p className="text-caption text-fg-subtle w-full">This records the call. Book the ride itself on the Dispatch page.</p>
               </div>
             )}
             {outcome === 'abusive' && <p className="text-caption text-fg-muted">Only after one calm warning (see “Upset or abusive caller” in the Script Book). Unless there was a threat — then log it as an emergency instead.</p>}

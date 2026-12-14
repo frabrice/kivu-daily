@@ -53,7 +53,7 @@ export default function InvoicePanel({ invoice, client, payments, canBill, onClo
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 rounded-lg bg-inset p-3">
           <div><p className="text-caption text-fg-muted">Trips</p><p className="text-h3 font-semibold">{invoice.trip_count} <span className="text-caption font-normal text-fg-muted">· {Number(invoice.distance_km)} km</span></p></div>
-          <div><p className="text-caption text-fg-muted">Fares + VAT {Math.round(Number(invoice.vat_rate) * 100)}%</p><p className="text-small tabular-nums">{rwf(Number(invoice.subtotal))} + {rwf(Number(invoice.vat_amount))}</p></div>
+          <div><p className="text-caption text-fg-muted">Fares + VAT {Math.round(Number(invoice.vat_rate) * 100)}%</p><p className="text-small tabular-nums">{rwf(Number(invoice.subtotal))}{Number(invoice.discount_amount) > 0 && <> − {rwf(Number(invoice.discount_amount))} ({Number(invoice.discount_pct)}% discount)</>} + {rwf(Number(invoice.vat_amount))}</p></div>
           <div><p className="text-caption text-fg-muted">Total</p><p className="text-h3 font-semibold tabular-nums">{rwf(Number(invoice.total))}</p></div>
           <div><p className="text-caption text-fg-muted">{due > 0 ? `Due ${dayLabel(invoice.due_date)}` : invoice.status === 'void' ? 'Cancelled' : 'Paid'}</p><p className={`text-h3 font-semibold tabular-nums ${due > 0 ? (isOverdue(invoice) ? 'text-danger' : 'text-accent-fg') : 'text-success'}`}>{rwf(due)}</p></div>
         </div>

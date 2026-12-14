@@ -3,6 +3,7 @@ import { Users2, Plus, Pencil, Trash2, ShieldCheck, Wallet, CalendarClock, Exter
 import { Link } from 'react-router-dom';
 import { supabase, PayrollRun, PayrollEmployee } from '../../lib/supabase';
 import { useAuth } from '../../lib/auth';
+import { useAccess } from '../../os/access';
 import { useFinanceData, fmt, nextInternalPaymentDate, daysUntil } from '../../lib/finance';
 import { todayStr, dateStr } from '../../lib/utils';
 import { formatDateLabelSafe } from '../../lib/fleet';
@@ -252,6 +253,8 @@ function PayrollDrawer({
   onSaved: () => void;
 }) {
   const { profile } = useAuth();
+  const access = useAccess();
+  const approver = access.isMd || access.duties.has('money_approver'); // MD and Rodrigue (14 Dec 2026)
   const [editing, setEditing] = useState(!run);
   const [period, setPeriod] = useState(run?.period ?? todayStr().slice(0, 7));
   // A pending-removal employee is on their way out and shouldn't be
@@ -387,7 +390,7 @@ function PayrollDrawer({
           ) : (
             <div className="flex gap-2 ml-auto">
               {canEdit && <button onClick={() => setEditing(true)} className="btn-ghost flex items-center gap-1.5"><Pencil size={13} /> Edit</button>}
-              {canEdit && (
+              {canEdit && approver && (
                 <button onClick={approveAndPay} disabled={saving} className="btn-primary disabled:opacity-50">
                   {saving ? 'Processing…' : 'Approve & Pay'}
                 </button>

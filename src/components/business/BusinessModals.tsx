@@ -27,7 +27,7 @@ export function CompanyFormModal({ client, onClose, onSaved }: { client: Busines
   const [f, setF] = useState({
     name: client?.name ?? '', legal_name: client?.legal_name ?? '', tin: client?.tin ?? '', contact_name: client?.contact_name ?? '', contact_phone: client?.contact_phone ?? '',
     billing_emails: (client?.billing_emails ?? []).join(', '), address: client?.address ?? '', billing_cycle: client?.billing_cycle ?? 'weekly',
-    payment_terms_days: String(client?.payment_terms_days ?? 7), agreement: client?.agreement ?? '', notes: client?.notes ?? '', status: client?.status ?? 'active',
+    payment_terms_days: String(client?.payment_terms_days ?? 7), agreement: client?.agreement ?? '', notes: client?.notes ?? '', status: client?.status ?? 'active', discount: String(client?.fare_discount_pct ?? 0),
   });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -40,7 +40,7 @@ export function CompanyFormModal({ client, onClose, onSaved }: { client: Busines
     setBusy(true); setError('');
     const payload = {
       name: f.name.trim(), legal_name: f.legal_name.trim() || null, tin: f.tin.trim() || null, contact_name: f.contact_name.trim() || null, contact_phone: f.contact_phone.trim() || null,
-      billing_emails: emails, address: f.address.trim() || null, billing_cycle: f.billing_cycle, payment_terms_days: Number(f.payment_terms_days) || 0,
+      billing_emails: emails, address: f.address.trim() || null, billing_cycle: f.billing_cycle, payment_terms_days: Number(f.payment_terms_days) || 0, fare_discount_pct: Math.min(99, Math.max(0, Number(f.discount) || 0)),
       agreement: f.agreement.trim() || null, notes: f.notes.trim() || null, status: f.status, updated_at: new Date().toISOString(),
     };
     const res = client
@@ -63,9 +63,10 @@ export function CompanyFormModal({ client, onClose, onSaved }: { client: Busines
           <label className="block"><span className={lbl}>Contact phone</span><input value={f.contact_phone} onChange={set('contact_phone')} className="input" /></label>
         </div>
         <label className="block"><span className={lbl}>Billing emails (invoices are sent here)</span><input value={f.billing_emails} onChange={set('billing_emails')} className="input" placeholder="accounts@company.rw, manager@company.rw" /></label>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <label className="block"><span className={lbl}>Invoice every</span><select value={f.billing_cycle} onChange={set('billing_cycle')} className="input"><option value="weekly">Week</option><option value="monthly">Month</option></select></label>
           <label className="block"><span className={lbl}>Pay within (days)</span><input type="number" min={0} max={120} value={f.payment_terms_days} onChange={set('payment_terms_days')} className="input" /></label>
+          <label className="block"><span className={lbl}>Discount on fares (%)</span><input type="number" min={0} max={99} value={f.discount} onChange={set('discount')} className="input" /></label>
           <label className="block"><span className={lbl}>Status</span><select value={f.status} onChange={set('status')} className="input"><option value="active">Active</option><option value="paused">Paused</option><option value="ended">Ended</option></select></label>
         </div>
         <label className="block"><span className={lbl}>Agreement</span><textarea value={f.agreement} onChange={set('agreement')} rows={2} className="input resize-none" placeholder="e.g. Two cars every day, billed weekly at the app fare + VAT" /></label>
@@ -342,7 +343,9 @@ export function NewInvoiceModal({ client, clientTrips, settings, onClose, onIssu
   const chosen = candidates.filter((c) => !off.has(c.trip_id));
   const sub = Math.round(chosen.reduce((s, c) => s + Number(c.trip?.total_fare ?? 0), 0));
   const rate = Number(settings?.vat_rate ?? 0.18);
-  const vat = Math.round(sub * rate);
+  const pct = Number(client.fare_discount_pct ?? 0);
+  const disc = Math.round((sub * pct) / 100);
+  const vat = Math.round((sub - disc) * rate);
   const [notes, setNotes] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -362,7 +365,7 @@ export function NewInvoiceModal({ client, clientTrips, settings, onClose, onIssu
   };
 
   return (
-    <Modal open onClose={onClose} title={`New invoice · ${client.name}`} subtitle={`App fares + ${Math.round(rate * 100)}% VAT · payable within ${client.payment_terms_days} days`} maxWidth="max-w-2xl">
+    <Modal open onClose={onClose} title={`New invoice · ${client.name}`} subtitle={`App fares${pct ? ` − ${pct}% discount` : ''} + ${Math.round(rate * 100)}% VAT · payable within ${client.payment_terms_days} days`} maxWidth="max-w-2xl">
       <div className="space-y-4">
         <div className="flex flex-wrap items-end gap-2">
           {([['last', `Last week (${dayLabel(lastWeek().from)} – ${dayLabel(lastWeek().to)})`], ['this', 'This week'], ['month', 'This month'], ['custom', 'Dates…']] as const).map(([k, l]) => (
@@ -400,14 +403,14 @@ export function NewInvoiceModal({ client, clientTrips, settings, onClose, onIssu
         ) : <p className="text-body text-fg-muted text-center py-6">No verified, completed, un-invoiced {client.name} trips in these dates.</p>}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 rounded-lg bg-inset p-3">
           <div><p className="text-caption text-fg-muted">Trips</p><p className="text-h3 font-semibold">{chosen.length}</p></div>
-          <div><p className="text-caption text-fg-muted">Fares</p><p className="text-h3 font-semibold tabular-nums">{rwf(sub)}</p></div>
+          <div><p className="text-caption text-fg-muted">Fares{pct ? ` − ${pct}%` : ''}</p><p className="text-h3 font-semibold tabular-nums">{rwf(sub - disc)}</p>{pct > 0 && <p className="text-caption text-fg-muted tabular-nums">{rwf(sub)} − {rwf(disc)} discount</p>}</div>
           <div><p className="text-caption text-fg-muted">VAT {Math.round(rate * 100)}%</p><p className="text-h3 font-semibold tabular-nums">{rwf(vat)}</p></div>
-          <div><p className="text-caption text-fg-muted">Total</p><p className="text-h3 font-semibold tabular-nums text-accent-fg">{rwf(sub + vat)}</p></div>
+          <div><p className="text-caption text-fg-muted">Total</p><p className="text-h3 font-semibold tabular-nums text-accent-fg">{rwf(sub - disc + vat)}</p></div>
         </div>
         <label className="block"><span className={lbl}>Note on the invoice (optional)</span><textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} className="input resize-none" /></label>
         {!settings?.bank_account_number && !settings?.momo_number && <p className="text-caption text-attention">Payment details (bank account, MoMo) aren't set yet — add them in Invoices → Settings so they print on the invoice.</p>}
         <Err msg={error} />
-        <Foot onClose={onClose} busy={busy} label={`Issue invoice · ${rwf(sub + vat)}`} onSave={issue} disabled={!chosen.length} />
+        <Foot onClose={onClose} busy={busy} label={`Issue invoice · ${rwf(sub - disc + vat)}`} onSave={issue} disabled={!chosen.length} />
       </div>
     </Modal>
   );

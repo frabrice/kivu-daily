@@ -11,7 +11,7 @@ const PLAYBOOK: HelpEntry['sections'][number] = {
     `1. Greet & identify — "Thank you for contacting Kivu Ride on 6023. My name is [name]. How may I assist you today?" Press New call and type the caller's phone number first: Kivu Daily shows if they've called before and whether a case is still open.`,
     `2. Listen & classify — let them explain, then type a word in "What's it about?" ("late", "refund", "breakdown"…). The Script Book card for that situation appears beside the form with what to say, what to do and what to collect — and the right person is pre-selected.`,
     `3. Verify — only what that caller type needs. Drivers: registered full name, phone number and plate (tick "Driver verified"). Never ask for a Mobile Money PIN, card number, CVV, OTP or password.`,
-    `4. Act — solve it within your authority ("Solved on the call"), or assign it to the person in charge ("Needs someone else"). Bookings are dispatched in the operations platform; just log them with "Log booking".`,
+    `4. Act — solve it within your authority ("Solved on the call"), or assign it to the person in charge ("Needs someone else"). Book the ride on the Dispatch page, and log the call with "Log booking".`,
     `5. Confirm — repeat the action, who has it, the reference and when they'll hear back (2 hours unless you chose otherwise).`,
     `6. Record & close — "Thank you for choosing Kivu Ride. Your reference is [reference]. We will update you within two hours. You may contact us again free of charge on 6023."`,
   ],

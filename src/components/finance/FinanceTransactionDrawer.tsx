@@ -6,6 +6,7 @@ import {
 } from '../../lib/supabase';
 import { TYPE_META, STATUS_META } from '../../lib/finance';
 import { useAuth } from '../../lib/auth';
+import { useAccess } from '../../os/access';
 import { todayStr } from '../../lib/utils';
 import Modal from '../Modal';
 import DateInput from '../DateInput';
@@ -36,6 +37,10 @@ export default function FinanceTransactionDrawer({
   onSaved,
 }: FinanceTransactionDrawerProps) {
   const { profile } = useAuth();
+  // Only the MD and the money approver (Rodrigue) approve (MD, 14 Dec 2026);
+  // the database refuses anyone else.
+  const access = useAccess();
+  const approver = access.isMd || access.duties.has('money_approver');
   const [editing, setEditing] = useState(startEditing && canEdit);
   const [type, setType] = useState<FinanceTransactionType>(tx?.type ?? fixedType ?? 'revenue');
   const [direction, setDirection] = useState<FinanceDirection>(tx?.direction ?? TYPE_META[tx?.type ?? fixedType ?? 'revenue'].defaultDirection);
@@ -258,7 +263,10 @@ export default function FinanceTransactionDrawer({
         <div>
           <label className="block text-caption font-medium mb-1.5 text-fg-muted">Status</label>
           <select value={status} onChange={(e) => setStatus(e.target.value as FinanceTransactionStatus)} disabled={!editing} className="input">
-            {(Object.keys(STATUS_META) as FinanceTransactionStatus[]).map((s) => <option key={s} value={s}>{STATUS_META[s].label}</option>)}
+            {(Object.keys(STATUS_META) as FinanceTransactionStatus[]).map((s) => {
+              const locked = !approver && (s === 'approved' || s === 'posted') && tx?.status !== 'approved' && tx?.status !== 'posted';
+              return <option key={s} value={s} disabled={locked}>{STATUS_META[s].label}{locked ? ' (MD or Rodrigue)' : ''}</option>;
+            })}
           </select>
         </div>
 
