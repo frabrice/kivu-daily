@@ -138,4 +138,42 @@ export interface StaffContractTerms {
   employment_type: EmploymentType; start_date: string; probation_end: string | null;
   monthly_salary: number; incentives: number; incentives_note: string | null;
   pay_day: number; pay_lag: number; payment_method: string | null;
+  // added 14 Dec 2026; older contracts don't have them
+  id_type?: 'national_id' | 'passport'; date_of_birth?: string | null; nationality?: string | null; rssb_number?: string | null;
 }
+
+/** The employee's own details, as they fill them in (My contract & pay). */
+export interface OwnDetails {
+  full_name?: string | null; national_id?: string | null; phone?: string | null; address?: string | null; id_type?: 'national_id' | 'passport';
+  date_of_birth?: string | null; nationality?: string | null;
+  next_of_kin_name?: string | null; next_of_kin_relationship?: string | null; next_of_kin_phone?: string | null;
+  pay_to?: 'bank' | 'momo' | null; bank_name?: string | null; bank_account_name?: string | null; bank_account_number?: string | null;
+  momo_number?: string | null; momo_name?: string | null; rssb_number?: string | null; stated_start_date?: string | null; start_date?: string | null;
+}
+
+/** Where the salary goes, as the contract states it. */
+export function payAccountOf(p: OwnDetails): string | null {
+  if (p.pay_to === 'bank' && p.bank_name && p.bank_account_number) return `bank transfer to ${p.bank_name} account ${p.bank_account_number}${p.bank_account_name ? ` (${p.bank_account_name})` : ''}`;
+  if (p.pay_to === 'momo' && p.momo_number) return `Mobile Money to ${p.momo_number}${p.momo_name ? ` (${p.momo_name})` : ''}`;
+  return null;
+}
+
+/** What the employee still has to fill in before their contract can be made. */
+export function ownDetailGaps(p: OwnDetails): string[] {
+  return [
+    !p.full_name?.trim() && 'full name',
+    !p.national_id && (p.id_type === 'passport' ? 'passport number' : 'national ID number'),
+    !p.date_of_birth && 'date of birth',
+    !p.nationality && 'nationality',
+    !p.phone && 'phone',
+    !p.address && 'home address',
+    (!p.next_of_kin_name || !p.next_of_kin_phone || !p.next_of_kin_relationship) && 'next of kin',
+    !payAccountOf(p) && 'salary account',
+    !p.stated_start_date && !p.start_date && 'start date',
+  ].filter(Boolean) as string[];
+}
+
+export const ageOn = (dob: string, on: string) => {
+  const [y, m, d] = dob.split('-').map(Number); const [y2, m2, d2] = on.split('-').map(Number);
+  return y2 - y - (m2 < m || (m2 === m && d2 < d) ? 1 : 0);
+};

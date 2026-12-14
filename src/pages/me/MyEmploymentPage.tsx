@@ -1,10 +1,12 @@
 import { useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { BadgeCheck, Briefcase, CalendarClock, CheckCircle2, Download, FileSignature, HeartPulse, History, Upload, Wallet } from 'lucide-react';
+import { ArrowRight, BadgeCheck, Briefcase, CalendarClock, Check, CheckCircle2, Download, FileSignature, HeartPulse, History, Pencil, Send, Upload, Wallet } from 'lucide-react';
+import DateInput from '../../components/DateInput';
 import { supabase } from '../../lib/supabase';
 import { todayStr } from '../../lib/utils';
 import { Box, EmptyState, Label, PageHeader, rwf, StatCard, StatGrid } from '../../ui/kit';
-import { CHANGE_KIND, CONTRACT_STATUS, EMPLOYMENT_LABEL, EmploymentType, monthName, PAY_KIND, payRule, paySummary, SalaryMonth, SalaryPayment, salaryMonths, StaffChange, StaffContract } from '../../lib/staff';
+import { CHANGE_KIND, CONTRACT_STATUS, EMPLOYMENT_LABEL, EmploymentType, monthName, ownDetailGaps, OwnDetails, PAY_KIND, payAccountOf, payRule, paySummary, SalaryMonth, SalaryPayment, salaryMonths, StaffChange, StaffContract } from '../../lib/staff';
 
 // My contract & pay: an employee's own job, contract and salary. They
 // download the contract Kivu Ride issued (already signed and stamped),
@@ -16,6 +18,10 @@ interface Mine {
   employee: {
     id: string; full_name: string; position: string | null; title: string | null; email: string | null; phone: string | null;
     national_id: string | null; address: string | null;
+    id_type: 'national_id' | 'passport'; date_of_birth: string | null; nationality: string | null;
+    next_of_kin_name: string | null; next_of_kin_relationship: string | null; next_of_kin_phone: string | null;
+    pay_to: 'bank' | 'momo' | null; bank_name: string | null; bank_account_name: string | null; bank_account_number: string | null;
+    momo_number: string | null; momo_name: string | null; rssb_number: string | null; stated_start_date: string | null; details_sent_at: string | null;
     start_date: string | null; employment_type: EmploymentType; probation_end: string | null; monthly_salary: number;
     incentives: number; incentives_note: string | null; pay_day: number | null; payment_method: string | null; salary_from: string | null; pay_lag: number; pay_setup_at: string | null;
   };
@@ -37,8 +43,8 @@ async function openFile(path: string) {
   if (w) w.location.href = data.signedUrl; else window.location.href = data.signedUrl;
 }
 
-export default function MyEmploymentPage() {
-  const { data, isLoading } = useQuery({
+function useMyEmployment() {
+  return useQuery({
     queryKey: ['my-employment'],
     queryFn: async () => {
       const { data, error } = await supabase.rpc('my_employment');
@@ -46,6 +52,30 @@ export default function MyEmploymentPage() {
       return (data ?? null) as Mine | null;
     },
   });
+}
+
+/** On Home: what is left to do for their contract, until it is signed. */
+export function ContractNudge() {
+  const { data } = useMyEmployment();
+  if (!data) return null;
+  const contract = data.contracts.find((c) => c.status !== 'replaced') ?? null;
+  const sent = !!data.employee.details_sent_at;
+  const msg = contract?.status === 'issued' ? { t: 'Your employment contract is ready to sign', b: 'Download it, sign it and upload the signed copy.', go: 'Sign my contract' }
+    : !contract && !sent ? { t: 'Get your employment contract', b: 'Fill in your details (ID, date of birth, address, next of kin, salary account, start date) so your contract can be made.', go: 'Get my contract' }
+    : null;
+  if (!msg) return null;
+  return (
+    <Link to="/me/employment" className="flex flex-wrap items-center gap-3 rounded-card border border-attention/40 bg-attention/5 px-4 py-3 mb-4 hover:bg-attention/10">
+      <FileSignature size={18} className="text-attention shrink-0" />
+      <span className="flex-1 min-w-[12rem]"><span className="block text-body font-medium">{msg.t}</span><span className="block text-caption text-fg-muted">{msg.b}</span></span>
+      <span className="btn-primary h-8">{msg.go} <ArrowRight size={14} /></span>
+    </Link>
+  );
+}
+
+export default function MyEmploymentPage() {
+  const { data, isLoading } = useMyEmployment();
+  const [editing, setEditing] = useState(false);
   const today = todayStr();
 
   if (isLoading) return <div className="space-y-2">{[0, 1, 2].map((i) => <div key={i} className="skeleton h-20 rounded-lg" />)}</div>;
@@ -66,23 +96,27 @@ export default function MyEmploymentPage() {
   const rule = payRule(payDay, e.pay_lag ?? 0);
   const contract = data.contracts.find((c) => c.status !== 'replaced') ?? null;
   const probation = e.employment_type === 'probation';
+  const hasTerms = Number(e.monthly_salary) > 0;
+  const showForm = !contract && (!e.details_sent_at || editing);
   const probationLeft = probation && e.probation_end ? Math.ceil((new Date(`${e.probation_end}T00:00:00`).getTime() - new Date(`${today}T00:00:00`).getTime()) / 86400000) : null;
 
   return (
     <div className="space-y-4 animate-fade-in">
       <PageHeader icon={Briefcase} title={e.full_name}
         subtitle={`${e.position ?? ''}${e.title && e.title !== e.position ? ` · “${e.title}” on the website` : ''}`}
-        labels={probation ? <Label tone="attention">On probation</Label> : <Label tone="success" icon={BadgeCheck}>Full-time</Label>} />
+        labels={hasTerms ? (probation ? <Label tone="attention">On probation</Label> : <Label tone="success" icon={BadgeCheck}>Full-time</Label>) : undefined}
+        actions={!contract && !showForm ? <button className="btn-secondary" onClick={() => setEditing(true)}><Pencil size={14} /> Edit my details</button> : undefined} />
 
-      {(!e.national_id || !e.phone || !e.address) && <MyDetails e={e} />}
+      {!contract && <ContractSteps sent={!!e.details_sent_at} />}
+      {showForm && <MyContractDetails e={e} onDone={() => setEditing(false)} />}
       {contract && contract.status === 'issued' && <SignContract contract={contract} employeeId={e.id} />}
 
-      <StatGrid cols={4}>
+      {hasTerms && <StatGrid cols={4}>
         <StatCard icon={Wallet} label="Net salary" value={rwf(Number(e.monthly_salary))} sub={setup ? `a month, paid ${rule}` : 'a month'} />
         <StatCard icon={CalendarClock} label={sum.next?.state === 'late' ? 'Next salary (late)' : 'Next pay day'} value={sum.next ? dmy(sum.next.payDate) : '—'} sub={sum.next ? `${rwf(sum.next.due - sum.next.paid)} for ${monthName(sum.next.period)}` : setup ? 'Nothing coming yet' : 'Being set up by Finance'} tone={sum.next?.state === 'late' ? 'danger' : undefined} />
         <StatCard label={`Paid to you in ${today.slice(0, 4)}`} value={rwf(sum.paidThisYear)} sub={sum.paidExtra ? `incl. ${rwf(sum.paidExtra)} incentives/other` : 'Salary'} tone="success" />
         <StatCard label="Still to be paid" value={rwf(sum.owed)} sub={sum.owed ? `${sum.late.length} ${sum.late.length === 1 ? 'month' : 'months'} past the pay day` : 'You are paid up to date'} tone={sum.owed ? 'danger' : 'success'} />
-      </StatGrid>
+      </StatGrid>}
 
       <div className="grid lg:grid-cols-2 gap-4">
         <Box title="My job" icon={Briefcase}>
@@ -91,8 +125,8 @@ export default function MyEmploymentPage() {
               ['Position', e.position],
               ['Title on the website', e.title],
               ['Started', e.start_date && dmy(e.start_date)],
-              ['Type', probation ? `Probation until ${e.probation_end ? dmy(e.probation_end) : '—'}${probationLeft !== null && probationLeft >= 0 ? ` (${probationLeft} days left)` : ''}` : `${EMPLOYMENT_LABEL.full_time}, no end date`],
-              ['Net salary', `${rwf(Number(e.monthly_salary))} a month${setup ? `, paid ${rule}` : ''}${e.payment_method ? ` by ${e.payment_method}` : ''}`],
+              ['Type', !hasTerms ? null : probation ? `Probation until ${e.probation_end ? dmy(e.probation_end) : '—'}${probationLeft !== null && probationLeft >= 0 ? ` (${probationLeft} days left)` : ''}` : `${EMPLOYMENT_LABEL.full_time}, no end date`],
+              ['Net salary', hasTerms ? `${rwf(Number(e.monthly_salary))} a month${setup ? `, paid ${rule}` : ''}${payAccountOf(e) ?? e.payment_method ? ` by ${payAccountOf(e) ?? e.payment_method}` : ''}` : 'Being set by the MD'],
               ['Incentives', Number(e.incentives) ? `Up to ${rwf(Number(e.incentives))} a month${e.incentives_note ? `, ${e.incentives_note}` : ''}` : null],
             ] as [string, string | null][]).filter(([, v]) => v).map(([l, v]) => (
               <div key={l} className="flex gap-3"><dt className="w-40 shrink-0 text-fg-muted">{l}</dt><dd>{v}</dd></div>
@@ -175,31 +209,117 @@ export default function MyEmploymentPage() {
   );
 }
 
-/** Asks the employee for their own ID, phone and address, which the contract needs. */
-function MyDetails({ e }: { e: Mine['employee'] }) {
+/** Where they are on the way to a signed contract. */
+function ContractSteps({ sent }: { sent: boolean }) {
+  const steps = [
+    { t: 'Your details', b: sent ? 'Sent, thank you' : 'Fill them in below', state: sent ? 'done' : 'now' },
+    { t: 'Job and pay', b: 'The MD adds your position, salary and dates', state: sent ? 'now' : 'next' },
+    { t: 'Sign', b: 'Download, sign and upload your contract', state: 'next' },
+  ];
+  return (
+    <div className="rounded-card border border-line bg-surface p-4">
+      <p className="text-body font-semibold mb-3 flex items-center gap-2"><FileSignature size={16} className="text-accent" /> Get my contract</p>
+      <ol className="grid sm:grid-cols-3 gap-3">
+        {steps.map((x, i) => (
+          <li key={x.t} className={`flex gap-2.5 rounded-lg px-3 py-2 ${x.state === 'now' ? 'bg-accent/10 border border-accent/30' : 'bg-inset'}`}>
+            <span className={`grid place-items-center size-6 shrink-0 rounded-full text-caption font-semibold ${x.state === 'done' ? 'bg-success text-white' : x.state === 'now' ? 'bg-accent text-white' : 'bg-line text-fg-muted'}`}>{x.state === 'done' ? <Check size={13} /> : i + 1}</span>
+            <span><span className="block text-body font-medium">{x.t}</span><span className="block text-caption text-fg-muted">{x.b}</span></span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+/** Everything the contract needs from the employee themself. */
+function MyContractDetails({ e, onDone }: { e: Mine['employee']; onDone: () => void }) {
   const qc = useQueryClient();
-  const [v, setV] = useState({ national_id: e.national_id ?? '', phone: e.phone ?? '', address: e.address ?? '' });
-  const [saving, setSaving] = useState(false);
+  const [v, setV] = useState({
+    full_name: e.full_name ?? '', id_type: e.id_type ?? 'national_id', national_id: e.national_id ?? '', date_of_birth: e.date_of_birth ?? '', nationality: e.nationality ?? 'Rwandan',
+    phone: e.phone ?? '', address: e.address ?? '',
+    next_of_kin_name: e.next_of_kin_name ?? '', next_of_kin_relationship: e.next_of_kin_relationship ?? '', next_of_kin_phone: e.next_of_kin_phone ?? '',
+    pay_to: (e.pay_to ?? '') as '' | 'bank' | 'momo', bank_name: e.bank_name ?? '', bank_account_name: e.bank_account_name ?? '', bank_account_number: e.bank_account_number ?? '',
+    momo_number: e.momo_number ?? '', momo_name: e.momo_name ?? '', rssb_number: e.rssb_number ?? '', stated_start_date: e.stated_start_date ?? e.start_date ?? '',
+  });
+  const [saving, setSaving] = useState<'draft' | 'send' | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const ok = v.national_id.trim() && v.phone.trim() && v.address.trim();
-  const save = async () => {
-    setSaving(true); setErr(null);
-    const { error } = await supabase.rpc('update_my_employment_details', { p: v });
-    setSaving(false);
+  const [saved, setSaved] = useState(false);
+  const set = (k: keyof typeof v) => (x: string) => { setV((o) => ({ ...o, [k]: x })); setSaved(false); };
+  const trimmed: OwnDetails = Object.fromEntries(Object.entries(v).map(([k, x]) => [k, typeof x === 'string' ? x.trim() || null : x])) as OwnDetails;
+  const gaps = ownDetailGaps(trimmed);
+
+  const save = async (send: boolean) => {
+    setSaving(send ? 'send' : 'draft'); setErr(null);
+    const { error } = await supabase.rpc('update_my_employment_details', { p: { ...v, send } });
+    setSaving(null);
     if (error) { setErr(error.message); return; }
     qc.invalidateQueries({ queryKey: ['my-employment'] });
+    if (send) onDone(); else setSaved(true);
   };
-  return (
-    <div className="rounded-card border border-attention/40 bg-attention/5 px-4 py-3 space-y-3">
-      <p className="text-body font-medium">Complete your details for your contract</p>
-      <div className="grid sm:grid-cols-3 gap-3">
-        <label className="block"><span className="text-caption text-fg-muted">National ID <span className="text-danger">*</span></span><input className="input mt-1" value={v.national_id} onChange={(x) => setV({ ...v, national_id: x.target.value })} placeholder="1 1990 8 0012345 6 78" /></label>
-        <label className="block"><span className="text-caption text-fg-muted">Phone <span className="text-danger">*</span></span><input className="input mt-1" value={v.phone} onChange={(x) => setV({ ...v, phone: x.target.value })} /></label>
-        <label className="block"><span className="text-caption text-fg-muted">Address <span className="text-danger">*</span></span><input className="input mt-1" value={v.address} onChange={(x) => setV({ ...v, address: x.target.value })} placeholder="District, sector, cell" /></label>
-      </div>
-      {err && <p className="text-caption text-danger">{err}</p>}
-      <div className="flex justify-end"><button className="btn-primary" disabled={!ok || saving} onClick={save}>{saving ? 'Saving…' : 'Save my details'}</button></div>
+
+  const field = (l: string, k: keyof typeof v, props: Record<string, unknown> = {}, req = true, hint?: string) => (
+    <label className="block"><span className="text-caption text-fg-muted">{l}{req && <span className="text-danger"> *</span>}</span>
+      <input className="input mt-1" value={v[k]} onChange={(x) => set(k)(x.target.value)} {...props} />
+      {hint && <span className="text-micro text-fg-subtle">{hint}</span>}</label>
+  );
+  const section = (t: string, children: React.ReactNode, sub?: string) => (
+    <section className="space-y-2">
+      <p className="text-caption font-semibold uppercase tracking-wide text-fg-subtle">{t}</p>
+      {sub && <p className="text-caption text-fg-muted -mt-1">{sub}</p>}
+      {children}
+    </section>
+  );
+  const choice = <T extends string>(value: T, opts: [T, string][], on: (x: T) => void) => (
+    <div className="mt-1 flex gap-1.5">
+      {opts.map(([k, l]) => <button key={k} type="button" onClick={() => on(k)} className={`flex-1 h-9 rounded-lg border text-sm font-medium ${value === k ? 'border-accent bg-accent/10 text-fg' : 'border-line text-fg-muted hover:bg-hover'}`}>{l}</button>)}
     </div>
+  );
+
+  return (
+    <Box title="My details for my contract" icon={Pencil}>
+      <div className="space-y-5">
+        <p className="text-body text-fg-muted">These go on your employment contract and in your staff file. Only you, the MD and Finance see them.</p>
+        {section('About me', (
+          <div className="grid sm:grid-cols-2 gap-3">
+            <div className="sm:col-span-2">{field('Full name, as on your ID', 'full_name')}</div>
+            <div><span className="text-caption text-fg-muted">ID document <span className="text-danger">*</span></span>{choice(v.id_type, [['national_id', 'National ID'], ['passport', 'Passport']], (x) => set('id_type')(x))}</div>
+            {field(v.id_type === 'passport' ? 'Passport number' : 'National ID number', 'national_id', { placeholder: v.id_type === 'passport' ? '' : '1 1990 8 0012345 6 78' })}
+            <label className="block"><span className="text-caption text-fg-muted">Date of birth <span className="text-danger">*</span></span><DateInput value={v.date_of_birth} onChange={set('date_of_birth')} /></label>
+            {field('Nationality', 'nationality')}
+            {field('Phone', 'phone', { inputMode: 'tel', placeholder: '07…' })}
+            {field('Where you live', 'address', { placeholder: 'District, sector, cell, village' })}
+          </div>
+        ))}
+        {section('Next of kin', (
+          <div className="grid sm:grid-cols-3 gap-3">
+            {field('Full name', 'next_of_kin_name')}
+            {field('Relationship', 'next_of_kin_relationship', { placeholder: 'e.g. Mother, Brother, Wife' })}
+            {field('Phone', 'next_of_kin_phone', { inputMode: 'tel' })}
+          </div>
+        ), 'Who we call if something happens to you and we can’t reach you.')}
+        {section('Where your salary goes', (
+          <div className="space-y-3">
+            <div className="max-w-sm">{choice(v.pay_to, [['bank', 'Bank account'], ['momo', 'Mobile Money']], (x) => set('pay_to')(x))}</div>
+            {v.pay_to === 'bank' && <div className="grid sm:grid-cols-3 gap-3">{field('Bank', 'bank_name', { placeholder: 'e.g. Bank of Kigali' })}{field('Account number', 'bank_account_number')}{field('Name on the account', 'bank_account_name')}</div>}
+            {v.pay_to === 'momo' && <div className="grid sm:grid-cols-2 gap-3">{field('Mobile Money number', 'momo_number', { inputMode: 'tel' })}{field('Name on the number', 'momo_name')}</div>}
+          </div>
+        ))}
+        {section('My job', (
+          <div className="grid sm:grid-cols-2 gap-3">
+            <label className="block"><span className="text-caption text-fg-muted">The day I started at Kivu Ride <span className="text-danger">*</span></span><DateInput value={v.stated_start_date} onChange={set('stated_start_date')} /><span className="text-micro text-fg-subtle">The MD confirms it on your contract.</span></label>
+            {field('RSSB number', 'rssb_number', {}, false, 'If you already have one')}
+          </div>
+        ))}
+        {payAccountOf(trimmed) && <p className="text-caption text-fg-muted">Your contract will say your salary is paid by {payAccountOf(trimmed)}.</p>}
+        {err && <p className="text-caption text-danger">{err}</p>}
+        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line pt-3">
+          {gaps.length > 0 && <p className="mr-auto text-caption text-fg-muted">Still to fill in: {gaps.join(', ')}.</p>}
+          {saved && <span className="text-caption text-success flex items-center gap-1"><Check size={13} /> Saved</span>}
+          <button className="btn-secondary" disabled={!!saving} onClick={() => save(false)}>{saving === 'draft' ? 'Saving…' : 'Save for later'}</button>
+          <button className="btn-primary" disabled={!!saving || gaps.length > 0} onClick={() => save(true)}><Send size={14} /> {saving === 'send' ? 'Sending…' : e.details_sent_at ? 'Send my updated details' : 'Send my details'}</button>
+        </div>
+      </div>
+    </Box>
   );
 }
 

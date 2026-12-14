@@ -18,6 +18,7 @@ import StaffHome from '../pages/os/StaffHome';
 import CommandCenter from '../pages/os/CommandCenter';
 import DeptHome, { hasDeptHome } from '../pages/home';
 import { GettingAround } from '../pages/os/WhatsNew';
+import { ContractNudge } from '../pages/me/MyEmploymentPage';
 import { NavItem, NavKey } from '../components/AppShell';
 import { useAccess } from './access';
 import { LEGACY_PATH, MODULES, visiblePages } from './registry';
@@ -101,7 +102,7 @@ export function Home() {
   const [params] = useSearchParams();
   // Each department lands on its own home (MD, 5 Dec 2026); the MD can view any of them with ?as=.
   if (access.isMd) { const as = params.get('as'); return hasDeptHome(as) ? <DeptHome dept={as!} viewing /> : <CommandCenter />; }
-  return hasDeptHome(access.dept) ? <DeptHome dept={access.dept!} /> : <StaffHome />;
+  return <><ContractNudge />{hasDeptHome(access.dept) ? <DeptHome dept={access.dept!} /> : <StaffHome />}</>;
 }
 
 // Supplier payments, bank transfers and expense claims now live in the ledger.

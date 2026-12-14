@@ -9,9 +9,11 @@ import Modal from '../../components/Modal';
 import DateInput from '../../components/DateInput';
 import {
   CHANGE_KIND, CONTRACT_STATUS, dueFor, EMPLOYMENT_LABEL, EmploymentType, monthName, monthOf, nextMonth, PAY_KIND, payDateOf, payRule, paySummary,
-  SalaryMonth, SalaryPayment, salaryMonths, StaffChange, StaffContract, StaffContractTerms,
+  SalaryMonth, SalaryPayment, salaryMonths, StaffChange, StaffContract,
 } from '../../lib/staff';
-import { staffContractBlob } from '../../lib/staffContractPdf';
+import { issueContract, openStaffFile, outOfDate as isOutOfDate, previewContract } from '../../lib/staffContractIssue';
+import { ownDetailGaps } from '../../lib/staff';
+import ContractsBoard from './StaffContractsBoard';
 import { SampleAgreementsButton } from '../../components/legal/ContractPreview';
 
 // Finance → Staff: everyone Kivu Ride pays a salary. The MD and Finance keep
@@ -25,18 +27,20 @@ interface StaffData {
   contracts: StaffContract[];
   changes: StaffChange[];
   sharedDay: number;
+  mdIds: Set<string>;
 }
 
 function useStaff() {
   return useQuery({
     queryKey: ['staff-pay'],
     queryFn: async (): Promise<StaffData> => {
-      const [p, pay, c, s, ch] = await Promise.all([
+      const [p, pay, c, s, ch, md] = await Promise.all([
         supabase.from('payroll_employees').select('*').eq('status', 'active').order('full_name'),
         supabase.from('staff_salary_payments').select('*').order('paid_on', { ascending: false }),
         supabase.from('staff_contracts').select('*').order('created_at', { ascending: false }),
         supabase.from('payroll_settings').select('internal_payment_day').maybeSingle(),
         supabase.from('staff_changes').select('*').order('effective_from', { ascending: false }),
+        supabase.from('profiles').select('id').eq('role', 'managing_director'),
       ]);
       if (p.error) throw p.error;
       return {
@@ -45,6 +49,7 @@ function useStaff() {
         contracts: (c.data ?? []) as StaffContract[],
         changes: (ch.data ?? []) as StaffChange[],
         sharedDay: Number(s.data?.internal_payment_day ?? 28),
+        mdIds: new Set(((md.data ?? []) as { id: string }[]).map((x) => x.id)),
       };
     },
   });
@@ -68,6 +73,8 @@ export default function StaffPage() {
     if (!id && params.get('employee')) { const n = new URLSearchParams(params); n.delete('employee'); setParams(n, { replace: true }); }
   };
   const [payAll, setPayAll] = useState(false);
+  const view = params.get('view') === 'pay' ? 'pay' : 'contracts';
+  const setView = (v: 'pay' | 'contracts') => { const n = new URLSearchParams(params); if (v === 'contracts') n.delete('view'); else n.set('view', v); setParams(n, { replace: true }); };
   const today = todayStr();
 
   const rows = useMemo(() => (data ? data.people.map((p) => {
@@ -105,6 +112,15 @@ export default function StaffPage() {
           <button className="btn-primary" onClick={() => setOpen('new')}><Plus size={14} /> Add a person</button>
         </>} />
 
+      <div className="flex gap-1 border-b border-line">
+        {([['contracts', 'Contracts', FileSignature], ['pay', 'Pay', Banknote]] as const).map(([k, l, I]) => (
+          <button key={k} onClick={() => setView(k)} className={`flex items-center gap-1.5 px-3 h-9 -mb-px border-b-2 text-body font-medium ${view === k ? 'border-accent text-fg' : 'border-transparent text-fg-muted hover:text-fg'}`}><I size={14} /> {l}</button>
+        ))}
+      </div>
+
+      {view === 'contracts' ? (
+        <ContractsBoard rows={rows} sharedDay={data.sharedDay} mdIds={data.mdIds} openId={open && open !== 'new' ? open : null} onOpen={(id) => setOpen(id)} />
+      ) : <>
       <StatGrid cols={4}>
         <StatCard label={`Due in ${monthName(thisMonth)}`} value={rwf(paidMonth)} sub={`paid of ${rwf(dueMonth)} · ${rwf(Math.max(dueMonth - paidMonth, 0))} left`} tone={dueMonth && paidMonth >= dueMonth ? 'success' : undefined} />
         <StatCard label="Late" value={rwf(lateTotal)} sub={late.length ? `${late.length} ${late.length === 1 ? 'person' : 'people'} past their pay day${notSetUp.length ? ` · ${notSetUp.length} not set up` : ''}` : notSetUp.length ? `${notSetUp.length} not set up yet` : 'Nobody is waiting'} tone={lateTotal ? 'danger' : 'success'} />
@@ -161,8 +177,10 @@ export default function StaffPage() {
         )}
       </Box>
 
+      </>}
+
       {open === 'new' && <PersonModal person={null} onClose={() => setOpen(null)} onSaved={(id) => setOpen(id)} />}
-      {selected && <PersonPanel row={selected} sharedDay={data.sharedDay} contracts={data.contracts.filter((c) => c.employee_id === selected.p.id)} onClose={() => setOpen(null)} />}
+      {selected && view === 'pay' && <PersonPanel row={selected} sharedDay={data.sharedDay} contracts={data.contracts.filter((c) => c.employee_id === selected.p.id)} onClose={() => setOpen(null)} />}
       {payAll && <PayAllModal rows={rows} onClose={() => setPayAll(false)} />}
     </div>
   );
@@ -385,52 +403,19 @@ function PersonForm({ person, onDone }: { person: PayrollEmployee | null; onDone
 
 // ------------------------------------------------------------ the contract
 
-async function buildTerms(p: PayrollEmployee, sharedDay: number): Promise<StaffContractTerms> {
-  return {
-    full_name: p.full_name, national_id: p.national_id ?? null, phone: p.phone ?? null, email: p.email ?? null, address: p.address ?? null,
-    position: p.position ?? '', title: p.title ?? null, employment_type: (p.employment_type ?? 'full_time') as EmploymentType,
-    start_date: p.start_date!, probation_end: p.employment_type === 'probation' ? p.probation_end ?? null : null,
-    monthly_salary: Number(p.monthly_salary), incentives: Number(p.incentives ?? 0), incentives_note: p.incentives_note ?? null,
-    pay_day: p.pay_day ?? sharedDay, pay_lag: p.pay_lag ?? 0, payment_method: p.payment_method ?? null,
-  };
-}
-
-async function renderContract(number: string, terms: StaffContractTerms) {
-  const [company, signing] = await Promise.all([
-    supabase.rpc('agreement_company'),
-    supabase.from('company_signing').select('key, image'),
-  ]);
-  const c = (company.data ?? {}) as Record<string, string | null>;
-  const img = Object.fromEntries((signing.data ?? []).map((r: { key: string; image: string }) => [r.key, r.image]));
-  return staffContractBlob({
-    number, issuedOn: todayStr(), t: terms,
-    company: { legal_name: c.legal_name ?? 'Kivu Ride Ltd', tin: c.tin ?? '', address: c.address ?? 'Kigali, Rwanda', phone: c.phone ?? '', email: c.email ?? '', website: c.website ?? '' },
-  }, { signature: img.md_signature ?? null, stamp: img.company_stamp ?? null });
-}
-
-export async function openStaffFile(path: string) {
-  const w = window.open('', '_blank');
-  const { data, error } = await supabase.storage.from('staff-contracts').createSignedUrl(path, 600);
-  if (error || !data) { w?.close(); window.alert(error?.message ?? 'Could not open the file'); return; }
-  if (w) w.location.href = data.signedUrl; else window.location.href = data.signedUrl;
-}
-
 function ContractTab({ p, sharedDay, contracts, onSetUpPay }: { p: PayrollEmployee; sharedDay: number; contracts: StaffContract[]; onSetUpPay: () => void }) {
   const qc = useQueryClient();
   const [busy, setBusy] = useState<string | null>(null);
   const current = contracts.find((c) => c.status !== 'replaced') ?? null;
   const old = contracts.filter((c) => c.status === 'replaced');
   const missing = contractGaps(p);
-  const t = current?.terms;
-  const outOfDate = !!t && (t.position !== (p.position ?? '') || (t.title ?? null) !== (p.title ?? null) || Number(t.monthly_salary) !== Number(p.monthly_salary)
-    || Number(t.incentives) !== Number(p.incentives ?? 0) || t.employment_type !== (p.employment_type ?? 'full_time') || (t.probation_end ?? null) !== (p.probation_end ?? null)
-    || Number(t.pay_day) !== Number(p.pay_day ?? sharedDay) || Number(t.pay_lag ?? 0) !== Number(p.pay_lag ?? 0));
+  const theirs = ownDetailGaps(p);
+  const outOfDate = isOutOfDate(p, current, sharedDay);
 
   const preview = async () => {
     setBusy('preview');
     try {
-      const { blob } = await renderContract('DRAFT', await buildTerms(p, sharedDay));
-      window.open(URL.createObjectURL(blob), '_blank');
+      await previewContract(p, sharedDay);
     } catch (e) { window.alert((e as Error).message); }
     setBusy(null);
   };
@@ -438,15 +423,7 @@ function ContractTab({ p, sharedDay, contracts, onSetUpPay }: { p: PayrollEmploy
     if (current && !window.confirm(`${p.full_name} already has contract ${current.number}. Issue a new one? The old one will be marked replaced.`)) return;
     setBusy('issue');
     try {
-      const n = await supabase.rpc('next_staff_contract_number');
-      if (n.error) throw n.error;
-      const terms = await buildTerms(p, sharedDay);
-      const { blob } = await renderContract(n.data as string, terms);
-      const path = `${p.id}/issued-${n.data}.pdf`;
-      const up = await supabase.storage.from('staff-contracts').upload(path, blob, { contentType: 'application/pdf', upsert: true });
-      if (up.error) throw up.error;
-      const r = await supabase.rpc('issue_staff_contract', { p_employee: p.id, p_number: n.data, p_terms: terms, p_file: path });
-      if (r.error) throw r.error;
+      await issueContract(p, sharedDay);
       qc.invalidateQueries({ queryKey: ['staff-pay'] });
     } catch (e) { window.alert((e as Error).message); }
     setBusy(null);
@@ -491,7 +468,12 @@ function ContractTab({ p, sharedDay, contracts, onSetUpPay }: { p: PayrollEmploy
         <p className="rounded-lg border border-attention/40 bg-attention/5 px-3 py-2 text-body flex items-start gap-2"><AlertTriangle size={15} className="text-attention mt-0.5 shrink-0" />
           Their job or pay changed since {current!.number} was issued. Issue an updated contract so the signed one matches.</p>
       )}
-      {missing.length > 0 ? <FillGaps p={p} gaps={missing} onSetUpPay={onSetUpPay} /> : (
+      {theirs.length > 0 && (
+        <p className="rounded-lg border border-line bg-inset px-3 py-2 text-body">{p.linked_profile_id
+          ? <>Waiting for {p.full_name} to fill in on My contract &amp; pay: <b>{theirs.join(', ')}</b>.</>
+          : <>Still missing: <b>{theirs.join(', ')}</b>. {p.full_name} has no Kivu Daily login, so fill these in with <b>Edit details</b>.</>}</p>
+      )}
+      {missing.length > 0 ? <FillGaps p={p} gaps={missing} onSetUpPay={onSetUpPay} /> : theirs.length > 0 ? null : (
         <>
           <div className="flex flex-wrap justify-end gap-2">
             <button className="btn-secondary" disabled={!!busy} onClick={preview}><Eye size={14} /> {busy === 'preview' ? 'Drafting…' : 'Preview'}</button>
@@ -808,16 +790,10 @@ function contractGaps(p: PayrollEmployee): Gap[] {
   const g: (Gap | false)[] = [
     !p.full_name?.trim() && { key: 'full_name', label: 'Full name', kind: 'text' },
     !p.email && { key: 'email', label: 'Email (their Kivu Daily login)', kind: 'email' },
-    !p.phone && { key: 'phone', label: 'Phone', kind: 'text' },
-    !p.national_id && { key: 'national_id', label: 'National ID', kind: 'text', placeholder: '1 1990 8 0012345 6 78' },
-    !p.address && { key: 'address', label: 'Address', kind: 'text', placeholder: 'District, sector, cell' },
     !p.position && { key: 'position', label: 'Position', kind: 'text' },
-    !p.title && { key: 'title', label: 'Title on the website', kind: 'text' },
     !p.start_date && { key: 'start_date', label: 'Start date', kind: 'date' },
     !(Number(p.monthly_salary) > 0) && { key: 'monthly_salary', label: 'Net monthly salary (RWF)', kind: 'money' },
     p.employment_type === 'probation' && !p.probation_end && { key: 'probation_end', label: 'Probation ends on', kind: 'date' },
-    !p.payment_method && { key: 'payment_method', label: 'Paid by', kind: 'text', placeholder: 'e.g. Bank of Kigali transfer, MTN MoMo' },
-    !p.pay_setup_at && { key: 'pay_setup', label: 'Pay set-up (when their salary is due)', kind: 'setup' },
   ];
   return g.filter(Boolean) as Gap[];
 }

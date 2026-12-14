@@ -41,7 +41,8 @@ function clauses(d: StaffContractData): [string, Run[][]][] {
     ]],
     [probation ? 'Start, type of contract and probation' : 'Start and type of contract', probation ? [
       ['This contract is for an indefinite period and starts on ', b(date(t.start_date)), '. It begins with a probation period that ends on ', b(date(t.probation_end!)), '.'],
-      ['During probation either party may end the contract as the law provides, by telling the other in writing. If Kivu Ride confirms the Employee at the end of probation, the employment continues as full-time, with the benefits of clause 5 for full-time employees, without a new contract being needed.'],
+      ['During probation either party may end the contract as the law provides, by telling the other in writing.'],
+      ['Before probation ends, Kivu Ride tells the Employee in writing whether they are confirmed. If they are, the parties sign a new full-time contract that sets the salary and terms from then on, with the benefits of clause 5 for full-time employees.'],
     ] : [
       ['This is a full-time contract for an indefinite period, starting on ', b(date(t.start_date)), '.'],
     ]],
@@ -74,7 +75,7 @@ function clauses(d: StaffContractData): [string, Run[][]][] {
       ['The Employee keeps confidential, during and after this contract, Kivu Ride’s business information and the personal data of drivers, owners, customers and colleagues, and uses it only for their work, as the law on the protection of personal data requires.'],
     ]],
     ['Ending the contract', [
-      [probation ? 'After probation, ' : '', 'Either party may end this contract by giving the other written notice of at least ', b('fifteen (15) days'), ' while the Employee has worked for Kivu Ride for less than one year, and ', b('thirty (30) days'), ' after one year or more, as the law provides.'],
+      [probation ? 'After probation, either party may end this contract' : 'Either party may end this contract by giving the other written notice of at least ', b('fifteen (15) days'), ' while the Employee has worked for Kivu Ride for less than one year, and ', b('thirty (30) days'), ' after one year or more, as the law provides.'],
       ['Kivu Ride may end the contract without notice for serious misconduct, as the law defines it. When the contract ends, the Employee returns all company property and Kivu Ride pays what is owed for the days worked and leave not taken.'],
     ]],
     ['Applicable law and disputes', [
@@ -104,7 +105,7 @@ export function staffContractDoc(d: StaffContractData, img: StaffContractImages)
     stack: [
       { text: 'The Employee', bold: true, fontSize: 9, color: NAVY },
       { text: t.full_name, fontSize: 8, color: MUTED, margin: [0, 2, 0, 0] },
-      { text: `ID ${t.national_id ?? '________________'}`, fontSize: 8, color: MUTED, margin: [0, 2, 0, 0] },
+      { text: `${t.id_type === 'passport' ? 'Passport' : 'ID'} ${t.national_id ?? '________________'}`, fontSize: 8, color: MUTED, margin: [0, 2, 0, 0] },
       { ...box(), margin: [0, 6, 0, 2] },
       { text: 'Signature', fontSize: 7, color: MUTED },
       { text: 'Date', fontSize: 8, color: MUTED, margin: [0, 8, 0, 0] },
@@ -184,9 +185,10 @@ export function staffContractDoc(d: StaffContractData, img: StaffContractImages)
         table: {
           widths: ['*', '*', '*'],
           body: [
-            [cell('National ID', t.national_id ?? ''), cell('Phone', t.phone ?? ''), cell('Email', t.email ?? '')],
-            [cell('Address', t.address ?? ''), cell('Position', t.position + (t.title && t.title !== t.position ? ` (${t.title})` : '')), cell('Type', t.employment_type === 'probation' ? `On probation until ${date(t.probation_end!)}` : 'Full-time, indefinite')],
-            [cell('Start date', date(t.start_date)), cell('Net monthly salary', `${num(t.monthly_salary)} RWF`), cell('Paid on', `The ${nth(t.pay_day)} of ${t.pay_lag ? 'the following month' : 'each month'}${t.incentives > 0 ? ` · incentives up to ${num(t.incentives)} RWF` : ''}`)],
+            [cell(t.id_type === 'passport' ? 'Passport number' : 'National ID', t.national_id ?? ''), cell('Date of birth', t.date_of_birth ? date(t.date_of_birth) : (d.sample ? date(null) : '')), cell('Nationality', t.nationality ?? '')],
+            [cell('Phone', t.phone ?? ''), cell('Email', t.email ?? ''), cell('Address', t.address ?? '')],
+            [cell('Position', t.position + (t.title && t.title !== t.position ? ` (${t.title})` : '')), cell('Type', t.employment_type === 'probation' ? `On probation until ${date(t.probation_end!)}` : 'Full-time, indefinite'), cell('Start date', date(t.start_date))],
+            [cell('Net monthly salary', `${num(t.monthly_salary)} RWF`), cell('Paid on', `The ${nth(t.pay_day)} of ${t.pay_lag ? 'the following month' : 'each month'}${t.incentives > 0 ? ` · incentives up to ${num(t.incentives)} RWF` : ''}`), cell('Salary paid to', t.payment_method ?? '')],
           ],
         },
         layout: { hLineWidth: (i: number, node: { table: { body: unknown[] } }) => (i === 0 || i === node.table.body.length ? 0 : 0.6), vLineWidth: () => 0, hLineColor: () => LINE, paddingLeft: () => 0 },

@@ -859,6 +859,23 @@ export interface PayrollEmployee {
   salary_from?: string | null;
   pay_lag?: number | null;
   pay_setup_at?: string | null;
+  // their own details for the contract (My contract & pay)
+  date_of_birth?: string | null;
+  nationality?: string | null;
+  id_type?: 'national_id' | 'passport';
+  next_of_kin_name?: string | null;
+  next_of_kin_relationship?: string | null;
+  next_of_kin_phone?: string | null;
+  pay_to?: 'bank' | 'momo' | null;
+  bank_name?: string | null;
+  bank_account_name?: string | null;
+  bank_account_number?: string | null;
+  momo_number?: string | null;
+  momo_name?: string | null;
+  rssb_number?: string | null;
+  stated_start_date?: string | null;
+  details_sent_at?: string | null;
+  salary_after_probation?: number | null;
 }
 
 export interface PayrollSettings {
