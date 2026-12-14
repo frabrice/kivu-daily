@@ -4,6 +4,7 @@
 // The week money below is a copy of weekMoney in src/lib/recovery.ts:
 // keep the two in step.
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { DEFAULT_HOURS, expectedFor, onlineMinutes, type LogEntry, type RosterDriver, type ShiftHours } from "../_shared/onShift.ts";
 
 // deno-lint-ignore no-explicit-any
 type Json = Record<string, any>;
@@ -22,7 +23,7 @@ export const TOOLS = [
   },
   {
     name: "driver_performance",
-    description: "Compare the drivers on our cars over the last 7 or 30 days (default 7): trips done and fares, offers accepted, refused and ignored (acceptance rate), and for people who see driver money also what they paid in the period, what they owe now and fines. Use it to say who works best or worst, on these numbers.",
+    description: "Compare the drivers on our cars over the last 7 or 30 days (default 7): time online during their own shift hours (and the share of those hours), trips done and fares, offers accepted, refused and ignored (acceptance rate), and for people who see driver money also what they paid in the period, what they owe now and fines. Use it to say who works best or worst, on these numbers.",
     input_schema: { type: "object", properties: { days: { type: "integer", description: "7 or 30" } }, additionalProperties: false },
   },
   {
@@ -571,13 +572,42 @@ async function driverPerformance(n: number, ctx: Ctx): Promise<Json> {
   const { db, today } = ctx;
   const fromDay = shiftDay(today, -(n - 1));
   const from = `${fromDay}T00:00:00+02:00`;
-  const { data: drivers } = await db.from("drivers").select("id, full_name, vehicle_id").eq("contract_status", "active").not("vehicle_id", "is", null);
+  const { data: drivers } = await db.from("drivers").select("id, full_name, phone, vehicle_id, shift, rest_day, contract_status, start_date, pauses:driver_pauses(start_date, end_date, approval_status)").eq("contract_status", "active").not("vehicle_id", "is", null);
   if (!drivers?.length) return { error: "No drivers on our cars that this person can see." };
   const { data: plates } = await db.from("vehicles").select("id, plate_number").in("id", drivers.map((d) => d.vehicle_id));
   const plateOf = new Map((plates ?? []).map((v) => [v.id, v.plate_number]));
   const { data: acc } = await db.from("platform_driver_status").select("platform_driver_id, kivu_driver_id").in("kivu_driver_id", drivers.map((d) => d.id));
   const pidsOf = (id: string) => (acc ?? []).filter((a) => a.kivu_driver_id === id).map((a) => a.platform_driver_id);
   const pids = (acc ?? []).map((a) => a.platform_driver_id);
+  // Time online in their own hours: the same rules as the Driver performance page.
+  const { data: hrs } = await db.from("fleet_shift_hours").select("shift, starts, ends");
+  const hours: ShiftHours = { day: { ...DEFAULT_HOURS.day }, night: { ...DEFAULT_HOURS.night } };
+  for (const x of (hrs ?? []) as { shift: "day" | "night"; starts: string; ends: string }[]) hours[x.shift] = { starts: x.starts.slice(0, 5), ends: x.ends.slice(0, 5) };
+  const startMs = Date.parse(from), nowMs = Date.now(), DAYMS = 86400_000;
+  const log = pids.length ? await pages<LogEntry>((a, b) => db.from("driver_online_log").select("platform_driver_id, is_online, at").in("platform_driver_id", pids).gte("at", new Date(startMs - DAYMS).toISOString()).order("at").range(a, b), 30) : [];
+  const { data: live } = pids.length ? await db.from("platform_driver_status").select("platform_driver_id, is_online").in("platform_driver_id", pids) : { data: [] };
+  const onlineNow = new Map((live ?? []).map((x) => [x.platform_driver_id, !!x.is_online]));
+  const dayList = Array.from({ length: n }, (_, i) => shiftDay(fromDay, i));
+  const hm = (m: number) => `${Math.floor(m / 60)}h${String(Math.round(m % 60)).padStart(2, "0")}`;
+  const timeOnline = (d: Json, mine: number[]) => {
+    if (!mine.length) return "not in the app";
+    const r = { id: d.id, full_name: d.full_name, phone: d.phone, vehicle_id: d.vehicle_id, plate: null, shift: d.shift, rest_day: d.rest_day, contract_status: d.contract_status, start_date: d.start_date, pauses: d.pauses } as RosterDriver;
+    const mins = (a: number, b: number) => Math.max(0, ...mine.map((pid) => onlineMinutes(pid, log, onlineNow.get(pid) ?? false, a, Math.min(b, nowMs))));
+    let due = 0, inHours = 0, all = 0, workDays = 0;
+    for (const day of dayList) {
+      const ds = Date.parse(`${day}T00:00:00+02:00`);
+      if (ds > nowMs || (d.start_date && day < d.start_date)) continue;
+      all += mins(ds, ds + DAYMS);
+      const wins: [number, number][] = !d.shift ? [] : d.shift === "full"
+        ? (expectedFor(hours, "day", day, [r], []).length ? [[ds, ds + DAYMS]] : [])
+        : expectedFor(hours, d.shift, day, [r], []).map((e) => [e.start, e.end] as [number, number]);
+      let dayDue = 0;
+      for (const [a, b] of wins) { const end = Math.min(b, nowMs); if (end <= a) continue; dayDue += (end - a) / 60000; inHours += mins(a, end); }
+      if (dayDue > 0) workDays++;
+      due += dayDue;
+    }
+    return { in_their_hours: `${hm(inHours)} of ${hm(due)}`, share_of_their_hours: due ? `${Math.round(Math.min(1, inHours / due) * 100)}%` : "no hours due", work_days: workDays, online_at_any_time: hm(all) };
+  };
   const [trips, offers] = pids.length ? await Promise.all([
     pages<Json>((a, b) => db.from("platform_trips").select("platform_driver_id, status, total_fare").in("platform_driver_id", pids).gte("created_at", from).range(a, b)),
     pages<Json>((a, b) => db.from("platform_trip_offers").select("platform_driver_id, status, responded_at").in("platform_driver_id", pids).gte("offered_at", from).range(a, b)),
@@ -605,6 +635,7 @@ async function driverPerformance(n: number, ctx: Ctx): Promise<Json> {
     const answered = accepted + refused + ignored + dropped;
     const out: Json = {
       name: d.full_name, car: plateOf.get(d.vehicle_id) ?? null, in_the_app: mine.size > 0 || undefined,
+      time_online: timeOnline(d, [...mine]),
       trips_done: done.length, fares: Math.round(done.reduce((s2, x) => s2 + Number(x.total_fare ?? 0), 0)),
       offers: answered ? { accepted, refused, ignored, dropped, acceptance: `${Math.round((accepted / answered) * 100)}%` } : "none",
     };
@@ -619,7 +650,7 @@ async function driverPerformance(n: number, ctx: Ctx): Promise<Json> {
   }).sort((a, b) => b.trips_done - a.trips_done || b.fares - a.fares);
   return {
     period: `last ${n} days (${fromDay} to ${today})`, drivers: list,
-    how_to_read: "Trips and fares from the Kivu Ride app. Acceptance = accepted / offers the driver answered or ignored (offers taken by another driver first are left out). Owes now: this week's balance (+ owes, - ahead). Time online in their shift is on the Driver performance page, not here.",
+    how_to_read: "Trips and fares from the Kivu Ride app. Acceptance = accepted / offers the driver answered or ignored (offers taken by another driver first are left out). Owes now: this week's balance (+ owes, - ahead). time_online: minutes online during their own shift hours (day, night, or the whole day for day & night and Solo car), skipping rest days, approved pauses and days before they started; the most online app account counts when a driver has several.",
   };
 }
 
