@@ -98,9 +98,14 @@ export function useRefreshClosing(week: string, meta: RecoveryWeek, data: Recove
     const summary = {
       collected, owed, drivers: lines.length, joined: lines.filter((l) => l.dw.joined_on).length, left: lines.filter((l) => l.dw.left_on && l.dw.left_on >= week).length,
       fines_unpaid: data.fines.filter((f) => f.left > 0).reduce((s, f) => s + f.left, 0), owner_payouts: data.ownerPayouts, margin: collected - data.ownerPayouts, refreshed: true,
+      goal: Number(meta.goal ?? 0), goal_now: lines.reduce((s, l) => s + l.money.expected, 0), collected_old: lines.reduce((s, l) => s + l.money.paidBalance, 0),
     };
-    supabase.rpc('recovery_refresh_closing', { p_week: week, p_rows: rows, p_summary: summary }).then(({ error }) => { if (error) window.alert(`The week's closing wasn't updated: ${error.message}`); });
-  }, [data, meta.status, week]);
+    // The company cars' bill for the week goes in too.
+    supabase.rpc('recovery_company_week', { p_week: week }).then(({ data: co }) => {
+      const full = { ...summary, company_goal: Number(meta.company_goal ?? 0), company_earned: ((co ?? []) as { earned: number }[]).reduce((s, c) => s + Number(c.earned), 0) };
+      supabase.rpc('recovery_refresh_closing', { p_week: week, p_rows: rows, p_summary: full }).then(({ error }) => { if (error) window.alert(`The week's closing wasn't updated: ${error.message}`); });
+    });
+  }, [data, meta.status, meta.goal, meta.company_goal, week]);
   return () => { dirty.current = true; };
 }
 

@@ -17,6 +17,36 @@ export interface RecoveryWeek {
   summary: Record<string, unknown> | null;
   reopened_at: string | null;
   reopen_reason: string | null;
+  /** Set when the week opens: what the week's cars pay for it (rate × days each works). */
+  goal?: number | null;
+  goal_cars?: number | null;
+  /** Cars working for a company (CEVR): what the week expects from them (average of the four weeks before). */
+  company_goal?: number | null;
+  company_cars?: number | null;
+}
+
+/** A company with cars (CEVR): its trips of the week and what it is billed (fares less its discount). */
+export interface CompanyWeek { client_id: string; client: string; discount_pct: number; cars: number; trips: number; fares: number; earned: number }
+
+export function useCompanyWeek(week: string | null) {
+  return useQuery({
+    queryKey: ['recovery-company-week', week],
+    enabled: !!week,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('recovery_company_week', { p_week: week });
+      if (error) throw error;
+      return ((data ?? []) as CompanyWeek[]).map((c) => ({ ...c, fares: Number(c.fares), earned: Number(c.earned) }));
+    },
+  });
+}
+
+/** What a closed week saved (and the open week works out live). */
+export interface WeekSummary {
+  collected?: number; owed?: number; drivers?: number; joined?: number; left?: number; owner_payouts?: number; margin?: number;
+  /** The goal set at opening, the goal after days off, joins and stops, and the payments that cleared old balances. */
+  goal?: number; goal_now?: number; collected_old?: number;
+  /** Company cars (CEVR): expected, and billed for the week's trips. */
+  company_goal?: number; company_earned?: number;
 }
 
 export interface DriverWeek {

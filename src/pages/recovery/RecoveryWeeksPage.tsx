@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { CalendarCheck, CalendarPlus, Gavel, Lock, Plus, Unlock, UserMinus, UserPlus } from 'lucide-react';
+import { Building2, CalendarCheck, CalendarPlus, Car, Gavel, Lock, Plus, Target, TrendingDown, TrendingUp, Unlock, UserMinus, UserPlus } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../lib/auth';
 import { useAccess } from '../../os/access';
@@ -11,8 +11,8 @@ import { Box, EmptyState, Label, PageHeader, rwf, StatCard, StatGrid } from '../
 import Modal from '../../components/Modal';
 import DateInput from '../../components/DateInput';
 import {
-  CarLite, DriverLite, DriverWeek, FIRST_WEEK, k, matchDriver, rateOfDriver, SHEET_BALANCES, sundayOf, useRecoveryWeek, useRecoveryWeeks,
-  weekEnd, weekLines, weekName,
+  CarLite, DriverLite, DriverWeek, FIRST_WEEK, k, matchDriver, rateOfDriver, RecoveryWeek, SHEET_BALANCES, sundayOf, useCompanyWeek, useRecoveryWeek, useRecoveryWeeks,
+  weekEnd, weekLines, weekName, WeekLine, WeekSummary, CompanyWeek,
 } from '../../lib/recovery';
 
 // Recovery → Open & close weeks. Opening confirms every driver of the week
@@ -34,7 +34,7 @@ export default function RecoveryWeeksPage() {
       <PageHeader icon={CalendarCheck} title="Open & close weeks"
         subtitle="A week runs Sunday to Saturday. Open it to confirm every driver, their car, daily rate and balance; close it on Saturday to carry what each owes into the next week." />
 
-      {opening ? <OpenWeek week={opening} prevWeek={latest?.week_start ?? null} /> : open ? <CloseWeek week={open.week_start} /> : (
+      {opening ? <OpenWeek week={opening} prevWeek={latest?.week_start ?? null} /> : open ? <CloseWeek meta={open} /> : (
         <div className="card p-6 flex flex-wrap items-center gap-4">
           <CalendarPlus size={24} className="text-fg-subtle" />
           <div className="flex-1 min-w-[200px]">
@@ -45,23 +45,7 @@ export default function RecoveryWeeksPage() {
         </div>
       )}
 
-      {weeks.length > 0 && (
-        <Box title="Weeks" padded={false}>
-          <ul className="divide-y divide-line">
-            {weeks.map((w) => {
-              const s = (w.summary ?? {}) as { collected?: number; owed?: number; drivers?: number; joined?: number; left?: number };
-              return (
-                <li key={w.week_start} className="flex flex-wrap items-center gap-3 px-4 py-3">
-                  <Link to={`/recovery?week=${w.week_start}`} className="font-medium hover:underline w-40">{weekName(w.week_start)}</Link>
-                  {w.status === 'open' ? <Label tone="success">Open</Label> : <Label icon={Lock}>Closed</Label>}
-                  <span className="flex-1" />
-                  {w.status === 'closed' && <span className="text-caption text-fg-muted tabular-nums">{s.drivers ?? 0} drivers · collected {rwf(s.collected ?? 0)} · owed {rwf(s.owed ?? 0)}{s.joined ? ` · ${s.joined} new` : ''}{s.left ? ` · ${s.left} stopped` : ''}</span>}
-                </li>
-              );
-            })}
-          </ul>
-        </Box>
-      )}
+      {weeks.length > 0 && <WeeksCompared weeks={weeks} />}
     </div>
   );
 }
@@ -147,8 +131,21 @@ function OpenWeek({ week, prevWeek }: { week: string; prevWeek: string | null })
   const set = (key: string, patch: Partial<Draft>) => setDrafts((list) => list!.map((d) => (d.key === key ? { ...d, ...patch } : d)));
   const chosen = (drafts ?? []).filter((d) => d.include);
   const carried = chosen.reduce((s, d) => s + Math.max(Number(d.carried) || 0, 0), 0);
-  const perWeek = chosen.filter((d) => !d.stopped).reduce((s, d) => s + (Number(d.daily_rate) || 0) * 7, 0);
+  // The week's goal: each driving car's daily amount for every day it works this week.
+  const daysIn = (d: Draft) => (d.joined_on && d.joined_on > week ? Math.max(7 - Math.round((Date.parse(d.joined_on) - Date.parse(week)) / 864e5), 0) : 7);
+  const driving = chosen.filter((d) => !d.stopped);
+  const perWeek = driving.reduce((s, d) => s + (Number(d.daily_rate) || 0) * daysIn(d), 0);
   const problems = chosen.filter((d) => !(Number(d.daily_rate) > 0));
+  // The company cars (CEVR): expected at their average of the four weeks before; fixed when the week opens.
+  const companyGoal = useQuery({
+    queryKey: ['recovery-company-goal', week],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('recovery_company_goal_of', { p_week: week });
+      if (error) throw error;
+      const g = ((data ?? []) as { goal: number; cars: number }[])[0];
+      return { goal: Number(g?.goal ?? 0), cars: Number(g?.cars ?? 0) };
+    },
+  }).data;
 
   const confirm = async () => {
     setSaving(true); setError('');
@@ -180,10 +177,12 @@ function OpenWeek({ week, prevWeek }: { week: string; prevWeek: string | null })
         </p>
       </div>
 
-      <StatGrid cols={3}>
+      <StatGrid cols={4}>
         <StatCard label="Drivers this week" value={chosen.length} />
         <StatCard label="Carried in" value={rwf(carried)} tone={carried ? 'attention' : undefined} sub="Owed from before" />
-        <StatCard label="This week at full payment" value={rwf(perWeek)} sub="Every driver, 7 days" />
+        <StatCard label="Drivers' daily payments" value={rwf(perWeek)} sub={`${driving.length} cars × their daily amount, every day they work`} />
+        <StatCard label="This week's goal" value={rwf(perWeek + (companyGoal?.goal ?? 0))}
+          sub={companyGoal?.goal ? `With ${rwf(companyGoal.goal)} from the ${companyGoal.cars} company cars (their 4-week average)` : 'The drivers\' daily payments'} />
       </StatGrid>
 
       <Box padded={false} title="Drivers" right={<button className="btn-secondary" onClick={() => setAdding(true)}><UserPlus size={14} /> Add a driver</button>}>
@@ -374,7 +373,8 @@ export function WeekDriverModal({ week, row, name, drivers, cars, onClose }: { w
 
 // ------------------------------------------------------------ closing
 
-function CloseWeek({ week }: { week: string }) {
+function CloseWeek({ meta }: { meta: RecoveryWeek }) {
+  const week = meta.week_start;
   const qc = useQueryClient();
   const access = useAccess();
   const { data, isLoading } = useRecoveryWeek(week);
@@ -382,6 +382,7 @@ function CloseWeek({ week }: { week: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const lines = useMemo(() => (data ? weekLines(data) : []), [data]);
+  const { data: companies } = useCompanyWeek(week);
   if (isLoading || !data) return <div className="skeleton h-40 rounded-card" />;
 
   const early = todayStr() < weekEnd(week);
@@ -393,11 +394,14 @@ function CloseWeek({ week }: { week: string }) {
   const fines = data.fines.filter((f) => f.left > 0);
   const margin = collected - data.ownerPayouts;
   const canReopenPrev = access.isMd;
+  const companyEarned = (companies ?? []).reduce((a, c) => a + c.earned, 0);
 
   const close = async () => {
     setBusy(true); setError('');
     const rows = lines.map((l) => ({ driver_id: l.dw.driver_id, closing_balance: l.money.closing, closing: { expected: l.money.expected, paid: l.money.paid, days_paid: l.money.daysPaid, days_due: l.money.daysDue, carried: Number(l.dw.carried) } }));
-    const summary = { collected, owed, drivers: lines.length, joined: joined.length, left: left.length, fines_unpaid: fines.reduce((s, f) => s + f.left, 0), owner_payouts: data.ownerPayouts, margin };
+    const summary = { collected, owed, drivers: lines.length, joined: joined.length, left: left.length, fines_unpaid: fines.reduce((s, f) => s + f.left, 0), owner_payouts: data.ownerPayouts, margin,
+      goal: Number(meta.goal ?? 0), goal_now: lines.reduce((s, l) => s + l.money.expected, 0), collected_old: lines.reduce((s, l) => s + l.money.paidBalance, 0),
+      company_goal: Number(meta.company_goal ?? 0), company_earned: companyEarned };
     const { error } = await supabase.rpc('recovery_close_week', { p_week: week, p_rows: rows, p_summary: summary, p_note: note.trim() || null });
     setBusy(false);
     if (error) { setError(error.message); return; }
@@ -410,6 +414,7 @@ function CloseWeek({ week }: { week: string }) {
         <p className="text-h3 font-semibold">Close the week of {weekName(week)}</p>
         <p className="text-body text-fg-muted mt-0.5">What each driver owes at the end of Saturday is carried into the next week.{early && ` The week can be closed from Saturday ${weekEnd(week)}.`}</p>
       </div>
+      <GoalPanel meta={meta} lines={lines} companies={companies ?? []} />
       <StatGrid cols={4}>
         <StatCard label="Collected" value={rwf(collected)} />
         <StatCard label="Owed at the end" value={rwf(owed)} tone={owed ? 'danger' : 'success'} sub={`${lines.filter((l) => l.money.closing > 0).length} drivers`} />
@@ -465,5 +470,143 @@ function CloseWeek({ week }: { week: string }) {
         {canReopenPrev && <p className="text-caption text-fg-subtle flex items-center gap-1"><Unlock size={12} /> A closed week can be reopened by the MD from its page.</p>}
       </div>
     </div>
+  );
+}
+
+// ------------------------------------------------------------ the week's goal
+
+const pctOf = (a: number, b: number) => (b > 0 ? Math.round((a / b) * 100) : 0);
+
+/** The goal set when the week opened, against what has come in: the drivers' daily payments and the company cars (CEVR). */
+function GoalPanel({ meta, lines, companies }: { meta: RecoveryWeek; lines: WeekLine[]; companies: CompanyWeek[] }) {
+  const week = meta.week_start;
+  const today = todayStr();
+  const goalNow = lines.reduce((s, l) => s + l.money.expected, 0);
+  const driversGoal = Number(meta.goal ?? 0) || goalNow;
+  const dueToDate = lines.reduce((s, l) => s + l.money.expectedToDate, 0);
+  const collected = lines.reduce((s, l) => s + l.money.paid, 0);
+  const old = lines.reduce((s, l) => s + l.money.paidBalance, 0);
+  const companyGoal = Number(meta.company_goal ?? 0);
+  const earned = companies.reduce((s, c) => s + c.earned, 0);
+  const target = driversGoal + companyGoal;
+  const got = collected + earned;
+  const p = pctOf(got, target);
+  const daysGone = Math.min(Math.max(Math.round((Date.parse(today) - Date.parse(week)) / 864e5), 0), 7);
+  const ended = today > weekEnd(week);
+  const cars = meta.goal_cars ?? lines.filter((l) => !l.dw.left_on || l.dw.left_on >= week).length;
+  const part = (icon: React.ReactNode, title: string, sub: React.ReactNode, aim: number, have: number, haveSub: React.ReactNode) => {
+    const q = pctOf(have, aim);
+    return (
+      <div className="rounded-lg bg-inset px-3 py-2.5 space-y-1.5">
+        <div className="flex items-start gap-2">
+          {icon}
+          <div className="flex-1 min-w-0"><p className="font-semibold text-body">{title}</p><p className="text-caption text-fg-muted">{sub}</p></div>
+          <span className={`text-caption font-semibold tabular-nums ${q >= 100 ? 'text-success' : 'text-fg-muted'}`}>{aim > 0 ? `${q}%` : ''}</span>
+        </div>
+        <div className="h-1.5 rounded-full bg-surface overflow-hidden"><div className={`h-full rounded-full ${q >= 100 ? 'bg-success' : 'bg-accent'}`} style={{ width: `${Math.min(q, 100)}%` }} /></div>
+        <div className="flex justify-between gap-3 text-caption tabular-nums"><span className="text-fg-muted">Expected {rwf(aim)}</span><span className="font-semibold">Got {rwf(have)}</span></div>
+        <p className="text-micro text-fg-subtle tabular-nums">{haveSub}</p>
+      </div>
+    );
+  };
+  return (
+    <div className="card p-4 space-y-3">
+      <div className="flex flex-wrap items-start gap-3">
+        <Target size={20} className="text-accent mt-0.5" />
+        <div className="flex-1 min-w-[200px]">
+          <p className="text-caption uppercase tracking-wide text-fg-subtle font-semibold">This week's goal</p>
+          <p className="text-h2 font-semibold tabular-nums">{rwf(target)}</p>
+          <p className="text-caption text-fg-muted">Set when the week opened: {cars} cars paying daily{companyGoal ? ` and ${meta.company_cars ?? companies.reduce((s, c) => s + c.cars, 0)} working for ${companies.map((c) => c.client).join(', ') || 'a company'}` : ''}.</p>
+        </div>
+        <div className="text-right">
+          <p className="text-caption uppercase tracking-wide text-fg-subtle font-semibold">What we got</p>
+          <p className="text-h2 font-semibold tabular-nums">{rwf(got)}</p>
+          <p className={`text-caption font-semibold ${p >= 100 ? 'text-success' : p >= 80 ? 'text-fg' : 'text-danger'}`}>{p}% of the goal</p>
+        </div>
+      </div>
+      <div className="relative h-3 rounded-full bg-inset overflow-hidden" title={`${p}% of the goal`}>
+        <div className={`absolute inset-y-0 left-0 rounded-full ${p >= 100 ? 'bg-success' : 'bg-accent'}`} style={{ width: `${Math.min(p, 100)}%` }} />
+        {!ended && daysGone > 0 && daysGone < 7 && <div className="absolute inset-y-0 w-0.5 bg-fg/60" style={{ left: `${(daysGone / 7) * 100}%` }} title="Where the week is today" />}
+      </div>
+      <p className="text-caption text-fg-muted tabular-nums">{got >= target ? `${rwf(got - target)} over the goal` : `${rwf(target - got)} still to reach it`}</p>
+      <div className={`grid gap-3 ${companyGoal || companies.length ? 'md:grid-cols-2' : ''}`}>
+        {part(<Car size={16} className="text-fg-muted mt-0.5" />, "Drivers' daily payments", <>{cars} cars × their daily amount{goalNow !== driversGoal ? ` · now ${rwf(goalNow)} with days off, new drivers and stops` : ''}</>,
+          driversGoal, collected, <>{rwf(collected - old)} for this week's days{old ? ` · ${rwf(old)} on old balances` : ''}{!ended ? ` · due by yesterday ${rwf(dueToDate)}` : ''}</>)}
+        {(companyGoal > 0 || companies.length > 0) && part(<Building2 size={16} className="text-fg-muted mt-0.5" />, `Cars working for ${companies.map((c) => c.client).join(', ') || 'companies'}`, 'Expected: their average of the four weeks before',
+          companyGoal, earned, companies.map((c) => `${c.client}: ${c.trips} trips, ${rwf(c.fares)} in fares${c.discount_pct ? ` − ${c.discount_pct}%` : ''} = ${rwf(c.earned)} to bill`).join(' · ') || 'No trips put on a company yet')}
+      </div>
+    </div>
+  );
+}
+
+/** Every week: the goal it opened with, what came in, and the change from the week before. */
+function WeeksCompared({ weeks }: { weeks: RecoveryWeek[] }) {
+  const open = weeks.find((w) => w.status === 'open') ?? null;
+  const { data } = useRecoveryWeek(open?.week_start ?? null);
+  const { data: liveCompanies } = useCompanyWeek(open?.week_start ?? null);
+  const live = useMemo(() => (data ? weekLines(data) : null), [data]);
+  const rows = weeks.map((w) => {
+    const s = (w.summary ?? {}) as WeekSummary;
+    const isLive = w.status === 'open' && live;
+    const collected = isLive ? live.reduce((a, l) => a + l.money.paid, 0) : Number(s.collected ?? 0);
+    const driversGoal = Number(w.goal ?? s.goal ?? 0) || (isLive ? live.reduce((a, l) => a + l.money.expected, 0) : Number(s.goal_now ?? 0));
+    const companyGoal = Number(w.company_goal ?? s.company_goal ?? 0);
+    // A week closed before company cars counted: what it billed is filled in by the closing refresh; until then, none.
+    const company = isLive ? (liveCompanies ?? []).reduce((a, c) => a + c.earned, 0) : Number(s.company_earned ?? 0);
+    return { w, s, goal: driversGoal + companyGoal, collected: collected + company, company, companyGoal, cars: (w.goal_cars ?? s.drivers ?? 0) + (w.company_cars ?? 0), owed: isLive ? null : s.owed ?? 0 };
+  });
+  return (
+    <Box title="Week by week" icon={Target} padded={false}>
+      <div className="overflow-x-auto">
+        <table className="w-full text-body">
+          <thead className="text-caption text-fg-subtle">
+            <tr className="border-b border-line">
+              <th className="px-4 py-2 text-left font-semibold">Week</th>
+              <th className="px-2 py-2 text-right font-semibold">Cars</th>
+              <th className="px-2 py-2 text-right font-semibold">Goal</th>
+              <th className="px-2 py-2 text-right font-semibold">What we got</th>
+              <th className="px-2 py-2 text-right font-semibold hidden lg:table-cell">of it, company cars</th>
+              <th className="px-2 py-2 text-left font-semibold w-40">Of the goal</th>
+              <th className="px-2 py-2 text-right font-semibold">vs week before</th>
+              <th className="px-4 py-2 text-right font-semibold hidden md:table-cell">Owed at the end</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-line">
+            {rows.map((r, i) => {
+              const prev = rows[i + 1];
+              const p = pctOf(r.collected, r.goal);
+              const diff = prev ? r.collected - prev.collected : null;
+              return (
+                <tr key={r.w.week_start}>
+                  <td className="px-4 py-2.5">
+                    <Link to={`/recovery?week=${r.w.week_start}`} className="font-medium hover:underline">{weekName(r.w.week_start)}</Link>
+                    <span className="ml-2">{r.w.status === 'open' ? <Label tone="success">Open</Label> : <Label icon={Lock}>Closed</Label>}</span>
+                  </td>
+                  <td className="px-2 py-2.5 text-right tabular-nums">{r.cars || '—'}</td>
+                  <td className="px-2 py-2.5 text-right tabular-nums">{r.goal ? rwf(r.goal) : '—'}</td>
+                  <td className="px-2 py-2.5 text-right tabular-nums font-semibold">{rwf(r.collected)}{r.w.status === 'open' && <p className="text-micro text-fg-subtle font-normal">so far</p>}</td>
+                  <td className="px-2 py-2.5 text-right tabular-nums hidden lg:table-cell text-fg-muted">{r.company || r.companyGoal ? <>{rwf(r.company)}<p className="text-micro text-fg-subtle">of {rwf(r.companyGoal)} expected</p></> : '—'}</td>
+                  <td className="px-2 py-2.5">
+                    {r.goal > 0 ? (
+                      <div className="flex items-center gap-2">
+                        <div className="flex-1 h-2 rounded-full bg-inset overflow-hidden"><div className={`h-full rounded-full ${p >= 100 ? 'bg-success' : 'bg-accent'}`} style={{ width: `${Math.min(p, 100)}%` }} /></div>
+                        <span className={`text-caption tabular-nums w-10 text-right ${p >= 100 ? 'text-success' : p < 80 && r.w.status === 'closed' ? 'text-danger' : 'text-fg-muted'}`}>{p}%</span>
+                      </div>
+                    ) : <span className="text-fg-subtle">—</span>}
+                  </td>
+                  <td className="px-2 py-2.5 text-right tabular-nums whitespace-nowrap">
+                    {diff === null || r.w.status === 'open' ? <span className="text-fg-subtle">—</span> : (
+                      <span className={`inline-flex items-center gap-1 ${diff >= 0 ? 'text-success' : 'text-danger'}`}>{diff >= 0 ? <TrendingUp size={13} /> : <TrendingDown size={13} />}{diff >= 0 ? '+' : '−'}{rwf(Math.abs(diff))}</span>
+                    )}
+                  </td>
+                  <td className="px-4 py-2.5 text-right tabular-nums hidden md:table-cell">{r.owed === null ? <span className="text-fg-subtle">—</span> : rwf(r.owed)}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <p className="px-4 py-2 text-micro text-fg-subtle border-t border-line">The goal is set when a week opens: every car's daily amount for each day it works that week, plus what the cars working for a company (CEVR) are expected to bill, the average of the four weeks before. What we got counts every driver payment of the week (old balances too) and the company's trips of the week, at the fare less its discount. Weeks opened before 14 Dec 2026 got their goal from their cars as they stood that day.</p>
+    </Box>
   );
 }
