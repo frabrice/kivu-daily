@@ -308,7 +308,9 @@ export type DriverFineKind = 'fine' | 'damage' | 'advance' | 'other';
 
 export interface DriverFine {
   id: string;
-  driver_id: string;
+  /** null when the company pays it (charged_to 'company'). */
+  driver_id: string | null;
+  charged_to?: 'driver' | 'company';
   vehicle_id: string | null;
   kind: DriverFineKind;
   amount: number;

@@ -27,7 +27,7 @@ function useFleetCore() {
         supabase.from('drivers').select('*, pauses:driver_pauses(*)'),
         supabase.from('vehicles').select('id, plate_number, rura_license_expiry_date'),
         supabase.from('driver_deposits').select('driver_id, amount, paid_date, created_at, status'),
-        supabase.from('driver_fines').select('id, amount, fine_date'),
+        supabase.from('driver_fines').select('id, amount, fine_date').not('driver_id', 'is', null),
         supabase.from('driver_fine_payments').select('fine_id, amount'),
       ]);
       return { drivers: (d.data as Driver[]) ?? [], vehicles: (v.data as Vehicle[]) ?? [], deposits: (dep.data as DriverDeposit[]) ?? [], fines: (f.data as { id: string; amount: number; fine_date: string }[]) ?? [], finePays: (fp.data as { fine_id: string; amount: number }[]) ?? [] };

@@ -78,7 +78,7 @@ export default function CarEntity({ id, mode }: EntityViewProps) {
 
   const timeline: TimelineItem[] = [
     ...tx.map((x) => ({ id: `t${x.id}`, at: x.created_at ?? x.transaction_date, icon: Banknote, tone: (x.direction === 'in' ? 'success' : 'neutral') as TimelineItem['tone'], title: <>{TYPE_META[x.type]?.label ?? x.type}: <b>{rwf(x.amount)}</b> · {x.status}</>, body: x.description ?? undefined })),
-    ...fines.filter((f) => f.vehicle_id === id).map((f) => ({ id: `f${f.id}`, at: f.created_at, icon: FileWarning, tone: 'danger' as const, title: <>Fine {rwf(f.amount)}{f.driver ? <> · <EntityLink type="driver" id={f.driver_id} label={f.driver.full_name} /></> : null}</>, body: f.reason ?? undefined })),
+    ...fines.filter((f) => f.vehicle_id === id).map((f) => ({ id: `f${f.id}`, at: f.created_at, icon: FileWarning, tone: 'danger' as const, title: <>Fine {rwf(f.amount)}{f.driver && f.driver_id ? <> · <EntityLink type="driver" id={f.driver_id} label={f.driver.full_name} /></> : f.charged_to === 'company' ? ' · company pays' : null}</>, body: f.reason ?? undefined })),
     ...onCar.flatMap((d) => (d.pauses ?? []).map((p) => ({ id: `p${p.id}`, at: p.created_at, icon: Wrench, tone: 'accent' as const, title: <><EntityLink type="driver" id={d.id} label={d.full_name} /> off: {PAUSE_REASON_LABEL[p.reason]}</>, body: `${formatDateLabelSafe(p.start_date)}${p.end_date ? ` → ${formatDateLabelSafe(p.end_date)}` : ' (open)'}` }))),
   ].sort((a, b) => b.at.localeCompare(a.at)).slice(0, mode === 'peek' ? 8 : 40);
 

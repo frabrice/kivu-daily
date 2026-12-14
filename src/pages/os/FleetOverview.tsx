@@ -51,7 +51,7 @@ export default function FleetOverview() {
   const recent: TimelineItem[] = [
     ...deposits.slice(0, 40).map((x) => ({ id: `d${x.id}`, at: x.created_at, icon: Banknote, tone: (x.status === 'pending' ? 'attention' : 'success') as TimelineItem['tone'], title: <>{(() => { const d = drivers.find((y) => y.id === x.driver_id); return d ? <EntityLink type="driver" id={d.id} label={d.full_name} /> : 'A driver'; })()} paid <b>{rwf(Number(x.amount))}</b></> })),
     ...drivers.flatMap((d) => (d.pauses ?? []).map((p) => ({ id: `p${p.id}`, at: p.created_at, icon: CalendarOff, tone: 'accent' as const, title: <><EntityLink type="driver" id={d.id} label={d.full_name} /> off: {PAUSE_REASON_LABEL[p.reason]}</> }))),
-    ...fines.slice(0, 20).map((f) => ({ id: `f${f.id}`, at: f.created_at, icon: Gavel, tone: 'danger' as const, title: <>{f.driver ? <EntityLink type="driver" id={f.driver_id} label={f.driver.full_name} /> : 'A driver'} fined <b>{rwf(f.amount)}</b></> })),
+    ...fines.slice(0, 20).map((f) => ({ id: `f${f.id}`, at: f.created_at, icon: Gavel, tone: 'danger' as const, title: <>{f.driver && f.driver_id ? <EntityLink type="driver" id={f.driver_id} label={f.driver.full_name} /> : f.charged_to === 'company' ? 'The company' : 'A driver'} fined <b>{rwf(f.amount)}</b></> })),
   ].filter((x) => showMoney || x.id.startsWith('p')).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 12);
 
   return (

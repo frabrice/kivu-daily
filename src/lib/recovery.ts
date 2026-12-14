@@ -227,7 +227,7 @@ export function useRecoveryWeek(week: string | null) {
         supabase.from('vehicles').select('id, plate_number').order('plate_number'),
         supabase.from('driver_deposits').select('id, driver_id, amount, paid_date, payment_method, bank_name, status, covers, created_at').gte('paid_date', week!).lte('paid_date', we),
         supabase.from('recovery_day_notes').select('driver_id, day, kind, reason, charged').gte('day', week!).lte('day', we),
-        supabase.from('driver_fines').select('id, driver_id, amount, fine_date, reason, kind'),
+        supabase.from('driver_fines').select('id, driver_id, amount, fine_date, reason, kind').not('driver_id', 'is', null),
         supabase.from('driver_fine_payments').select('fine_id, amount'),
         supabase.from('finance_transactions').select('amount, status').eq('type', 'vehicle_owner_payment').eq('system_generated', true).gte('transaction_date', week!).lte('transaction_date', we),
         supabase.from('recovery_adjustments').select('*').eq('week_start', week!).order('requested_at', { ascending: false }),

@@ -36,7 +36,7 @@ export function useDriverAdjustExtras() {
 
 // Anything someone other than the MD recorded, waiting for the MD.
 export type PendingKind = 'deposit' | 'fine' | 'fine_payment' | 'adjustment';
-export interface PendingItem { kind: PendingKind; id: string; driverId: string; date: string; amount: number; what: string; by: string | null }
+export interface PendingItem { kind: PendingKind; id: string; driverId: string | null; date: string; amount: number; what: string; by: string | null }
 
 export function pendingItems(drivers: Driver[], deposits: DriverDeposit[], fines: DriverFine[], finePayments: DriverFinePayment[]): PendingItem[] {
   const fineById = new Map(fines.map((f) => [f.id, f]));

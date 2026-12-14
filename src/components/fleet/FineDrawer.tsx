@@ -30,6 +30,8 @@ export default function FineDrawer({
   const { profile } = useAuth();
   const [editing, setEditing] = useState(startEditing && canEdit);
   const [driverId, setDriverId] = useState(fine?.driver_id ?? '');
+  // Who pays: a driver, or Kivu Ride itself (not counted in any driver's money).
+  const [onCompany, setOnCompany] = useState(fine?.charged_to === 'company');
   const [vehicleId, setVehicleId] = useState(fine?.vehicle_id ?? '');
   // A fine, damage, an advance or other money owed; only a traffic fine needs the car.
   const [kind, setKind] = useState<DriverFineKind>(fine?.kind ?? 'fine');
@@ -49,11 +51,12 @@ export default function FineDrawer({
 
   const save = async () => {
     const numAmount = Number(amount);
-    if (!driverId || (needsCar && !vehicleId) || !numAmount || numAmount <= 0 || !fineDate) return;
+    if ((!onCompany && !driverId) || (needsCar && !vehicleId) || !numAmount || numAmount <= 0 || !fineDate) return;
     setSaving(true);
     setError('');
     const payload = {
-      driver_id: driverId,
+      driver_id: onCompany ? null : driverId,
+      charged_to: onCompany ? 'company' : 'driver',
       vehicle_id: vehicleId || null,
       kind,
       amount: numAmount,
@@ -80,7 +83,7 @@ export default function FineDrawer({
   };
 
   return (
-    <Modal open onClose={onClose} title={fine ? `${fine.amount.toLocaleString()} RWF · ${fineKindLabel(fine.kind).toLowerCase()}` : 'Add Fine'} subtitle={fine ? timeAgo(fine.updated_at) + ' updated' : 'Amount, date, driver, and the car that was fined'} maxWidth="max-w-md">
+    <Modal open onClose={onClose} title={fine ? `${fine.amount.toLocaleString()} RWF · ${fineKindLabel(fine.kind).toLowerCase()}` : 'Add Fine'} subtitle={fine ? timeAgo(fine.updated_at) + ' updated' : 'Amount, date, who pays (a driver or the company), and the car'} maxWidth="max-w-md">
       <div className="space-y-3">
         {fine?.status === 'pending' && <p className="text-caption text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-500/10 rounded-lg px-3 py-2">{AWAITING_MD}: it counts already; the MD confirms it in Driver Adjust.</p>}
         <div>
@@ -100,12 +103,24 @@ export default function FineDrawer({
           </div>
         </div>
         <div>
-          <label className="block text-caption font-medium mb-1.5 text-fg-muted">Driver</label>
-          <select value={driverId} onChange={(e) => setDriverId(e.target.value)} disabled={!editing} className="input">
-            <option value="">Select a driver</option>
-            {drivers.map((d) => <option key={d.id} value={d.id}>{d.full_name}</option>)}
-          </select>
+          <label className="block text-caption font-medium mb-1.5 text-fg-muted">Who pays it</label>
+          <div className="grid grid-cols-2 gap-1.5">
+            {([[false, 'A driver'], [true, 'The company (Kivu Ride)']] as const).map(([v, l]) => (
+              <button key={l} type="button" disabled={!editing} onClick={() => setOnCompany(v)}
+                className={`h-9 rounded-lg border text-body ${onCompany === v ? 'border-accent bg-accent-muted/50 font-medium' : 'border-line hover:bg-hover'}`}>{l}</button>
+            ))}
+          </div>
+          {onCompany && <p className="text-micro text-fg-subtle mt-1">Recorded for the company: it is not added to any driver's money.</p>}
         </div>
+        {!onCompany && (
+          <div>
+            <label className="block text-caption font-medium mb-1.5 text-fg-muted">Driver</label>
+            <select value={driverId ?? ''} onChange={(e) => setDriverId(e.target.value)} disabled={!editing} className="input">
+              <option value="">Select a driver</option>
+              {drivers.map((d) => <option key={d.id} value={d.id}>{d.full_name}</option>)}
+            </select>
+          </div>
+        )}
         <div>
           <label className="block text-caption font-medium mb-1.5 text-fg-muted">{needsCar ? 'Car Fined' : 'Car (optional)'}</label>
           <select value={vehicleId} onChange={(e) => setVehicleId(e.target.value)} disabled={!editing} className="input">
@@ -166,7 +181,7 @@ export default function FineDrawer({
             ) : <span />}
             <div className="flex gap-2">
               <button onClick={() => (fine ? setEditing(false) : onClose())} className="btn-ghost">Cancel</button>
-              <button onClick={save} disabled={saving || !driverId || (needsCar && !vehicleId) || !Number(amount) || !fineDate} className="btn-primary disabled:opacity-50">
+              <button onClick={save} disabled={saving || (!onCompany && !driverId) || (needsCar && !vehicleId) || !Number(amount) || !fineDate} className="btn-primary disabled:opacity-50">
                 {saving ? 'Saving…' : fine ? 'Save Changes' : 'Add Fine'}
               </button>
             </div>

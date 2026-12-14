@@ -38,7 +38,7 @@ function FleetFinesPageView({ data }: { data: ReturnType<typeof useFleetData> })
     const q = search.trim().toLowerCase();
     if (!q) return fines;
     return fines.filter((f) =>
-      f.driver?.full_name.toLowerCase().includes(q) || f.vehicle?.plate_number.toLowerCase().includes(q)
+      f.driver?.full_name.toLowerCase().includes(q) || (f.charged_to === 'company' && 'company kivu ride'.includes(q)) || f.vehicle?.plate_number.toLowerCase().includes(q)
     );
   }, [fines, search]);
 
@@ -55,7 +55,7 @@ function FleetFinesPageView({ data }: { data: ReturnType<typeof useFleetData> })
       <div className="flex items-center justify-between flex-wrap gap-2.5">
         <div>
           <h2 className="text-base font-semibold flex items-center gap-2"><Receipt size={16} className="text-blue-600 dark:text-blue-300" /> Fines</h2>
-          <p className="text-caption text-fg-subtle mt-0.5">Traffic and disciplinary fines logged against a driver and the car involved.</p>
+          <p className="text-caption text-fg-subtle mt-0.5">Traffic and disciplinary fines, on a driver or on the company, with the car involved.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <ViewToggle value={view} onChange={setView} />
@@ -92,7 +92,7 @@ function FleetFinesPageView({ data }: { data: ReturnType<typeof useFleetData> })
                     canEdit={canEdit}
                   />
                 </div>
-                <p className="text-caption text-fg-muted ">{f.driver?.full_name ?? 'Unknown driver'}</p>
+                <p className="text-caption text-fg-muted ">{f.charged_to === 'company' ? <span className="font-medium">Company pays (Kivu Ride)</span> : f.driver?.full_name ?? 'Unknown driver'}</p>
                 <p className="text-micro text-fg-subtle flex items-center gap-1 mt-0.5">
                   <Car size={10} /> {f.vehicle?.plate_number ?? 'No vehicle on file'}
                 </p>
@@ -143,7 +143,7 @@ function FleetFinesPageView({ data }: { data: ReturnType<typeof useFleetData> })
             {
               key: 'driver', header: 'Driver',
               cell: (f) => (
-                <Main title={f.driver ? <span onClick={(e) => e.stopPropagation()}><EntityLink type="driver" id={f.driver_id} label={f.driver.full_name} /></span> : 'Unknown'}
+                <Main title={f.charged_to === 'company' ? 'Company pays (Kivu Ride)' : f.driver && f.driver_id ? <span onClick={(e) => e.stopPropagation()}><EntityLink type="driver" id={f.driver_id} label={f.driver.full_name} /></span> : 'Unknown'}
                   sub={<>{f.vehicle && f.vehicle_id ? <span onClick={(e) => e.stopPropagation()}><EntityLink type="car" id={f.vehicle_id} label={f.vehicle.plate_number} className="font-mono" /></span> : 'No car'} · {formatDateLabelSafe(f.fine_date)}</>}
                   tags={f.status === 'pending' ? <Label tone="attention">{AWAITING_MD}</Label> : undefined} />
               ),
