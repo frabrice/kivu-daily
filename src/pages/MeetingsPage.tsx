@@ -182,20 +182,15 @@ function MeetingDetailDrawer({ meeting, canEdit, onClose, onEdit }: { meeting: M
     if (!taskTitle.trim() || !profile) return;
     setSaving(true);
     const targetUser = isMD ? assigneeId || profile.id : profile.id;
-    await supabase.from('tasks').insert({
+    const { data: made } = await supabase.from('tasks').insert({
       user_id: targetUser,
       title: taskTitle.trim(),
       date: todayStr(),
       source_meeting_id: meeting.id,
       assigned_by: targetUser !== profile.id ? profile.id : null,
-    });
-    if (targetUser !== profile.id) {
-      await supabase.from('notifications').insert({
-        user_id: targetUser,
-        type: 'task_assigned',
-        message: `A task was created from the meeting "${meeting.title}": "${taskTitle.trim()}"`,
-      });
-    }
+    }).select('id').single();
+    // The server writes the "you have a new task" note from the task itself.
+    if (made && targetUser !== profile.id) await supabase.rpc('notify_task_assigned', { p_task: made.id });
     setSaving(false);
     setSaved(true);
     setTaskTitle('');

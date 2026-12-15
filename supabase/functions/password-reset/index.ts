@@ -22,8 +22,10 @@ Deno.serve(async (req) => {
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(addr)) return json({ error: "Type a valid email." }, 400);
 
     const appUrl = (Deno.env.get("APP_URL") || "https://kivu-daily.vercel.app").replace(/\/$/, "");
-    // Only send people back to Kivu Daily itself (or a local copy while building it).
-    const back = typeof redirect_to === "string" && (redirect_to.startsWith(appUrl) || /^https:\/\/kivu-daily[\w-]*\.vercel\.app/.test(redirect_to) || /^http:\/\/localhost:\d+/.test(redirect_to)) ? redirect_to : `${appUrl}/`;
+    // Only send people back to Kivu Daily itself (or a local copy while building
+    // it): the exact address, so a look-alike site can never receive the link.
+    const origin = (() => { try { return new URL(String(redirect_to)).origin; } catch { return ""; } })();
+    const back = typeof redirect_to === "string" && (origin === new URL(appUrl).origin || /^http:\/\/localhost:\d+$/.test(origin)) ? redirect_to : `${appUrl}/`;
 
     const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false, autoRefreshToken: false } });
     const { data: prof } = await admin.from("profiles").select("id, full_name, is_active").ilike("email", addr).maybeSingle();

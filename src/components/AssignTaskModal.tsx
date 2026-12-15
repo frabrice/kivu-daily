@@ -33,23 +33,20 @@ export default function AssignTaskModal({ open, onClose, employees, onAssigned }
     if (!title.trim() || !userId) return;
     setLoading(true);
     setError('');
-    const { error: insertError } = await supabase.from('tasks').insert({
+    const { data: made, error: insertError } = await supabase.from('tasks').insert({
       user_id: userId,
       title: title.trim(),
       description: description.trim() || null,
       date,
       assigned_by: profile!.id,
-    });
+    }).select('id').single();
     if (insertError) {
       setError(insertError.message);
       setLoading(false);
       return;
     }
-    await supabase.from('notifications').insert({
-      user_id: userId,
-      type: 'task_assigned',
-      message: `${profile?.full_name ?? 'Administration'} assigned you a task: "${title.trim()}"`,
-    });
+    // The server writes the "you have a new task" note from the task itself.
+    if (made && userId !== profile!.id) await supabase.rpc('notify_task_assigned', { p_task: made.id });
     setLoading(false);
     reset();
     onAssigned?.();
