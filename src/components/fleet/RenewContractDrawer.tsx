@@ -25,8 +25,8 @@ const CHOICES: { key: Choice; model: DriverModel; seat: DriverShift; label: stri
 // a new first payment and/or credit carried from days they had already
 // paid for, car/shift/rest day, and what changed. Shows when they'll be
 // paid through and their next payment before saving.
-export default function RenewContractDrawer({ driver, drivers, vehicles, deposits, contractEvents, onClose, onSaved }: {
-  driver: Driver; drivers: Driver[]; vehicles: Vehicle[]; deposits: DriverDeposit[]; contractEvents: DriverContractEvent[]; onClose: () => void; onSaved: () => void;
+export default function RenewContractDrawer({ driver, drivers, vehicles, deposits, contractEvents, initialVehicleId, onClose, onSaved }: {
+  driver: Driver; drivers: Driver[]; vehicles: Vehicle[]; deposits: DriverDeposit[]; contractEvents: DriverContractEvent[]; initialVehicleId?: string; onClose: () => void; onSaved: () => void;
 }) {
   const lastEnd = useMemo(() => contractEvents.filter((e) => e.driver_id === driver.id && e.event_type === 'ended').sort((a, b) => b.event_date.localeCompare(a.event_date))[0] ?? null, [contractEvents, driver.id]);
   const myDeposits = useMemo(() => deposits.filter((d) => d.driver_id === driver.id), [deposits, driver.id]);
@@ -45,7 +45,7 @@ export default function RenewContractDrawer({ driver, drivers, vehicles, deposit
   const picked = CHOICES.find((c) => c.key === choice)!;
   const shift = picked.seat;
   const terms = DRIVER_MODELS[picked.model];
-  const [vehicleId, setVehicleId] = useState('');
+  const [vehicleId, setVehicleId] = useState(initialVehicleId ?? '');
   const [restDay, setRestDay] = useState<DriverRestDay | ''>(driver.rest_day ?? '');
   const [paidFirst, setPaidFirst] = useState(true);
   const [firstAmount, setFirstAmount] = useState(String(modelWeekly('one_shift')));

@@ -57,6 +57,7 @@ export default function CarDriverHistory({ carId, drivers, vehicles, contractEve
                   {formatDateLabelSafe(r.from_date)} → {to ? formatDateLabelSafe(to) : 'now'} · {days} day{days === 1 ? '' : 's'}
                   {d && (model ? ` · ${model.label}${d.model === 'one_shift' && d.shift ? ` (${driverShiftShort(d)})` : ''}` : '')}
                 </p>
+                {to && !next && !ended && r.note && <p className="text-caption text-fg-subtle">{r.note}</p>}
                 {to && (next || ended) && (
                   <p className="text-caption text-fg-subtle">
                     {ended ? `Contract ended${ended.reason ? `: ${ended.reason}` : ''}` : next ? <>Moved to <EntityLink type="car" id={next.vehicle_id!} label={plate(next.vehicle_id) ?? 'another car'} /></> : null}

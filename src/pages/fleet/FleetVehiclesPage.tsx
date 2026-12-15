@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react';
 import { Pager, usePaged } from '../../ui/Pager';
-import { Search, Plus, Car, ShieldCheck, ShieldAlert, Smartphone, FileCheck2, FileSignature, Receipt, Wallet, UserRound, UserPlus, Wrench, Moon, Search as SearchIcon, MoreHorizontal, Check, Settings2, BatteryWarning, AlertTriangle, StopCircle, Building2 } from 'lucide-react';
+import { Search, Plus, Car, ShieldCheck, ShieldAlert, Smartphone, FileCheck2, FileSignature, Receipt, Wallet, UserRound, UserPlus, Wrench, Moon, Search as SearchIcon, MoreHorizontal, Check, Settings2, BatteryWarning, AlertTriangle, StopCircle, Building2, UserMinus, ExternalLink, RotateCcw } from 'lucide-react';
 import Modal from '../../components/Modal';
 import DateInput from '../../components/DateInput';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -21,6 +21,10 @@ import { usePeek } from '../../os/peek';
 import ExportButton from '../../components/fleet/ExportButton';
 import { missingInspection, useLegalDocs } from '../../lib/legalDocs';
 import { Label, StatCard } from '../../ui/kit';
+import { Popover, MenuItem, MenuDivider, MenuLabel } from '../../ui/Popover';
+import RenewContractDrawer from '../../components/fleet/RenewContractDrawer';
+import { useNavigate } from 'react-router-dom';
+import { useAccess } from '../../os/access';
 
 interface VehicleDrawerState { vehicle: Vehicle | null; startEditing: boolean }
 
@@ -38,14 +42,34 @@ function FleetVehiclesPageView({ data }: { data: ReturnType<typeof useFleetData>
   const { profile } = useAuth();
   const peek = usePeek();
   const qc = useQueryClient();
-  const { drivers, vehicles, fines, finePayments, loading, reload } = data;
+  const { drivers, vehicles, fines, finePayments, deposits, contractEvents, loading, reload } = data;
+  const nav = useNavigate();
   const canEdit = canEditFleet(profile);
+  // Taking a driver off a car: Fleet, IT and the Recovery team (Finance, or anyone with Recovery access).
+  const a = useAccess();
+  const canRemove = canEdit || a.in('fleet', 'finance', 'it') || a.grants.has('recovery');
   const [view, setView] = useState<ViewMode>('table');
   const [search, setSearch] = useState('');
   const [vehicleDrawer, setVehicleDrawer] = useState<VehicleDrawerState | null>(null);
   // Put a driver on a car / say why it has none.
   const [assigning, setAssigning] = useState<Vehicle | null>(null);
   const [explaining, setExplaining] = useState<Vehicle | null>(null);
+  // Take a driver off a car; start a new contract for a past driver, on a car.
+  const [removing, setRemoving] = useState<{ driver: Driver; car: Vehicle } | null>(null);
+  const [renewing, setRenewing] = useState<{ driver: Driver; carId: string } | null>(null);
+  // The ⋯ menu next to a driver on a car.
+  const driverMenu = (d: Driver, v: Vehicle) => canRemove && (
+    <span onClick={(e) => e.stopPropagation()} className="shrink-0">
+      <Popover placement="bottom-end" width={240} trigger={<button className="btn-ghost h-7 w-7 p-0 justify-center" aria-label={`More for ${d.full_name}`}><MoreHorizontal size={15} /></button>}>
+        {(close) => <div className="py-1">
+          <MenuLabel>{d.full_name.split(' ')[0]} on {v.plate_number}</MenuLabel>
+          <MenuItem icon={ExternalLink} label="Open the driver" onClick={() => { close(); nav(`/fleet/drivers/${d.id}`); }} />
+          <MenuDivider />
+          <MenuItem icon={UserMinus} danger label="Remove from this car" onClick={() => { close(); setRemoving({ driver: d, car: v }); }} />
+        </div>}
+      </Popover>
+    </span>
+  );
   const [only, setOnly] = useState<CarState | 'stopped' | null>(null);
   // The companies window: on its own, from a car ("Working for a company"), or open at one company.
   const [companies, setCompanies] = useState<{ forCar?: Vehicle | null; open?: string | null } | null>(null);
@@ -227,10 +251,14 @@ function FleetVehiclesPageView({ data }: { data: ReturnType<typeof useFleetData>
                 <div className="pt-2 border-t border-line-muted space-y-1.5">
                   <StateChip v={v} state={stateOf(v)} company={company.get(v.id)} onClick={canEdit ? () => setExplaining(v) : undefined} />
                   {company.get(v.id) && <p className="text-micro text-fg-muted">{company.get(v.id)!.driver ?? 'No driver named'} · paid monthly · {Number(company.get(v.id)!.fares).toLocaleString('en-US')} in {company.get(v.id)!.trips} trips this week</p>}
-                  {assigned.length > 0 && (
-                    <p className="text-micro text-fg-muted ">
-                      {assigned.map((d) => `${d.full_name} (${driverShiftShort(d)})`).join(' · ')}
-                    </p>
+                  {assigned.map((d) => (
+                    <div key={d.id} className="flex items-center gap-1 text-micro text-fg-muted">
+                      <span className="flex-1 truncate">{d.full_name} ({driverShiftShort(d)})</span>
+                      {driverMenu(d, v)}
+                    </div>
+                  ))}
+                  {!assigned.length && !company.get(v.id) && canEdit && (
+                    <button className="btn-ghost h-7 px-2 text-caption" onClick={(e) => { e.stopPropagation(); setAssigning(v); }}><UserPlus size={13} /> Put a driver on</button>
                   )}
                   {showMoney && assigned.map((d) => { const o = owedNow.owed.get(d.id); return o ? <WeekDots key={d.id} days={o.days} /> : null; })}
                 </div>
@@ -304,6 +332,7 @@ function FleetVehiclesPageView({ data }: { data: ReturnType<typeof useFleetData>
                             <p className="truncate font-medium" onClick={(e) => e.stopPropagation()}><EntityLink type="driver" id={d.id} label={d.full_name} /></p>
                             <p className="text-caption text-fg-muted truncate">{from ? `since ${formatDateLabelSafe(from)}` : 'since —'}{driverShiftShort(d) ? ` · ${driverShiftShort(d)}` : ''}</p>
                           </div>
+                          <span className="ml-auto">{driverMenu(d, v)}</span>
                         </div>
                       );
                     })}
@@ -389,7 +418,12 @@ function FleetVehiclesPageView({ data }: { data: ReturnType<typeof useFleetData>
       ))}
       {showMoney && view === 'table' && <p className="text-caption text-fg-subtle">Driver owes: the balance carried in plus every day up to yesterday ({yesterday}), less what they paid. Today can still be paid until it ends. This week: one square a day from Sunday, green paid, amber part paid, red not paid, grey not charged.</p>}
 
-      {assigning && <AssignDriverModal car={assigning} drivers={drivers} vehicles={vehicles} onClose={() => setAssigning(null)} onDone={() => { setAssigning(null); reload(); since.refresh(); }} />}
+      {assigning && <AssignDriverModal car={assigning} drivers={drivers} vehicles={vehicles} onClose={() => setAssigning(null)} onDone={() => { setAssigning(null); reload(); since.refresh(); qc.invalidateQueries({ queryKey: ['car-driver-history'] }); }}
+        onRenew={(d) => { setRenewing({ driver: d, carId: assigning.id }); setAssigning(null); }} />}
+      {removing && <RemoveDriverModal driver={removing.driver} car={removing.car} since={sinceOf(removing.driver, removing.car.id)} showMoney={showMoney}
+        onClose={() => setRemoving(null)} onDone={() => { setRemoving(null); reload(); since.refresh(); qc.invalidateQueries({ queryKey: ['car-driver-history'] }); }} />}
+      {renewing && <RenewContractDrawer driver={renewing.driver} drivers={drivers} vehicles={vehicles} deposits={deposits} contractEvents={contractEvents} initialVehicleId={renewing.carId}
+        onClose={() => setRenewing(null)} onSaved={() => { setRenewing(null); reload(); since.refresh(); }} />}
       {explaining && <CarStateModal car={explaining} hasDriver={hasDriver(explaining)} company={company.get(explaining.id)}
         onCompany={(open) => { setCompanies({ forCar: explaining, open }); setExplaining(null); }}
         onClose={() => setExplaining(null)} onDone={() => { setExplaining(null); reload(); qc.invalidateQueries({ queryKey: ['company-cars'] }); }} />}
@@ -589,57 +623,127 @@ function CarStateModal({ car, hasDriver, company, onCompany, onClose, onDone }: 
   );
 }
 
-function AssignDriverModal({ car, drivers, vehicles, onClose, onDone }: { car: Vehicle; drivers: Driver[]; vehicles: Vehicle[]; onClose: () => void; onDone: () => void }) {
+function AssignDriverModal({ car, drivers, vehicles, onClose, onDone, onRenew }: { car: Vehicle; drivers: Driver[]; vehicles: Vehicle[]; onClose: () => void; onDone: () => void; onRenew: (d: Driver) => void }) {
   const [q, setQ] = useState('');
   const [pick, setPick] = useState<string | null>(null);
   const [from, setFrom] = useState(todayStr());
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const plate = (id: string | null) => vehicles.find((x) => x.id === id)?.plate_number ?? null;
-  // Drivers with a contract running: without a car first, then those on another car.
+  // Every driver in Kivu Daily: without a car first, then those on another
+  // car (they move here), then past drivers (a new contract starts).
+  const group = (d: Driver) => (d.contract_status === 'ended' ? 2 : d.vehicle_id ? 1 : 0);
   const pool = useMemo(() => drivers
-    .filter((d) => d.contract_status !== 'ended' && d.vehicle_id !== car.id)
+    .filter((d) => !(d.vehicle_id === car.id && d.contract_status !== 'ended'))
     .filter((d) => !q.trim() || d.full_name.toLowerCase().includes(q.trim().toLowerCase()) || (d.phone ?? '').includes(q.trim()))
-    .sort((a, b) => Number(!!a.vehicle_id) - Number(!!b.vehicle_id) || a.full_name.localeCompare(b.full_name)), [drivers, q, car.id]);
+    .sort((a, b) => group(a) - group(b) || a.full_name.localeCompare(b.full_name)), [drivers, q, car.id]);
   const chosen = drivers.find((d) => d.id === pick) ?? null;
+  const past = chosen?.contract_status === 'ended';
   const save = async () => {
-    if (!pick) return;
+    if (!chosen) return;
+    if (past) { onRenew(chosen); return; }
     setSaving(true); setErr(null);
-    const { error } = await supabase.rpc('put_driver_on_car', { p_driver: pick, p_vehicle: car.id, p_from: from });
+    const { error } = await supabase.rpc('put_driver_on_car', { p_driver: chosen.id, p_vehicle: car.id, p_from: from });
     setSaving(false);
     if (error) { setErr(error.message); return; }
     onDone();
   };
+  const heads = ['Without a car', 'On another car: they move here', 'Past drivers: a new contract starts'];
   return (
-    <Modal open onClose={onClose} title={`Put a driver on ${car.plate_number}`} subtitle="A driver already in Kivu Daily, with a contract running." maxWidth="max-w-lg">
+    <Modal open onClose={onClose} title={`Put a driver on ${car.plate_number}`} subtitle="Anyone in Kivu Daily. Someone on another car moves here; a past driver starts a new contract." maxWidth="max-w-lg">
       <div className="space-y-3">
         <div className="relative">
           <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-fg-subtle" />
-          <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search a driver" className="input pl-8" />
+          <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search a driver by name or phone" className="input pl-8" />
         </div>
-        <div className="max-h-72 overflow-y-auto rounded-lg border border-line divide-y divide-line-muted">
-          {pool.length === 0 && <p className="p-4 text-center text-caption text-fg-subtle">No driver with a contract running matches.</p>}
-          {pool.map((d) => (
-            <button key={d.id} type="button" onClick={() => setPick(d.id)}
-              className={`w-full flex items-center gap-2.5 px-3 py-2 text-left ${pick === d.id ? 'bg-accent-muted/50' : 'hover:bg-hover'}`}>
-              <DriverAvatar name={d.full_name} size={28} />
-              <span className="flex-1 min-w-0">
-                <span className="block truncate font-medium">{d.full_name}</span>
-                <span className="block text-caption text-fg-muted truncate">{d.vehicle_id ? `Now on ${plate(d.vehicle_id) ?? 'another car'}` : 'No car'}{d.phone ? ` · ${d.phone}` : ''}</span>
-              </span>
-              {pick === d.id && <Check size={16} className="text-accent-fg" />}
-            </button>
+        <div className="max-h-80 overflow-y-auto rounded-lg border border-line">
+          {pool.length === 0 && <p className="p-4 text-center text-caption text-fg-subtle">No driver matches.</p>}
+          {pool.map((d, i) => (
+            <div key={d.id}>
+              {(i === 0 || group(pool[i - 1]) !== group(d)) && <p className="sticky top-0 z-10 bg-surface-2 border-b border-line-muted px-3 py-1 text-micro font-semibold uppercase tracking-wide text-fg-subtle">{heads[group(d)]}</p>}
+              <button type="button" onClick={() => setPick(d.id)}
+                className={`w-full flex items-center gap-2.5 px-3 py-2 text-left border-b border-line-muted ${pick === d.id ? 'bg-accent-muted/50' : 'hover:bg-hover'}`}>
+                <DriverAvatar name={d.full_name} size={28} />
+                <span className="flex-1 min-w-0">
+                  <span className="block truncate font-medium">{d.full_name}</span>
+                  <span className="block text-caption text-fg-muted truncate">{d.contract_status === 'ended' ? 'Contract ended' : d.vehicle_id ? `Now on ${plate(d.vehicle_id) ?? 'another car'}` : 'No car'}{d.phone ? ` · ${d.phone}` : ''}</span>
+                </span>
+                {pick === d.id && <Check size={16} className="text-accent-fg" />}
+              </button>
+            </div>
           ))}
         </div>
-        <label className="block max-w-[14rem]"><span className="text-caption text-fg-muted">On the car since</span><DateInput value={from} onChange={setFrom} max={todayStr()} /></label>
-        {chosen?.vehicle_id && <p className="rounded-lg border border-attention/40 bg-attention/5 px-3 py-2 text-caption">{chosen.full_name} leaves <b>{plate(chosen.vehicle_id)}</b>, which will then have no driver.</p>}
+        {chosen && !past && <label className="block max-w-[14rem]"><span className="text-caption text-fg-muted">On the car since</span><DateInput value={from} onChange={setFrom} max={todayStr()} /></label>}
+        {chosen && !past && chosen.vehicle_id && <p className="rounded-lg border border-attention/40 bg-attention/5 px-3 py-2 text-caption">{chosen.full_name} leaves <b>{plate(chosen.vehicle_id)}</b>, which will then be waiting for a driver. Both cars' histories keep the move.</p>}
+        {past && <p className="rounded-lg border border-line bg-inset px-3 py-2 text-caption">{chosen!.full_name}'s contract ended. Next, start a new contract: the start date, their first payment and the shift, with <b>{car.plate_number}</b> already chosen.</p>}
         {err && <p className="text-caption text-danger">{err}</p>}
         <div className="flex justify-end gap-2">
           <button className="btn-secondary" onClick={onClose}>Cancel</button>
-          <button className="btn-primary" disabled={!pick || saving || !from} onClick={save}><UserPlus size={14} /> {saving ? 'Saving…' : chosen ? `Put ${chosen.full_name.split(' ')[0]} on ${car.plate_number}` : 'Put on the car'}</button>
+          <button className="btn-primary" disabled={!chosen || saving || (!past && !from)} onClick={save}>
+            {past ? <><RotateCcw size={14} /> Start a new contract</> : <><UserPlus size={14} /> {saving ? 'Saving…' : chosen ? `Put ${chosen.full_name.split(' ')[0]} on ${car.plate_number}` : 'Put on the car'}</>}
+          </button>
         </div>
       </div>
     </Modal>
   );
 }
 
+const REMOVE_REASONS: { key: string; label: string }[] = [
+  { key: 'payments', label: 'Not paying' },
+  { key: 'conduct', label: 'Conduct or safety' },
+  { key: 'garage', label: 'The car is going to the garage' },
+  { key: 'rest', label: 'Days off or resting' },
+  { key: 'driver_left', label: 'The driver left or stopped' },
+  { key: 'other', label: 'Other' },
+];
+
+/** Take a driver off a car: the last day they had it and why. History keeps it; the car waits for a driver. */
+function RemoveDriverModal({ driver, car, since, showMoney, onClose, onDone }: { driver: Driver; car: Vehicle; since: string | null; showMoney: boolean; onClose: () => void; onDone: () => void }) {
+  const [last, setLast] = useState(todayStr());
+  const [reason, setReason] = useState('');
+  const [note, setNote] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const first = driver.full_name.split(' ')[0];
+  const save = async () => {
+    setSaving(true); setErr(null);
+    const { error } = await supabase.rpc('take_driver_off_car', { p_driver: driver.id, p_last_day: last, p_reason: reason, p_note: note.trim() || null });
+    setSaving(false);
+    if (error) { setErr(error.message); return; }
+    onDone();
+  };
+  const ok = !!reason && !!last && (reason !== 'other' || !!note.trim()) && (!since || last >= since);
+  return (
+    <Modal open onClose={onClose} title={`Remove ${driver.full_name} from ${car.plate_number}`} subtitle={since ? `On this car since ${formatDateLabelSafe(since)}.` : undefined} maxWidth="max-w-lg">
+      <div className="space-y-3">
+        <label className="block max-w-[14rem]"><span className="text-caption text-fg-muted">Last day {first} had the car <span className="text-danger">*</span></span>
+          <DateInput value={last} onChange={setLast} max={todayStr()} min={since ?? undefined} /></label>
+        <div>
+          <p className="text-caption text-fg-muted mb-1">Why <span className="text-danger">*</span></p>
+          <div className="grid sm:grid-cols-2 gap-1.5">
+            {REMOVE_REASONS.map((r) => (
+              <button key={r.key} type="button" onClick={() => setReason(r.key)}
+                className={`rounded-lg border px-3 h-9 text-left text-body ${reason === r.key ? 'border-accent bg-accent/10 font-semibold' : 'border-line hover:bg-hover'}`}>{r.label}</button>
+            ))}
+          </div>
+        </div>
+        <label className="block"><span className="text-caption text-fg-muted">Details{reason === 'other' && <span className="text-danger"> *</span>}</span>
+          <textarea className="input mt-1 min-h-[4rem]" value={note} onChange={(e) => setNote(e.target.value)} placeholder="What happened, in a line or two" /></label>
+        <div className="rounded-lg border border-line bg-inset px-3 py-2 text-caption space-y-1">
+          <p className="font-semibold text-fg">What happens</p>
+          <p>• <b>{car.plate_number}</b> has no driver from {last ? formatDateLabelSafe(shiftDayLocal(last, 1)) : 'the next day'} and shows <b>{reason === 'garage' ? 'Garage' : 'Waiting for a driver'}</b>.</p>
+          <p>• The car's history keeps {first}'s time on it, with this reason. Their own history too.</p>
+          <p>• {first} stays in Kivu Daily with <b>no car</b>, and can be put on any car later.</p>
+          {showMoney && <p className="text-attention">• {first}'s contract keeps running, so they <b>still owe their daily payment</b>. If they are leaving, end their contract from their page instead.</p>}
+        </div>
+        {err && <p className="text-caption text-danger">{err}</p>}
+        <div className="flex justify-end gap-2">
+          <button className="btn-secondary" onClick={onClose}>Cancel</button>
+          <button className="btn-primary !bg-danger hover:!bg-danger/90" disabled={!ok || saving} onClick={save}><UserMinus size={14} /> {saving ? 'Removing…' : `Remove ${first}`}</button>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
+const shiftDayLocal = (d: string, n: number) => { const x = new Date(`${d}T12:00:00Z`); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
