@@ -14,7 +14,7 @@ export type Ctx = { db: SupabaseClient; userId: string; today: string; all?: boo
 export const TOOLS = [
   {
     name: "find_driver",
-    description: "Look up drivers by name, phone number or car plate. Returns each match's car, daily rate, status, and, for people allowed to see driver money, this week's numbers (what they owe now, paid this week, days paid), the balance carried in and any promise, the next payment date, the last payment ever, a pending adjustment and unpaid fines. Use it for any question about a specific driver.",
+    description: "Look up drivers by name, phone number or car plate. Returns each match's kind (Under management = drives one of our cars; Non-Insider = on the Kivu Ride app with their own car), car, status, when they started, whether they are online in the Kivu Ride app now (since when) and how long they were online today; for people allowed to see driver money also the daily rate and and, for people allowed to see driver money, this week's numbers (what they owe now, paid this week, days paid), the balance carried in and any promise, the next payment date, the last payment ever, a pending adjustment and unpaid fines. Use it for any question about a specific driver.",
     input_schema: { type: "object", properties: { query: { type: "string", description: "A name or part of it, a phone number, or a plate like RAH 214 C." } }, required: ["query"], additionalProperties: false },
   },
   {
@@ -181,7 +181,13 @@ async function findDriver(q: string, ctx: Ctx): Promise<Json> {
   const { data: cars } = await db.from("vehicles").select("id, plate_number").ilike("plate_number", `%${q.replace(/\s/g, "%")}%`).limit(4);
   if (cars?.length) add((await db.from("drivers").select(cols).in("vehicle_id", cars.map((c) => c.id)).limit(6)).data);
   const drivers = [...found.values()].slice(0, 6);
-  if (!drivers.length) return { matches: [], note: `No driver matching "${q}" that this person can see.` };
+  if (!drivers.length) {
+    // Not one of ours: maybe a Non-Insider (own car on the app).
+    const ni = (await nonInsiders(q, ctx)) as Json;
+    const list = (ni.matches ?? ni.drivers ?? []) as Json[];
+    if (Array.isArray(list) && list.length) return { matches: [], non_insiders: list.map((x) => ({ kind: "Non-Insider (on the Kivu Ride app with their own car, not under management)", ...x })) };
+    return { matches: [], note: `No driver matching "${q}", under management or Non-Insider.` };
+  }
 
   const ids = drivers.map((d) => d.id);
   const carIds = [...new Set(drivers.map((d) => d.vehicle_id).filter(Boolean))];
@@ -189,6 +195,22 @@ async function findDriver(q: string, ctx: Ctx): Promise<Json> {
   const plateOf = new Map((carRows ?? []).map((c) => [c.id, c.plate_number]));
   const money = await canSeeMoney(ctx);
   const week = sundayOf(today);
+
+  // Online in the Kivu Ride app now, and how long today (Kigali day).
+  const { data: appRows } = await db.from("platform_driver_status").select("platform_driver_id, kivu_driver_id, is_online, driver_status, status_since, last_seen_at").in("kivu_driver_id", ids);
+  const pids = (appRows ?? []).map((r) => r.platform_driver_id);
+  const midnight = Date.parse(`${today}T00:00:00+02:00`);
+  const { data: logRows } = pids.length ? await db.from("driver_online_log").select("platform_driver_id, is_online, at").in("platform_driver_id", pids).gte("at", new Date(midnight - 86400000).toISOString()).order("at").limit(5000) : { data: [] };
+  const nowMs = Date.now();
+  const hm = (min: number) => (min < 60 ? `${min} min` : `${Math.floor(min / 60)}h ${String(min % 60).padStart(2, "0")}`);
+  const appOf = (driverId: string): Json => {
+    const mine = (appRows ?? []).filter((r) => r.kivu_driver_id === driverId);
+    if (!mine.length) return { app: "Not linked to a Kivu Ride app account (Fleet can link it)." };
+    const on = mine.find((r) => r.is_online) ?? mine[0];
+    const forMin = Math.max(0, Math.round((nowMs - Date.parse(on.status_since)) / 60000));
+    const todayMin = Math.max(0, ...mine.map((r) => onlineMinutes(r.platform_driver_id, (logRows ?? []) as LogEntry[], !!r.is_online, midnight, nowMs)));
+    return { online_now: !!on.is_online, app_status: on.driver_status ?? (on.is_online ? "online" : "offline"), [on.is_online ? "online_for" : "offline_for"]: hm(forMin), online_today: hm(todayMin) };
+  };
 
   let rows: Json[] = [], pays: Json[] = [], notes: Json[] = [], lastPays: Json[] = [], fines: Json[] = [], finePays: Json[] = [], pendingAdj: Json[] = [];
   if (money) {
@@ -206,11 +228,13 @@ async function findDriver(q: string, ctx: Ctx): Promise<Json> {
 
   const matches = drivers.map((d) => {
     const rate = Number(d.rate_history?.[d.rate_history.length - 1]?.daily ?? 0) || null;
+    const kind = d.contract_status === "ended" ? "Former driver (contract ended)" : d.vehicle_id ? "Under management (drives one of our cars)" : "Our driver, but no car assigned right now";
     const out: Json = {
-      name: d.full_name, gender: d.gender ?? "not recorded", phone: d.phone, other_phone: d.phone_alt || undefined, stage: d.stage, contract: d.contract_status,
-      car: plateOf.get(d.vehicle_id) ?? null, model: d.model, daily_rate: rate, started: d.start_date,
+      kind, name: d.full_name, gender: d.gender ?? "not recorded", phone: d.phone, other_phone: d.phone_alt || undefined, stage: d.stage, contract: d.contract_status,
+      car: plateOf.get(d.vehicle_id) ?? null, model: d.model, started: d.start_date, ...appOf(d.id),
     };
-    if (!money) { out.money = "This person cannot see driver money (only Recovery, Fleet, Finance, IT and Administration can)."; return out; }
+    if (!money) { out.money = "This person cannot see driver money, rates included (only Recovery, Fleet, Finance, IT and Administration can)."; return out; }
+    out.daily_rate = rate;
     const dw = rows.find((r) => r.driver_id === d.id);
     const myPays = pays.filter((p) => p.driver_id === d.id);
     if (dw) {
