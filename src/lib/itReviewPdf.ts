@@ -112,7 +112,7 @@ export async function weeklyReviewPdfBlob(r: WeekReview, review: ItWeeklyReview 
       ...nw.milestones.map((m) => `M${m.number} · ${m.name} ends ${dayLabel(m.end_date)}`),
       ...nw.releases.map((x) => `${releaseLabel(x)} planned for ${dayLabel(x.planned_date)} (${PLATFORM_LABEL[x.platform]})`),
       `${nw.ready} issue${nw.ready === 1 ? '' : 's'} ready to pick up`,
-      ...r.projects.waiting.map((i) => `I${i.number} · ${i.name} waiting for the MD's approval`),
+      ...r.projects.waiting.map((i) => `I${i.number} · ${i.name} waiting for Administration's approval`),
     ],
     fontSize: 8.5, lineHeight: 1.3,
   });

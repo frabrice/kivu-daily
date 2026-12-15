@@ -41,6 +41,7 @@ export default function DriverDrawer({
   const [fullName, setFullName] = useState(driver?.full_name ?? '');
   const [phone, setPhone] = useState(driver?.phone ?? '');
   const [email, setEmail] = useState(driver?.email ?? '');
+  const [gender, setGender] = useState(driver?.gender ?? '');
   const [startDate, setStartDate] = useState(driver?.start_date ?? todayStr());
   const [initialDepositPaid, setInitialDepositPaid] = useState(driver?.initial_deposit_paid ?? false);
   const [initialDepositDate, setInitialDepositDate] = useState(driver?.initial_deposit_date ?? '');
@@ -231,6 +232,7 @@ export default function DriverDrawer({
         ? { collateral_amount: Number(collateralAmount) > 0 ? Number(collateralAmount) : null, collateral_date: Number(collateralAmount) > 0 ? collateralDate || null : null } : {}),
       // Sent only when it changed, so saving never depends on the column being there.
       ...(paymentDay !== (driver?.payment_day ?? '') ? { payment_day: paymentDay || null } : {}),
+      ...(gender !== (driver?.gender ?? '') ? { gender: gender || null } : {}),
       updated_at: new Date().toISOString(),
       // Before the contract starts the model is free to change: its terms are the contract's first entry.
       ...(modelLocked ? {} : {
@@ -305,6 +307,15 @@ export default function DriverDrawer({
           <div>
             <label className="block text-caption font-medium mb-1.5 text-fg-muted">Email</label>
             <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} disabled={!editing} className="input" placeholder="jean@example.com" />
+          </div>
+          <div>
+            <label className="block text-caption font-medium mb-1.5 text-fg-muted">Gender</label>
+            <div className="flex gap-1.5">
+              {([['female', 'Female'], ['male', 'Male']] as const).map(([v, l]) => (
+                <button key={v} type="button" disabled={!editing} onClick={() => setGender(gender === v ? '' : v)} aria-pressed={gender === v}
+                  className={`flex-1 h-[34px] rounded-lg border text-ui ${gender === v ? 'border-accent bg-accent-muted text-accent-fg font-semibold' : 'border-line text-fg-muted hover:bg-hover'} disabled:opacity-60`}>{l}</button>
+              ))}
+            </div>
           </div>
           <div>
             <label className="block text-caption font-medium mb-1.5 text-fg-muted flex items-center gap-1"><CalendarDays size={11} /> Start Date</label>

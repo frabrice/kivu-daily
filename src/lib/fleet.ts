@@ -398,7 +398,7 @@ export const FINE_KINDS: { key: import('./supabase').DriverFineKind; label: stri
 export const fineKindLabel = (k: string | null | undefined) => FINE_KINDS.find((x) => x.key === k)?.label ?? 'Fine';
 
 // Driver money someone other than the MD recorded waits for the MD (MD, 19 Nov 2026).
-export const AWAITING_MD = 'Awaiting MD';
+export const AWAITING_MD = 'Awaiting Administration';
 
 export type FineStatus = 'unpaid' | 'partial' | 'paid';
 

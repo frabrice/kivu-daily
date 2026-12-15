@@ -294,7 +294,7 @@ function NewRoundModal({ current, left, onClose, onStarted }: { current: number;
         <label className="block"><span className="block text-caption font-medium mb-1 text-fg-muted">What to tell drivers this round *</span>
           <textarea value={text} onChange={(e) => setText(e.target.value)} rows={3} className="input resize-none" placeholder="e.g. This week we gave our drivers on average 3 passengers a day. Branded drivers get priority — come to the office this week." />
         </label>
-        <p className="text-caption text-fg-muted">Ask IT or the MD for this week's numbers. Never promise a driver a number of trips.</p>
+        <p className="text-caption text-fg-muted">Ask IT or Administration for this week's numbers. Never promise a driver a number of trips.</p>
         {error && <p className="text-caption text-red-600">{error}</p>}
         <div className="flex justify-end gap-2"><button onClick={onClose} className="btn-ghost">Cancel</button><button onClick={start} disabled={busy || !text.trim()} className="btn-primary disabled:opacity-50">{busy ? 'Starting…' : `Start round ${current + 1}`}</button></div>
       </div>

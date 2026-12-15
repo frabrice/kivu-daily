@@ -133,7 +133,7 @@ export default function PayrollEmployeeDrawer({
         {employee?.pending_removal && (
           <div className="flex items-center justify-between gap-2 p-2.5 rounded-lg border border-red-200 dark:border-red-500/20 bg-red-50/50 dark:bg-red-500/5">
             <p className="text-caption text-red-700 dark:text-red-300 flex items-center gap-1.5">
-              <UserX size={13} className="shrink-0" /> Removal requested{employee.removal_requested_at ? ' ' + formatDateLabelSafe(employee.removal_requested_at.slice(0, 10)) : ''} — awaiting MD confirmation.
+              <UserX size={13} className="shrink-0" /> Removal requested{employee.removal_requested_at ? ' ' + formatDateLabelSafe(employee.removal_requested_at.slice(0, 10)) : ''} — awaiting confirmation by Administration.
             </p>
             <div className="flex items-center gap-1 shrink-0">
               <button onClick={cancelRemoval} disabled={saving} className="btn-ghost text-micro px-2 py-1 flex items-center gap-1 disabled:opacity-50">

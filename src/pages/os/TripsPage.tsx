@@ -260,7 +260,7 @@ function TripPanel({ trip: t, company, tag, nameOf, canTag, onAssign, onClose }:
         {company && tag && (
           <p className="text-small rounded-lg bg-inset px-3 py-2">
             <Building2 size={13} className="inline mr-1.5 text-fg-subtle" />Added to <b>{company.name}</b> by <b>{nameOf(tag.added_by)}</b> · {kigaliTime(tag.added_at)}
-            {tag.status === 'verified' ? <> · verified by <b>{nameOf(tag.verified_by)}</b>{tag.verified_at ? ` · ${kigaliTime(tag.verified_at)}` : ''}</> : <span className="text-attention"> · waiting for Finance / MD verification</span>}
+            {tag.status === 'verified' ? <> · verified by <b>{nameOf(tag.verified_by)}</b>{tag.verified_at ? ` · ${kigaliTime(tag.verified_at)}` : ''}</> : <span className="text-attention"> · waiting for verification by Finance or Administration</span>}
           </p>
         )}
         <section>

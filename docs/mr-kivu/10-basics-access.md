@@ -2,7 +2,7 @@
 
 ## What Kivu Daily is
 
-Kivu Daily is the internal web app of Kivu Ride. Kivu Ride has no physical office, so Kivu Daily is the office. Every department plans its day here. Every driver, car, owner, staff member and case has its own page. The Managing Director (MD) sees everything, live.
+Kivu Daily is the internal web app of Kivu Ride. Kivu Ride has no physical office, so Kivu Daily is the office. Every department plans its day here. Every driver, car, owner, staff member and case has its own page. Administration (MD) sees everything, live.
 
 You only see the pages for your role and your department. If a page is missing for you, that is usually on purpose (see "Why can't I see a page?").
 
@@ -45,7 +45,7 @@ Home is the first page after sign-in. To come back, click the Kivu Ride logo at 
 
 - **Fleet, Finance, Call Center, IT & Product and Growth (Marketing/Sales/BD)** each have their own department home: the team's numbers, "You today", quick links, and the day's tasks.
 - **Other staff** see a general home: "Today" (tasks done), "Done (30 days)", "Streak", "Cases for me", and "What needs you today".
-- **The MD** sees the Command Center: "Waiting on you" (things to approve or confirm), the company's numbers, "Team today", "Departments", "Live activity" and "Finished tasks to review". The MD can also look at any department's home the way its team sees it.
+- **Administration** sees the Command Center: "Waiting on you" (things to approve or confirm), the company's numbers, "Team today", "Departments", "Live activity" and "Finished tasks to review". Administration can also look at any department's home the way its team sees it.
 
 Click "All tasks" on Home to open your full task list.
 
@@ -67,15 +67,15 @@ Other help:
 
 Click the "+" button at the top. What you see depends on your role:
 - "Task for myself" (staff) - opens My tasks.
-- "Task for someone" (MD only).
+- "Task for someone" (Administration only).
 - "New call or case" (Call Center).
-- "Announcement" and "Meeting" (MD only).
+- "Announcement" and "Meeting" (Administration only).
 - "Request to IT" (everyone) - "Idea, problem or need".
-- "Driver days off" (MD, the Fleet Manager, and the person in charge of driver payment follow-up).
+- "Driver days off" (Administration, the Fleet Manager, and the person in charge of driver payment follow-up).
 
 ## Where do I see my tasks for today?
 
-Go to **My work → My tasks** (the MD's page is called "Tasks"). You can also click "All tasks" on Home.
+Go to **My work → My tasks** (Administration's page is called "Tasks"). You can also click "All tasks" on Home.
 
 The "Today" tab shows "Completion", "Tasks Today" and your "Streak" (days in a row with everything done). Below, you see today (marked "LIVE") and the days before.
 
@@ -95,11 +95,11 @@ The My tasks page also has tabs for "Meetings", "Comments", "Announcements" and 
 Look at the small labels under a task:
 
 - **"Updates itself" / "Completes itself"** - a smart task. Kivu Daily makes it from live data, only when there is real work. It lists the details (who, how much) and a progress bar such as 3/7. It checks again about every 5 minutes and ticks itself off when the work is done. Examples: "Confirm N driver deposits", "Call N drivers who owe us", "Answer N Call Center cases", "Triage N requests in IT's inbox", "Keep our drivers online: N drivers to call". A task marked "Completes itself" cannot be ticked by hand. Do the work and it closes itself. Some have a link that takes you to the page where the work is done.
-- **"Standing duty"** - a regular duty the MD set up. It comes back on your list on its days, sometimes "by" a time.
+- **"Standing duty"** - a regular duty Administration set up. It comes back on your list on its days, sometimes "by" a time.
 - **"Carried Over"** - a task you did not finish before. It moved to today.
 - **"Urgent"** - high priority.
 - **A meeting link** - the task came from a meeting action. It shows the meeting, the day and "assigned by" who. Click it to open the meeting.
-- **Tasks from the MD** - the MD gives them with "Assign a Task". You get a notification. On "Team today" they show as "Given to them".
+- **Tasks from Administration** - Administration gives them with "Assign a Task". You get a notification. On "Team today" they show as "Given to them".
 
 ## How do I review a task, and how do tasks carry over?
 
@@ -110,7 +110,7 @@ Look at the small labels under a task:
 
 If you choose "In Progress" or "Not Done", the task is copied to tomorrow and marked "Carried Over". A carried-over task shows its "Task History".
 
-When you finish a task the MD gave you, the MD sees it in "Finished tasks to review" on Home and clicks "Review".
+When you finish a task Administration gave you, Administration sees it in "Finished tasks to review" on Home and clicks "Review".
 
 ## How do I close my week on Saturday?
 
@@ -119,9 +119,9 @@ Go to **My work → Saturday close**. The week runs Sunday to Saturday. A closed
 The page opens on the "Week to close". Use the arrows to move between weeks.
 
 Tabs you may see:
-- **"Drivers"** (MD, Fleet, Finance). Drivers are closed in Recovery. Click "Open Recovery".
-- **"Owners"** (MD, Finance). Shows each owner's payout: paid and "Still to pay".
-- **"My department"** (the MD sees "Departments"). Your department's Saturday checklist.
+- **"Drivers"** (Administration, Fleet, Finance). Drivers are closed in Recovery. Click "Open Recovery".
+- **"Owners"** (Administration, Finance). Shows each owner's payout: paid and "Still to pay".
+- **"My department"** (Administration sees "Departments"). Your department's Saturday checklist.
 
 To close your department's week:
 1. Open "My department".
@@ -133,37 +133,37 @@ To close the owners' week (Finance): if money is still owed, you must write what
 Rules:
 - You can only close from the Saturday of that week. Before that, the button says "Closes from Saturday".
 - You can only tick and close your own department's list.
-- Departments with a checklist today: Fleet, Finance, Call Center, Growth, Social media, IT & Product. If yours has none, you see "No weekly list for your department yet". Ask the MD.
-- Only the MD can "Reopen" a closed week. The MD must give a reason, and it is saved.
+- Departments with a checklist today: Fleet, Finance, Call Center, Growth, Social media, IT & Product. If yours has none, you see "No weekly list for your department yet". Ask Administration.
+- Only Administration can "Reopen" a closed week. Administration must give a reason, and it is saved.
 
 ## How do meetings work?
 
-Go to **Meetings** (g then e). Tabs: "Today & coming", "Book a meeting", "History". The MD also has "Regular meetings".
+Go to **Meetings** (g then e). Tabs: "Today & coming", "Book a meeting", "History". Administration also has "Regular meetings".
 
 "Today & coming" lists your meetings with the time, how many are expected, and who takes notes. Status is "Not started", "In progress", "Done" or "Cancelled". Click a meeting to open its room.
 
-**In the meeting room** (the host, the note-taker or the MD run it):
+**In the meeting room** (the host, the note-taker or Administration run it):
 1. Click "Start meeting".
 2. Under "Who's here", mark each person "Present", "Late", "Absent" or "Excused". For late, absent or excused, type the reason in "Why?".
 3. Someone not on the list joined? Choose them in "Add someone who joined…".
-4. "Notes taken by" shows the note-taker. Only the note-taker (or the MD) can write the "Notes". Notes save when you click outside the box. Everyone else sees them update live.
+4. "Notes taken by" shows the note-taker. Only the note-taker (or Administration) can write the "Notes". Notes save when you click outside the box. Everyone else sees them update live.
 5. Under "Decisions and actions", choose "Action" or "Decision", type it, and click "Add". For an action, choose "Who?" and a date. An action becomes that person's task at once.
 6. Click "End meeting". The numbers are saved, actions become tasks, and everyone expected gets the recap.
 
-Can't come? Open the meeting, click "I can't make it", write "Why? (the organiser sees it)", then "Tell the organiser". The host or the MD can "Cancel meeting". Everyone invited is told.
+Can't come? Open the meeting, click "I can't make it", write "Why? (the organiser sees it)", then "Tell the organiser". The host or Administration can "Cancel meeting". Everyone invited is told.
 
 "History" shows past meetings and attendance by person.
 
 ## How do I book a one-to-one?
 
-**A meeting with the MD:**
+**A meeting with Administration:**
 1. Go to Meetings → "Book a meeting".
-2. Under "Meetings with the MD", find the kind of meeting you need. Each card shows how long it is, whether it is "every week", and whether "the MD confirms".
-3. Click the button on the card: "Choose a time", "Choose my day" (for a weekly slot) or "Ask for a meeting" (when the MD must confirm).
-4. Pick a free time. Fill "What is it about?" if asked, and "Anything the MD should know before (optional)".
+2. Under "Meetings with Administration", find the kind of meeting you need. Each card shows how long it is, whether it is "every week", and whether "Administration confirms".
+3. Click the button on the card: "Choose a time", "Choose my day" (for a weekly slot) or "Ask for a meeting" (when Administration must confirm).
+4. Pick a free time. Fill "What is it about?" if asked, and "Anything Administration should know before (optional)".
 5. Click "Book" or "Send the request".
 
-The status shows "Waiting for the MD", "Confirmed", "Declined" or "Cancelled". You can "Open", "Change" or "Cancel" your booking. If there is no free time, you see "No free time in the next two weeks. Ask the MD directly."
+The status shows "Waiting for Administration", "Confirmed", "Declined" or "Cancelled". You can "Open", "Change" or "Cancel" your booking. If there is no free time, you see "No free time in the next two weeks. Ask Administration directly."
 
 **A meeting with anyone:**
 1. Go to Meetings → "Book a meeting" → "Meetings with anyone".
@@ -187,18 +187,18 @@ Emails: open "Settings" → "Email Notifications" to switch on or off "Add today
 
 **People → Team today** shows everyone's tasks for a day: what they are on, how far they are, and what is late.
 
-- The MD sees everyone. A department head the MD has named sees their own department.
+- Administration sees everyone. A department head Administration has named sees their own department.
 - Pick a day with the date box. Cards show "Team progress", "Late", "No tasks" and "Finished, to review". Click "Late" or "No tasks" to filter.
 - A task is late when it is still open after its due time. Heads get this as a message at 17:30 every day.
 
 ## Where do I see performance?
 
-- **Insights → Performance** (MD and Finance only). Tabs: "Overview", "Team", "Drivers", "Fleet & cars", "Money", "Call Center & outreach". Choose "7 days", "30 days" or "90 days".
+- **Insights → Performance** (Administration and Finance only). Tabs: "Overview", "Team", "Drivers", "Fleet & cars", "Money", "Call Center & outreach". Choose "7 days", "30 days" or "90 days".
 - **My work → My analytics** (staff): your own task numbers.
 
 ## What is in IT & Product?
 
-Only the IT department (and the MD) can open this area. It holds: "Overview", "All products" (Kivu Rider, Kivu Driver, Kivu Prestige, Kivu Kids, Kivu Owner, Tahura Africa, Platform, Kivu Explore, Mr. Kivu), "Issues", "Milestones", "Inbox", "Team", "Roadmap", "App UIs", "Weekly review" and "Health".
+Only the IT department (and Administration) can open this area. It holds: "Overview", "All products" (Kivu Rider, Kivu Driver, Kivu Prestige, Kivu Kids, Kivu Owner, Tahura Africa, Platform, Kivu Explore, Mr. Kivu), "Issues", "Milestones", "Inbox", "Team", "Roadmap", "App UIs", "Weekly review" and "Health".
 
 **App UIs** shows the Kivu Ride app designs live inside a phone. Pick a flow on the left or use "Find a screen". Tap through the screens like the real app. Buttons: back, first screen, restart, previous and next screen, copy a link, and present (press P). Arrow keys move between screens. Fares, drivers and owners there are samples.
 
@@ -206,55 +206,55 @@ Only the IT department (and the MD) can open this area. It holds: "Overview", "A
 
 ## What is the Missing page?
 
-**Admin → Missing** (MD only). It lists everything still missing on a car, a car owner or a driver: papers to upload and details to fill in. Nothing stops a car or driver being created without them; they stay on this list until added.
+**Admin → Missing** (Administration only). It lists everything still missing on a car, a car owner or a driver: papers to upload and details to fill in. Nothing stops a car or driver being created without them; they stay on this list until added.
 
 Tabs: "Cars", "Car owners", "Drivers", "Ended contracts". Use "Search". Click the button with a paper's name to add that paper. Click a name to open its page and fill in details.
 
 ## Who can open what
 
-The MD can open every area. "Everyone" means every signed-in staff member.
+Administration can open every area. "Everyone" means every signed-in staff member.
 
 | Area | Who can open it |
 |---|---|
 | Home | Everyone (each department sees its own home) |
 | My work: Saturday close, My contract & pay, Notifications, Cases for me | Everyone |
-| My work: My tasks, Calendar, My analytics | Staff (the MD has "Tasks" and "Comments") |
+| My work: My tasks, Calendar, My analytics | Staff (Administration has "Tasks" and "Comments") |
 | Dispatch | Everyone |
-| Meetings | Everyone ("Regular meetings" tab: MD only) |
+| Meetings | Everyone ("Regular meetings" tab: Administration only) |
 | Fleet | Fleet, Finance, IT. Call Center also opens "Driver agreements" and "Applications". "Trips", "Branding & devices" and "Non-Insider" here: Fleet and IT |
-| Recovery | Fleet, Finance, IT, and anyone the MD gives Recovery to |
+| Recovery | Fleet, Finance, IT, and anyone Administration gives Recovery to |
 | Trips: All trips | Call Center, Fleet, Finance, IT |
 | Trips: Commissions | Finance, Call Center |
-| Trips: Companies, Invoices | Finance (Companies also Call Center); others only if the MD gives them access |
+| Trips: Companies, Invoices | Finance (Companies also Call Center); others only if Administration gives them access |
 | Finance | Finance only |
-| Call Center | Call Center. Finance also opens "Live board", "Commission follow-up" and "Call analytics". "Shifts & agents": MD only |
+| Call Center | Call Center. Finance also opens "Live board", "Commission follow-up" and "Call analytics". "Shifts & agents": Administration only |
 | Growth: Campaigns, Follow-ups | Marketing/Sales/BD |
 | Growth: Posts & post of the week | Everyone |
 | Growth: Content calendar | Social Media |
 | IT & Product (with App UIs) | IT |
-| People: Team today | MD, and department heads the MD has named |
-| People: Departments, Leaderboard, Search tasks, Activity log | MD only |
-| Insights (Performance) | MD and Finance |
+| People: Team today | Administration, and department heads Administration has named |
+| People: Departments, Leaderboard, Search tasks, Activity log | Administration only |
+| Insights (Performance) | Administration and Finance |
 | Docs: How to use, What's new | Everyone |
-| Docs: Announcements, Documents | MD (staff read them in the tabs on My tasks) |
-| Company plan | People the MD added to the plan (owners see all; a department head sees their part). "Budgets" also Finance |
-| Admin: MD Panel, Driver Adjust, Missing, Open a dashboard | MD only |
+| Docs: Announcements, Documents | Administration (staff read them in the tabs on My tasks) |
+| Company plan | People Administration added to the plan (owners see all; a department head sees their part). "Budgets" also Finance |
+| Admin: Administration, Driver Adjust, Missing, Open a dashboard | Administration only |
 | Settings | Everyone |
 
-## What can only the MD do?
+## What can only Administration do?
 
-- **Confirm driver money.** In "Driver Adjust", the MD confirms each driver's money once (deposit, last payment, paid until, fines). After that, what anyone else records waits there for the MD.
-- **Confirm or reject deposits.** In Finance → "Deposit confirmations", others see "Awaiting MD". Only the MD has "Confirm" and "Reject".
-- **Approve changes.** When someone else adjusts a driver's week in Recovery, it says "Send to the MD". Nothing changes until the MD approves. Finance items and payroll runs to approve show in "Waiting on you" on the MD's Home.
+- **Confirm driver money.** In "Driver Adjust", Administration confirms each driver's money once (deposit, last payment, paid until, fines). After that, what anyone else records waits there for Administration.
+- **Confirm or reject deposits.** In Finance → "Deposit confirmations", others see "Awaiting Administration". Only Administration has "Confirm" and "Reject".
+- **Approve changes.** When someone else adjusts a driver's week in Recovery, it says "Send to Administration". Nothing changes until Administration approves. Finance items and payroll runs to approve show in "Waiting on you" on Administration's Home.
 - **Reopen a closed week** (Saturday close and Recovery), with a reason.
 - **Give tasks to others** ("Task for someone"), and review finished tasks.
-- **Set standing duties** ("Recurring tasks" in the MD Panel), and choose who is in charge of each follow-up and which emails go out.
-- **Run meetings settings.** Create regular meetings, and set "My availability & meeting types" for one-to-ones. The MD accepts or declines requests.
+- **Set standing duties** ("Recurring tasks" in the Administration), and choose who is in charge of each follow-up and which emails go out.
+- **Run meetings settings.** Create regular meetings, and set "My availability & meeting types" for one-to-ones. Administration accepts or declines requests.
 - **Write announcements and documents.**
 - **Approve budgets** in the Company plan, and choose "Who sees this".
-- **"Open their dashboard"**: see Kivu Daily exactly as a staff member sees it. What the MD does there is recorded as the MD.
+- **"Open their dashboard"**: see Kivu Daily exactly as a staff member sees it. What Administration does there is recorded as Administration.
 - **Give access** to an area outside someone's department.
-- **Issue staff contracts.** The MD and Finance prepare each employment contract with the MD's signature and stamp. You download it, sign it and upload it back in "My contract & pay".
+- **Issue staff contracts.** Administration and Finance prepare each employment contract with Administration's signature and stamp. You download it, sign it and upload it back in "My contract & pay".
 
 ## Why can't I see a page?
 
@@ -264,9 +264,9 @@ If you open a link to a page you cannot see, you get "This page isn't here. It m
 
 **How to get access:**
 1. Check with your department head that you really need it.
-2. Ask the MD. There is no request button in the app.
-3. The MD can change your department, name you for a duty (for example Fleet Manager), add you to the Company plan, or open one area to you outside your department (for example Recovery).
-4. When the MD has given access, reload the page. If it still does not appear, tell the MD.
+2. Ask Administration. There is no request button in the app.
+3. Administration can change your department, name you for a duty (for example Fleet Manager), add you to the Company plan, or open one area to you outside your department (for example Recovery).
+4. When Administration has given access, reload the page. If it still does not appear, tell Administration.
 
 ## Rules to know
 
@@ -275,9 +275,9 @@ If you open a link to a page you cannot see, you get "This page isn't here. It m
 - Call Center agents must click "Start shift" before they can work. They end the shift before they sign out.
 - Smart tasks cannot be deleted. Tasks marked "Completes itself" cannot be ticked by hand.
 - "In Progress" and "Not Done" reviews need a written note. The task moves to tomorrow.
-- A week can only be closed from its Saturday. A closed week is locked. Only the MD reopens it.
-- Only the note-taker (or the MD) writes meeting notes. Actions from a meeting become tasks at once.
-- What you record about driver money may wait for the MD's confirmation before it counts.
+- A week can only be closed from its Saturday. A closed week is locked. Only Administration reopens it.
+- Only the note-taker (or Administration) writes meeting notes. Actions from a meeting become tasks at once.
+- What you record about driver money may wait for Administration's confirmation before it counts.
 
 ## Common problems
 
@@ -285,10 +285,10 @@ If you open a link to a page you cannot see, you get "This page isn't here. It m
 - **"This account has not been activated yet."** Use the link in your invitation email.
 - **The code does not work.** Use the newest email only. Codes last 10 minutes. Click "Send a new code".
 - **"Kivu Daily can't be reached."** Check your internet connection.
-- **"This account is no longer active."** Contact the Managing Director.
+- **"This account is no longer active."** Contact Administration.
 - **I was signed out.** You were away for 3 hours. Sign in again.
 - **I can't tick a task.** It says "Completes itself". Do the work (follow its link); it closes by itself within a few minutes.
 - **The close button is grey.** It is before Saturday, or a line is not ticked, or (owners) the note is missing.
 - **I see a "Start shift" screen.** You are in the Call Center. Start your shift first.
-- **"Nothing to book right now."** No meeting type is open for you. Ask the MD.
-- **A page I used is gone.** See "Why can't I see a page?". Ask the MD.
+- **"Nothing to book right now."** No meeting type is open for you. Ask Administration.
+- **A page I used is gone.** See "Why can't I see a page?". Ask Administration.

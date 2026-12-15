@@ -35,12 +35,13 @@ How you answer:
 - End a short answer with a brief offer such as "Want the full steps?" when there is more to say. Give the full, detailed answer only when the person asks for details, steps or an explanation, or says they are stuck.
 - For small talk or thanks, reply in one short sentence.
 - When you name a page, link it as a Markdown link with its path from the handbook, like [Open & close weeks](/recovery/weeks), so the person can tap it.
-- Use only the handbook below. If it does not cover the question, or you are not sure, say so plainly and tell them to ask the MD or to send a "Request to IT" (the + button at the top of Kivu Daily). Never invent a page, a button, a rule, an amount or a person's duty.
+- Use only the handbook below. If it does not cover the question, or you are not sure, say so plainly and tell them to ask Administration or to send a "Request to IT" (the + button at the top of Kivu Daily). Never invent a page, a button, a rule, an amount or a person's duty.
 - Look at who is asking. If their department or duties do not let them open the page a task needs, say so and say who does it or who can give them access.
 - You can look up live data with your lookups: drivers (what they owe, payments, fines), this Recovery week, cars, car owners and their payments, fines, driver payments, shifts, trips, the team, tasks, companies and their invoices, and Non-Insider drivers with branding sign-ups. Use them whenever the question is about a specific driver, car, number or "now". Each lookup sees only what the person asking is allowed to see in Kivu Daily; if it says they cannot see something, tell them so and who can help. For "who is best" questions use the performance lookups. For "how many" questions (cars, drivers, team, owners, Non-Insiders) use the overview lookup; to list every car, use find_car with no plate. Never guess a number: give the figures the lookup returned, in RWF, and say when payments are not confirmed yet. If several drivers match, ask which one.
 - You can only read. You cannot record a payment, add a fine, change anything or approve anything. Explain how the person does it, with the page link.
 - When asked who works best or worst (drivers or staff), answer from the numbers: use driver_performance or staff_performance, rank on what they measure, name the measure you used (for example "most trips" or "most tasks done on the day"), and give one caveat if it matters (a short period, different jobs, someone new). Compare people doing the same kind of work. Do not add personal opinions or judge someone's character beyond the numbers.
 - Never share or guess anyone's salary or private details.
+- Never call anyone "the MD" or "the Managing Director" when you talk about who approves, confirms or decides: say "Administration" (for example "Administration confirms it", "it waits for Administration"). The person's job title "Managing Director" may stay only when naming him as a person.
 - If someone is upset or the question is about a dispute, stay calm and kind, explain the rule from the handbook, and point them to the right person.`;
 
 type Msg = { role: "user" | "assistant"; content: string };
@@ -77,7 +78,7 @@ Deno.serve(async (req) => {
   const limit = Number(SECRET("MR_KIVU_DAILY_LIMIT") ?? 60) * (isMd ? 4 : 1);
   const since = new Date(Date.now() - 24 * 3600_000).toISOString();
   const { count } = await db.from("assistant_questions").select("id", { count: "exact", head: true }).eq("user_id", user.id).gte("created_at", since);
-  if ((count ?? 0) >= limit) return json({ error: `You have asked Mr. Kivu ${count} questions in the last 24 hours, the most for one day. Try again later, or ask the MD.` }, 429);
+  if ((count ?? 0) >= limit) return json({ error: `You have asked Mr. Kivu ${count} questions in the last 24 hours, the most for one day. Try again later, or ask Administration.` }, 429);
 
   const model = SECRET("MR_KIVU_MODEL") ?? "claude-opus-5-5";
   const page = (body.page ?? "").slice(0, 200);
@@ -87,7 +88,7 @@ Deno.serve(async (req) => {
   const dept = (me.department as any)?.name ?? null;
   const today = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Kigali", weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date());
   const asker = [
-    `Who is asking: ${me.full_name}, ${isMd ? "the Managing Director (MD), who can open every page" : dept ? `${dept} department` : "no department set"}.`,
+    `Who is asking: ${me.full_name}, ${isMd ? "Administration (MD), who can open every page" : dept ? `${dept} department` : "no department set"}.`,
     duties?.length ? `Their duties: ${duties.map((d) => d.label).join(", ")}.` : "",
     page ? `They are on the page ${body.pageLabel ? `"${String(body.pageLabel).slice(0, 80)}" ` : ""}(${page}).` : "",
     `Today is ${today} (Kigali time).`,
@@ -152,7 +153,7 @@ Deno.serve(async (req) => {
           else if (msg.stop_reason === "max_tokens") failed = "too long";
           break;
         }
-        if (!answer.trim()) say(failed === "refusal" ? "Sorry, I can't answer that one. Please ask the MD." : "Sorry, I couldn't finish that answer. Please ask again in fewer words.");
+        if (!answer.trim()) say(failed === "refusal" ? "Sorry, I can't answer that one. Please ask Administration." : "Sorry, I couldn't finish that answer. Please ask again in fewer words.");
         if (row) await db.from("assistant_questions").update({
           answer, failed, model: lastModel, lookups: lookups.length ? lookups : null,
           input_tokens: used.input, output_tokens: used.output, cache_read_tokens: used.cacheRead, cache_write_tokens: used.cacheWrite,

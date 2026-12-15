@@ -29,7 +29,7 @@ async function build(ctx: Ctx): Promise<Built[]> {
     intro: "Kivu Daily has a new design. Your work, your tasks and all the data are exactly where they were — it's now faster to find things and to see how they're going." +
       (p.department?.slug && AREA[p.department.slug] ? ` Your pages are under <b>${AREA[p.department.slug]}</b>.` : ""),
     table: { head: ["What's new", "How it works"], rows: ROWS.map(([a, b]) => [a, b]), align: ["left", "left"], phoneHide: [] },
-    footnote: "Open “What's new” from the menu at your picture (top right) for the full tour. Something not working? Flag it to IT from Kivu Daily or tell the MD.",
+    footnote: "Open “What's new” from the menu at your picture (top right) for the full tour. Something not working? Flag it to IT from Kivu Daily or tell Administration.",
     inApp: "The new Kivu Daily is here — press Ctrl K to search anything. See What's new.",
     recipients: [p.id],
     cta: { label: "Open Kivu Daily", query: "page=whats_new" },

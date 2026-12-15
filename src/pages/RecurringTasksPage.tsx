@@ -84,7 +84,7 @@ export default function RecurringTasksPage({ onBack }: { onBack: () => void }) {
 
   return (
     <div className="space-y-4">
-      <button onClick={onBack} className="btn-ghost flex items-center gap-1.5"><ArrowLeft size={14} /> Back to MD Panel</button>
+      <button onClick={onBack} className="btn-ghost flex items-center gap-1.5"><ArrowLeft size={14} /> Back to Administration</button>
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div>
           <h2 className="text-base font-semibold flex items-center gap-2"><Repeat size={16} className="text-brand-600 dark:text-brand-300" /> Recurring tasks</h2>

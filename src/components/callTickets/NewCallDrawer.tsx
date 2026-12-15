@@ -161,7 +161,7 @@ export default function NewCallDrawer({
         <div className="lg:col-span-3 space-y-5">
           {emergency && (
             <div className="rounded-lg bg-red-600 text-white px-3 py-2 text-small font-semibold flex items-center gap-2" role="alert">
-              <AlertTriangle size={15} /> Emergency: public help first (112 / 113 / 912 / 111). The MD and Fleet Manager are alerted the moment you save.
+              <AlertTriangle size={15} /> Emergency: public help first (112 / 113 / 912 / 111). Administration and the Fleet Manager are alerted the moment you save.
             </div>
           )}
 

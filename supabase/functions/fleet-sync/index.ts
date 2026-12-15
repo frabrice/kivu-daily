@@ -746,7 +746,7 @@ Deno.serve(async (req) => {
     const slug = (p?.department as { slug?: string } | null)?.slug ?? "";
     const md = p?.role === "managing_director";
     if (!p?.is_active || !(md || SEE.includes(slug))) return json({ error: "Unauthorized" }, 401);
-    if (action !== "sync" && !(md || slug === "fleet")) return json({ ok: false, error: "Only Fleet and the MD can change drivers and cars." }, 403);
+    if (action !== "sync" && !(md || slug === "fleet")) return json({ ok: false, error: "Only Fleet and Administration can change drivers and cars." }, 403);
     actor = user.id;
   }
   if (!readKey) return json({ error: "No KivuRide API key is set" }, 500);

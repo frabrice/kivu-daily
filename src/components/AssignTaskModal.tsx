@@ -48,7 +48,7 @@ export default function AssignTaskModal({ open, onClose, employees, onAssigned }
     await supabase.from('notifications').insert({
       user_id: userId,
       type: 'task_assigned',
-      message: `${profile?.full_name ?? 'The MD'} assigned you a task: "${title.trim()}"`,
+      message: `${profile?.full_name ?? 'Administration'} assigned you a task: "${title.trim()}"`,
     });
     setLoading(false);
     reset();

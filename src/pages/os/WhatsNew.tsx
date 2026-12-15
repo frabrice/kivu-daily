@@ -42,7 +42,7 @@ export default function WhatsNew() {
           ))}
         </div>
       </Box>
-      <p className="text-caption text-fg-muted mt-4 flex items-center gap-1.5"><Command size={12} /> Something missing or not working? Use “Flag to IT” on any driver or case, or tell the MD.</p>
+      <p className="text-caption text-fg-muted mt-4 flex items-center gap-1.5"><Command size={12} /> Something missing or not working? Use “Flag to IT” on any driver or case, or tell Administration.</p>
     </div>
   );
 }

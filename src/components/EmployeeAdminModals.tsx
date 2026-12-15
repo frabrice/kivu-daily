@@ -182,6 +182,7 @@ export function EditUserModal({
   const [deptId, setDeptId] = useState(user.department_id ?? '');
   const [inChargeOf, setInChargeOf] = useState(user.responsibility_label ?? '');
   const [linkedin, setLinkedin] = useState(user.linkedin_url ?? '');
+  const [gender, setGender] = useState(user.gender ?? '');
   const [error, setError] = useState('');
 
   const save = () => {
@@ -195,7 +196,9 @@ export function EditUserModal({
       return;
     }
     // Only the MD saves profiles directly; Finance's save (an RPC) doesn't take LinkedIn.
-    onSave({ role, department_id: role === 'employee' ? deptId : null, responsibility_label: inChargeOf.trim() || null, ...(allowMDRole ? { linkedin_url: li ?? null } : {}) });
+    onSave({ role, department_id: role === 'employee' ? deptId : null, responsibility_label: inChargeOf.trim() || null, ...(allowMDRole ? { linkedin_url: li ?? null } : {}),
+      // Sent only when it changed, so saving never depends on the column being there.
+      ...(allowMDRole && gender !== (user.gender ?? '') ? { gender: (gender || null) as Profile['gender'] } : {}) });
   };
 
   return (
@@ -224,6 +227,17 @@ export function EditUserModal({
           <input id="in-charge-of" value={inChargeOf} onChange={(e) => setInChargeOf(e.target.value)} className="input" placeholder="e.g. Head of IT, Finance, Operations Manager" />
           <p className="text-micro text-fg-subtle mt-1">Shown to the Call Center when they assign a caller's issue: "{user.full_name.trim()} ({inChargeOf.trim() || 'In charge of…'})".</p>
         </div>
+        {allowMDRole && (
+          <div>
+            <label className="block text-caption font-medium mb-1.5 text-fg-muted" htmlFor="staff-gender">Gender</label>
+            <select id="staff-gender" value={gender} onChange={(e) => setGender(e.target.value)} className="input">
+              <option value="">Not recorded</option>
+              <option value="female">Female</option>
+              <option value="male">Male</option>
+            </select>
+            <p className="text-micro text-fg-subtle mt-1">Filled from their Rwandan national ID when they add it. Used for counts, such as how many women are on the team.</p>
+          </div>
+        )}
         {allowMDRole && (
           <div>
             <label className="block text-caption font-medium mb-1.5 text-fg-muted" htmlFor="linkedin-url">LinkedIn profile</label>

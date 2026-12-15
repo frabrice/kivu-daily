@@ -148,7 +148,7 @@ export default function CarMoneyPage() {
             );
           })}</tbody>
         </table></div>
-        {!seesOwner && <p className="px-4 py-2 text-caption text-fg-muted border-t border-line-muted">Kivu Ride's share after the owner is shown to the MD and Finance.</p>}
+        {!seesOwner && <p className="px-4 py-2 text-caption text-fg-muted border-t border-line-muted">Kivu Ride's share after the owner is shown to Administration and Finance.</p>}
       </Box>
     </div>
   );

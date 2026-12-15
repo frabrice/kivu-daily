@@ -304,7 +304,7 @@ export function CheckInModal({ data, me, onClose, onDone }: { data: ItData; me: 
   };
   if (creating) return <IssueFormModal data={data} issue={null} isLead={false} me={me} onClose={() => setCreating(false)} onSaved={(id) => confirm(String(id))} />;
   return (
-    <Modal open onClose={onClose} title="What are you working on?" subtitle="Confirm it so the team (and the MD) can see it. It goes In progress in your name." maxWidth="max-w-lg">
+    <Modal open onClose={onClose} title="What are you working on?" subtitle="Confirm it so the team (and Administration) can see it. It goes In progress in your name." maxWidth="max-w-lg">
       <div className="space-y-3">
         <label className="relative block"><Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-fg-subtle" /><input value={q} onChange={(e) => setQ(e.target.value)} className="input !pl-8" placeholder="Find an issue" /></label>
         <div className="space-y-1 max-h-[44vh] overflow-y-auto">

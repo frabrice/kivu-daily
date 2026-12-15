@@ -346,7 +346,7 @@ function FeesPanel({ fees, range, onClose }: { fees: ReturnType<typeof managemen
           ))}
         </Table>
       ) : <p className="text-body text-fg-muted">No management fee falls due in this period.</p>}
-      <p className="text-caption text-fg-muted mt-3">Mark a fee as received in the <Link to="/finance/ledger?type=revenue" className="link">ledger</Link> (check it, then the MD approves).</p>
+      <p className="text-caption text-fg-muted mt-3">Mark a fee as received in the <Link to="/finance/ledger?type=revenue" className="link">ledger</Link> (check it, then Administration approves).</p>
     </Modal>
   );
 }
@@ -422,7 +422,7 @@ function LogCommissionsPanel({ weeks, week, accounts, profileId, onClose, onSave
   };
   const label = 'block text-caption font-medium mb-1 text-fg-muted';
   return (
-    <Modal open onClose={onClose} title="Log app commissions" subtitle="One entry per week. It goes to the MD for approval like any other entry." maxWidth="max-w-md">
+    <Modal open onClose={onClose} title="Log app commissions" subtitle="One entry per week. It goes to Administration for approval like any other entry." maxWidth="max-w-md">
       <div className="space-y-3">
         <label className="block"><span className={label}>Week *</span>
           <select value={wk} onChange={(e) => setWk(e.target.value)} className="input">
@@ -546,7 +546,7 @@ function CausePanel({ cause, leak, onCar, onClose }: { cause: LossCause; leak: R
           ))}
         </Table>
       ) : <p className="text-body text-fg-muted">Nothing in this period.</p>}
-      {cause === 'paused' && <p className="text-caption text-fg-muted mt-3">When a pause also pauses the owner's payment, those days aren't a loss and don't appear here. Finance or the MD can set that on the pause (Fleet → Days off).</p>}
+      {cause === 'paused' && <p className="text-caption text-fg-muted mt-3">When a pause also pauses the owner's payment, those days aren't a loss and don't appear here. Finance or Administration can set that on the pause (Fleet → Days off).</p>}
     </Modal>
   );
 }

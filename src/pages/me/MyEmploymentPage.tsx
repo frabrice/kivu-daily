@@ -85,7 +85,7 @@ export default function MyEmploymentPage() {
   if (!data) return (
     <div className="space-y-4 animate-fade-in">
       <PageHeader icon={Briefcase} title="My contract & pay" />
-      <EmptyState icon={Briefcase} title="You're not on the staff list yet" body="Once the MD or Finance adds you with the email you use here, your contract and pay show on this page." />
+      <EmptyState icon={Briefcase} title="You're not on the staff list yet" body="Once Administration or Finance adds you with the email you use here, your contract and pay show on this page." />
     </div>
   );
 
@@ -129,7 +129,7 @@ export default function MyEmploymentPage() {
               ['Title on the website', e.title],
               ['Started', e.start_date && dmy(e.start_date)],
               ['Type', !hasTerms ? null : probation ? `Probation until ${e.probation_end ? dmy(e.probation_end) : '—'}${probationLeft !== null && probationLeft >= 0 ? ` (${probationLeft} days left)` : ''}` : `${EMPLOYMENT_LABEL.full_time}, no end date`],
-              ['Net salary', hasTerms ? `${rwf(Number(e.monthly_salary))} a month${setup ? `, paid ${rule}` : ''}${payAccountOf(e) ?? e.payment_method ? ` by ${payAccountOf(e) ?? e.payment_method}` : ''}` : 'Being set by the MD'],
+              ['Net salary', hasTerms ? `${rwf(Number(e.monthly_salary))} a month${setup ? `, paid ${rule}` : ''}${payAccountOf(e) ?? e.payment_method ? ` by ${payAccountOf(e) ?? e.payment_method}` : ''}` : 'Being set by Administration'],
               ['Gross salary', hasTerms ? `${rwf(payFromNet(Number(e.monthly_salary), benefitsOf(e.benefits)).gross)} a month, before the PAYE, RSSB and CBHI Kivu Ride pays for you` : null],
               ['Benefits', benefitsOf(e.benefits).length ? benefitsOf(e.benefits).map((b) => `${benefitName(b)} (${rwf(b.amount)} a ${b.per})`).join(' · ') : null],
               ['Performance bonus', Number(e.incentives) ? `Up to ${rwf(Number(e.incentives))} a month${e.incentives_note ? `, ${e.incentives_note}` : ''}` : null],
@@ -155,7 +155,7 @@ export default function MyEmploymentPage() {
                 <button className="btn-secondary" onClick={() => openFile(contract.issued_file)}><Download size={14} /> Download the contract</button>
                 {contract.signed_file && <button className="btn-secondary" onClick={() => openFile(contract.signed_file!)}><FileSignature size={14} /> My signed copy</button>}
               </div>
-              {contract.status === 'signed' && <p className="text-caption text-fg-muted">Thanks: the MD or Finance will check your signed copy.</p>}
+              {contract.status === 'signed' && <p className="text-caption text-fg-muted">Thanks: Administration or Finance will check your signed copy.</p>}
               {contract.status === 'confirmed' && <p className="text-caption text-success flex items-center gap-1"><CheckCircle2 size={13} /> Kivu Ride has your signed contract.</p>}
             </div>
           )}
@@ -218,7 +218,7 @@ export default function MyEmploymentPage() {
 function ContractSteps({ sent }: { sent: boolean }) {
   const steps = [
     { t: 'Your details', b: sent ? 'Sent, thank you' : 'Fill them in below', state: sent ? 'done' : 'now' },
-    { t: 'Job and pay', b: 'The MD adds your position, salary and dates', state: sent ? 'now' : 'next' },
+    { t: 'Job and pay', b: 'Administration adds your position, salary and dates', state: sent ? 'now' : 'next' },
     { t: 'Sign', b: 'Download, sign and upload your contract', state: 'next' },
   ];
   return (
@@ -284,7 +284,7 @@ function MyContractDetails({ e, onDone }: { e: Mine['employee']; onDone: () => v
   return (
     <Box title="My details for my contract" icon={Pencil}>
       <div className="space-y-5">
-        <p className="text-body text-fg-muted">These go on your employment contract and in your staff file. Only you, the MD and Finance see them.</p>
+        <p className="text-body text-fg-muted">These go on your employment contract and in your staff file. Only you, Administration and Finance see them.</p>
         {section('About me', (
           <div className="grid sm:grid-cols-2 gap-3">
             <div className="sm:col-span-2">{field('Full name, as on your ID', 'full_name')}</div>
@@ -316,7 +316,7 @@ function MyContractDetails({ e, onDone }: { e: Mine['employee']; onDone: () => v
         ))}
         {section('My job', (
           <div className="grid sm:grid-cols-2 gap-3">
-            <label className="block"><span className="text-caption text-fg-muted">The day I started at Kivu Ride <span className="text-danger">*</span></span><DateInput value={v.stated_start_date} onChange={set('stated_start_date')} /><span className="text-micro text-fg-subtle">The MD confirms it on your contract.</span></label>
+            <label className="block"><span className="text-caption text-fg-muted">The day I started at Kivu Ride <span className="text-danger">*</span></span><DateInput value={v.stated_start_date} onChange={set('stated_start_date')} /><span className="text-micro text-fg-subtle">Administration confirms it on your contract.</span></label>
             {field('RSSB number', 'rssb_number', {}, false, 'If you already have one')}
           </div>
         ))}

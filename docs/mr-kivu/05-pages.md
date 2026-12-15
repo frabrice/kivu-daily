@@ -149,10 +149,10 @@ Use these paths when you link a page, like [This week](/recovery). Pages are gro
 - [Monthly review](/company/review)
 - [Decisions](/company/decisions): What the company decided and why.
 - [Money](/company/money): Cash, runway, funding pipeline, sources & uses and scenarios.
-- [Budgets](/company/budgets): Budgets built one by one, approved by the MD, spending from Finance.
+- [Budgets](/company/budgets): Budgets built one by one, approved by Administration, spending from Finance.
 
 ## Admin
-- [MD Panel](/admin)
+- [Administration](/admin)
 - [Driver Adjust](/admin/driver-adjust)
 - [Missing](/admin/missing): Everything still missing on a car, a car owner or a driver: papers to upload and details to fill in.
 - [Open a dashboard](/admin/dashboards)

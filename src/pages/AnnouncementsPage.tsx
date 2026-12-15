@@ -73,9 +73,9 @@ export default function AnnouncementsPage() {
             <div key={a.id} className="card p-5 animate-fade-in">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3 mb-2">
-                  <Avatar name={a.author?.full_name ?? 'MD'} url={a.author?.avatar_url} size="sm" />
+                  <Avatar name={a.author?.full_name ?? 'Administration'} url={a.author?.avatar_url} size="sm" />
                   <div>
-                    <p className="text-sm font-medium">{a.author?.full_name ?? 'Managing Director'}</p>
+                    <p className="text-sm font-medium">{a.author?.full_name ?? 'Administration'}</p>
                     <p className="text-xs text-fg-subtle">{timeAgo(a.created_at)}</p>
                   </div>
                 </div>
@@ -105,7 +105,7 @@ export default function AnnouncementsPage() {
           columns={[
             { header: 'Title', render: (a) => <span className="font-medium">{a.title}</span> },
             { header: 'Message', className: 'max-w-sm truncate', render: (a) => a.body ?? '—' },
-            { header: 'Author', render: (a) => a.author?.full_name ?? 'Managing Director' },
+            { header: 'Author', render: (a) => a.author?.full_name ?? 'Administration' },
             { header: 'Posted', render: (a) => timeAgo(a.created_at) },
             {
               header: '',

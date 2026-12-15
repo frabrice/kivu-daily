@@ -185,7 +185,7 @@ function WeekGrid({ week, meta }: { week: string; meta: RecoveryWeek }) {
       {closed && recordable && (
         <div className="flex flex-wrap items-center gap-3 rounded-card border border-line bg-inset px-4 py-3 text-body">
           <Lock size={16} className="text-fg-muted shrink-0" />
-          <p className="flex-1">This week is closed. You can still click a day, record a payment or add a driver: each change is logged for the MD and the week's closing is worked out again. Later weeks' balances don't change by themselves.</p>
+          <p className="flex-1">This week is closed. You can still click a day, record a payment or add a driver: each change is logged for Administration and the week's closing is worked out again. Later weeks' balances don't change by themselves.</p>
         </div>
       )}
       {meta.status === 'open' && today >= weekEnd(week) && (
@@ -198,7 +198,7 @@ function WeekGrid({ week, meta }: { week: string; meta: RecoveryWeek }) {
       {waiting.length > 0 && (
         <div className="rounded-card border border-attention/40 bg-attention/5 px-4 py-3 space-y-2">
           <p className="text-body font-medium flex items-center gap-2"><SlidersHorizontal size={15} className="text-attention" />
-            {waiting.length === 1 ? 'One adjustment waits' : `${waiting.length} adjustments wait`} {access.isMd ? 'for you to approve' : 'for the MD to approve'}. The table shows the numbers before them.</p>
+            {waiting.length === 1 ? 'One adjustment waits' : `${waiting.length} adjustments wait`} {access.isMd ? 'for you to approve' : 'for Administration to approve'}. The table shows the numbers before them.</p>
           <div className="flex flex-wrap gap-1.5">
             {waiting.map((l) => <button key={l.dw.id} onClick={() => setOpenLine(l.dw.driver_id)} className="rounded-full border border-line bg-surface px-3 h-8 text-body hover:bg-hover">{l.name}</button>)}
           </div>
@@ -441,7 +441,7 @@ function DriverPanel({ line, week, editable, recordable, isMd, people, onClose, 
 
         <div className="flex flex-wrap justify-end gap-2 pt-1">
           <Link to={`/fleet/drivers/${line.dw.driver_id}`} className="btn-ghost">Open driver</Link>
-          {editable && <button className="btn-secondary" onClick={onAdjust} disabled={!!line.pending} title={line.pending ? 'An adjustment already waits for the MD' : undefined}><SlidersHorizontal size={14} /> Adjust</button>}
+          {editable && <button className="btn-secondary" onClick={onAdjust} disabled={!!line.pending} title={line.pending ? 'An adjustment already waits for Administration' : undefined}><SlidersHorizontal size={14} /> Adjust</button>}
           {editable && <button className="btn-secondary" onClick={onStop}><UserMinus size={14} /> {line.dw.left_on ? `Stopped ${line.dw.left_on}` : 'Stopped driving'}</button>}
           {recordable && <button className="btn-primary" onClick={onPay}><Plus size={14} /> Record a payment</button>}
         </div>
@@ -598,12 +598,12 @@ function AdjustModal({ line, week, isMd, onClose }: { line: WeekLine; week: stri
     setSaving(false);
     if (error) { setError(error.message); return; }
     qc.invalidateQueries({ queryKey: ['recovery-week', week] });
-    window.alert(data === 'approved' ? 'Adjusted.' : 'Sent to the MD. The week changes when it is approved.');
+    window.alert(data === 'approved' ? 'Adjusted.' : 'Sent to Administration. The week changes when it is approved.');
     onClose();
   };
 
   return (
-    <Modal open onClose={onClose} title={`Adjust ${line.name}'s week`} subtitle={isMd ? 'Your adjustment applies at once, and is recorded.' : 'Recorded and sent to the MD: nothing changes until it is approved.'}>
+    <Modal open onClose={onClose} title={`Adjust ${line.name}'s week`} subtitle={isMd ? 'Your adjustment applies at once, and is recorded.' : 'Recorded and sent to Administration: nothing changes until it is approved.'}>
       <div className="space-y-3">
         <div className="rounded-lg border border-line divide-y divide-line">
           {ADJUST_FIELDS.map((f) => (
@@ -625,7 +625,7 @@ function AdjustModal({ line, week, isMd, onClose }: { line: WeekLine; week: stri
         {error && <p className="text-caption text-danger flex items-center gap-1"><AlertTriangle size={13} /> {error}</p>}
         <div className="flex justify-end gap-2">
           <button className="btn-secondary" onClick={onClose}>Cancel</button>
-          <button className="btn-primary" disabled={!changed || !reason.trim() || saving} onClick={send}>{saving ? 'Saving…' : isMd ? 'Adjust' : 'Send to the MD'}</button>
+          <button className="btn-primary" disabled={!changed || !reason.trim() || saving} onClick={send}>{saving ? 'Saving…' : isMd ? 'Adjust' : 'Send to Administration'}</button>
         </div>
       </div>
     </Modal>
@@ -655,9 +655,9 @@ function Adjustments({ list, isMd, people, week }: { list: Adjustment[]; isMd: b
                 <span key={key}>{ADJUST_FIELDS.find((f) => f.key === key)?.label}: <span className="text-fg-muted line-through">{fmtField(key, (a.before as Record<string, number>)[key])}</span> → <b>{fmtField(key, v)}</b></span>
               ))}
               <span className="flex-1" />
-              {a.status === 'pending' ? <Label tone="attention">Waiting for the MD</Label> : a.status === 'approved' ? <Label tone="success">Approved</Label> : <Label tone="danger">Not approved</Label>}
+              {a.status === 'pending' ? <Label tone="attention">Waiting for Administration</Label> : a.status === 'approved' ? <Label tone="success">Approved</Label> : <Label tone="danger">Not approved</Label>}
             </div>
-            <p className="text-caption text-fg-muted">{a.reason} · {people.get(a.requested_by ?? '') ?? 'Someone'}, {a.requested_at.slice(0, 10)}{a.decision_note ? ` · MD: ${a.decision_note}` : ''}</p>
+            <p className="text-caption text-fg-muted">{a.reason} · {people.get(a.requested_by ?? '') ?? 'Someone'}, {a.requested_at.slice(0, 10)}{a.decision_note ? ` · Administration: ${a.decision_note}` : ''}</p>
             {a.status === 'pending' && isMd && (
               <div className="flex justify-end gap-2 pt-1">
                 <button className="btn-secondary" disabled={busy === a.id} onClick={() => decide(a, false)}>Don't approve</button>

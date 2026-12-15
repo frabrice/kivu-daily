@@ -118,7 +118,7 @@ export default function CommissionPreview({ trips, followups, companies, days, f
             {toCheck} trip{toCheck === 1 ? '' : 's'} with a rider name like a company {toCheck === 1 ? 'is' : 'are'} ticked to leave out. Check {toCheck === 1 ? 'it' : 'them'}: untick a trip that isn't one, or add it to the company so it's billed too.
           </p>
         )}
-        {!canEdit && <p className="text-caption text-fg-muted rounded-md bg-inset px-3 py-2">Only Finance and the MD can leave trips out. You see what they decided.</p>}
+        {!canEdit && <p className="text-caption text-fg-muted rounded-md bg-inset px-3 py-2">Only Finance and Administration can leave trips out. You see what they decided.</p>}
 
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex gap-0.5 p-0.5 bg-inset rounded-lg text-small" role="radiogroup" aria-label="Show">
@@ -178,7 +178,7 @@ export default function CommissionPreview({ trips, followups, companies, days, f
 
         {err && <p className="text-small text-danger">{err}</p>}
         <div className="flex flex-wrap items-center gap-2 pt-1">
-          <p className="text-caption text-fg-muted flex-1">{canEdit ? (changed ? `${changed} change${changed === 1 ? '' : 's'} not saved yet: saved when you export.` : 'Everything here is saved.') : 'The report uses what Finance and the MD decided.'}</p>
+          <p className="text-caption text-fg-muted flex-1">{canEdit ? (changed ? `${changed} change${changed === 1 ? '' : 's'} not saved yet: saved when you export.` : 'Everything here is saved.') : 'The report uses what Finance and Administration decided.'}</p>
           {canEdit && <button onClick={() => run('save')} disabled={busy !== null || !changed} className="btn-secondary">{busy === 'save' ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} Save</button>}
           <button onClick={() => run('pdf')} disabled={busy !== null} className="btn-secondary">{busy === 'pdf' ? <Loader2 size={14} className="animate-spin" /> : <FileText size={14} />} Export PDF</button>
           <button onClick={() => run('xlsx')} disabled={busy !== null} className="btn-primary">{busy === 'xlsx' ? <Loader2 size={14} className="animate-spin" /> : <FileSpreadsheet size={14} />} Export Excel</button>

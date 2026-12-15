@@ -151,7 +151,7 @@ export interface WeekMoney {
   carriedLeft: number;     // carried in, still owed
   owesNow: number;         // carried + days up to yesterday - paid (+ owes, - ahead)
   closing: number;         // carried + whole week - paid (+ adjustment)
-  adjustment: number;      // approved by the MD: + charge, - discount
+  adjustment: number;      // approved by Administration: + charge, - discount
   daysPaid: number;        // days fully paid
   daysDue: number;         // days charged
 }

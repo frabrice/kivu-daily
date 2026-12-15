@@ -134,7 +134,7 @@ function ReleasePage({ ctx, r, onBack }: { ctx: Ctx; r: ItRelease; onBack: () =>
   const release = async () => {
     const missing = r.checklist.filter((c) => !c.done).length;
     const warn = [missing ? `${missing} checklist item${missing === 1 ? ' is' : 's are'} not ticked` : '', notDone.length ? `${notDone.length} issue${notDone.length === 1 ? ' is' : 's are'} not done` : ''].filter(Boolean).join(' and ');
-    if (!confirm(`${warn ? `${warn}. ` : ''}Mark ${releaseLabel(r)} as released? IT, the MD${r.platform === 'app' ? ', Call Center and Fleet' : ''} get the release notes.`)) return;
+    if (!confirm(`${warn ? `${warn}. ` : ''}Mark ${releaseLabel(r)} as released? IT, Administration${r.platform === 'app' ? ', Call Center and Fleet' : ''} get the release notes.`)) return;
     await update({ status: 'released', notes: notes.trim() || null });
   };
   return (
@@ -465,7 +465,7 @@ export function ItReview() {
               {r.nextWeek.milestones.map((m) => <li key={m.id}>M{m.number} · {m.name} <span className="text-fg-muted">ends {dayLabel(m.end_date)}</span></li>)}
               {r.nextWeek.releases.map((x) => <li key={x.id}>{releaseLabel(x)} <span className="text-fg-muted">planned {dayLabel(x.planned_date)}</span></li>)}
               <li>{r.nextWeek.ready} issue{r.nextWeek.ready === 1 ? '' : 's'} <span className="text-fg-muted">ready to pick up</span></li>
-              {r.projects.waiting.map((i) => <li key={i.id}><Link to={`/product/roadmap?i=${i.id}`} className="link">I{i.number} · {i.name}</Link> <span className="text-fg-muted">waiting for the MD</span></li>)}
+              {r.projects.waiting.map((i) => <li key={i.id}><Link to={`/product/roadmap?i=${i.id}`} className="link">I{i.number} · {i.name}</Link> <span className="text-fg-muted">waiting for Administration</span></li>)}
               {r.projects.spentByProject.map(({ i, n }) => <li key={i.id} className="text-caption text-fg-muted">I{i.number} spent {rwf(n)} this week</li>)}
             </ul>
           </Box>

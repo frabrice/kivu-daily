@@ -48,7 +48,7 @@ async function reminders(ctx: Ctx, force: boolean): Promise<Built[]> {
     const missing = due.filter((t) => t.host_id !== p.id && (t.audience === "everyone" || t.departments.includes(p.department?.slug ?? "")) && !bookings.some((b) => b.type_id === t.id && b.booked_by === p.id));
     if (!missing.length) continue;
     out.push({
-      subject: missing.length === 1 ? `Book: ${missing[0].name}` : `Book your ${missing.length} meetings with the MD`,
+      subject: missing.length === 1 ? `Book: ${missing[0].name}` : `Book your ${missing.length} meetings with Administration`,
       heading: "A meeting to book",
       intro: missing.map((t) => `<b>${esc(t.name)}</b>${t.deadline ? ` — before ${day(t.deadline)}` : ""}${t.kind === "weekly" ? " — choose your day; it repeats every week" : ""}`).join("<br>") + "<br><br>Pick a free time in Kivu Daily: Meetings → Book a meeting.",
       inApp: `Book: ${missing.map((t) => t.name).join(", ")}`,
@@ -88,7 +88,7 @@ export const meetingRules: Record<string, RuleDef> = {
       return {
         subject: yes ? `Confirmed: ${t.name} on ${when(b.starts_at)}` : `Not this time: ${t.name}`,
         heading: yes ? "Your meeting is confirmed" : "Your meeting request was declined",
-        intro: `${yes ? `The MD confirmed <b>${esc(t.name)}</b> on <b>${when(b.starts_at)}</b>.` : `The MD declined <b>${esc(t.name)}</b> on ${when(b.starts_at)}.`}${b.decision_note ? `<br><br>“${esc(b.decision_note)}”` : ""}${yes ? "" : "<br><br>You can choose another time."}`,
+        intro: `${yes ? `Administration confirmed <b>${esc(t.name)}</b> on <b>${when(b.starts_at)}</b>.` : `Administration declined <b>${esc(t.name)}</b> on ${when(b.starts_at)}.`}${b.decision_note ? `<br><br>“${esc(b.decision_note)}”` : ""}${yes ? "" : "<br><br>You can choose another time."}`,
         inApp: yes ? `Confirmed: ${t.name} · ${when(b.starts_at)}` : `Declined: ${t.name}`,
         cta: { label: "Open meetings", query: yes && b.occurrence_id ? `page=meeting&m=${b.occurrence_id}` : "page=meeting&tab=book" },
       };

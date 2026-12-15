@@ -139,7 +139,7 @@ export default function MakeOwnerAgreementModal({ ownerId: initialOwner, onClose
 
   return (
     <Modal open onClose={onClose} maxWidth="max-w-2xl" title="Make an owner agreement"
-      subtitle="Fill in the owner, their cars and the terms. Look at the draft, then make it: the PDF comes out signed by the MD and stamped, ready for the owner to sign.">
+      subtitle="Fill in the owner, their cars and the terms. Look at the draft, then make it: the PDF comes out signed and stamped by Kivu Ride, ready for the owner to sign.">
       <div className="space-y-4">
         <section className="space-y-2">
           <p className="text-caption font-semibold text-fg-muted">Owner</p>

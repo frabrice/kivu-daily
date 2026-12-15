@@ -169,8 +169,8 @@ export default function FinanceDesk({ desk }: { desk: ReturnType<typeof useFinan
           <ul className="divide-y divide-line-muted">
             {[
               { n: d.toCheck.length, label: 'ledger entries to check', sub: d.toCheck.length ? rwf(d.toCheck.reduce((s, x) => s + Number(x.amount), 0)) : null, to: '/finance/ledger' },
-              { n: d.toApprove.length, label: 'payments checked, waiting for the MD', sub: d.toApprove.length ? rwf(d.toApprove.reduce((s, x) => s + Number(x.amount), 0)) : null, to: '/finance/ledger' },
-              { n: d.depositsWaiting.length, label: 'driver payments for the MD to confirm', sub: d.depositsWaiting.length ? rwf(d.depositsWaiting.reduce((s, x) => s + Number(x.amount), 0)) : null, to: '/finance/confirmations' },
+              { n: d.toApprove.length, label: 'payments checked, waiting for Administration', sub: d.toApprove.length ? rwf(d.toApprove.reduce((s, x) => s + Number(x.amount), 0)) : null, to: '/finance/ledger' },
+              { n: d.depositsWaiting.length, label: 'driver payments for Administration to confirm', sub: d.depositsWaiting.length ? rwf(d.depositsWaiting.reduce((s, x) => s + Number(x.amount), 0)) : null, to: '/finance/confirmations' },
               { n: d.notMatched.length, label: `account${d.notMatched.length === 1 ? '' : 's'} to match to the bank for ${monthName(d.prevYm)}`, sub: d.notMatched.map((x) => x.a.name).join(', ') || null, to: '/finance/reconciliation' },
             ].map((x) => (
               <li key={x.label}><Link to={x.to} className="flex items-center gap-3 px-4 py-3 hover:bg-hover">

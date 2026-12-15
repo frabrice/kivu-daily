@@ -210,7 +210,7 @@ export function CompanyPriorities() {
           {unscored > 0 && <p><b>{unscored} not scored yet.</b> Open each one and give it 1–5 on impact, confidence, ease and urgency — the list sorts itself.</p>}
         </div>
       )}
-      {!isAdmin && <p className="mb-3 text-caption text-fg-muted flex items-center gap-1"><Lock size={12} /> You see the priorities of {DEPT_LABEL[myDept ?? ''] ?? 'your department'}. New ones you add are proposals for the MD.</p>}
+      {!isAdmin && <p className="mb-3 text-caption text-fg-muted flex items-center gap-1"><Lock size={12} /> You see the priorities of {DEPT_LABEL[myDept ?? ''] ?? 'your department'}. New ones you add are proposals for Administration.</p>}
       <div className="grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-4 gap-3">
         {HORIZONS.map((h) => {
           const list = visible.filter((p) => p.horizon === h.key).sort(byScore);
@@ -261,7 +261,7 @@ export function CompanyBudgets() {
   const canCreate = isAdmin || !!myDept;
   return (
     <div className="animate-fade-in">
-      <PageHeader icon={Wallet} title="Budgets" subtitle="Each budget is built on its own — marketing, fleet, office, expansion… — answers a few questions, and is approved by the MD. Finance records spending against it."
+      <PageHeader icon={Wallet} title="Budgets" subtitle="Each budget is built on its own — marketing, fleet, office, expansion… — answers a few questions, and is approved by Administration. Finance records spending against it."
         actions={canCreate && <button onClick={() => setCreating(true)} className="btn-primary"><Plus size={14} /> Create a budget</button>} />
       <StatGrid cols={4}>
         <StatCard icon={CheckCircle2} label="Approved" value={rwf(live.reduce((s, x) => s + (x.m.approved ?? 0), 0))} sub={`${live.filter((x) => x.b.status === 'approved').length} budgets`} />

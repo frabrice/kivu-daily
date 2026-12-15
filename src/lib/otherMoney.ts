@@ -42,7 +42,7 @@ export async function saveOtherMoney(rows: NewOtherMoney[]): Promise<string | nu
 export async function deleteOtherMoney(id: string): Promise<string | null> {
   const { error, count } = await supabase.from('other_money_received').delete({ count: 'exact' }).eq('id', id);
   if (error) return error.message;
-  return count === 0 ? 'Only the person who recorded it (on the same day) or the MD can remove it, and only before it is connected to a driver.' : null;
+  return count === 0 ? 'Only the person who recorded it (on the same day) or Administration can remove it, and only before it is connected to a driver.' : null;
 }
 
 // Can this person remove this entry? Mirrors the database rule.

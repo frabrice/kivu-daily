@@ -293,7 +293,7 @@ export async function buildDataReport(stations: ChargingStation[], an: StationAn
     note('Buy / Sell = price per kWh in RWF. Cars/day and Session as reported in the survey form.'),
 
     h1('Field follow-up (Henry Rugaba Mark)', '3'),
-    para(an.followupSource ?? 'Reported to the MD on 10 October 2026; applies to all stations.'),
+    para(an.followupSource ?? 'Reported to Administration on 10 October 2026; applies to all stations.'),
     table(['Item', 'Minimum', 'Average', 'Maximum'], [
       ['Cars per day, per station', String(an.fieldCarsMin), String(an.fieldCarsAvg), String(an.fieldCarsMax)],
       ['Charging time per car', `${an.fieldMinutesMin} min`, `${an.fieldMinutesAvg} min`, `${an.fieldMinutesMax / 60} hours`],
@@ -378,7 +378,7 @@ export async function buildAnalysisReport(_stations: ChargingStation[], an: Stat
   const content: object[] = [
     ...cover(logo, 'Market & economics analysis', 'Public EV Charging in Kigali', `What ${an.n} stations charge, how busy they are, what one earns — and what it means for Kivu Ride.`, [
       ['Stations analysed', `${an.n} (${an.totalGuns} guns)`], ['Survey period', `${dateLabel(an.firstDate)} – ${dateLabel(an.lastDate)}`],
-      ['Field data', 'Henry Rugaba Mark'], ['Prepared', `${today()} · for the Managing Director`],
+      ['Field data', 'Henry Rugaba Mark'], ['Prepared', `${today()} · for Administration`],
     ], ['Executive summary', 'The market', 'Prices and margins', 'Demand and capacity', 'What a station earns', 'What this means for Kivu Ride', 'Data quality', 'Method, assumptions and station-by-station figures']),
     { text: '', pageBreak: 'after' },
 

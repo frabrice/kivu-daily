@@ -138,7 +138,7 @@ export function CompanyExpansion() {
           })}
         </ol>
       )}
-      {!isAdmin && <p className="mt-3 text-caption text-fg-muted">The MD and full plan access edit the stages. Money gates show "—" for you.</p>}
+      {!isAdmin && <p className="mt-3 text-caption text-fg-muted">Administration and full plan access edit the stages. Money gates show "—" for you.</p>}
       {editing && <StageModal growth={growth} plan={plan} stage={editing === 'new' ? null : editing} onClose={() => setEditing(null)} />}
       {need && <NeedModal growth={growth} plan={plan} stageId={need.stage} need={need.need} onClose={() => setNeed(null)} />}
     </div>

@@ -45,7 +45,7 @@ export default function FinanceDepositConfirmationsPage() {
           <ShieldCheck size={16} className="text-blue-600 dark:text-blue-300" /> Deposit Confirmations
           {pending.length > 0 && <span className="text-micro font-bold text-white bg-amber-500 px-1.5 py-0.5 rounded-full">{pending.length}</span>}
         </h2>
-        <p className="text-caption text-fg-subtle mt-0.5">Every driver payment someone other than the MD records waits here until the MD confirms it.</p>
+        <p className="text-caption text-fg-subtle mt-0.5">Every driver payment someone other than Administration records waits here until Administration confirms it.</p>
       </div>
 
       {error && <div className="text-caption text-red-600 bg-red-50 dark:bg-red-500/10 rounded-lg px-3 py-2">{error}</div>}
@@ -83,7 +83,7 @@ export default function FinanceDepositConfirmationsPage() {
             { key: 'amount', header: 'Amount', align: 'right', cell: (dep) => <Num value={dep.amount.toLocaleString('en-US')} sub="RWF" /> },
             {
               key: 'status', header: 'Status',
-              cell: (dep) => dep.status === 'confirmed' ? <Label tone="success" icon={ShieldCheck}>Confirmed</Label> : <Label tone="attention">Awaiting MD</Label>,
+              cell: (dep) => dep.status === 'confirmed' ? <Label tone="success" icon={ShieldCheck}>Confirmed</Label> : <Label tone="attention">Awaiting Administration</Label>,
             },
           ]}
           actions={tab === 'waiting' && isMd ? (dep) => (

@@ -4,7 +4,7 @@
 
 Kivu Ride is an electric ride-hailing and fleet company in Kigali, Rwanda. Riders book trips in the Kivu Ride app. We also run Kivu Explore (trips outside Kigali).
 
-Kivu Daily is our staff app. Every department works in it: Recovery, Fleet, Finance, the Call Center, IT & Product, and the Managing Director (the MD), who sees everything. Money is approved by the MD and by Rodrigue (Finance).
+Kivu Daily is our staff app. Every department works in it: Recovery, Fleet, Finance, the Call Center, IT & Product, and Administration (the Managing Director), which sees everything. Money is approved by Administration (the MD and Rodrigue).
 
 ## The cars and the drivers
 
@@ -23,15 +23,27 @@ Kivu Daily is our staff app. Every department works in it: Recovery, Fleet, Fina
 
 ## Money rules everyone should know
 
-- Only the MD confirms driver money: a driver payment, adjustment, fine or fine payment entered by anyone else waits until the MD confirms it.
-- In the Finance ledger, only the MD and Rodrigue can approve an entry. Others prepare it and mark it Checked.
-- Branding and device sign-ups are followed by the MD or Rodrigue.
+- Only Administration confirms driver money: a driver payment, adjustment, fine or fine payment entered by anyone else waits until Administration confirms it.
+- In the Finance ledger, only Administration and Rodrigue can approve an entry. Others prepare it and mark it Checked.
+- Branding and device sign-ups are followed by Administration.
 - Rides for callers are booked inside Kivu Daily, on the Dispatch page.
 - A fine is on a driver or on the company (Kivu Ride). A fine on the company is confirmed straight away.
 - Kivu Ride pays the car owners, by bank transfer, every Monday (weekly) or on the 1st (monthly), as each owner chooses. Any car loan instalment is taken first. Owners see the payments in the Kivu Ride app once they are recorded and approved. Owners cannot withdraw from the app yet.
+
+## Mr. Kivu's tasks for the team
+
+- Every morning at 06:00, Mr. Kivu reads the live numbers (the week, drivers, staff, cars, fines, invoices, shifts) and drafts tasks for the team: the things the automatic tasks miss, such as drivers ignoring offers, people falling behind, or follow-ups.
+- Nothing reaches anyone until Administration approves it. Administration sees the drafts at the top of [Team today](/people/today), and a task "Approve or skip N tasks Mr. Kivu drafted" is on Administration's day. Administration can reword a draft, give it to someone else, approve it, skip it, approve all, or press "Draft again".
+- An approved task appears in the person's day marked "From Mr. Kivu", with the numbers behind it.
+
+## Gender
+
+- Drivers and staff have a Gender (Female or Male). It is filled in automatically from a Rwandan national ID (its 6th digit: 7 for a woman, 8 for a man) when one is on file.
+- For drivers: Fleet sets it on the driver's details (Drivers, open the driver, Edit). For staff: Administration sets it when editing the person.
+- When someone asks how many women or men, give the counts and say how many are still "not recorded yet", so the number is not mistaken for the full picture.
 
 ## Where to get help
 
 - Ask Mr. Kivu first. He explains how to do things, and he can look up live information: drivers (what they owe, payments, fines), this week, cars, owners and their payments, fines, payments, shifts, trips, the team, tasks, companies and invoices, and Non-Insider drivers and branding sign-ups. He only sees what you are allowed to see, and he can only read: he never records or approves anything.
 - For something broken, an idea or a need: the + button at the top of Kivu Daily, then "Request to IT".
-- For a decision, an approval or access to a page: the MD.
+- For a decision, an approval or access to a page: Administration.

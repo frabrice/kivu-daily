@@ -13,7 +13,7 @@ import EntryActions from '../components/EntryActions';
 
 const VISIBILITY_META: Record<MeetingVisibility, { label: string; icon: typeof Lock }> = {
   private: { label: 'Only me', icon: Lock },
-  md: { label: 'Shared with MD', icon: Shield },
+  md: { label: 'Shared with Administration', icon: Shield },
   department: { label: 'Department', icon: Users2 },
   company: { label: 'Company-wide', icon: Globe2 },
 };

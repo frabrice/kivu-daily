@@ -5,6 +5,7 @@ import { useAccess } from '../../os/access';
 import { usePageTitle } from '../../os/workspace';
 import { EntityLink } from '../../os/EntityLink';
 import { Label, PageHeader, StatCard, StatGrid } from '../../ui/kit';
+import MrKivuDrafts from '../../components/MrKivuDrafts';
 import { kFormat, kigaliToday } from '../../lib/kigali';
 
 // People > Today (MD, 31 Oct 2026): everyone's tasks for a day - what
@@ -94,6 +95,7 @@ export default function TeamDayPage() {
   return (
     <div className="space-y-4">
       <PageHeader icon={Users2} title="Team today" subtitle={`${scopeLabel} · ${longDay(day)}${day === today ? ` · now ${nowHm}` : ''}: what each person has to do, how far they are, and what's late.`} />
+      {a.isMd && day === today && <MrKivuDrafts />}
       <div className="card p-3 flex flex-wrap items-center gap-2 text-small">
         {([['Today', today], ['Yesterday', addDays(today, -1)]] as const).map(([l, d]) => (
           <button key={l} onClick={() => setDay(d)} className={`px-2.5 py-1 rounded-md border ${day === d ? 'border-brand text-brand bg-brand/5 font-medium' : 'border-line text-fg-muted'}`}>{l}</button>
@@ -119,7 +121,7 @@ export default function TeamDayPage() {
             <StatCard icon={CheckCircle2} label="Team progress" value={totalUnits ? `${Math.round((doneAll / totalUnits) * 100)}%` : '—'} sub={`${doneAll} of ${totalUnits} done (each call or item counts)`} tone={totalUnits && doneAll / totalUnits >= 0.8 ? 'success' : undefined} />
             <StatCard icon={AlertTriangle} label="Late" value={lateAll} tone={lateAll ? 'danger' : 'success'} sub={day === today ? 'Open after their due time' : 'Not finished that day'} onClick={() => setFilter('late')} />
             <StatCard icon={Moon} label="No tasks" value={none} tone={none ? 'attention' : undefined} sub={none ? rows.filter((r) => !r.tasks.length).map((r) => r.p.full_name.split(/\s+/)[0]).join(', ') : 'Everyone has work'} onClick={() => setFilter('none')} />
-            <StatCard icon={ClipboardCheck} label="Finished, to review" value={review} sub={a.isMd ? 'Review them from Home' : 'Waiting for the MD'} />
+            <StatCard icon={ClipboardCheck} label="Finished, to review" value={review} sub={a.isMd ? 'Review them from Home' : 'Waiting for Administration'} />
           </StatGrid>
 
           <div className="card divide-y divide-line-muted">

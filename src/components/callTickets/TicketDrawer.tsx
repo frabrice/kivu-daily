@@ -112,8 +112,8 @@ export default function TicketDrawer({
           <div className="rounded-lg bg-red-700 text-white p-3 flex items-start gap-2" role="alert">
             <ShieldAlert size={16} className="shrink-0 mt-0.5" />
             <div className="flex-1 text-small">
-              <p className="font-semibold">Emergency — waiting for the MD to acknowledge</p>
-              <p className="opacity-90">It can't be closed until the MD has seen it.</p>
+              <p className="font-semibold">Emergency — waiting for Administration to acknowledge</p>
+              <p className="opacity-90">It can't be closed until Administration has seen it.</p>
             </div>
             {can.acknowledge && <button disabled={busy} onClick={() => run('acknowledge')} className="bg-white text-red-700 text-small font-semibold px-3 py-1.5 rounded-md disabled:opacity-50">Acknowledge</button>}
           </div>
@@ -209,7 +209,7 @@ export default function TicketDrawer({
                         className={`px-3 py-1.5 rounded-lg text-small font-medium border ${satisfaction === s.key ? 'border-brand bg-brand/10 text-brand-700 dark:text-brand-300' : 'border-line text-fg-muted'}`}>{s.label}</button>
                     ))}
                   </div>
-                  {awaitingAck && <p className="text-caption text-red-600 mt-1.5">This emergency must be acknowledged by the MD before it can be closed.</p>}
+                  {awaitingAck && <p className="text-caption text-red-600 mt-1.5">This emergency must be acknowledged by Administration before it can be closed.</p>}
                 </div>
               )}
               <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={action === 'set_callback' ? 2 : 3} className="input resize-none" placeholder={ACTION_FORM[action].placeholder} aria-label={ACTION_FORM[action].title} />

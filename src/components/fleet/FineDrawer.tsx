@@ -85,7 +85,7 @@ export default function FineDrawer({
   return (
     <Modal open onClose={onClose} title={fine ? `${fine.amount.toLocaleString()} RWF · ${fineKindLabel(fine.kind).toLowerCase()}` : 'Add Fine'} subtitle={fine ? timeAgo(fine.updated_at) + ' updated' : 'Amount, date, who pays (a driver or the company), and the car'} maxWidth="max-w-md">
       <div className="space-y-3">
-        {fine?.status === 'pending' && <p className="text-caption text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-500/10 rounded-lg px-3 py-2">{AWAITING_MD}: it counts already; the MD confirms it in Driver Adjust.</p>}
+        {fine?.status === 'pending' && <p className="text-caption text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-500/10 rounded-lg px-3 py-2">{AWAITING_MD}: it counts already; Administration confirms it in Driver Adjust.</p>}
         <div>
           <label className="block text-caption font-medium mb-1.5 text-fg-muted">What</label>
           <select value={kind} onChange={(e) => setKind(e.target.value as DriverFineKind)} disabled={!editing} className="input">

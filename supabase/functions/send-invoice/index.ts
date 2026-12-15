@@ -34,7 +34,7 @@ Deno.serve(async (req) => {
     if (!user) return json({ error: "Unauthorized" }, 401);
     const { data: me } = await db.from("profiles").select("id, full_name, role, is_active, department:departments(slug)").eq("id", user.id).maybeSingle();
     const slug = (me?.department as { slug?: string } | null)?.slug;
-    if (!me?.is_active || !(me.role === "managing_director" || slug === "finance")) return json({ error: "Only Finance or the MD can send invoices" }, 403);
+    if (!me?.is_active || !(me.role === "managing_director" || slug === "finance")) return json({ error: "Only Finance or Administration can send invoices" }, 403);
 
     const body = await req.json().catch(() => ({}));
     const to = [...new Set(((body?.to ?? []) as string[]).map((x) => String(x).trim().toLowerCase()).filter(Boolean))];

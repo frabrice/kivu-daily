@@ -47,7 +47,7 @@ export default function DriverAgreementsPage() {
   return (
     <div className="space-y-4 animate-fade-in">
       <PageHeader icon={FileSignature} title="Driver agreements"
-        subtitle="Every driver agreement, already signed by the MD and stamped, and the copy the driver signed. Make one here, or from an application when a driver starts working."
+        subtitle="Every driver agreement, already signed and stamped by Kivu Ride, and the copy the driver signed. Make one here, or from an application when a driver starts working."
         actions={<><SampleAgreementsButton initial="driver" /><button className="btn-primary" onClick={() => setMaking(true)}><FilePlus2 size={14} /> Make a driver agreement</button></>} />
 
       <StatGrid cols={3}>
@@ -220,7 +220,7 @@ function MakeAgreementModal({ onClose, driverId: forDriver }: { onClose: () => v
   const sorted = useMemo(() => drivers, [drivers]);
 
   return (
-    <Modal open onClose={onClose} maxWidth="max-w-3xl" title="Make a driver agreement" subtitle="Fill in the driver and the terms. The PDF comes out signed by the MD and stamped, ready for the driver to sign.">
+    <Modal open onClose={onClose} maxWidth="max-w-3xl" title="Make a driver agreement" subtitle="Fill in the driver and the terms. The PDF comes out signed and stamped by Kivu Ride, ready for the driver to sign.">
       <div className="space-y-4">
         <section className="space-y-2">
           <p className="text-caption font-semibold text-fg-muted">Who is it for?</p>

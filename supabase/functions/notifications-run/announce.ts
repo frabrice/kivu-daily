@@ -23,11 +23,11 @@ const CHANGES: Change[] = [
   { for: dept("call_center"), what: "<b>Calls log shows everything.</b> It now opens on all outreach calls, page by page, with filters for dates, agent, result, round, each answer and the driver’s current status, a search box and a CSV download.", where: "Outreach → Calls log" },
   { for: dept("call_center"), what: "<b>New duty: drivers who owe commission.</b> Call drivers whose trip was paid to them in cash or MoMo, explain that the app (and we) can’t give them new rides until Kivu Ride’s commission is paid, and help them pay it. The Script Book card “Driver owes commission” walks you through it: Wallet tab in the driver portal → Pay → their MTN number → confirm the MTN pop-up.", where: "My Tasks · Script Book" },
   { for: dept("call_center"), what: "<b>Driver payments are no longer in the Call Center.</b> Deposits, contracts and payment details of our drivers are handled by Fleet and Finance. On cases you still see the driver’s name and car.", where: "—" },
-  { for: dept("call_center"), what: "<b>Your shifts matter.</b> Start your shift in Kivu Daily when you arrive and always end it with your shift report. Start times, calls and outreach for each agent are now shown on a performance page the MD reviews.", where: "Start / End shift" },
+  { for: dept("call_center"), what: "<b>Your shifts matter.</b> Start your shift in Kivu Daily when you arrive and always end it with your shift report. Start times, calls and outreach for each agent are now shown on a performance page Administration reviews.", where: "Start / End shift" },
 
   // ---- Driver days off (pauses)
   { for: duty("fleet_manager", "driver_payment_followup"), what: "<b>Record driver days off.</b> When a driver is sick, the car is in the garage, after an accident, a family emergency or approved leave, record a pause with the reason (a photo or document is optional). The days stop counting at once: the driver owes nothing for them and isn’t chased. Resume the driver as soon as they’re back.", where: "Driver profile → Days off → Pause days, or Driver days off" },
-  { for: (p) => dept("finance")(p), what: "<b>Approve or reject driver pauses.</b> Fleet records days off (sick, garage, accident…). Paused days don’t count in deposits. You or the MD approve or reject each one; a rejected pause makes the days count again. Vehicle owners are still paid as usual unless you or the MD decide otherwise.", where: "Driver days off · My Tasks" },
+  { for: (p) => dept("finance")(p), what: "<b>Approve or reject driver pauses.</b> Fleet records days off (sick, garage, accident…). Paused days don’t count in deposits. You or Administration approve or reject each one; a rejected pause makes the days count again. Vehicle owners are still paid as usual unless you or Administration decide otherwise.", where: "Driver days off · My Tasks" },
   { for: (p, d) => dept("fleet")(p) && !d.has("fleet_manager"), what: "<b>Paused drivers.</b> Drivers on approved days off (sick, garage…) now show a “Paused” badge and aren’t counted as owing for those days.", where: "Fleet → Pipeline and Deposits · Driver days off" },
   { for: duty("fleet_manager"), what: "<b>Check on long pauses.</b> Open-ended pauses of more than 3 days appear as a task: call the driver or the garage and resume them as soon as they’re back.", where: "My Tasks" },
 
@@ -36,10 +36,10 @@ const CHANGES: Change[] = [
   { for: duty("route_operations"), what: "<b>Cars to act on.</b> “Keep cars off the road until the driver pays” and “Find drivers for idle cars” are now tasks that list each car and tick off by themselves when the driver pays or a driver is assigned.", where: "My Tasks" },
   { for: duty("fleet_manager"), what: "<b>Non-Insider drivers to follow up.</b> Drivers who said yes to our device or branding appear as a task; move the car on in Branding & Devices and it ticks off. You also get the daily outreach summary and an email when a fleet owner is interested.", where: "My Tasks · Fleet → Branding & Devices" },
   { for: duty("driver_payment_followup"), what: "<b>Drivers who owe us.</b> “Call drivers who owe us” lists each driver and amount, and each one ticks off the moment their payment is logged.", where: "My Tasks" },
-  { for: duty("deposit_confirmation", "route_finance"), what: "<b>Payments to check and deposits to confirm.</b> Both are now tasks listing each entry; they tick off as you confirm deposits and mark payments checked for the MD.", where: "My Tasks · Deposit Confirmations" },
+  { for: duty("deposit_confirmation", "route_finance"), what: "<b>Payments to check and deposits to confirm.</b> Both are now tasks listing each entry; they tick off as you confirm deposits and mark payments checked for Administration.", where: "My Tasks · Deposit Confirmations" },
 
   // ---- IT
-  { for: duty("route_it"), what: "<b>Partner Promo & EV Reporting.</b> 21 new stories are assigned to you in the IT Hub, with the MD’s decisions written into them.", where: "IT Hub → Products / Issues" },
+  { for: duty("route_it"), what: "<b>Partner Promo & EV Reporting.</b> 21 new stories are assigned to you in the IT Hub, with Administration’s decisions written into them.", where: "IT Hub → Products / Issues" },
   { for: duty("route_it"), what: "<b>Issues page shows everything.</b> Every story and flagged issue is listed, with filter chips per product. Flagged issues also appear in your tasks and tick off when handled.", where: "IT Hub → Issues · My Tasks" },
 ];
 
@@ -54,7 +54,7 @@ async function build(ctx: Ctx): Promise<Built[]> {
       heading: "What’s new in your Kivu Daily",
       intro: `We’ve made changes to Kivu Daily to make your day clearer and the work easier to follow. Here ${own > 0 ? `are the ${mine.length} changes that affect you` : "is what changed for you"} and where to find each one.`,
       table: { head: ["What changed", "Where"], rows: mine.map((c) => [c.what, esc(c.where)]), align: ["left", "left"], phoneHide: [] },
-      footnote: "Questions, or something not working? Ask the MD, or flag it to IT from Kivu Daily. Nothing changes in how you sign in.",
+      footnote: "Questions, or something not working? Ask Administration, or flag it to IT from Kivu Daily. Nothing changes in how you sign in.",
       inApp: `What’s new in your Kivu Daily: ${mine.length} changes for you — see your email.`,
       recipients: [p.id],
     };

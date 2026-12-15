@@ -119,7 +119,7 @@ function tips(s: Awaited<ReturnType<typeof snapshot>>): Tip[] {
     out.push({ weight: 90, text: `<b>Owner payouts due in the next 7 days (${rwf(s.ownersDue7)}) are more than the Fleet Collection account holds (${rwf(s.fleetAccount)}).</b> Chase driver payments now or plan a transfer — late owner payouts cost us their trust and their cars.` });
   }
   if (s.waitingMd.length) {
-    out.push({ weight: 50, text: `${plural(s.waitingMd.length, "payment")} (${rwf(s.waitingMd.reduce((a, t) => a + Number(t.amount), 0))}) checked by Finance and waiting for the MD's approval. Approving the same day keeps owners and suppliers paid on time.` });
+    out.push({ weight: 50, text: `${plural(s.waitingMd.length, "payment")} (${rwf(s.waitingMd.reduce((a, t) => a + Number(t.amount), 0))}) checked by Finance and waiting for Administration's approval. Approving the same day keeps owners and suppliers paid on time.` });
   }
   if (s.stale.length) {
     out.push({ weight: 45, text: `${plural(s.stale.length, "payment")} have waited more than 3 days to be checked (${rwf(s.stale.reduce((a, t) => a + Number(t.amount), 0))}). Finance: clear them today — the older they get, the harder they are to account for.` });
@@ -140,7 +140,7 @@ function tips(s: Awaited<ReturnType<typeof snapshot>>): Tip[] {
   }
   if (s.contacts >= 10) {
     const r = pct(s.solvedSpot, s.contacts);
-    if (r < 50) out.push({ weight: 20, text: `Only ${r}% of Call Center contacts were solved on the spot last week. More answers in the Script Book (MD Panel can edit cards) means fewer cases handed on.` });
+    if (r < 50) out.push({ weight: 20, text: `Only ${r}% of Call Center contacts were solved on the spot last week. More answers in the Script Book (Administration can edit cards) means fewer cases handed on.` });
   }
   if (s.branding + s.devices > 0) {
     out.push({ weight: 15, text: `${plural(s.branding, "car")} waiting for branding and ${plural(s.devices, "owner")} waiting for a device — each is extra revenue. Fleet Manager: close them this week.` });
@@ -174,7 +174,7 @@ export const moneyRules: Record<string, RuleDef> = {
       return [{
         subject: `Money & growth: ${pct(s.collectedWeek, s.expectedWeek)}% collected this week · net ${rwf(s.now.net)} this month${s.emptySlots ? ` · ${s.emptySlots} empty slots` : ""}`,
         heading: "Money & growth brief",
-        intro: "Where the money is today, where it's leaking, and what to do about it — for the MD and Finance.",
+        intro: "Where the money is today, where it's leaking, and what to do about it — for Administration and Finance.",
         blocks: [
           { table: kpiTable(s) },
           { heading: "What to do today", text: t.length ? t.map((x, i) => `${i + 1}. ${x.text}`).join("<br><br>") : "Nothing urgent — every number is on track." },

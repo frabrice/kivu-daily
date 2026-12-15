@@ -45,7 +45,7 @@ export function InitiativeFormModal({ data, plan, initiative, onClose, onSaved }
     onSaved(res.data.id); onClose();
   };
   return (
-    <Modal open onClose={onClose} title={initiative ? `Edit I${initiative.number}` : 'New project'} subtitle="A big improvement with its own budget. The MD approves it before work starts." maxWidth="max-w-2xl">
+    <Modal open onClose={onClose} title={initiative ? `Edit I${initiative.number}` : 'New project'} subtitle="A big improvement with its own budget. Administration approves it before work starts." maxWidth="max-w-2xl">
       <div className="space-y-3">
         <label className="block"><span className={lbl}>Name *</span><input value={f.name} onChange={(e) => set('name', e.target.value)} className="input" placeholder="e.g. AI-assisted testing" autoFocus /></label>
         <label className="block"><span className={lbl}>The problem — why now</span><textarea value={f.problem} onChange={(e) => set('problem', e.target.value)} rows={3} className="input resize-y" placeholder="What is wrong or missing today, and what it costs us" /></label>
@@ -66,7 +66,7 @@ export function InitiativeFormModal({ data, plan, initiative, onClose, onSaved }
               {[...new Set([f.status, ...editableStatuses])].map((s) => <option key={s} value={s}>{s.replace('_', ' ')}</option>)}
             </select></label>
         </div>
-        {!initiative?.approved_at && <p className="text-caption text-fg-muted">Approval: add the budget lines, then press "Ask the MD to approve" on the project.</p>}
+        {!initiative?.approved_at && <p className="text-caption text-fg-muted">Approval: add the budget lines, then press "Ask Administration to approve" on the project.</p>}
         <Err msg={error} />
         <Foot onClose={onClose} busy={busy} label={initiative ? 'Save' : 'Create project'} onSave={save} />
       </div>

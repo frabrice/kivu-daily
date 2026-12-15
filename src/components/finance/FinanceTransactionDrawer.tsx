@@ -265,7 +265,7 @@ export default function FinanceTransactionDrawer({
           <select value={status} onChange={(e) => setStatus(e.target.value as FinanceTransactionStatus)} disabled={!editing} className="input">
             {(Object.keys(STATUS_META) as FinanceTransactionStatus[]).map((s) => {
               const locked = !approver && (s === 'approved' || s === 'posted') && tx?.status !== 'approved' && tx?.status !== 'posted';
-              return <option key={s} value={s} disabled={locked}>{STATUS_META[s].label}{locked ? ' (MD or Rodrigue)' : ''}</option>;
+              return <option key={s} value={s} disabled={locked}>{STATUS_META[s].label}{locked ? ' (Administration)' : ''}</option>;
             })}
           </select>
         </div>

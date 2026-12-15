@@ -54,7 +54,7 @@ export function CompanyReview() {
     const inc = money.live && money.settings ? incomeNow(money.live, money.settings) : null;
     return { ...t, monthly_surplus: inc && money.settings ? inc.recurring - Number(money.settings.monthly_costs) : null, managed_cars: money.live ? Number(money.live.managed_cars) : null };
   }, [plan.trips, money.live, money.settings]);
-  if (a.plan !== 'full') return <EmptyState icon={Lock} title="The monthly review is for the MD and full plan access" />;
+  if (a.plan !== 'full') return <EmptyState icon={Lock} title="The monthly review is for Administration and full plan access" />;
   if (plan.loading || money.loading || growth.loading || r.loading || !s || !r.facts) return <Loading />;
   const review = r.review;
   const f = r.facts;

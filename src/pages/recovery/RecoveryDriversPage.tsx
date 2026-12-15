@@ -139,7 +139,7 @@ export default function RecoveryDriversPage() {
       </StatGrid>
 
       {scope === 'mine' && !hasMine && (
-        <div className="card p-4 text-body text-fg-muted">No cars are given to you yet. The MD gives cars to Recovery; their drivers then show here.</div>
+        <div className="card p-4 text-body text-fg-muted">No cars are given to you yet. Administration gives cars to Recovery; their drivers then show here.</div>
       )}
 
       <Box padded={false}
@@ -381,7 +381,7 @@ function OpenDriverModal({ line, week, last, mine, others, nameOf, onClose }: {
             </div>
             {lastOk === false && <>
               <input className="input" placeholder="What the driver says (date, amount, how they paid)" value={lastNote} onChange={(e) => setLastNote(e.target.value)} />
-              <p className="text-caption text-fg-muted">A payment missing from Kivu Daily: record it on <Link className="link" to={`/recovery?week=${week}&driver=${line.dw.driver_id}`}>This week</Link> first, then open the driver. The MD is told to check.</p>
+              <p className="text-caption text-fg-muted">A payment missing from Kivu Daily: record it on <Link className="link" to={`/recovery?week=${week}&driver=${line.dw.driver_id}`}>This week</Link> first, then open the driver. Administration is told to check.</p>
             </>}
           </> : <p className="text-caption text-fg-muted">No payment recorded for this driver yet.</p>}
         </Step>
@@ -425,8 +425,8 @@ function OpenDriverModal({ line, week, last, mine, others, nameOf, onClose }: {
                   {FINE_ANSWERS.map((x) => <button key={x.key} className={choice(a.answer === x.key)} onClick={() => setFines({ ...fines, [f.id]: { ...a, answer: x.key } })}>{x.label}</button>)}
                 </div>
                 {a.answer === 'amount' && <input className="input h-9 w-40 text-right tabular-nums" inputMode="numeric" value={a.amount} onChange={(e) => setFines({ ...fines, [f.id]: { ...a, amount: e.target.value.replace(/[^\d]/g, '') } })} />}
-                {a.answer === 'paid' && <p className="text-caption text-fg-muted">Recorded as paid today; the MD confirms it.</p>}
-                {a.answer === 'not_his' && <p className="text-caption text-fg-muted">The MD is told to check it.</p>}
+                {a.answer === 'paid' && <p className="text-caption text-fg-muted">Recorded as paid today; Administration confirms it.</p>}
+                {a.answer === 'not_his' && <p className="text-caption text-fg-muted">Administration is told to check it.</p>}
               </div>
             );
           })}

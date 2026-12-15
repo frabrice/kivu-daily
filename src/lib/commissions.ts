@@ -233,7 +233,7 @@ export function commissionReport(s: ReturnType<typeof summarise>, from: string, 
       'Commission is 10% of the final fare of every completed trip, on the day it was completed (or requested, when the app gives no completion time).',
       'Taken by the app: the rider paid through the app (Mobile Money, card) or a company account, so the commission is already in. Cash: the driver holds the fare and owes the 10%.',
       'Recorded paid is what the Call Center records in Commission follow-up. The exact amounts in each driver\'s app wallet need KivuRide to give our key the finance permissions.',
-      ...(s.exempt.trips ? ['Exempt trips carry no commission and are not in any total above: company trips (tagged in Trips > Companies) are left out automatically; any other was left out by Finance or the MD, with the reason shown.'] : []),
+      ...(s.exempt.trips ? ['Exempt trips carry no commission and are not in any total above: company trips (tagged in Trips > Companies) are left out automatically; any other was left out by Finance or Administration, with the reason shown.'] : []),
     ],
   };
 }

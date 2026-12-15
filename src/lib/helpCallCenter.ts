@@ -26,15 +26,15 @@ export const CALL_CENTER_HELP: Partial<Record<NavKey, HelpEntry>> = {
         heading: 'Emergencies',
         body: [
           `If anyone is in immediate danger or injured, stop routine troubleshooting. Public help first: 112 police, 113 traffic accident, 912 ambulance, 111 fire. Then set Priority to Emergency (or pick an Emergency situation).`,
-          `Record the exact location (required), injuries and which number was called. The moment you save, the MD and the Fleet Manager are alerted by email, day or night.`,
-          `An emergency can't be "solved on the call" and can't be closed until the MD has acknowledged it — the record stays open.`,
+          `Record the exact location (required), injuries and which number was called. The moment you save, Administration and the Fleet Manager are alerted by email, day or night.`,
+          `An emergency can't be "solved on the call" and can't be closed until Administration has acknowledged it — the record stays open.`,
         ],
       },
       {
         heading: 'Urgent, normal, and the two-hour standard',
         body: [
           `Urgent: serious but nobody is in danger (a breakdown with a passenger on board, a serious complaint). Normal: everything else.`,
-          `Every case you hand on must get an initial response from its owner within two hours. If it doesn't, the owner and the MD are emailed automatically, and the case shows "No response yet" in red.`,
+          `Every case you hand on must get an initial response from its owner within two hours. If it doesn't, the owner and Administration are emailed automatically, and the case shows "No response yet" in red.`,
           `For serious issues (urgent, complaints, driver behaviour) ask for the caller's email too.`,
         ],
       },
@@ -58,7 +58,7 @@ export const CALL_CENTER_HELP: Partial<Record<NavKey, HelpEntry>> = {
         body: [
           `There are three shifts a day — Morning 07:00–15:00, Afternoon 15:00–23:00, Night 23:00–07:00 — in teams of two on Computer 1 and Computer 2. When you sign in, press "Start shift" (pick the shift, your computer and who you're working with). Your time starts then; arriving more than 10 minutes after the shift starts shows as late.`,
           `You can't sign out without ending your shift. Press "End shift" (top of the screen, or Sign Out) and fill in the shift report. Check your phone's call log and enter your calls by type — received from passengers, our drivers, Non-Insider drivers, owners & partners and others; made to our drivers, Non-Insider drivers, call-backs to passengers and others (0 where you had none) — then missed calls, WhatsApp/SMS handled, what you worked on, what was resolved and what's still open, problems you hit, what drivers and passengers told you, and your suggestions. Kivu Daily shows what you logged during the shift next to it.`,
-          `The same form is your handover: a note for the next shift, plus the last action and exact next action for each open case. The next shift sees it at the top of Calls & Tickets and presses "Got it". The MD receives every shift report by email.`,
+          `The same form is your handover: a note for the next shift, plus the last action and exact next action for each open case. The next shift sees it at the top of Calls & Tickets and presses "Got it". Administration receives every shift report by email.`,
           `Quiet shift? Use the time: work the Call Queue (follow-ups, onboarding, check-ins), then Non-Insider Outreach — call Non-Insider drivers about what's new, our device and branding. It all counts in your shift report and on the Call Analytics page.`,
         ],
       },
@@ -66,7 +66,7 @@ export const CALL_CENTER_HELP: Partial<Record<NavKey, HelpEntry>> = {
     tips: [
       `Statuses: Assigned → In progress → Pending (waiting on the caller) → Resolved (owner finished) → Closed (caller informed).`,
       `Calls are not recorded — never tell a caller they are.`,
-      `When you don't know: "Let me confirm the correct information for you." Then check the Script Book or log a case for the MD.`,
+      `When you don't know: "Let me confirm the correct information for you." Then check the Script Book or log a case for Administration.`,
     ],
   },
 
@@ -82,7 +82,7 @@ export const CALL_CENTER_HELP: Partial<Record<NavKey, HelpEntry>> = {
         ],
       },
     ],
-    tips: [`Only the MD can edit cards. If something in the book is wrong or missing, tell the MD.`],
+    tips: [`Only Administration can edit cards. If something in the book is wrong or missing, tell Administration.`],
   },
 
   call_center_queue: {
@@ -153,7 +153,7 @@ export const CALL_CENTER_HELP: Partial<Record<NavKey, HelpEntry>> = {
       },
       {
         heading: 'Script Book',
-        body: [`All the book's situations as cards. You can edit any card, add new ones, or mark a draft — agents only see approved cards. Who each situation goes to is set by department in MD Panel → Email notifications → Who's in charge.`],
+        body: [`All the book's situations as cards. You can edit any card, add new ones, or mark a draft — agents only see approved cards. Who each situation goes to is set by department in Administration → Email notifications → Who's in charge.`],
       },
       {
         heading: 'Call Queue and Directory',
@@ -183,7 +183,7 @@ export const CALL_CENTER_HELP: Partial<Record<NavKey, HelpEntry>> = {
         body: [
           `Press "Call next driver": you get the next driver nobody else is calling (call-backs that are due first, then drivers not called yet this round). The other computer can't get the same driver — a driver someone is calling shows a lock with their name.`,
           `Choose whether you reached them. If you did, answer all three questions (their earlier answers are already filled in — change what's changed), then "Save & call next driver". No answer comes back after 2 hours; "Call back later" comes back at the time you set; a wrong number leaves the rounds.`,
-          `The round is finished when every driver has been reached. Then press "Start round 2", write what to tell drivers this round (for example this week's average passengers per driver, from IT or the MD), and call everyone again who hasn't come to the office.`,
+          `The round is finished when every driver has been reached. Then press "Start round 2", write what to tell drivers this round (for example this week's average passengers per driver, from IT or Administration), and call everyone again who hasn't come to the office.`,
         ],
       },
       {
@@ -202,12 +202,12 @@ export const CALL_CENTER_HELP: Partial<Record<NavKey, HelpEntry>> = {
     ],
     tips: [
       `Goal: 15 outreach calls a day — it's on your daily task list, and your count is at the top of the page and in your shift report.`,
-      `The pitch is in the Script Book under "Non-Insider outreach"; the MD can edit it there.`,
+      `The pitch is in the Script Book under "Non-Insider outreach"; Administration can edit it there.`,
     ],
   },
 
   call_analytics: {
-    blurb: `How the Call Center is doing: calls per day and by type, what callers need, the busiest hours, and how each agent performs. For the MD and Finance.`,
+    blurb: `How the Call Center is doing: calls per day and by type, what callers need, the busiest hours, and how each agent performs. For Administration and Finance.`,
     sections: [
       {
         heading: 'Where the numbers come from',
@@ -237,7 +237,7 @@ export const CALL_CENTER_HELP: Partial<Record<NavKey, HelpEntry>> = {
         heading: 'Working a case',
         body: [
           `You're emailed every time a case is assigned to you, with the caller's details and a button that opens it here. The sidebar badge counts your open cases.`,
-          `Respond within two hours — press "Start working" or add a note. If nobody responds in two hours, you and the MD are emailed.`,
+          `Respond within two hours — press "Start working" or add a note. If nobody responds in two hours, you and Administration are emailed.`,
           `Need something from the caller? Press "Pending on caller" and say what — the Call Center will ring them. Done? Press "Mark resolved" and write what you did; the Call Center informs the caller and closes it.`,
           `Not yours? Press "Reassign", choose the right person and say why.`,
         ],

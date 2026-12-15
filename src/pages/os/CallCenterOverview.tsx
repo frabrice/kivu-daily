@@ -62,7 +62,7 @@ export default function CallCenterOverview() {
         <StatCard to={isCC ? '/call-center/cases' : undefined} icon={PhoneCall} label="Open cases" value={open.length} sub={`${todayList.length} new today · ${solvedToday} solved on the call`} />
         <StatCard to={isCC ? '/call-center/cases' : undefined} icon={AlarmClock} label="No reply after 2 hours" value={noReply.length} tone={noReply.length ? 'danger' : 'success'} sub={`${overdue.length} past their resolution target`} />
         <StatCard to={isCC ? '/call-center/cases' : undefined} icon={Clock} label="Call-backs due" value={callbacks.length} tone={callbacks.length ? 'attention' : undefined} sub="Tell callers their case is resolved" />
-        <StatCard icon={Siren} label="Emergencies to acknowledge" value={emergencies.length} tone={emergencies.length ? 'danger' : undefined} sub="Waiting for the MD" />
+        <StatCard icon={Siren} label="Emergencies to acknowledge" value={emergencies.length} tone={emergencies.length ? 'danger' : undefined} sub="Waiting for Administration" />
       </StatGrid>
 
       <OursOnShiftCard to={isCC ? '/call-center/on-shift' : '/fleet/under-management?tab=now'} />

@@ -122,7 +122,7 @@ export const SIZES: { key: Size; label: string; points: number }[] = [
   { key: 'l', label: 'L · a week', points: 5 }, { key: 'xl', label: 'XL · more — split it', points: 8 },
 ];
 export const pointsOf = (i: ItIssue) => SIZES.find((s) => s.key === i.size)?.points ?? 2;
-export const SOURCE_LABEL: Record<ItIssue['source'], string> = { md: 'MD', head: 'Head of IT', it: 'Developer (own)', department: 'Request', incident: 'Incident', migrated: 'Earlier backlog' };
+export const SOURCE_LABEL: Record<ItIssue['source'], string> = { md: 'Administration', head: 'Head of IT', it: 'Developer (own)', department: 'Request', incident: 'Incident', migrated: 'Earlier backlog' };
 
 export const kigaliToday = () => kTodayFast();
 export const addDays = (d: string, n: number) => { const x = new Date(`${d}T12:00:00Z`); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };

@@ -71,7 +71,7 @@ export default function CompaniesPage() {
         </>} />
       <StatGrid cols={5}>
         <StatCard icon={Building2} label="Companies" value={rows.filter((r) => r.c.status === 'active').length} sub={`${rows.length} in total`} />
-        <StatCard icon={BadgeCheck} label="Waiting for verification" value={pendingAll.length} tone={pendingAll.length ? 'attention' : undefined} sub={canBill ? (pendingAll.length ? 'Check and verify them' : 'All verified') : 'Finance or the MD verifies'} onClick={canBill && pendingAll.length ? () => setVerifying(true) : undefined} />
+        <StatCard icon={BadgeCheck} label="Waiting for verification" value={pendingAll.length} tone={pendingAll.length ? 'attention' : undefined} sub={canBill ? (pendingAll.length ? 'Check and verify them' : 'All verified') : 'Finance or Administration verifies'} onClick={canBill && pendingAll.length ? () => setVerifying(true) : undefined} />
         <StatCard icon={Route} label="Their trips this week" value={totals.week} sub={`${dayLabel(week.from)} – ${dayLabel(week.to)}`} />
         <StatCard icon={Hourglass} label="Verified, not invoiced" value={rwf(totals.unbilled)} tone={totals.unbilled ? 'attention' : undefined} sub="Completed trips, before VAT" />
         <StatCard icon={Wallet} label="Unpaid invoices" value={rwf(totals.outstanding)} tone={totals.overdue ? 'danger' : totals.outstanding ? 'attention' : undefined} sub={totals.overdue ? `${totals.overdue} overdue` : 'Nothing overdue'} />
@@ -106,7 +106,7 @@ export default function CompaniesPage() {
           ]}
         />
         </>
-      ) : <EmptyState icon={Building2} title="No companies yet" body={canBill ? 'Create the first company, then add its trips from Trips or from the company page.' : 'Finance or the MD adds companies here.'} action={canBill && <button onClick={() => setCreating(true)} className="btn-primary"><Plus size={14} /> New company</button>} />}
+      ) : <EmptyState icon={Building2} title="No companies yet" body={canBill ? 'Create the first company, then add its trips from Trips or from the company page.' : 'Finance or Administration adds companies here.'} action={canBill && <button onClick={() => setCreating(true)} className="btn-primary"><Plus size={14} /> New company</button>} />}
       {creating && <CompanyFormModal client={null} onClose={() => setCreating(false)} onSaved={(id) => { data.reload(); setParams({ c: id }); }} />}
       {verifying && <VerifyTripsModal items={pendingAll} clients={data.clients} nameOf={data.nameOf} onClose={() => setVerifying(false)} onDone={data.reload} />}
     </div>
@@ -178,7 +178,7 @@ function CompanyWorkspace({ client, data, canBill, canTag, canReport, onBack }: 
         </>} />
 
       <StatGrid cols={4}>
-        <StatCard icon={BadgeCheck} label="Waiting for verification" value={pending.length} tone={pending.length ? 'attention' : undefined} sub={pending.length ? `${rwf(pending.reduce((s, x) => s + Number(x.trip?.total_fare ?? 0), 0))} · ${canBill ? 'verify to invoice' : 'Finance or the MD verifies'}` : 'All trips verified'} onClick={() => { if (canBill && pending.length) setVerifying(true); else { setTab('trips'); setFilter('pending'); } }} />
+        <StatCard icon={BadgeCheck} label="Waiting for verification" value={pending.length} tone={pending.length ? 'attention' : undefined} sub={pending.length ? `${rwf(pending.reduce((s, x) => s + Number(x.trip?.total_fare ?? 0), 0))} · ${canBill ? 'verify to invoice' : 'Finance or Administration verifies'}` : 'All trips verified'} onClick={() => { if (canBill && pending.length) setVerifying(true); else { setTab('trips'); setFilter('pending'); } }} />
         <StatCard icon={Hourglass} label="Verified, not invoiced" value={rwf(unbilledAmount)} tone={unbilledAmount ? 'attention' : undefined} sub={`${unbilled.length} completed trip${unbilled.length === 1 ? '' : 's'} · ${rwf(Math.round(unbilledAmount * (1 + vat)))} with VAT`} onClick={() => { setTab('trips'); setFilter('unbilled'); }} />
         <StatCard icon={Wallet} label="Unpaid invoices" value={rwf(outstanding)} tone={invoices.some(isOverdue) ? 'danger' : outstanding ? 'attention' : 'success'} sub={invoices.some(isOverdue) ? `${invoices.filter(isOverdue).length} overdue` : outstanding ? 'Nothing overdue' : 'All paid'} onClick={() => setTab('invoices')} />
         <StatCard icon={CircleDollarSign} label="Paid to date" value={rwf(payments.reduce((s, p) => s + Number(p.amount), 0))} sub={`${invoices.filter((i) => i.status !== 'void').length} invoice${invoices.length === 1 ? '' : 's'}`} onClick={() => setTab('statement')} />

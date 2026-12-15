@@ -51,7 +51,7 @@ export default function PauseDrawer({ driver, drivers, onClose, onSaved }: { dri
 
   const label = 'block text-caption font-medium mb-1 text-fg-muted';
   return (
-    <Modal open onClose={onClose} title={`Pause ${driver.full_name.trim()}`} subtitle="Days off don't cost anything and the driver isn't chased while paused. The MD or Finance approves it afterwards." maxWidth="max-w-md">
+    <Modal open onClose={onClose} title={`Pause ${driver.full_name.trim()}`} subtitle="Days off don't cost anything and the driver isn't chased while paused. Administration or Finance approves it afterwards." maxWidth="max-w-md">
       <div className="space-y-4">
         <div>
           <span className={label}>Why is the driver off? *</span>

@@ -218,7 +218,7 @@ function OwnersTab({ week, close }: { week: string; close: WeekClose | null }) {
 function DepartmentsTab({ week, closes }: { week: string; closes: WeekClose[] }) {
   const access = useAccess();
   const depts = Object.entries(DEPT_CHECKLISTS).filter(([slug]) => access.isMd || access.dept === slug);
-  if (depts.length === 0) return <EmptyState icon={Users2} title="No weekly list for your department yet" body="Ask the MD what your department checks every Saturday." />;
+  if (depts.length === 0) return <EmptyState icon={Users2} title="No weekly list for your department yet" body="Ask Administration what your department checks every Saturday." />;
   return (
     <div className="grid gap-4 md:grid-cols-2">
       {depts.map(([slug, d]) => <DeptCard key={slug} slug={slug} label={d.label} items={d.items} week={week} close={closes.find((c) => c.area === slug) ?? null} />)}

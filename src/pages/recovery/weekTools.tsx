@@ -150,7 +150,7 @@ export function DayMenu({ line, cell, week, closed, onClose, onSaved }: { line: 
         {closed && <p className="rounded-lg border border-attention/40 bg-attention/5 px-3 py-2 text-caption">This week is closed. What you record is kept in the week's log, and its closing is worked out again.</p>}
         {(cell.note || paidThatDay.length > 0) && (
           <div className="rounded-lg bg-inset px-3 py-2 text-caption space-y-0.5">
-            {paidThatDay.map((p) => <p key={p.id}>Paid {rwf(Number(p.amount))} by {p.payment_method === 'bank' ? p.bank_name ?? 'bank' : 'MoMo'}{p.status === 'pending' ? ' · waiting for the MD to confirm' : ''}</p>)}
+            {paidThatDay.map((p) => <p key={p.id}>Paid {rwf(Number(p.amount))} by {p.payment_method === 'bank' ? p.bank_name ?? 'bank' : 'MoMo'}{p.status === 'pending' ? ' · waiting for Administration to confirm' : ''}</p>)}
             {cell.note && <p>{DAY_KIND_LABEL[cell.note.kind]}{cell.note.reason ? `: ${cell.note.reason}` : ''}{cell.note.charged ? ' (still owed)' : ' (not charged)'}</p>}
           </div>
         )}
@@ -167,7 +167,7 @@ export function DayMenu({ line, cell, week, closed, onClose, onSaved }: { line: 
               <input className="input h-9 flex-1 text-right tabular-nums" inputMode="numeric" placeholder="Another amount" value={other} onChange={(e) => setOther(e.target.value.replace(/\D/g, ''))} />
               <button className="btn-secondary" disabled={busy || !Number(other)} onClick={() => pay(Number(other))}><Banknote size={14} /> Record</button>
             </div>
-            <p className="text-micro text-fg-subtle">A payment fills the week's unpaid days in order, from Sunday. The MD confirms it, like every payment.</p>
+            <p className="text-micro text-fg-subtle">A payment fills the week's unpaid days in order, from Sunday. Administration confirms it, like every payment.</p>
           </section>
         )}
 

@@ -68,8 +68,8 @@ Deno.serve(async (req) => {
         <p style="margin:0 0 18px;font-size:15px;color:#374151">Your code to enter Kivu Daily:</p>
         <p style="margin:0 0 18px;font-size:34px;font-weight:700;letter-spacing:10px;color:#141B26;font-family:'JetBrains Mono',Menlo,monospace">${c}</p>
         <p style="margin:0 0 8px;font-size:13px;color:#6B7280">It works for ${CODE_MINUTES} minutes, for this sign-in only.</p>
-        <p style="margin:0;font-size:13px;color:#6B7280">If you did not just sign in, someone has your password: change it now and tell the MD.</p>`, { preheader: `Your Kivu Daily code is ${c}` });
-      const sent = await sendWithResend(user.email!, `${c} is your Kivu Daily code`, html, `Your Kivu Daily code: ${c}. It works for ${CODE_MINUTES} minutes. If you did not just sign in, change your password and tell the MD.`);
+        <p style="margin:0;font-size:13px;color:#6B7280">If you did not just sign in, someone has your password: change it now and tell Administration.</p>`, { preheader: `Your Kivu Daily code is ${c}` });
+      const sent = await sendWithResend(user.email!, `${c} is your Kivu Daily code`, html, `Your Kivu Daily code: ${c}. It works for ${CODE_MINUTES} minutes. If you did not just sign in, change your password and tell Administration.`);
       if (!sent.success) return json({ error: "The email could not be sent. Try again in a minute." }, 502);
       return json({ ok: true, minutes: CODE_MINUTES });
     }

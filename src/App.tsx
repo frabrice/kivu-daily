@@ -32,7 +32,7 @@ function AppInner() {
       <div className="min-h-screen flex items-center justify-center p-6 bg-canvas ">
         <div className="card p-8 max-w-sm text-center">
           <p className="text-ui font-semibold">This account is no longer active</p>
-          <p className="text-small text-fg-muted mt-2">If you think this is a mistake, contact the Managing Director.</p>
+          <p className="text-small text-fg-muted mt-2">If you think this is a mistake, contact Administration.</p>
           <button onClick={signOut} className="btn-primary mt-5">Sign out</button>
         </div>
       </div>

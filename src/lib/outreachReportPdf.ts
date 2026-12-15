@@ -42,7 +42,7 @@ export async function buildOutreachReport(input: {
   const content: object[] = [
     ...cover(logo, 'Non-Insider driver outreach', 'Outreach Report', 'Every Non-Insider driver the Call Center has called about the updated app, our device and branding — with the answers.', [
       ['Drivers', `${total} Non-Insider drivers`], ['Campaign', `Round ${round?.number ?? 1} · since ${d(first)}`],
-      ['Outreach calls', String(calls.length)], ['Prepared', `${today()} · for the Managing Director`],
+      ['Outreach calls', String(calls.length)], ['Prepared', `${today()} · for Administration`],
     ], ['Summary', 'Answers to the three questions', 'Agents', 'Drivers who said yes', 'Every driver']),
     { text: '', pageBreak: 'after' },
 

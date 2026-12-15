@@ -86,7 +86,7 @@ export default function CommissionFollowupPage() {
         <StatCard icon={PhoneCall} label="Followed up today" value={todays.length} sub={`${todays.filter((r) => r.outcome === 'paid').length} paid · ${todays.filter((r) => r.outcome === 'promised').length} promised`} />
         <StatCard label="Collected this week" value={rwf(collectedWeek)} sub="after a call" />
         <StatCard label="Still owed" value={rwf(owedOpen)} sub={`${latest.filter((r) => r.outcome !== 'paid').length} drivers, last call not paid`} tone={owedOpen ? 'attention' : undefined} />
-        <StatCard icon={AlertTriangle} label="For the MD" value={escalate.length} sub="2+ days unpaid, or refused" tone={escalate.length ? 'danger' : undefined} />
+        <StatCard icon={AlertTriangle} label="For Administration" value={escalate.length} sub="2+ days unpaid, or refused" tone={escalate.length ? 'danger' : undefined} />
       </StatGrid>
       {canLog && (
         <Box title="Record a call" icon={PhoneCall} className="mb-4">
@@ -109,7 +109,7 @@ export default function CommissionFollowupPage() {
             <li key={r.id} className="flex flex-wrap items-center gap-2 px-4 py-2 text-small"><span className="flex-1"><b>{r.driver_name}</b>{r.driver_phone ? ` · ${r.driver_phone}` : ''}<span className="block text-caption text-fg-muted">{OUTCOME[r.outcome].label}{r.promised_date ? ` for ${r.promised_date}` : ''} · {rwf(Number(r.amount_owed))}</span></span>{canLog && <button onClick={() => again(r)} className="btn-secondary h-7">Record</button>}</li>
           ))}</ul> : <p className="p-5 text-small text-fg-muted">Nobody to call again.</p>}
         </Box>
-        <Box title={`For the MD (${escalate.length})`} icon={AlertTriangle} padded={false}>
+        <Box title={`For Administration (${escalate.length})`} icon={AlertTriangle} padded={false}>
           {escalate.length ? <ul className="divide-y divide-line-muted">{escalate.map((r) => (
             <li key={r.id} className="px-4 py-2 text-small"><b>{r.driver_name}</b> · {rwf(Number(r.amount_owed))} · last: {OUTCOME[r.outcome].label} ({r.day}){r.note ? <span className="block text-caption text-fg-muted">{r.note}</span> : null}</li>
           ))}</ul> : <p className="p-5 text-small text-fg-muted">Nobody is 2 days late.</p>}

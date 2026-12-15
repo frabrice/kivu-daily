@@ -138,7 +138,7 @@ Deno.serve(async (req) => {
   if (!(cronSecret && req.headers.get("x-cron-secret") === cronSecret)) {
     const user = createClient(supabaseUrl, anonKey, { global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } }, auth: { persistSession: false } });
     const { data: lead } = await user.rpc("is_it_lead");
-    if (lead !== true) return json({ error: "Only the head of IT or the MD can refresh health data" }, 403);
+    if (lead !== true) return json({ error: "Only the head of IT or Administration can refresh health data" }, 403);
   }
   const { data: s } = await db.from("it_health_settings").select("*").eq("id", 1).single();
   const settings = s as Settings;

@@ -233,7 +233,7 @@ export function AssignToCompanyModal({ tripIds, clients, canBill, onClose, onSav
               </label>
             ))}
           </div>
-        ) : <p className="text-body text-fg-muted">No company yet — Finance or the MD creates them under Trips → Companies.</p>}
+        ) : <p className="text-body text-fg-muted">No company yet — Finance or Administration creates them under Trips → Companies.</p>}
         <WhoNote name={profile?.full_name} canBill={canBill} />
         <Err msg={error} />
         <Foot onClose={onClose} busy={busy} label="Add to company" onSave={save} disabled={!clientId} />
@@ -247,7 +247,7 @@ const WhoNote = ({ name, canBill }: { name?: string; canBill: boolean }) => (
     <BadgeCheck size={13} className="mt-0.5 shrink-0" />
     {canBill
       ? <span>Recorded as added and verified by <b className="text-fg">{name ?? 'you'}</b>.</span>
-      : <span>Recorded as added by <b className="text-fg">{name ?? 'you'}</b>. Finance or the MD verifies each trip before it can be invoiced.</span>}
+      : <span>Recorded as added by <b className="text-fg">{name ?? 'you'}</b>. Finance or Administration verifies each trip before it can be invoiced.</span>}
   </p>
 );
 

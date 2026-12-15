@@ -173,7 +173,7 @@ export function FinanceAgreementsPage() {
   return (
     <div className="animate-fade-in space-y-4">
       <PageHeader icon={FileSignature} title="Owner agreements"
-        subtitle="Every owner whose car we manage needs their signed and stamped management agreement. Make one here from what we know about the owner and their cars; it comes out signed by the MD and stamped."
+        subtitle="Every owner whose car we manage needs their signed and stamped management agreement. Make one here from what we know about the owner and their cars; it comes out signed and stamped by Kivu Ride."
         actions={<>
           <SampleAgreementsButton initial="owner" />
           {canMake && <button className="btn-primary" onClick={() => setMaking('')}><FilePlus2 size={14} /> Make an owner agreement</button>}

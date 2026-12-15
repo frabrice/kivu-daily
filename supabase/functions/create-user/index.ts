@@ -66,7 +66,7 @@ Deno.serve(async (req: Request) => {
     const callerIsFinance = callerDept === "finance";
 
     if (!callerProfile || !(callerIsMD || callerIsFinance)) {
-      return new Response(JSON.stringify({ error: "Only the Managing Director or Finance can create users" }), {
+      return new Response(JSON.stringify({ error: "Only Administration or Finance can create users" }), {
         status: 403,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });

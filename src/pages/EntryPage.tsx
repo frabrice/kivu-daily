@@ -125,7 +125,7 @@ export default function EntryPage() {
             {greeting}.<br /><span className="text-accent-fg">Step inside</span> Kivu Daily.
           </h1>
           <p className="mt-4 text-ui opacity-75 leading-relaxed">
-            Kivu Ride has no physical office — this is it. Behind this door every department plans its day, every driver, car and case has its own page, and the MD sees it all, live.
+            Kivu Ride has no physical office — this is it. Behind this door every department plans its day, every driver, car and case has its own page, and Administration sees it all, live.
           </p>
           <ul className="mt-6 grid sm:grid-cols-3 gap-3 text-left">
             {[

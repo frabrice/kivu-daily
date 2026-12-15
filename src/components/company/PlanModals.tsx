@@ -178,7 +178,7 @@ export function PriorityModal({ plan, priority, isAdmin, myDept, onClose }: { pl
     await supabase.from('company_priorities').delete().eq('id', priority.id); plan.reload(); onClose();
   };
   return (
-    <Modal open onClose={onClose} title={priority ? `P${priority.number} · ${priority.title}` : 'New priority'} subtitle={isAdmin ? 'A company bet: what it is, why, and how it scores against the others.' : 'Propose a priority for your department — the MD decides where it goes.'} maxWidth="max-w-2xl">
+    <Modal open onClose={onClose} title={priority ? `P${priority.number} · ${priority.title}` : 'New priority'} subtitle={isAdmin ? 'A company bet: what it is, why, and how it scores against the others.' : 'Propose a priority for your department — Administration decides where it goes.'} maxWidth="max-w-2xl">
       <div className="space-y-3">
         <label className="block"><span className={lbl}>Priority *</span><input value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} className="input" autoFocus /></label>
         <label className="block"><span className={lbl}>Why — the problem or opportunity</span><textarea value={f.problem} onChange={(e) => setF({ ...f, problem: e.target.value })} rows={2} className="input resize-none" /></label>

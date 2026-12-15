@@ -133,7 +133,7 @@ export const ticketRules: Record<string, RuleDef> = {
       if (em) blocks.push(em);
       blocks.push({ heading: "What the caller said", text: quote(t.details) });
       if (t.actions_taken) blocks.push({ heading: "What the agent already did", text: quote(t.actions_taken) });
-      blocks.push({ text: `Assigned to <b>${esc(personName(ctx, t.assignee_id))}</b>. The case can't be closed until the MD presses <b>Acknowledge</b> on it.` });
+      blocks.push({ text: `Assigned to <b>${esc(personName(ctx, t.assignee_id))}</b>. The case can't be closed until Administration presses <b>Acknowledge</b> on it.` });
       return {
         subject: `EMERGENCY ${t.reference} — ${t.situation ?? "safety incident"}${t.vehicle_plate ? `, ${t.vehicle_plate}` : ""}`,
         heading: "Emergency call",

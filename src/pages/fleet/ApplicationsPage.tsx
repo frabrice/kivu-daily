@@ -369,7 +369,7 @@ function StartModal({ app, cars, onCars, onClose }: { app: App; cars: { id: stri
   if (started) return (
     <Modal open onClose={onClose} title={`${app.full_name} is working`} subtitle={`Agreement ${started.contract_number}`}>
       <div className="space-y-3">
-        <p className="text-body">They are now a driver{started.contract_terms?.plate ? ` on ${started.contract_terms.plate}` : ''} from {start}, and in the open Recovery week from that day. {kind === 'payment' ? `The ${rwf(amt)} is recorded as a payment (not confirmed until the MD).` : kind === 'collateral' ? `The ${rwf(amt)} collateral is set aside on the driver.` : ''}</p>
+        <p className="text-body">They are now a driver{started.contract_terms?.plate ? ` on ${started.contract_terms.plate}` : ''} from {start}, and in the open Recovery week from that day. {kind === 'payment' ? `The ${rwf(amt)} is recorded as a payment (not confirmed until Administration).` : kind === 'collateral' ? `The ${rwf(amt)} collateral is set aside on the driver.` : ''}</p>
         <div className="flex flex-wrap items-center gap-2">
           {CONTRACT_LANGS.map((l) => <button key={l.key} onClick={() => setLang(l.key)} className={choice(lang === l.key)}>{l.label}</button>)}
         </div>

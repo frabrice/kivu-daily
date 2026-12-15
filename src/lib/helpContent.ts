@@ -94,7 +94,7 @@ const FINANCE_ENTRY: HelpEntry = {
         'Dashboard: the summary above, all in one place, plus cash position per account and what\'s overdue or pending.',
         'Revenue: trip commissions and other income logged directly, plus the auto-generated monthly management fees.',
         'Fleet Collections: every driver\'s weekly remittance, auto-posted the moment Fleet logs a deposit or a driver\'s initial deposit is recorded. Filterable by week and by a specific driver, with a running total per driver.',
-        'Deposit Confirmations: deposits Fleet logs start "Pending" — Finance (or the MD) confirms each one here before it counts as settled.',
+        'Deposit Confirmations: deposits Fleet logs start "Pending" — Finance (or Administration) confirms each one here before it counts as settled.',
         'Internal Payroll: standalone employee records (position, start date, salary, ID) paid on one shared date each month; monthly runs pre-fill from those salaries. Approving one auto-creates the Equity → I&M funding transfer and the payroll payment from I&M together.',
         'Driver Payroll: a flat 150,000/month per driver (300,000 for a driver on both shifts), counted from their own start date, each its own pending payment until confirmed.',
         'Supplier Payments: insurance, charging, maintenance, RURA, office/admin — paid from I&M against an invoice or purchase order.',
@@ -170,11 +170,11 @@ export const HELP_CONTENT: Partial<Record<NavKey, HelpEntry>> = {
     ],
   },
   finance_deposit_confirmations: {
-    blurb: "Driver payments someone other than the MD records stay 'Pending' here until the MD confirms them.",
+    blurb: "Driver payments someone other than Administration records stay 'Pending' here until Administration confirms them.",
     sections: [
       {
         heading: 'Who can confirm',
-        body: ['Only the MD confirms driver payments, fines and adjustments (MD, 19 Nov 2026). Anyone can record them; what the MD records is confirmed at once. The MD does it in MD Panel → Driver Adjust.'],
+        body: ['Only Administration confirms driver payments, fines and adjustments. Anyone can record them; what Administration records is confirmed at once. Administration does it in Administration → Driver Adjust.'],
       },
     ],
     tips: ['Confirming is the last step before a deposit counts as fully settled — check the amount and payment method match what was actually received before confirming.'],
@@ -186,7 +186,7 @@ export const HELP_CONTENT: Partial<Record<NavKey, HelpEntry>> = {
         heading: 'Employees tab',
         body: [
           'A payroll employee is a standalone record — it doesn\'t need a Kivu Daily login, since this covers everyone Kivu pays a salary to, not just app users. "Add Employee" captures their position, start date, monthly salary and ID document.',
-          'Every employee is paid on the same shared date each month — the KPI row shows how many days are left until it, and "Change Date" (Finance/MD only) moves that shared date.',
+          'Every employee is paid on the same shared date each month — the KPI row shows how many days are left until it, and "Change Date" (Finance/Administration only) moves that shared date.',
         ],
       },
       {
@@ -297,19 +297,19 @@ export const HELP_CONTENT: Partial<Record<NavKey, HelpEntry>> = {
       },
     ],
     tips: [
-      'A quick checkbox tick is not the same as a review. Reviewing (clicking the row) is what generates the note history the MD sees.',
+      'A quick checkbox tick is not the same as a review. Reviewing (clicking the row) is what generates the note history Administration sees.',
       'Marking something "In Progress" isn\'t a failure — it\'s the honest option, and it\'s exactly what carries the task forward so it doesn\'t get lost.',
     ],
   },
 
   tasks: {
-    blurb: "The MD's own daily task list — works exactly like every employee's Today page, since the MD tracks personal work the same way.",
+    blurb: "Administration's own daily task list — works exactly like every employee's Today page, since Administration tracks personal work the same way.",
     sections: [
       {
         heading: 'Same mechanics as every employee',
         body: [
           'Add New Task, the checkbox toggle, and clicking a task to review it (Completed / In Progress / Not Done with required notes for the latter two) all work identically to the employee Today page.',
-          'This is a personal accountability tool for the MD, separate from the company-wide Dashboard — it tracks the MD\'s own to-dos, not the team\'s.',
+          'This is a personal accountability tool for Administration, separate from the company-wide Dashboard — it tracks Administration\'s own to-dos, not the team\'s.',
         ],
       },
     ],
@@ -364,19 +364,19 @@ export const HELP_CONTENT: Partial<Record<NavKey, HelpEntry>> = {
         heading: 'Creating a note',
         body: [
           'Click "New Note", give it a title, pick the date, and write your notes in free text.',
-          'The key choice is "Who can see this" — four options: Only me (private), Share with MD (just you and the Managing Director), Share with my department (everyone in your department), or Share with everyone (the whole company). Default is private, so nothing leaks unless you deliberately widen it.',
+          'The key choice is "Who can see this" — four options: Only me (private), Share with Administration (just you and Administration), Share with my department (everyone in your department), or Share with everyone (the whole company). Default is private, so nothing leaks unless you deliberately widen it.',
         ],
       },
       {
         heading: 'Turning a note into a task',
         body: [
           'Open any meeting note and click "Create a task from this meeting". Type a title and save — it becomes a real task on today\'s list, permanently linked back to that meeting.',
-          'If the MD opens the note, they get an extra option to assign that task to any active employee instead of themselves — the employee gets a notification the moment it\'s assigned.',
+          'If Administration opens the note, they get an extra option to assign that task to any active employee instead of themselves — the employee gets a notification the moment it\'s assigned.',
         ],
       },
     ],
     tips: [
-      'Department- and company-visible meetings also show up in the Live Activity feed on the MD Dashboard — private and MD-only notes stay off that feed.',
+      'Department- and company-visible meetings also show up in the Live Activity feed on the Administration dashboard — private and Administration-only notes stay off that feed.',
       'Use this for anything you\'d otherwise just remember and forget: a call with a partner, a decision made on a phone call, instructions given verbally.',
     ],
   },
@@ -394,7 +394,7 @@ export const HELP_CONTENT: Partial<Record<NavKey, HelpEntry>> = {
         heading: 'Downloading and removing',
         body: [
           'Each document shows who uploaded it, which department (or "Company-wide") it belongs to, and how long ago it was added. Click the download icon to open the file in a new tab.',
-          'You can delete any document you personally uploaded. The MD can delete anything, regardless of who uploaded it.',
+          'You can delete any document you personally uploaded. Administration can delete anything, regardless of who uploaded it.',
         ],
       },
     ],
@@ -402,18 +402,18 @@ export const HELP_CONTENT: Partial<Record<NavKey, HelpEntry>> = {
   },
 
   announcements: {
-    blurb: 'Company-wide broadcasts from the MD — read by everyone, written only by the MD.',
+    blurb: 'Company-wide broadcasts from Administration — read by everyone, written only by Administration.',
     sections: [
       {
         heading: 'For employees',
         body: [
-          'This is a read-only feed. New announcements appear here automatically as the MD posts them — nothing to click except reading them.',
+          'This is a read-only feed. New announcements appear here automatically as Administration posts them — nothing to click except reading them.',
         ],
       },
       {
-        heading: 'For the MD',
+        heading: 'For Administration',
         body: [
-          'Click "Broadcast an Announcement", write a title and body, and everyone in the company sees it immediately. The MD can also delete any announcement afterward.',
+          'Click "Broadcast an Announcement", write a title and body, and everyone in the company sees it immediately. Administration can also delete any announcement afterward.',
         ],
       },
     ],
@@ -421,12 +421,12 @@ export const HELP_CONTENT: Partial<Record<NavKey, HelpEntry>> = {
   },
 
   comments: {
-    blurb: "A private, threaded feedback channel between you and the MD — not visible to anyone else.",
+    blurb: "A private, threaded feedback channel between you and Administration — not visible to anyone else.",
     sections: [
       {
         heading: 'How a conversation starts',
         body: [
-          'Employees can\'t start a brand-new conversation from this page — it only shows threads the MD has already opened with you (usually while reviewing your work from your profile page). Once a thread exists, you can reply to it freely.',
+          'Employees can\'t start a brand-new conversation from this page — it only shows threads Administration has already opened with you (usually while reviewing your work from your profile page). Once a thread exists, you can reply to it freely.',
           'Conversations are grouped by the date of the task they relate to, most recent first.',
         ],
       },
@@ -434,11 +434,11 @@ export const HELP_CONTENT: Partial<Record<NavKey, HelpEntry>> = {
         heading: 'Replying',
         body: [
           'Click "Reply" under any message, type your response, and press Enter or the send button. Replies can go several levels deep — click "Show N replies" to expand a thread.',
-          'Your own messages appear on the right in brand color; the MD\'s messages are marked with a small "MD" badge on their avatar.',
+          'Your own messages appear on the right in brand color; Administration\'s messages are marked with a small "Admin" badge on their avatar.',
         ],
       },
     ],
-    tips: ['This is private between you and the MD — it is not visible to your department or anyone else, unlike department Meeting Notes.'],
+    tips: ['This is private between you and Administration — it is not visible to your department or anyone else, unlike department Meeting Notes.'],
   },
 
   settings: {
@@ -458,7 +458,7 @@ export const HELP_CONTENT: Partial<Record<NavKey, HelpEntry>> = {
         heading: 'Email notifications',
         body: [
           'Three switches for your own emails: "Add today\'s tasks" (8 AM Monday–Saturday, only if you haven\'t added any), "Unfinished tasks" (5:30 PM Monday–Saturday, only if some are still open), and "Comments and replies" (instant). "Enable all" / "Disable all" set them all at once.',
-          'Emails about a duty you\'re in charge of — driver payment follow-up, Finance approvals, the call queue — can\'t be switched off here; the MD manages those in MD Panel → Email notifications.',
+          'Emails about a duty you\'re in charge of — driver payment follow-up, Finance approvals, the call queue — can\'t be switched off here; Administration manages those in Administration → Email notifications.',
         ],
       },
     ],
@@ -466,7 +466,7 @@ export const HELP_CONTENT: Partial<Record<NavKey, HelpEntry>> = {
   },
 
   dashboard: {
-    blurb: "The MD's control center — a live, company-wide view of who's doing what, updated in real time.",
+    blurb: "Administration's control center — a live, company-wide view of who's doing what, updated in real time.",
     sections: [
       {
         heading: 'Top stats and charts',
@@ -528,7 +528,7 @@ export const HELP_CONTENT: Partial<Record<NavKey, HelpEntry>> = {
       {
         heading: 'Flag to IT',
         body: [
-          'Inside a driver\'s edit drawer is a "Flag to IT" button. Use it when a driver hits a product problem (app crash, confusing screen, repeated complaint) — it opens a small form (who\'s affected, what\'s the problem, extra context) and drops it straight into IT\'s backlog as a draft user story, with a notification sent to every IT person and the MD.',
+          'Inside a driver\'s edit drawer is a "Flag to IT" button. Use it when a driver hits a product problem (app crash, confusing screen, repeated complaint) — it opens a small form (who\'s affected, what\'s the problem, extra context) and drops it straight into IT\'s backlog as a draft user story, with a notification sent to every IT person and Administration.',
         ],
       },
     ],
@@ -613,7 +613,7 @@ export const HELP_CONTENT: Partial<Record<NavKey, HelpEntry>> = {
     ],
     tips: [
       'Moving a story to "Done" is what logs "shipped a user story" to the company activity feed.',
-      'Only IT and the MD can write here — that\'s deliberate, so the backlog stays organized by the people who own the roadmap.',
+      'Only IT and Administration can write here — that\'s deliberate, so the backlog stays organized by the people who own the roadmap.',
     ],
   },
 
@@ -683,7 +683,7 @@ export const HELP_CONTENT: Partial<Record<NavKey, HelpEntry>> = {
       },
     ],
     tips: [
-      'Only the MD can see this page at all.',
+      'Only Administration can see this page at all.',
       'Deactivating is not the same as deleting — it\'s reversible and preserves history, use it instead of trying to delete someone.',
     ],
   },

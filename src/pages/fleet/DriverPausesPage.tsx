@@ -68,7 +68,7 @@ function View({ data }: { data: ReturnType<typeof useFleetData> }) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-base font-semibold flex items-center gap-2"><CalendarOff size={16} className="text-amber-600 dark:text-amber-300" /> Driver days off</h2>
-          <p className="text-caption text-fg-muted mt-0.5 max-w-2xl">Paused days (sick, car in the garage…) cost nothing and the driver isn't chased while paused. Janviere and Bertrand record pauses; the MD or Finance approves them.</p>
+          <p className="text-caption text-fg-muted mt-0.5 max-w-2xl">Paused days (sick, car in the garage…) cost nothing and the driver isn't chased while paused. Janviere and Bertrand record pauses; Administration or Finance approves them.</p>
         </div>
         {canRecord && (
           <div className="flex gap-2">
@@ -84,7 +84,7 @@ function View({ data }: { data: ReturnType<typeof useFleetData> }) {
       {pending.length > 0 && (
         <section className="card p-4 space-y-2">
           <p className="text-body font-semibold">Waiting for approval ({pending.length})</p>
-          <p className="text-caption text-fg-muted">{canReview ? 'Approve, or reject with a reason — a rejected pause\'s days count again.' : 'The MD or Finance approves these.'}</p>
+          <p className="text-caption text-fg-muted">{canReview ? 'Approve, or reject with a reason — a rejected pause\'s days count again.' : 'Administration or Finance approves these.'}</p>
           <PauseList pauses={pending} drivers={drivers} names={names} canRecord={canRecord} canReview={canReview} showDriver onChanged={reload} />
         </section>
       )}

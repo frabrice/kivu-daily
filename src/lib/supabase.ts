@@ -69,6 +69,7 @@ export type Role = 'employee' | 'managing_director';
 export interface Profile {
   id: string;
   full_name: string;
+  gender?: 'female' | 'male' | null;
   email: string | null;
   role: Role;
   department_id: string | null;
@@ -219,6 +220,7 @@ export interface Driver {
   pauses?: DriverPause[];
   id: string;
   full_name: string;
+  gender?: 'female' | 'male' | null;
   phone: string;
   email: string | null;
   start_date: string | null;
@@ -428,7 +430,7 @@ export interface Task {
   source_meeting_id: string | null;
   // Set when the task was assigned in a meeting (migration 20261027100000).
   meeting_occurrence_id?: string | null;
-  origin?: { kind: 'meeting'; id: string; title: string; day: string; start: string | null; by?: string | null; by_name?: string | null } | null;
+  origin?: { kind: 'meeting'; id: string; title: string; day: string; start: string | null; by?: string | null; by_name?: string | null } | { kind: 'mr_kivu'; day: string } | null;
   // Set when the task was created from a standing duty (recurring_tasks).
   recurring_task_id?: string | null;
   due_time?: string | null;

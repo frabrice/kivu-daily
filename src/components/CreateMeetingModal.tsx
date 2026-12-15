@@ -17,7 +17,7 @@ export default function CreateMeetingModal({ open, meeting, onClose, onCreated }
 
   const VISIBILITY_OPTIONS: { value: MeetingVisibility; label: string; hint: string }[] = [
     { value: 'private', label: 'Only me', hint: 'Just your own notes' },
-    { value: 'md', label: 'Share with MD', hint: 'You and the Managing Director' },
+    { value: 'md', label: 'Share with Administration', hint: 'You and Administration' },
     { value: 'department', label: 'Share with my department', hint: profile?.department?.name ?? 'Everyone in your department' },
     { value: 'company', label: 'Share with everyone', hint: 'The whole company' },
   ];

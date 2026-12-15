@@ -29,7 +29,7 @@ export function CompanyMoney() {
   const plan = usePlan();
   const [params, setParams] = useSearchParams();
   const tab = (params.get('tab') as Tab) || 'runway';
-  if (a.plan !== 'full') return <EmptyState icon={Wallet} title="Only the MD and full plan access see the money" />;
+  if (a.plan !== 'full') return <EmptyState icon={Wallet} title="Only Administration and full plan access see the money" />;
   if (money.loading || plan.loading || !money.settings) return <Loading />;
   return (
     <div className="animate-fade-in">

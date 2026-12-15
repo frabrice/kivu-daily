@@ -15,7 +15,7 @@ interface Person { id: string; full_name: string; role: string; responsibility_l
 
 const DUTY: Record<string, { title: string; topics: string[] }> = {
   route_call_center: { title: 'Call Center team lead', topics: ["Agents' shifts, tasks and who covers whom", "A case an agent can't solve: ask the team lead first", 'Leads the Call Center day to day'] },
-  route_md: { title: 'Managing Director', topics: ['Approves payments, payroll and driver pauses', 'Emergencies: every emergency case goes to him', 'Anything nobody else can decide'] },
+  route_md: { title: 'Administration', topics: ['Approves payments, payroll and driver pauses', 'Emergencies: every emergency case goes to Administration', 'Anything nobody else can decide'] },
   route_bizdev: { title: 'Business development', topics: ['New partners, investors and car owners', 'Marketing and brand partners'] },
   route_corporate: { title: 'Company clients', topics: ['Companies that ride with us: agreements and prices'] },
   route_finance: { title: 'Finance', topics: ['Payments to car owners', 'Staff and driver salaries', 'Bank, Mobile Money and cash', 'Company invoices', 'App commissions entered each week'] },
@@ -131,7 +131,7 @@ export default function TeamPage() {
                 ))}
               </ul>
             ) : <p className="text-small text-fg-muted">Nothing matches.</p>}
-            <p className="text-micro text-fg-subtle mt-3">Duties are set by the MD in Admin → MD Panel → Email notifications → Who's in charge; this page follows them.</p>
+            <p className="text-micro text-fg-subtle mt-3">Duties are set by Administration in Admin → Administration → Email notifications → Who's in charge; this page follows them.</p>
           </aside>
         </div>
       )}

@@ -6,11 +6,11 @@ Recovery is where Kivu Ride follows the money that drivers pay every day. A week
 
 ## Who uses it
 
-- **Recovery menu** (all pages: "This week", "My drivers", "Open & close weeks", "Week history", "Receipts", "Fines", and under Records "Payments log", "Cars: should vs did", "Leaderboard"): people in Fleet, Finance and IT, the MD, and anyone the MD gave Recovery to (for example Business Development). The MD gives Recovery to someone when giving them cars.
-- **"Add Fine" and "Log Payment" on the Fines page**: the MD, Fleet, Finance, IT and anyone the MD gave Recovery to.
-- **Driver Adjust** (MD panel): the MD only.
-- **Saturday close** (My work menu): everyone sees it. The "Drivers" tab is for the MD, Fleet and Finance. The "Owners" tab is for the MD and Finance.
-- Only the MD can approve adjustments, reopen a closed week, give cars to Recovery, and confirm driver money.
+- **Recovery menu** (all pages: "This week", "My drivers", "Open & close weeks", "Week history", "Receipts", "Fines", and under Records "Payments log", "Cars: should vs did", "Leaderboard"): people in Fleet, Finance and IT, Administration, and anyone Administration gave Recovery to (for example Business Development). Administration gives Recovery to someone when giving them cars.
+- **"Add Fine" and "Log Payment" on the Fines page**: Administration, Fleet, Finance, IT and anyone Administration gave Recovery to.
+- **Driver Adjust** (Administration): Administration only.
+- **Saturday close** (My work menu): everyone sees it. The "Drivers" tab is for Administration, Fleet and Finance. The "Owners" tab is for Administration and Finance.
+- Only Administration can approve adjustments, reopen a closed week, give cars to Recovery, and confirm driver money.
 
 ## How do I open the week?
 
@@ -53,7 +53,7 @@ The window shows how many days the payment covers, for example "Covers 2 days at
 
 What happens next:
 - A payment fills the week's unpaid days in order, starting from Sunday. It does not stay on the day you clicked.
-- A payment recorded by anyone other than the MD shows "Not confirmed" (or "waiting for the MD to confirm") until the MD confirms it in Driver Adjust. It already counts in the week.
+- A payment recorded by anyone other than Administration shows "Not confirmed" (or "waiting for Administration to confirm") until Administration confirms it in Driver Adjust. It already counts in the week.
 - You cannot record a payment for a future day.
 
 ## How do I record why a day was not paid?
@@ -101,17 +101,17 @@ If the week is the current week and the driver's file is missing things (phone, 
 
 ## How do I open a driver with them? (My drivers)
 
-The MD gives cars to a Recovery person with "Give cars to Recovery". The drivers on those cars are theirs. Before carrying on, the person **opens** each driver, talking with the driver (usually by phone). What they confirm becomes the driver's numbers from then on.
+Administration gives cars to a Recovery person with "Give cars to Recovery". The drivers on those cars are theirs. Before carrying on, the person **opens** each driver, talking with the driver (usually by phone). What they confirm becomes the driver's numbers from then on.
 
 Go to **Recovery → My drivers**. A week must be open.
 
 1. Click the driver. Use "Mine" / "All" and "To open" / "Opened" to find them. You can tap the phone number to call.
 2. "Still working with Kivu Ride?": choose "Yes, still working". (For "No longer working", see "What happens when a driver stops?")
 3. **Step 1, "What the driver owes us now"**: Kivu Daily shows its number. If the driver agrees, keep it. If not, type the right number (a minus means they are ahead). This changes their balance.
-   - "Paid right now, during the call (optional)": if they pay during the call, write the amount and choose MoMo or Bank. It is recorded today as a payment on the balance, and waits for the MD to confirm.
-4. **Step 2, "The last payment"**: click "That's right" or "Not right". If not right, write what the driver says. If a payment is missing, record it on "This week" first. The MD is told to check.
+   - "Paid right now, during the call (optional)": if they pay during the call, write the amount and choose MoMo or Bank. It is recorded today as a payment on the balance, and waits for Administration to confirm.
+4. **Step 2, "The last payment"**: click "That's right" or "Not right". If not right, write what the driver says. If a payment is missing, record it on "This week" first. Administration is told to check.
 5. **Step 3, "When the next payment is due"** / "The plan to clear it": fill "Next payment". If they still owe, also fill: "Promises to have cleared … by", "How they will pay" ("Every day", "Every week" or "Other", with the amount), and "How they will be working" ("Driving full time", "Driving part time", "Not driving, pays from elsewhere"). For "Other", write the plan in their words.
-6. **Step 4, "Fines"**: for each fine choose "Correct, still owed", "Already paid", "Different amount" (type the amount) or "Not theirs". "Already paid" records it as paid today and the MD confirms it. "Not theirs" tells the MD to check. To add a fine Kivu Daily does not know, click "A fine Kivu Daily doesn't have" and fill amount, date and "What for".
+6. **Step 4, "Fines"**: for each fine choose "Correct, still owed", "Already paid", "Different amount" (type the amount) or "Not theirs". "Already paid" records it as paid today and Administration confirms it. "Not theirs" tells Administration to check. To add a fine Kivu Daily does not know, click "A fine Kivu Daily doesn't have" and fill amount, date and "What for".
 7. Add "Anything else from the call (optional)".
 8. Click "Confirm and open" (or "Open again" if you opened them before; this replaces your earlier confirmation).
 
@@ -129,18 +129,18 @@ Go to **Recovery → This week**, click the driver, then click "Adjust". (The we
    - "Adjustment": + an extra charge, − a discount on this week.
 2. Fill "Why (required)".
 3. The window shows how "Owed now" would change.
-4. Click "Send to the MD".
+4. Click "Send to Administration".
 
 What happens next:
-- Nothing changes in the week until the MD approves. The driver shows "Adjustment waiting", and the table shows the numbers before it.
-- The MD opens the driver and clicks "Approve" or "Don't approve" (with a reason). The person who asked gets a notification either way.
+- Nothing changes in the week until Administration approves. The driver shows "Adjustment waiting", and the table shows the numbers before it.
+- Administration opens the driver and clicks "Approve" or "Don't approve" (with a reason). The person who asked gets a notification either way.
 - Only one adjustment can wait per driver per week.
-- When the MD adjusts, the button says "Adjust" and it applies at once (still recorded).
-- The MD can only approve while the week is open.
+- When Administration adjusts, the button says "Adjust" and it applies at once (still recorded).
+- Administration can only approve while the week is open.
 
 ## How do I add a fine?
 
-Go to **Recovery → Fines** (or Fleet's Fines page). The MD, Fleet, Finance, IT and Recovery people see "Add Fine".
+Go to **Recovery → Fines** (or Fleet's Fines page). Administration, Fleet, Finance, IT and Recovery people see "Add Fine".
 
 1. Click "Add Fine".
 2. "What": "Fine", "Damage", "Advance / loan" or "Other money owed".
@@ -152,7 +152,7 @@ Go to **Recovery → Fines** (or Fleet's Fines page). The MD, Fleet, Finance, IT
 6. "Reason (optional)".
 7. Click "Add Fine".
 
-A fine on a driver added by someone other than the MD shows "Awaiting MD". It counts already; the MD confirms it in Driver Adjust. A fine on the company does not need the MD's confirmation.
+A fine on a driver added by someone other than Administration shows "Awaiting Administration". It counts already; Administration confirms it in Driver Adjust. A fine on the company does not need Administration's confirmation.
 
 You can also add a fine while opening a driver (see My drivers, step 4).
 
@@ -164,7 +164,7 @@ Go to **Recovery → Fines**. Click "Log Payment" on the fine (or open the fine 
 2. "Date Paid".
 3. Click "Log Payment".
 
-The fine shows "Unpaid", "… of … RWF paid" or "Paid in full". A payment by someone other than the MD waits for the MD.
+The fine shows "Unpaid", "… of … RWF paid" or "Paid in full". A payment by someone other than Administration waits for Administration.
 
 ## How do I close the week?
 
@@ -185,13 +185,13 @@ The **Saturday close** page (My work → Saturday close) has a "Drivers" tab. It
 
 ## Can I change a closed week?
 
-Yes, for Recovery people. In a closed week you can still click a day, record a payment or add a driver. Each change is logged for the MD and the week's closing is worked out again. **Later weeks' balances do not change by themselves**: if a later week's "Carried in" is now wrong, ask for an adjustment there.
+Yes, for Recovery people. In a closed week you can still click a day, record a payment or add a driver. Each change is logged for Administration and the week's closing is worked out again. **Later weeks' balances do not change by themselves**: if a later week's "Carried in" is now wrong, ask for an adjustment there.
 
 You cannot record anything before the first week in Kivu Daily (29 Nov 2026), or in a week that has not been opened yet.
 
-## How do I reopen a week? (MD only)
+## How do I reopen a week? (Administration only)
 
-Only the MD can reopen, and only the latest week. On **This week**, choose the closed week and click "Reopen", then write why. If a later week is already open, that one must be reopened first.
+Only Administration can reopen, and only the latest week. On **This week**, choose the closed week and click "Reopen", then write why. If a later week is already open, that one must be reopened first.
 
 ## What happens when a driver stops?
 
@@ -207,13 +207,13 @@ This does not end the contract. To end it too, use "End contract" on the driver'
 2. Fill "Stopped working on" (not in the future), "Why" (choose the reason) and "Anything to add (optional)".
 3. Click "End their contract".
 
-What happens: the contract ends, the driver comes off the car and leaves My drivers (they show under "Contract ended"). They stay in the week as stopped from that day, so what they still owe is still followed. The MD is told, with what they owe.
+What happens: the contract ends, the driver comes off the car and leaves My drivers (they show under "Contract ended"). They stay in the week as stopped from that day, so what they still owe is still followed. Administration is told, with what they owe.
 
-**Terminated drivers' money is locked**: when the MD confirms in Driver Adjust that a driver was terminated, nobody can add, change or remove any of that driver's money. Renewing the contract opens it again.
+**Terminated drivers' money is locked**: when Administration confirms in Driver Adjust that a driver was terminated, nobody can add, change or remove any of that driver's money. Renewing the contract opens it again.
 
-## What does the MD do in Driver Adjust?
+## What does Administration do in Driver Adjust?
 
-**MD panel → Driver Adjust.** The MD confirms each driver's money once (start, paid until, payments, fines, what we owe them). After that, everything others record waits under "Waiting for you": payments, fines, fine payments and adjustments. The MD clicks "Confirm", or "Reject" then "Reject and remove" (with an optional reason; the person who recorded it is told). Once the MD confirms an entry, only the MD can change or remove it.
+**Administration → Driver Adjust.** Administration confirms each driver's money once (start, paid until, payments, fines, what we owe them). After that, everything others record waits under "Waiting for you": payments, fines, fine payments and adjustments. Administration clicks "Confirm", or "Reject" then "Reject and remove" (with an optional reason; the person who recorded it is told). Once Administration confirms an entry, only Administration can change or remove it.
 
 ## Other Recovery pages
 
@@ -231,14 +231,14 @@ What happens: the contract ends, the driver comes off the car and leaves My driv
 - Garage, battery, agreed day off and accident days are not charged. Police, sick and other days are still owed.
 - A fine is due within 2 days of its date and must never cross into a new week.
 - A fine on the company never counts in a driver's money.
-- Money recorded by anyone other than the MD is "Not confirmed" / "Awaiting MD" until the MD confirms it in Driver Adjust. It counts already.
-- Adjustments need the MD's approval; only one can wait per driver per week.
-- Only the MD reopens weeks, approves adjustments and gives cars to Recovery.
+- Money recorded by anyone other than Administration is "Not confirmed" / "Awaiting Administration" until Administration confirms it in Driver Adjust. It counts already.
+- Adjustments need Administration's approval; only one can wait per driver per week.
+- Only Administration reopens weeks, approves adjustments and gives cars to Recovery.
 - Changes to a closed week are logged, but later weeks do not update by themselves.
 
 ## Common problems
 
-- **"Only Recovery can do this"** / "Only Recovery can open a week" / "Only Recovery can close a week": you do not have Recovery. Ask the MD.
+- **"Only Recovery can do this"** / "Only Recovery can open a week" / "Only Recovery can close a week": you do not have Recovery. Ask Administration.
 - **"This week has not been opened yet"**: open the week first in Open & close weeks.
 - **"Kivu Daily starts with the week of 29 Nov 2026"**: you cannot record before that week.
 - **"Add the driver to this week first"**: the driver is not in that week. Use "Add a driver".
@@ -251,14 +251,14 @@ What happens: the contract ends, the driver comes off the car and leaves My driv
 - **"A week can be closed from its Saturday on"**: wait until Saturday.
 - **"This week is not open"**: the week is closed. Opening a driver, stopping a driver and adjusting need an open week.
 - **"Say why the numbers change"** / **"Nothing changes"** / **"A daily rate can't be below 0"**: fix the adjustment form.
-- **"An adjustment for this driver is already waiting for the MD"**: wait for the MD's decision.
-- **"That week is closed. Reopen it first."**: the MD cannot approve an adjustment in a closed week.
-- **"Only the MD can reopen a closed week"**, **"Say why the week is reopened"**, **"A later week is already open: reopen that one first"**: reopening rules.
+- **"An adjustment for this driver is already waiting for Administration"**: wait for Administration's decision.
+- **"That week is closed. Reopen it first."**: Administration cannot approve an adjustment in a closed week.
+- **"Only Administration can reopen a closed week"**, **"Say why the week is reopened"**, **"A later week is already open: reopen that one first"**: reopening rules.
 - **"Confirm what the driver owes"** / **"Say when the next payment is due"**: finish steps 1 and 3 when opening a driver.
 - **"Say when they stopped working"**, **"The date cannot be in the future"**, **"Say why"**: finish the "No longer working" form.
 - **"The first day must be in this week"** / **"Enter the daily rate"** / **"Write the driver's full name"**: fix the add-driver form.
-- **"This driver was confirmed terminated: their money records are closed"**: the MD locked this driver's money. Ask the MD.
-- **"The MD has confirmed this entry: only the MD can change or remove it"**: ask the MD to change it.
-- **"Only the MD confirms driver money"**: only the MD can confirm payments and fines.
-- **"The week of … is closed. Ask the MD to reopen it first."**: a payment was entered outside Recovery into a closed week. Record it from Recovery → This week instead.
-- **"The week's closing wasn't updated: …"**: a change in a closed week was saved, but the closing numbers did not refresh. Try again or tell the MD.
+- **"This driver was confirmed terminated: their money records are closed"**: Administration locked this driver's money. Ask Administration.
+- **"Administration has confirmed this entry: only Administration can change or remove it"**: ask Administration to change it.
+- **"Only Administration confirms driver money"**: only Administration can confirm payments and fines.
+- **"The week of … is closed. Ask Administration to reopen it first."**: a payment was entered outside Recovery into a closed week. Record it from Recovery → This week instead.
+- **"The week's closing wasn't updated: …"**: a change in a closed week was saved, but the closing numbers did not refresh. Try again or tell Administration.

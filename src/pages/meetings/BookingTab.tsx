@@ -26,7 +26,7 @@ const when = (iso: string) => kFormat(iso, 'en-GB', { weekday: 'short', day: 'nu
 const time = (iso: string) => kFormat(iso, 'en-GB', { hour: '2-digit', minute: '2-digit' });
 const kDay = (iso: string) => kDayFast(iso);
 const dowOf = (iso: string) => { const d = new Date(`${kDay(iso)}T12:00:00Z`).getUTCDay(); return d === 0 ? 7 : d; };
-const STATUS = { requested: { label: 'Waiting for the MD', tone: 'attention' }, confirmed: { label: 'Confirmed', tone: 'success' }, declined: { label: 'Declined', tone: 'danger' }, cancelled: { label: 'Cancelled', tone: 'neutral' } } as const;
+const STATUS = { requested: { label: 'Waiting for Administration', tone: 'attention' }, confirmed: { label: 'Confirmed', tone: 'success' }, declined: { label: 'Declined', tone: 'danger' }, cancelled: { label: 'Cancelled', tone: 'neutral' } } as const;
 
 export function useBookings() {
   const [types, setTypes] = useState<BookingType[]>([]);
@@ -62,7 +62,7 @@ export function BookTab({ data, open }: { data: MeetingsData; open: (id: string)
   return (
     <>
       <ScheduledMeetings data={data} open={open} onSchedule={() => setScheduling(true)} onHours={() => setHours(true)} />
-      {a.isMd ? <HostView data={data} bk={bk} open={open} /> : <><h2 className="section-title mb-2">Meetings with the MD</h2><StaffView bk={bk} open={open} /></>}
+      {a.isMd ? <HostView data={data} bk={bk} open={open} /> : <><h2 className="section-title mb-2">Meetings with Administration</h2><StaffView bk={bk} open={open} /></>}
       {scheduling && <ScheduleModal data={data} onClose={() => setScheduling(false)} onDone={(id) => { data.reload(); open(id); }} />}
       {hours && <SettingsModal bk={bk} types={a.isMd} onClose={() => setHours(false)} />}
     </>
@@ -89,7 +89,7 @@ function StaffView({ bk, open }: { bk: ReturnType<typeof useBookings>; open: (id
             <section key={t.id} className={`card p-4 flex flex-col ${!my.length && !had && (t.once_per_person || t.kind === 'weekly') ? 'border-accent/50' : ''}`}>
               <p className="text-body font-semibold">{t.name}</p>
               <p className="text-small text-fg-muted mt-1 flex-1">{t.description}</p>
-              <p className="text-caption text-fg-muted mt-2">{t.duration_min} min{t.kind === 'weekly' ? ' · every week' : ''}{t.needs_approval ? ' · the MD confirms' : ''}{t.deadline ? ` · before ${t.deadline}` : ''}</p>
+              <p className="text-caption text-fg-muted mt-2">{t.duration_min} min{t.kind === 'weekly' ? ' · every week' : ''}{t.needs_approval ? ' · Administration confirms' : ''}{t.deadline ? ` · before ${t.deadline}` : ''}</p>
               {had && t.kind === 'one_off' && t.once_per_person ? <p className="mt-3 text-small text-success flex items-center gap-1"><CheckCircle2 size={14} /> Done</p>
                 : my.length ? my.map((b) => (
                   <div key={b.id} className="mt-3 rounded-md bg-inset px-3 py-2 text-small">
@@ -141,7 +141,7 @@ function PickTimeModal({ type, onClose, onDone }: { type: BookingType; onClose: 
   return (
     <Modal open onClose={onClose} title={type.name} subtitle={type.kind === 'weekly' ? 'Choose your day and time — it repeats every week. One person per day.' : `Choose a free time (${type.duration_min} min).`} maxWidth="max-w-2xl">
       <div className="space-y-3">
-        {times === null ? <div className="h-24 skeleton rounded" /> : !groups.length ? <p className="text-small text-fg-muted">No free time in the next two weeks. Ask the MD directly.</p> : (
+        {times === null ? <div className="h-24 skeleton rounded" /> : !groups.length ? <p className="text-small text-fg-muted">No free time in the next two weeks. Ask Administration directly.</p> : (
           <div className="space-y-3 max-h-[420px] overflow-y-auto pr-1">{groups.map(([k, list]) => (
             <div key={k}>
               <p className="text-caption font-semibold text-fg-muted mb-1">{type.kind === 'weekly' ? `Every ${DAY_NAMES[Number(k.slice(1))]}` : new Date(`${k}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' })}</p>
@@ -150,8 +150,8 @@ function PickTimeModal({ type, onClose, onDone }: { type: BookingType; onClose: 
           ))}</div>
         )}
         {(type.topic_required || type.needs_approval) && <label className="block"><span className="text-caption text-fg-muted">What is it about?{type.topic_required ? ' *' : ''}</span><input value={topic} onChange={(e) => setTopic(e.target.value)} className="input" placeholder="e.g. A problem with a car owner" /></label>}
-        <label className="block"><span className="text-caption text-fg-muted">Anything the MD should know before (optional)</span><textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} className="input resize-none" /></label>
-        {chosen && <p className="text-small"><b>{type.kind === 'weekly' ? `Every ${DAY_NAMES[dowOf(chosen)]} at ${time(chosen)}, starting ${when(chosen)}` : when(chosen)}</b>{type.needs_approval ? ' — the MD will confirm.' : ''}</p>}
+        <label className="block"><span className="text-caption text-fg-muted">Anything Administration should know before (optional)</span><textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} className="input resize-none" /></label>
+        {chosen && <p className="text-small"><b>{type.kind === 'weekly' ? `Every ${DAY_NAMES[dowOf(chosen)]} at ${time(chosen)}, starting ${when(chosen)}` : when(chosen)}</b>{type.needs_approval ? ' — Administration will confirm.' : ''}</p>}
         {error && <p className="text-caption text-danger">{error}</p>}
         <div className="flex justify-end gap-2 pt-3 border-t border-line-muted"><button onClick={onClose} className="btn-ghost">Cancel</button><button onClick={book} disabled={busy || !chosen} className="btn-primary disabled:opacity-50"><Check size={14} /> {type.needs_approval ? 'Send the request' : 'Book'}</button></div>
       </div>

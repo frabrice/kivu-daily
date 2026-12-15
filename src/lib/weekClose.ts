@@ -75,7 +75,7 @@ export interface DriverWeekRow {
   car: string | null;
   due: number;          // what the working days of this week cost
   paid: number;         // payments dated in this week
-  unconfirmed: number;  // of which not confirmed by the MD yet
+  unconfirmed: number;  // of which not confirmed by Administration yet
   balance: number;      // at the end of the week (or today): + ahead, - owes
   payments: DriverDeposit[];
 }

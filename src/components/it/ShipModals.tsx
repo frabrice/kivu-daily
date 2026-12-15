@@ -119,7 +119,7 @@ export function DecisionFormModal({ data, decision, decisions, isLead, defaults,
             <select value={f.status} onChange={(e) => set('status', e.target.value as DecisionStatus)} className="input" disabled={!isLead}>
               {(Object.keys(DECISION_STATUS) as DecisionStatus[]).map((s) => <option key={s} value={s}>{DECISION_STATUS[s].label}</option>)}
             </select>
-            {!isLead && <span className="text-micro text-fg-subtle">The head of IT or the MD decides it.</span>}</label>
+            {!isLead && <span className="text-micro text-fg-subtle">The head of IT or Administration decides it.</span>}</label>
           <label className="block"><span className={lbl}>Related issue</span><input value={f.issue_id} onChange={(e) => set('issue_id', e.target.value)} className="input font-mono" placeholder="KR-123" /></label>
         </div>
         {f.status === 'superseded' && <label className="block"><span className={lbl}>Replaced by</span><select value={f.superseded_by} onChange={(e) => set('superseded_by', e.target.value)} className="input"><option value="">—</option>{decisions.filter((d) => d.id !== decision?.id).map((d) => <option key={d.id} value={d.id}>D{d.number} · {d.title}</option>)}</select></label>}

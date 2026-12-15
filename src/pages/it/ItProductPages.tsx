@@ -345,7 +345,7 @@ function Features({ data, p, features, isLead, ui, onOpen, onNewIssue }: {
         <Pill on={show === 'todo'} onClick={() => setShow('todo')} count={features.filter((f) => !complete(f)).length}>Still to do</Pill>
         <Pill on={show === 'done'} onClick={() => setShow('done')} count={features.filter(complete).length}>Complete</Pill>
         <span className="flex-1" />
-        {!isLead && <span className="text-caption text-fg-muted">The head of IT or the MD ticks stages; they also tick themselves when the issues for a stage are done.</span>}
+        {!isLead && <span className="text-caption text-fg-muted">The head of IT or Administration ticks stages; they also tick themselves when the issues for a stage are done.</span>}
         {isLead && <button onClick={() => setEditing('new')} className="btn-primary"><Plus size={14} /> Add feature</button>}
       </div>
       {error && <p className="text-small text-danger mb-2">{error}</p>}

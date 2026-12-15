@@ -80,7 +80,7 @@ export default function CallTicketsPage({ initialTicketId, initialNew }: { initi
 
       {emergencies.length > 0 && (
         <button onClick={() => setSelectedId(emergencies[0].id)} className="w-full text-left rounded-lg bg-red-700 text-white px-3 py-2 text-small flex items-center gap-2">
-          <ShieldAlert size={15} /> {emergencies.length === 1 ? `Emergency ${emergencies[0].reference} is open` : `${emergencies.length} emergencies are open`} — the MD has been alerted. Keep the record updated.
+          <ShieldAlert size={15} /> {emergencies.length === 1 ? `Emergency ${emergencies[0].reference} is open` : `${emergencies.length} emergencies are open`} — Administration has been alerted. Keep the record updated.
         </button>
       )}
 
@@ -129,7 +129,7 @@ export default function CallTicketsPage({ initialTicketId, initialNew }: { initi
           onClose={() => setCreating(false)}
           onSaved={(ref, to, emergency) => {
             setCreating(false);
-            setToast(emergency ? `EMERGENCY ${ref} logged — the MD and Fleet Manager have been alerted.` : to ? `${ref} sent to ${to}. They've been emailed.` : `${ref} saved and closed.`);
+            setToast(emergency ? `EMERGENCY ${ref} logged — Administration and the Fleet Manager have been alerted.` : to ? `${ref} sent to ${to}. They've been emailed.` : `${ref} saved and closed.`);
             setTab(to ? 'open' : 'all');
             reload();
           }}

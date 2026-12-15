@@ -56,7 +56,7 @@ Deno.serve(async (req: Request) => {
     const callerIsFinance = callerDept === "finance";
 
     if (!callerProfile || !(callerIsMD || callerIsFinance)) {
-      return new Response(JSON.stringify({ error: "Only the Managing Director or Finance can resend invites" }), {
+      return new Response(JSON.stringify({ error: "Only Administration or Finance can resend invites" }), {
         status: 403,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
@@ -69,7 +69,7 @@ Deno.serve(async (req: Request) => {
       .maybeSingle();
 
     if (targetProfile?.role === "managing_director" && !callerIsMD) {
-      return new Response(JSON.stringify({ error: "Only the Managing Director can resend an invite for a Managing Director" }), {
+      return new Response(JSON.stringify({ error: "Only Administration can resend an invite for a Managing Director" }), {
         status: 403,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });

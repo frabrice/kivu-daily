@@ -49,7 +49,7 @@ Deno.serve(async (req: Request) => {
       : { data: null };
     const callerDept = (caller?.department as unknown as { slug?: string } | null)?.slug;
     if (!caller || !(caller.role === "managing_director" || callerDept === "finance")) {
-      return new Response(JSON.stringify({ error: "Only Finance or the MD can send newsletters" }), {
+      return new Response(JSON.stringify({ error: "Only Finance or Administration can send newsletters" }), {
         status: 403,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });

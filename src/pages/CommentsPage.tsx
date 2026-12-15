@@ -139,7 +139,7 @@ export default function CommentsPage() {
             </div>
             <div>
               <h2 className="text-xl font-bold">Feedback & Conversations</h2>
-              <p className="text-sm text-white/80">Messages from the MD</p>
+              <p className="text-sm text-white/80">Messages from Administration</p>
             </div>
           </div>
           <div className="flex items-center gap-4 mt-4">
@@ -157,7 +157,7 @@ export default function CommentsPage() {
             <MessageSquare size={32} className="text-fg-subtle" />
           </div>
           <p className="text-fg-muted font-medium mb-1">No conversations yet</p>
-          <p className="text-sm text-fg-subtle">When the MD leaves feedback, it will appear here.</p>
+          <p className="text-sm text-fg-subtle">When Administration leaves feedback, it will appear here.</p>
         </div>
       )}
 
@@ -233,7 +233,7 @@ function CommentThread({
             <Avatar name={comment.author?.full_name ?? 'User'} url={comment.author?.avatar_url} size={depth > 0 ? 'sm' : 'md'} />
             {isMD && !isOwnComment && (
               <div className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full flex items-center justify-center text-micro font-bold text-white bg-amber-500">
-                MD
+                Admin
               </div>
             )}
           </div>

@@ -244,7 +244,7 @@ interface Who { id: string; md: boolean; dept: string }
 
 async function book(db: SupabaseClient, who: Who, b: Any) {
   const sandbox = b.test === true;
-  if (sandbox && !who.md) throw new Stop("Only the MD can make test bookings.");
+  if (sandbox && !who.md) throw new Stop("Only Administration can make test bookings.");
   if (sandbox && !sandboxReady) throw new Stop("The sandbox key is not set, so test bookings are off.");
   if (!sandbox && !liveKey) throw new Stop("The live key is not set: bookings are off.");
 
@@ -331,7 +331,7 @@ async function book(db: SupabaseClient, who: Who, b: Any) {
 async function cancel(db: SupabaseClient, who: Who, id: string, reason: string) {
   const { data: row } = await db.from("dispatches").select("*").eq("id", id).maybeSingle();
   if (!row) throw new Stop("Booking not found.");
-  if (!(row.created_by === who.id || who.md || who.dept === "call_center")) throw new Stop("Only the person who booked it, the Call Center or the MD can cancel it.");
+  if (!(row.created_by === who.id || who.md || who.dept === "call_center")) throw new Stop("Only the person who booked it, the Call Center or Administration can cancel it.");
   if (!row.platform_trip_id) throw new Stop("This booking has no trip in the app to cancel.");
   if (["in_progress", "driver_completed", "completed", "cancelled"].includes(row.status)) throw new Stop("The client is already picked up, or the trip is over: it cannot be cancelled.");
   const why = trimTo(reason, 200) || "Cancelled from Kivu Daily";

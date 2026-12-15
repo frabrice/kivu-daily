@@ -264,7 +264,7 @@ function Load({ data, plan, today, onOpen }: { data: ItData; plan: Plan; today: 
           <tbody className="divide-y divide-line-muted">
             {rows.map((r) => (
               <tr key={r.mb.profile_id}>
-                <td className="px-3 py-2.5"><span className="font-medium">{r.mb.name}</span><span className="block text-caption text-fg-muted">{r.mb.title ?? (r.mb.role === 'md' ? 'MD' : r.mb.role === 'head' ? 'Head of IT' : 'Engineer')}</span></td>
+                <td className="px-3 py-2.5"><span className="font-medium">{r.mb.name}</span><span className="block text-caption text-fg-muted">{r.mb.title ?? (r.mb.role === 'md' ? 'Administration' : r.mb.role === 'head' ? 'Head of IT' : 'Engineer')}</span></td>
                 <td className="px-3 py-2.5 max-w-[220px]">
                   {r.now ? <button onClick={() => onOpen(r.now!.id)} className="text-left truncate block max-w-full hover:underline"><span className="font-mono text-caption text-fg-muted">{keyOf(r.now.id)}</span> {r.now.title}</button>
                     : <span className={r.mb.checks_in ? 'text-danger' : 'text-fg-muted'}>{r.mb.checks_in ? 'Nothing in progress' : '—'}</span>}

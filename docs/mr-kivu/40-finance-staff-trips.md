@@ -10,12 +10,12 @@
 ## Who uses it
 
 - **Every staff member:** My work → **My contract & pay**.
-- **Finance and the MD:** all Finance pages (Overview, Ledger, Deposit confirmations, Revenue, Fleet collections, Vehicle owners, Agreements, Newsletters, Staff & contracts, Payroll runs, Driver payroll, Bank accounts, Reconciliation, Team).
-- **Receipts:** Fleet, Finance, IT, the MD, and anyone the MD gave Recovery access.
-- **Trips → All trips:** Call Center, Fleet, Finance, IT (and the MD).
+- **Finance and Administration:** all Finance pages (Overview, Ledger, Deposit confirmations, Revenue, Fleet collections, Vehicle owners, Agreements, Newsletters, Staff & contracts, Payroll runs, Driver payroll, Bank accounts, Reconciliation, Team).
+- **Receipts:** Fleet, Finance, IT, Administration, and anyone Administration gave Recovery access.
+- **Trips → All trips:** Call Center, Fleet, Finance, IT (and Administration).
 - **Trips → Commissions:** Finance and Call Center.
 - **Trips → Companies:** Finance, Call Center, the person with the "Company trips" duty, and people given Business access.
-- **Trips → Invoices:** Finance and people given Business access. Only Finance or the MD can issue invoices, record payments, verify trips and create companies.
+- **Trips → Invoices:** Finance and people given Business access. Only Finance or Administration can issue invoices, record payments, verify trips and create companies.
 
 ---
 
@@ -33,10 +33,10 @@ There are 3 steps, shown at the top: **Your details** → **Job and pay** → **
    - **My job:** "The day I started at Kivu Ride". "RSSB number" only if you already have one.
 2. Not finished? Press **"Save for later"**. Your answers are kept.
 3. When everything is filled in, press **"Send my details"**. The button stays grey while something is missing. The page lists what is left after "Still to fill in:".
-4. The MD and Finance are told. The MD then adds your position, salary, dates and pay day, and issues the contract.
+4. Administration and Finance are told. Administration then adds your position, salary, dates and pay day, and issues the contract.
 5. When it is ready, you get a notification and the page shows **"Your employment contract is ready to sign"**.
 
-Only you, the MD and Finance see your details.
+Only you, Administration and Finance see your details.
 
 **Need to change something after sending?** Press **"Edit my details"**, change it, then press **"Send my updated details"**. This works only until the contract is issued. After that, ask Finance.
 
@@ -48,7 +48,7 @@ Go to: **My work → My contract & pay**.
 2. Print it. Initial every page. Sign in the box marked "The Employee".
 3. Scan it, or take clear photos of the signed pages.
 4. Press **"Upload the signed contract"** and choose the file: a PDF, or JPG/PNG photos, up to 10 MB.
-5. The MD and Finance are told. Your contract now shows **"Signed, being checked"**.
+5. Administration and Finance are told. Your contract now shows **"Signed, being checked"**.
 6. They check it. If it is right, you see **"Signed and confirmed"** and get the message "Your signed contract is confirmed".
 7. If something is wrong, they send it back. You get "Please upload your signed contract again" with the reason. Fix it and upload again.
 
@@ -64,11 +64,11 @@ Go to: **My work → My contract & pay**.
 - **"Still to be paid"** shows any money past its pay day.
 - **"My history"** shows promotions and pay changes.
 
-You get a notification each time Finance records a payment to you. "Finance is setting up your pay" means your months are not entered yet. "You're not on the staff list yet" means: ask the MD or Finance to add you with the email you use in Kivu Daily.
+You get a notification each time Finance records a payment to you. "Finance is setting up your pay" means your months are not entered yet. "You're not on the staff list yet" means: ask Administration or Finance to add you with the email you use in Kivu Daily.
 
 ---
 
-## How do I issue an employment contract? (MD / Finance)
+## How do I issue an employment contract? (Administration or Finance)
 
 Go to: **Finance → Staff & contracts**, tab **"Contracts"**.
 
@@ -82,21 +82,21 @@ Stages: **Waiting for their details**, **Needs your terms** (add job and pay), *
    "Net salary after probation" is only a note, not on the contract.
 4. Under **"Benefits and incentives"**, add what Kivu Ride pays besides the salary (housing, transport, medical insurance, gym, airtime, meals, training, other). An "Other" benefit must have a name. The pay box shows the gross salary and the monthly cost.
 5. Press **"Preview"** to see a draft (marked DRAFT, not saved).
-6. Press **"Save and issue"**. The contract gets a number (KR-EMP-year-number), carries the MD's signature and the stamp, and the person is told it is ready to sign.
+6. Press **"Save and issue"**. The contract gets a number (KR-EMP-year-number), carries Administration's signature and the stamp, and the person is told it is ready to sign.
 7. To issue all ready people at once, press **"Issue all ready (N)"**.
 
 If a person has no Kivu Daily login, give them the paper contract to sign, and fill in their details yourself on the **Pay** tab → open the person → **"Details"** → **"Edit or fix details"**.
 
 If the job or pay changes after issuing, the list says the contract "is out of date: issue again". Press **"Save and issue again"**. The old contract is marked "Replaced" and they sign the new one.
 
-## How do I check a signed contract? (MD / Finance)
+## How do I check a signed contract? (Administration or Finance)
 
 1. Open the person (from the list or from the notification).
 2. On the **"Contract"** tab, open **"Signed copy"**.
 3. Check: every page initialled and signed, the name and ID right.
 4. Press **"Confirm"**, or **"Send back"** and write what is wrong. The employee sees your reason.
 
-## How do I record salaries paid? (MD / Finance)
+## How do I record salaries paid? (Administration or Finance)
 
 Record a payment only after the money has gone out.
 
@@ -115,7 +115,7 @@ To remove a wrong payment, press the small **X** next to it and confirm.
 
 **First time for a person:** press **"Set up pay"**. Choose the **"Last month fully paid"** (or "None yet") and the date their next salary is due. The months before are recorded as paid without telling them.
 
-## How do I add a person, or promote someone or change pay? (MD / Finance)
+## How do I add a person, or promote someone or change pay? (Administration or Finance)
 
 - **Add:** **Finance → Staff & contracts** → **"Add a person"**. Fill in the starred fields (the email links their Kivu Daily login), then **"Save"**.
 - **Change:** open the person → **"Promote or change pay"**. Choose **Promotion**, **Pay change**, **Confirmed full-time** (end of probation) or **Change**. Fill in the new values and **"Takes effect from"**, then **"Save the change"**. They are told. Months before that date are owed at the old salary. Then issue an updated contract.
@@ -141,8 +141,8 @@ To fix a row: click it → **"Edit"** → **"Save Changes"**. **"Remove"** delet
 
 - Every entry moves **Pending → Checked → Approved → Posted**, or **Rejected**.
 - The Ledger **"Waiting"** tab shows Pending and Checked entries.
-- Finance prepares an entry and marks it **Checked**. Only the **MD or Rodrigue** can move it to **Approved** or **Posted**: for anyone else those choices are greyed out "(MD or Rodrigue)", and Kivu Daily refuses with "Only the MD or Rodrigue can approve money." Each entry shows who prepared, checked and approved it.
-- Payroll: only the MD or Rodrigue see **"Approve & Pay"**.
+- Finance prepares an entry and marks it **Checked**. Only the **Administration** can move it to **Approved** or **Posted**: for anyone else those choices are greyed out "(Administration)", and Kivu Daily refuses with "Only Administration can approve money." Each entry shows who prepared, checked and approved it.
+- Payroll: only Administration see **"Approve & Pay"**.
 - Ledger totals count only approved and posted money.
 
 ## How do I log the weekly app commissions? (Finance)
@@ -165,7 +165,7 @@ Go to: **Finance → Vehicle owners** → **"Payments"** tab.
 
 ## How do I confirm a driver's deposit?
 
-Go to: **Finance → Deposit confirmations**. Every driver payment recorded by someone other than the MD waits here. **Only the MD** can press **"Confirm"** or **"Reject"**. Finance can see what waits.
+Go to: **Finance → Deposit confirmations**. Every driver payment recorded by someone other than Administration waits here. **Only Administration** can press **"Confirm"** or **"Reject"**. Finance can see what waits.
 
 Drivers on payroll: **Finance → Driver payroll** → **"Confirm Paid"** once paid.
 
@@ -207,13 +207,13 @@ Search by rider, driver, phone, plate, place or trip number. Use the tabs **All*
 2. Choose "From" and "To" dates. Trips by the company's own riders are suggested: press **"Select them"**.
 3. Tick trips and press **"Add N trips"**.
 
-Rules: one trip can be on only one company. Cancelled trips can't be billed. A trip added by Call Center or others **waits for verification**. A trip added by Finance or the MD is verified at once. Who added each trip is recorded.
+Rules: one trip can be on only one company. Cancelled trips can't be billed. A trip added by Call Center or others **waits for verification**. A trip added by Finance or Administration is verified at once. Who added each trip is recorded.
 
-## How do I verify company trips? (Finance / MD)
+## How do I verify company trips? (Finance or Administration)
 
 **Trips → Companies** → **"Verify N trips"** (or **"Verify N"** on a company). Tick the trips and press **"Verify N"**. For wrong ones, press **"Reject…"**, write why (e.g. "Not a CEVR rider / personal trip"), then **"Reject N"**. Rejected trips are taken off and logged with your reason. Only verified trips can be invoiced.
 
-## How do I make an invoice? (Finance / MD)
+## How do I make an invoice? (Finance or Administration)
 
 1. **Trips → Companies** → open the company → **"New invoice"**.
 2. Choose the period: **Last week**, **This week**, **This month** or **Dates…**. Tick "include them" to add earlier trips not yet invoiced.
@@ -232,7 +232,7 @@ Open the company → **"Export report"** (Finance and Business access). Choose t
 
 ## What else is on a company page?
 
-Tabs: **Overview**, **Trips**, **Invoices**, **Statement**, **Activity** (who did what), **Details & riders** (add the riders' phones so their trips are suggested). Finance or the MD adds a company with **"New company"**.
+Tabs: **Overview**, **Trips**, **Invoices**, **Statement**, **Activity** (who did what), **Details & riders** (add the riders' phones so their trips are suggested). Finance or Administration adds a company with **"New company"**.
 
 **CEVR** has 10% off its fares. It shows on CEVR's invoices, and in Recovery what CEVR's cars bring in a week is the fares of their trips less 10%.
 
@@ -244,7 +244,7 @@ Go to: **Trips → Commissions**.
 - **"Taken by the app"**: paid by Mobile Money, card or a company account.
 - **"Cash commission"**: the driver holds the cash fare and owes the 10%.
 - **"Recorded paid"** comes from the Call Center's commission follow-up. **"Still to collect"** is what drivers still owe (see "Drivers · who to call first").
-- **"Preview & export"** gives a PDF or Excel report. Company trips carry no commission and are left out. Finance and the MD can leave other trips out with a reason and press **"Save"**.
+- **"Preview & export"** gives a PDF or Excel report. Company trips carry no commission and are left out. Finance and Administration can leave other trips out with a reason and press **"Save"**.
 
 ---
 
@@ -253,8 +253,8 @@ Go to: **Trips → Commissions**.
 - Salaries are **net**. Kivu Ride pays PAYE, RSSB and CBHI on top. Full-time staff also get medical insurance; on probation it starts once confirmed full-time.
 - PAYE (monthly): 0% up to 60,000; 10% to 100,000; 20% to 200,000; 30% above. RSSB pension 6% employee + 6% employer (rising to 7% + 7% from January 2027). Maternity 0.3% each side. Occupational hazards 2% (employer). CBHI 0.5% from the employee. The accountant should confirm these rates.
 - Benefits like rent or transport count as taxable. Medical insurance is not taxed.
-- Only the MD confirms driver deposits.
-- Only Finance or the MD issue invoices, verify company trips, and issue or confirm staff contracts.
+- Only Administration confirms driver deposits.
+- Only Finance or Administration issue invoices, verify company trips, and issue or confirm staff contracts.
 - Receipts are voided, never deleted.
 
 ## Common problems
@@ -262,15 +262,15 @@ Go to: **Trips → Commissions**.
 - **"Still missing: …"** when you send your details: a required field is empty. Fill in what it names.
 - **"Check your date of birth"**: you must be at least 16. Check the year.
 - **"Check the day you started"**: the start date is too far in the future.
-- **"You are not on the staff list. Ask the MD or Finance to add you."**: your email is not on the staff list.
+- **"You are not on the staff list. Ask Administration or Finance to add you."**: your email is not on the staff list.
 - **"The file is over 10 MB…"**: take the photo again or scan smaller.
 - **"Upload a PDF, or a photo (JPG or PNG)…"**: wrong file type.
 - **"This contract can no longer be signed"**: it was replaced or already confirmed. Refresh the page.
-- **"Only the MD or Finance can …"**: you don't have the right. Ask Finance.
+- **"Only Administration or Finance can …"**: you don't have the right. Ask Finance.
 - **"This week is already entered."**: app commissions for that week exist already.
 - **"One of these trips is already on a company."**: someone put it on a company. Reopen the list.
 - **"Trip #… was cancelled - it can't be billed"**: cancelled trips can't go on a company invoice.
 - **"These trips are not this company's verified, completed, un-invoiced trips"**: verify them first, or they are already invoiced.
 - **"That is more than the … RWF still due"**: the payment is bigger than what is left on the invoice.
-- **"Payments were recorded on this invoice - it can't be cancelled"**: ask the MD.
+- **"Payments were recorded on this invoice - it can't be cancelled"**: ask Administration.
 - **"The receipt was made, but the PDF failed…"**: the receipt exists. Download it from the list with "PDF".

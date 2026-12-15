@@ -104,7 +104,7 @@ export function DaysOffStrip() {
   return (
     <StatGrid cols={3}>
       <StatCard icon={CalendarOff} label="Off today" value={now.length} sub="Days that don't count" />
-      <StatCard icon={Hourglass} label="Waiting for approval" value={pending.length} tone={pending.length ? 'attention' : undefined} sub="MD or Finance approves" />
+      <StatCard icon={Hourglass} label="Waiting for approval" value={pending.length} tone={pending.length ? 'attention' : undefined} sub="Administration or Finance approves" />
       <StatCard icon={Clock} label="Recorded (30 days)" value={recent.length} sub={`${recent.filter((p) => p.reason === 'garage').length} garage · ${recent.filter((p) => p.reason === 'sick').length} sick`} />
     </StatGrid>
   );

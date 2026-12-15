@@ -385,7 +385,7 @@ export default function DriverProfilePage({
                     </span>
                     {dep.status === 'pending' ? (
                       <span className="inline-flex items-center gap-1 text-micro font-medium text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-500/10 px-1.5 py-0.5 rounded-full shrink-0">
-                        <ShieldAlert size={9} /> Awaiting MD
+                        <ShieldAlert size={9} /> Awaiting Administration
                       </span>
                     ) : (
                       <span className="inline-flex items-center gap-1 text-micro font-medium text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 px-1.5 py-0.5 rounded-full shrink-0">
@@ -466,7 +466,7 @@ export default function DriverProfilePage({
               <button onClick={() => setPausing(true)} className="btn-ghost text-caption border border-line ">Pause days</button>
             )}
           </div>
-          <p className="text-caption text-fg-muted">Sick, car in the garage… Paused days cost nothing and the driver isn't chased. The MD or Finance approves each pause.</p>
+          <p className="text-caption text-fg-muted">Sick, car in the garage… Paused days cost nothing and the driver isn't chased. Administration or Finance approves each pause.</p>
           <PauseList pauses={driver.pauses ?? []} drivers={drivers} names={names} canRecord={canPause} canReview={canReviewPauses} showDriver={false} onChanged={reload} />
         </div>
       )}

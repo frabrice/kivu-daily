@@ -152,7 +152,7 @@ function ActModal({ s, action, onClose, onSaved }: { s: BrandingSignup; action: 
             </div>
             <label className="block"><span className="text-caption font-semibold text-fg-muted">Into</span>
               <select className="input w-full mt-1" value={account} onChange={(e) => setAccount(e.target.value)}>{ACCOUNTS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
-            <p className="text-caption text-fg-muted">Recorded in the Finance ledger as income, checked, for the MD to approve.</p>
+            <p className="text-caption text-fg-muted">Recorded in the Finance ledger as income, checked, for Administration to approve.</p>
           </>
         )}
         {action === 'completed' && <p className="text-caption">The car is marked {[s.wants_branding && 'branded', s.wants_device && 'with our device installed'].filter(Boolean).join(' and ')} in Branding & devices, and the Call Center stops calling this driver about it.</p>}

@@ -8,8 +8,8 @@
 
 ## Who uses it
 
-- **Fleet menu** (Cars, Drivers, Under Management, Driver performance, Freelance drivers): Fleet, IT and Finance open it. Only **Fleet, IT and the MD** change cars and drivers. In Under Management only Fleet and the MD act.
-- **Applications** and **Driver agreements**: Fleet, IT, Call Center, Finance and the MD.
+- **Fleet menu** (Cars, Drivers, Under Management, Driver performance, Freelance drivers): Fleet, IT and Finance open it. Only **Fleet, IT and Administration** change cars and drivers. In Under Management only Fleet and Administration act.
+- **Applications** and **Driver agreements**: Fleet, IT, Call Center, Finance and Administration.
 - **Call Center menu** (Calls & cases, Ours On Shift, Calls after trips, Team, Reports…): the Call Center. Finance also sees the Live board.
 - **Trips → Branding sign-ups**: Finance, Fleet, Call Center, and the person in charge of branding sign-ups.
 - **Dispatch** and **Cases for me**: everyone.
@@ -21,7 +21,7 @@
 
 Drivers apply on the public page **/apply** with their details, address, an emergency contact and photos of their ID, licence and face. Share the page with **"Copy the link"**.
 
-**Where:** Fleet → **Applications** (Fleet, IT, Call Center, Finance, MD).
+**Where:** Fleet → **Applications** (Fleet, IT, Call Center, Finance, Administration).
 
 1. Click an applicant. A **New** application becomes **Reviewing** when opened.
 2. Check the details and the document photos. "Not sent" means a photo is missing.
@@ -37,7 +37,7 @@ Drivers apply on the public page **/apply** with their details, address, an emer
 4. **Money given at the start:** "A payment" (spread over days at the rate; MoMo or Bank), "Collateral" (set aside, pays no day) or "Nothing". Type **Amount** and **Given on**.
 5. Choose the agreement language and press **"Start working"**.
 
-**What happens next:** the driver is created, active on the car from the start date, and added to the open Recovery week. A payment waits for the MD to confirm. The agreement gets a number like KR-DRV-2026-0001. Press **"Generate agreement"**: the PDF comes out signed by the MD and stamped. Print it, have the driver sign, then upload the signed copy.
+**What happens next:** the driver is created, active on the car from the start date, and added to the open Recovery week. A payment waits for Administration to confirm. The agreement gets a number like KR-DRV-2026-0001. Press **"Generate agreement"**: the PDF comes out signed by Administration and stamped. Print it, have the driver sign, then upload the signed copy.
 
 ## How do I make or keep a driver agreement?
 
@@ -51,7 +51,7 @@ A new unsigned agreement in the same language replaces the older unsigned one.
 
 ## How do I add a new driver by hand?
 
-**Where:** Fleet → **Drivers** → **"Add driver"** (Fleet, IT and the MD).
+**Where:** Fleet → **Drivers** → **"Add driver"** (Fleet, IT and Administration).
 
 1. Fill in **Full Name** and **Phone** (needed), and the **Stage**.
 2. Choose the **Model** (One shift, Both shifts, Solo car). One shift and Both shifts need a **Weekly Rest Day**.
@@ -77,7 +77,7 @@ Fill in **Plate Number** (needed), Make, Model, Color, **Given To Us**, **Operat
 
 When it is fixed, choose **"On the road, all good"** (or **"Clear the reason"** on a car with no driver).
 
-**Rules:** only Fleet, IT and the MD can change it. Every change is kept under "Before". Putting a driver on the car clears only "Waiting for a driver" and "Rest day"; a car in the garage stays so until Fleet says it is fixed.
+**Rules:** only Fleet, IT and Administration can change it. Every change is kept under "Before". Putting a driver on the car clears only "Waiting for a driver" and "Rest day"; a car in the garage stays so until Fleet says it is fixed.
 
 ## How do I give a car to a company like CEVR?
 
@@ -100,22 +100,22 @@ Pick a driver with a contract running, choose **On the car since** (today or ear
 
 ## How do I end a driver's contract, or renew it?
 
-**Where:** open the driver (click their name) → **"End contract"** (Fleet, IT, MD).
+**Where:** open the driver (click their name) → **"End contract"** (Fleet, IT, Administration).
 
 1. Fill in **Why is the contract ending?**, **Who decided?**, **Can they come back later?** and **Last day of the contract**. The termination letter is optional.
 2. Press **"Continue"**, check, then **"End contract"**.
 
 The driver becomes Inactive and the seat is free. In the Kivu Ride app they come off the car and out of the fleet company; their account stays but gets no requests.
 
-**To renew:** open the ended driver → **"Renew contract"**. The new signed and stamped contract is needed. **To change the model** of a working driver: **"Change model"** (Fleet, Finance, MD; a signed and stamped amendment is needed).
+**To renew:** open the ended driver → **"Renew contract"**. The new signed and stamped contract is needed. **To change the model** of a working driver: **"Change model"** (Fleet, Finance, Administration; a signed and stamped amendment is needed).
 
 ## How do I cover a seat with a freelance driver?
 
-**Where:** Fleet → **Freelance drivers**. Add people with **"Add a freelancer"**. Then press **"Assign a freelancer"** next to a seat under "Seats to cover today", or **"Assign a shift"**. Choose Day, Shift, Car, Freelancer, Covering for and Target (30,000 by default), then **"Assign"**. After the shift: **"Record payment"** or **"No show"**; Finance or the MD presses **"Confirm received"**. The freelancer keeps what they make above the target.
+**Where:** Fleet → **Freelance drivers**. Add people with **"Add a freelancer"**. Then press **"Assign a freelancer"** next to a seat under "Seats to cover today", or **"Assign a shift"**. Choose Day, Shift, Car, Freelancer, Covering for and Target (30,000 by default), then **"Assign"**. After the shift: **"Record payment"** or **"No show"**; Finance or Administration presses **"Confirm received"**. The freelancer keeps what they make above the target.
 
 ## How do I check that Kivu Daily and the Kivu Ride app agree?
 
-**Where:** Fleet → **Under Management** → **To confirm** tab. It lists each difference (driver not linked, other phone or name, car missing in the app, ended driver still in the app). Fleet or the MD picks an answer, for example **"Link to an app account"**, **"Keep both phones"**, **"Not the same person"** or **"Dismiss"**. Buttons marked "changes the app" change the Kivu Ride app. **"Check now"** reads the app again.
+**Where:** Fleet → **Under Management** → **To confirm** tab. It lists each difference (driver not linked, other phone or name, car missing in the app, ended driver still in the app). Fleet or Administration picks an answer, for example **"Link to an app account"**, **"Keep both phones"**, **"Not the same person"** or **"Dismiss"**. Buttons marked "changes the app" change the Kivu Ride app. **"Check now"** reads the app again.
 
 **Driver performance** (Fleet menu) shows each driver's time online in their shift, trips, and offers accepted, refused or ignored.
 
@@ -123,7 +123,7 @@ The driver becomes Inactive and the seat is free. In the Kivu Ride app they come
 
 ## How do I log a call?
 
-**Where:** Call Center → **Calls & cases** → **"New call"**. (Only the Call Center and the MD can log calls.)
+**Where:** Call Center → **Calls & cases** → **"New call"**. (Only the Call Center and Administration can log calls.)
 
 1. Type the caller's **Phone number** first. Kivu Daily shows if they called before; if a case is still open on the same issue, update it instead.
 2. Fill in **Name** and **Who is calling**.
@@ -131,7 +131,7 @@ The driver becomes Inactive and the seat is free. In the Kivu Ride app they come
 4. Set **Priority** (Normal, Urgent, Emergency) and write **What the caller says happened**. Link the **Driver or car involved**. Tick **"Driver verified"** only if name, phone and plate match.
 5. **Outcome:** **"Solved on the call"** (write how), **"Needs someone else"**, **"Booking"** or **"Abusive — ended"** (only after one calm warning). Book the ride itself inside Kivu Daily, on [Dispatch](/dispatch) (older help text that says bookings are made in the operations platform is out of date). For bookings you can also use **"Log booking"**.
 
-**Emergencies:** public help first (112, 113, 912, 111). Set **Emergency** and fill in **Exact location and nearest landmark**. The MD and Fleet Manager are alerted on save. An emergency must be handed to someone.
+**Emergencies:** public help first (112, 113, 912, 111). Set **Emergency** and fill in **Exact location and nearest landmark**. Administration and the Fleet Manager are alerted on save. An emergency must be handed to someone.
 
 ## How do I hand a case to someone?
 
@@ -139,7 +139,7 @@ The driver becomes Inactive and the seat is free. In the Kivu Ride app they come
 
 **For an open case:** open it → **"Reassign"** → pick the person and say why → **"Reassign"**.
 
-Not sure who? Call Center → **Team** shows everyone and what they are in charge of. Search a problem ("payment", "app", "branding", "contract"). Duties are set by the MD.
+Not sure who? Call Center → **Team** shows everyone and what they are in charge of. Search a problem ("payment", "app", "branding", "contract"). Duties are set by Administration.
 
 ## What do I do with a case handed to me?
 
@@ -149,7 +149,7 @@ Not sure who? Call Center → **Team** shows everyone and what they are in charg
 2. Use **"Add note"** for news. Use **"Pending on caller"** if you need something from the caller (say what; the Call Center will ring them).
 3. When done, press **"Mark resolved"** and write what you did. The Call Center reads it to the caller.
 
-You must respond within **2 hours** of getting the case. If not, you and the MD are emailed, and the case shows "No response" in red.
+You must respond within **2 hours** of getting the case. If not, you and Administration are emailed, and the case shows "No response" in red.
 
 ## How do I close a case after it is resolved?
 
@@ -187,16 +187,16 @@ Prices: branding 20,000 RWF, device 120,000 RWF. Branded cars with our device ge
 
 ## How do I follow up a branding sign-up?
 
-A "yes" creates a sign-up for the person in charge of branding sign-ups (Rodrigue). The MD or Rodrigue follow sign-ups up.
+A "yes" creates a sign-up for the person in charge of branding sign-ups (Rodrigue). Administration follow sign-ups up.
 
 **Where:** Trips → **Branding sign-ups**. Steps: **Agreed → Contacted → Paid → Completed**.
 
 1. **"Contacted"** — after calling the driver; add the **Date agreed for the work**.
-2. **"Paid"** — type **Amount paid**, **Paid on** and **Into** (Mobile Money, Bank of Kigali, Equity, I&M). It goes to the Finance ledger for the MD or Rodrigue to approve.
+2. **"Paid"** — type **Amount paid**, **Paid on** and **Into** (Mobile Money, Bank of Kigali, Equity, I&M). It goes to the Finance ledger for Administration to approve.
 3. **"Completed"** — when the car is branded and/or the device installed (if not paid yet, it asks for the payment too). The car is updated in Branding & devices and the calls stop.
 4. **"Not going ahead"** (write why) or **"Note"**.
 
-Only the person in charge of sign-ups, Finance, Fleet and the MD can move sign-ups on.
+Only the person in charge of sign-ups, Finance, Fleet and Administration can move sign-ups on.
 
 ## How do I book a ride for a caller?
 
@@ -207,23 +207,23 @@ Only the person in charge of sign-ups, Finance, Fleet and the MD can move sign-u
 3. Choose the car type (each shows the fare and drivers within 5 km), **When** (Now or Later) and how **the client pays the driver** (Cash or Mobile Money).
 4. Press **"Book …"**, check, then **"Book"**.
 
-The nearest drivers get the offer; the first to accept takes it. The page follows the trip live and shows the **trip code** for the client ("Copy", "WhatsApp", "SMS"). If nobody takes it, press **"Book again"**. To cancel: **"Cancel trip"** (only the booker, the Call Center or the MD; not after pickup). A later pickup must be 10 minutes to 14 days ahead.
+The nearest drivers get the offer; the first to accept takes it. The page follows the trip live and shows the **trip code** for the client ("Copy", "WhatsApp", "SMS"). If nobody takes it, press **"Book again"**. To cancel: **"Cancel trip"** (only the booker, the Call Center or Administration; not after pickup). A later pickup must be 10 minutes to 14 days ahead.
 
 ## Other Call Center pages
 
-**Live board** shows who is on shift, open cases by age, call-backs due and emergencies waiting for the MD. **Reports** shows whether every booking got a car, plus shifts and shift reports. **Call queue** lists our drivers to call ("Log Call"). **Script Book** says what to say; only the MD edits it.
+**Live board** shows who is on shift, open cases by age, call-backs due and emergencies waiting for Administration. **Reports** shows whether every booking got a car, plus shifts and shift reports. **Call queue** lists our drivers to call ("Log Call"). **Script Book** says what to say; only Administration edits it.
 
 ---
 
 ## Rules to know
 
-- Only Fleet, IT and the MD change cars and drivers. Finance and the Call Center can look.
+- Only Fleet, IT and Administration change cars and drivers. Finance and the Call Center can look.
 - The Call Center never sees driver payments or driver documents.
 - Models: One shift 30,000/day (one rest day), Both shifts 60,000/day (one rest day, car alone), Solo car 45,000/day (every day, car alone).
 - A company car (like CEVR) is not in Recovery's daily payments. Its driver is paid monthly.
 - Papers (inspection, contract, termination letter) never block saving. Missing papers are listed under Admin → Missing until added.
 - Every case handed to someone must get a first response within 2 hours.
-- Only the Call Center (or the MD) closes or reopens a case. Only the MD acknowledges an emergency. An emergency can't be closed before that.
+- Only the Call Center (or Administration) closes or reopens a case. Only Administration acknowledges an emergency. An emergency can't be closed before that.
 - A driver can send only one application per phone per day.
 - Calls are not recorded. Never tell a caller they are. Never ask for a Mobile Money PIN, card number, OTP or password.
 
@@ -232,14 +232,14 @@ The nearest drivers get the offer; the first to accept takes it. The page follow
 - "Say what is missing or why" — "Ask for something missing" and "Reject" need a note.
 - "Accept the application first" — press "Accept" before "Start working".
 - "That car (…) already has a driver on that shift" — choose another car or shift.
-- "Only Fleet, IT or the MD can do this" — your department can only look at cars.
+- "Only Fleet, IT or Administration can do this" — your department can only look at cars.
 - "The date can't be in the future" — pick today or earlier.
 - "This car already has a driver" — replace the driver from Drivers instead.
 - "[name] has no contract running" — renew the contract first.
 - "[name] is already a company in Kivu Daily: open it from the list."
 - "Choose an active person to assign this to" / "An emergency stays open - assign it so it is followed up".
 - "Only the person it's assigned to can do that" — ask them, or reassign.
-- "An emergency can't be closed until the MD has acknowledged it".
+- "An emergency can't be closed until Administration has acknowledged it".
 - "This call was solved on the spot - log a new call instead".
 - "Fleet can view this case but not change it".
 - "Say what you worked on this shift" — fill in the shift report.

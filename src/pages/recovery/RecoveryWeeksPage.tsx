@@ -467,7 +467,7 @@ function CloseWeek({ meta }: { meta: RecoveryWeek }) {
         <div className="flex justify-end">
           <button className="btn-primary" disabled={busy || early || (fines.length > 0 && !note.trim())} onClick={close}><Lock size={14} /> {early ? 'Closes from Saturday' : busy ? 'Closing…' : 'Close the week'}</button>
         </div>
-        {canReopenPrev && <p className="text-caption text-fg-subtle flex items-center gap-1"><Unlock size={12} /> A closed week can be reopened by the MD from its page.</p>}
+        {canReopenPrev && <p className="text-caption text-fg-subtle flex items-center gap-1"><Unlock size={12} /> A closed week can be reopened by Administration from its page.</p>}
       </div>
     </div>
   );

@@ -66,7 +66,7 @@ export function TodayMeetingsCard() {
           <Link to="/meetings?tab=book" className="btn-primary h-8">Book now</Link>
         </div>
       )}
-      <p className="mt-2 text-caption text-fg-muted">Need the MD? <Link to="/meetings?tab=book" className="link">Ask for a meeting</Link>.</p>
+      <p className="mt-2 text-caption text-fg-muted">Need Administration? <Link to="/meetings?tab=book" className="link">Ask for a meeting</Link>.</p>
     </section>
   );
 }

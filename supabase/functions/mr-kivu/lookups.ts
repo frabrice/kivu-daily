@@ -8,7 +8,8 @@ import { DEFAULT_HOURS, expectedFor, onlineMinutes, type LogEntry, type RosterDr
 
 // deno-lint-ignore no-explicit-any
 type Json = Record<string, any>;
-export type Ctx = { db: SupabaseClient; userId: string; today: string };
+// all: a system run (Mr. Kivu's morning drafts) that may see everything.
+export type Ctx = { db: SupabaseClient; userId: string; today: string; all?: boolean };
 
 export const TOOLS = [
   {
@@ -28,12 +29,12 @@ export const TOOLS = [
   },
   {
     name: "staff_performance",
-    description: "Compare staff over the last 7 or 30 days (default 30): tasks given and done, done on the day, carried over, reviews; Call Center cases opened and resolved, calls after trips, shifts and lateness; driver payments recorded. The MD sees everyone; others see only themselves. Use it to say who works best, on these numbers.",
+    description: "Compare staff over the last 7 or 30 days (default 30): tasks given and done, done on the day, carried over, reviews; Call Center cases opened and resolved, calls after trips, shifts and lateness; driver payments recorded. Administration sees everyone; others see only themselves. Use it to say who works best, on these numbers.",
     input_schema: { type: "object", properties: { days: { type: "integer", description: "7 or 30" } }, additionalProperties: false },
   },
   {
     name: "overview",
-    description: "Counts across the business, for any \"how many\" question: cars (total, on the road, stopped and why, working for a company, with or without a driver, with an owner), drivers (by stage and contract, on a car), the team (by department), car owners, and Non-Insider drivers and cars (branded, with a device). Use it before saying you cannot count something.",
+    description: "Counts across the business, for any \"how many\" question: cars (total, on the road, stopped and why, working for a company, with or without a driver, with an owner), drivers (by stage, contract and gender, on a car), the team (by department and gender), car owners, and Non-Insider drivers and cars (branded, with a device). Use it before saying you cannot count something.",
     input_schema: { type: "object", properties: {}, additionalProperties: false },
   },
   {
@@ -43,7 +44,7 @@ export const TOOLS = [
   },
   {
     name: "tasks",
-    description: "Tasks: today's and earlier ones not done. Without a person, the tasks of the person asking. With a person's name, that person's tasks (only the MD, or whoever may see them).",
+    description: "Tasks: today's and earlier ones not done. Without a person, the tasks of the person asking. With a person's name, that person's tasks (only Administration, or whoever may see them).",
     input_schema: { type: "object", properties: { person: { type: "string", description: "Optional: a staff member's name." } }, additionalProperties: false },
   },
   {
@@ -53,12 +54,12 @@ export const TOOLS = [
   },
   {
     name: "find_owner",
-    description: "Look up car owners by name or phone: their cars and each car's state, the weekly payout per car, and the owner payments (paid, waiting) from Kivu Ride. Owners' money is seen by Finance and the MD.",
+    description: "Look up car owners by name or phone: their cars and each car's state, the weekly payout per car, and the owner payments (paid, waiting) from Kivu Ride. Owners' money is seen by Finance and Administration.",
     input_schema: { type: "object", properties: { query: { type: "string", description: "An owner's name or phone, or one of their plates." } }, required: ["query"], additionalProperties: false },
   },
   {
     name: "fines",
-    description: "Fines list with totals: who (a driver or the company), amount, what is left to pay, date, reason, and whether the MD confirmed it. Optionally only unpaid, for one driver, or only company fines.",
+    description: "Fines list with totals: who (a driver or the company), amount, what is left to pay, date, reason, and whether Administration confirmed it. Optionally only unpaid, for one driver, or only company fines.",
     input_schema: { type: "object", properties: { driver: { type: "string", description: "Optional driver name." }, unpaid_only: { type: "boolean" }, company_only: { type: "boolean", description: "Only fines on the company (Kivu Ride)." } }, additionalProperties: false },
   },
   {
@@ -88,7 +89,7 @@ export const TOOLS = [
   },
   {
     name: "unpaid_invoices",
-    description: "Company invoices not fully paid (like CEVR's): number, company, total, paid, due date and whether overdue. Only Finance, Business and the MD can see invoices.",
+    description: "Company invoices not fully paid (like CEVR's): number, company, total, paid, due date and whether overdue. Only Finance, Business and Administration can see invoices.",
     input_schema: { type: "object", properties: { company: { type: "string", description: "Optional company name to filter, e.g. CEVR." } }, additionalProperties: false },
   },
 ].map((t) => ({ ...t, eager_input_streaming: true }));
@@ -162,6 +163,7 @@ function weekMoney(dw: DW, payments: Pay[], notes: Note[], today: string) {
 }
 
 async function canSeeMoney(ctx: Ctx): Promise<boolean> {
+  if (ctx.all) return true;
   const { data } = await ctx.db.rpc("recovery_staff");
   return data === true;
 }
@@ -169,7 +171,7 @@ async function canSeeMoney(ctx: Ctx): Promise<boolean> {
 // ------------------------------------------------------------ drivers
 async function findDriver(q: string, ctx: Ctx): Promise<Json> {
   const { db, today } = ctx;
-  const cols = "id, full_name, phone, phone_alt, stage, contract_status, vehicle_id, model, rate_history, start_date";
+  const cols = "id, full_name, gender, phone, phone_alt, stage, contract_status, vehicle_id, model, rate_history, start_date";
   const digits = q.replace(/\D/g, "");
   const found = new Map<string, Json>();
   const add = (rows: Json[] | null) => (rows ?? []).forEach((r) => found.set(r.id, r));
@@ -205,10 +207,10 @@ async function findDriver(q: string, ctx: Ctx): Promise<Json> {
   const matches = drivers.map((d) => {
     const rate = Number(d.rate_history?.[d.rate_history.length - 1]?.daily ?? 0) || null;
     const out: Json = {
-      name: d.full_name, phone: d.phone, other_phone: d.phone_alt || undefined, stage: d.stage, contract: d.contract_status,
+      name: d.full_name, gender: d.gender ?? "not recorded", phone: d.phone, other_phone: d.phone_alt || undefined, stage: d.stage, contract: d.contract_status,
       car: plateOf.get(d.vehicle_id) ?? null, model: d.model, daily_rate: rate, started: d.start_date,
     };
-    if (!money) { out.money = "This person cannot see driver money (only Recovery, Fleet, Finance, IT and the MD can)."; return out; }
+    if (!money) { out.money = "This person cannot see driver money (only Recovery, Fleet, Finance, IT and Administration can)."; return out; }
     const dw = rows.find((r) => r.driver_id === d.id);
     const myPays = pays.filter((p) => p.driver_id === d.id);
     if (dw) {
@@ -303,7 +305,7 @@ async function tasks(person: string, ctx: Ctx): Promise<Json> {
     db.from("tasks").select("title, completed, priority, due_time, smart_total, smart_done").eq("user_id", userId).eq("date", today).order("created_at"),
     db.from("tasks").select("title, date, priority").eq("user_id", userId).eq("completed", false).lt("date", today).order("date", { ascending: false }).limit(15),
   ]);
-  if (person && !todays?.length && !late?.length) return { whose: who, note: "No tasks that the person asking can see (people see only their own tasks; the MD sees everyone's)." };
+  if (person && !todays?.length && !late?.length) return { whose: who, note: "No tasks that the person asking can see (people see only their own tasks; Administration sees everyone's)." };
   return {
     whose: who, today,
     today_tasks: (todays ?? []).map((t) => ({ title: t.title, done: t.completed, priority: t.priority ?? undefined, due: t.due_time ?? undefined, progress: t.smart_total ? `${t.smart_done ?? 0} of ${t.smart_total}` : undefined })),
@@ -316,7 +318,7 @@ async function unpaidInvoices(company: string, ctx: Ctx): Promise<Json> {
   const { data, error } = await db.from("business_invoices").select("number, total, amount_paid, due_date, issue_date, status, discount_amount, client:business_clients(name)").in("status", ["issued", "part_paid"]).order("due_date");
   if (error) return { error: "Could not read invoices." };
   const list = (data ?? []).filter((i: Json) => !company || String(i.client?.name ?? "").toLowerCase().includes(company.toLowerCase()));
-  if (!list.length) return { invoices: [], note: "No unpaid invoices that this person can see (only Finance, Business and the MD see invoices)." };
+  if (!list.length) return { invoices: [], note: "No unpaid invoices that this person can see (only Finance, Business and Administration see invoices)." };
   return {
     today,
     total_due: list.reduce((s: number, i: Json) => s + Number(i.total) - Number(i.amount_paid), 0),
@@ -328,7 +330,7 @@ async function unpaidInvoices(company: string, ctx: Ctx): Promise<Json> {
 async function team(q: string, ctx: Ctx): Promise<Json> {
   const { db } = ctx;
   const [{ data: people }, { data: depts }, { data: duties }, { data: onShift }] = await Promise.all([
-    db.from("profiles").select("id, full_name, email, role, department_id, responsibility_label").eq("is_active", true).is("terminated_at", null).order("full_name"),
+    db.from("profiles").select("id, full_name, gender, email, role, department_id, responsibility_label").eq("is_active", true).is("terminated_at", null).order("full_name"),
     db.from("departments").select("id, name"),
     db.from("responsibilities").select("label, profile_id"),
     db.from("call_center_shifts").select("agent_id, station, slot, started_at").is("ended_at", null),
@@ -336,7 +338,7 @@ async function team(q: string, ctx: Ctx): Promise<Json> {
   const dept = new Map((depts ?? []).map((d) => [d.id, d.name]));
   let list = (people ?? []).map((p) => ({
     name: p.full_name, department: p.role === "managing_director" ? "Managing Director" : dept.get(p.department_id) ?? null,
-    job: p.responsibility_label ?? undefined, email: p.email,
+    job: p.responsibility_label ?? undefined, email: p.email, gender: p.gender ?? "not recorded",
     in_charge_of: (duties ?? []).filter((d) => d.profile_id === p.id).map((d) => d.label),
     on_call_center_shift_now: (onShift ?? []).some((s) => s.agent_id === p.id) || undefined,
   }));
@@ -356,7 +358,7 @@ async function findOwner(q: string, ctx: Ctx): Promise<Json> {
   const { data: byPlate } = await db.from("vehicles").select("owner_id").ilike("plate_number", `%${q.replace(/\s/g, "%")}%`).not("owner_id", "is", null).limit(5);
   if (byPlate?.length) add((await db.from("vehicle_owners").select(cols).in("id", byPlate.map((v) => v.owner_id)).limit(5)).data);
   const owners = [...found.values()].slice(0, 5);
-  if (!owners.length) return { matches: [], note: `No car owner matching "${q}" that this person can see (owners are seen by Finance, Fleet and the MD).` };
+  if (!owners.length) return { matches: [], note: `No car owner matching "${q}" that this person can see (owners are seen by Finance, Fleet and Administration).` };
   const { data: cars } = await db.from("vehicles").select("id, owner_id, plate_number, idle_reason, weekly_owner_payout_amount, monthly_management_fee_amount, operation_start_date").in("owner_id", owners.map((o) => o.id));
   const carIds = (cars ?? []).map((c) => c.id);
   const { data: pays } = carIds.length ? await db.from("finance_transactions").select("linked_vehicle_id, amount, transaction_date, status").eq("type", "vehicle_owner_payment").in("linked_vehicle_id", carIds).neq("status", "rejected").order("transaction_date", { ascending: false }).limit(200) : { data: [] };
@@ -386,7 +388,7 @@ async function driverIds(db: Ctx["db"], name: string): Promise<{ ids: string[]; 
 
 async function finesList(input: Json, ctx: Ctx): Promise<Json> {
   const { db, today } = ctx;
-  if (!(await canSeeMoney(ctx))) return { error: "This person cannot see fines (Recovery, Fleet, Finance, IT and the MD can)." };
+  if (!(await canSeeMoney(ctx))) return { error: "This person cannot see fines (Recovery, Fleet, Finance, IT and Administration can)." };
   let qy = db.from("driver_fines").select("id, driver_id, amount, fine_date, reason, kind, status, charged_to").order("fine_date", { ascending: false }).limit(300);
   const name = clean(input?.driver ?? "", 40);
   if (name) { const d = await driverIds(db, name); if (!d) return { error: `No driver called "${name}".` }; qy = qy.in("driver_id", d.ids); }
@@ -407,7 +409,7 @@ async function finesList(input: Json, ctx: Ctx): Promise<Json> {
 
 async function paymentsList(input: Json, ctx: Ctx): Promise<Json> {
   const { db, today } = ctx;
-  if (!(await canSeeMoney(ctx))) return { error: "This person cannot see driver payments (Recovery, Fleet, Finance, IT and the MD can)." };
+  if (!(await canSeeMoney(ctx))) return { error: "This person cannot see driver payments (Recovery, Fleet, Finance, IT and Administration can)." };
   const from = day(input?.from) ?? sundayOf(today), to = day(input?.to) ?? today;
   let qy = db.from("driver_deposits").select("driver_id, amount, paid_date, payment_method, bank_name, status, covers, created_at").gte("paid_date", from).lte("paid_date", to).order("paid_date", { ascending: false }).order("created_at", { ascending: false }).limit(500);
   const name = clean(input?.driver ?? "", 40);
@@ -535,8 +537,8 @@ async function overview(ctx: Ctx): Promise<Json> {
   const { db } = ctx;
   const [{ data: cars }, { data: drivers }, { data: people }, { data: depts }, { count: owners }, { data: pd }, { data: pc }] = await Promise.all([
     db.from("vehicles").select("id, idle_reason, company_client_id, owner_id"),
-    db.from("drivers").select("stage, contract_status, vehicle_id"),
-    db.from("profiles").select("role, department_id").eq("is_active", true).is("terminated_at", null),
+    db.from("drivers").select("stage, contract_status, vehicle_id, gender"),
+    db.from("profiles").select("role, department_id, gender").eq("is_active", true).is("terminated_at", null),
     db.from("departments").select("id, name"),
     db.from("vehicle_owners").select("id", { count: "exact", head: true }),
     db.from("platform_drivers").select("car_id"),
@@ -554,8 +556,10 @@ async function overview(ctx: Ctx): Promise<Json> {
       with_a_driver: cars.filter((c) => onCar.has(c.id)).length, without_a_driver: cars.filter((c) => !onCar.has(c.id)).length,
       with_an_owner: cars.filter((c) => c.owner_id).length,
     } : hidden,
-    drivers: drivers?.length ? { total: drivers.length, on_a_car: drivers.filter((d) => d.vehicle_id).length, by_stage: tally(drivers.map((d) => d.stage)), by_contract: tally(drivers.map((d) => d.contract_status)) } : hidden,
-    team: people?.length ? { total: people.length, by_department: tally(people.map((p) => (p.role === "managing_director" ? "Managing Director" : dept.get(p.department_id) ?? null))) } : hidden,
+    drivers: drivers?.length ? { total: drivers.length, on_a_car: drivers.filter((d) => d.vehicle_id).length, by_stage: tally(drivers.map((d) => d.stage)), by_contract: tally(drivers.map((d) => d.contract_status)),
+      by_gender: tally(drivers.map((d) => d.gender ?? "not recorded yet")),
+      by_gender_with_an_active_contract: tally(drivers.filter((d) => d.contract_status === "active").map((d) => d.gender ?? "not recorded yet")) } : hidden,
+    team: people?.length ? { total: people.length, by_department: tally(people.map((p) => (p.role === "managing_director" ? "Managing Director" : dept.get(p.department_id) ?? null))), by_gender: tally(people.map((p) => p.gender ?? "not recorded yet")) } : hidden,
     car_owners: owners ?? hidden,
     non_insiders: pd?.length || pc?.length ? { drivers: pd?.length ?? 0, with_a_car: (pd ?? []).filter((d) => d.car_id).length, cars: pc?.length ?? 0, branded: (pc ?? []).filter((c) => c.is_branded).length, device: tally((pc ?? []).map((c) => c.device_status)), branding: tally((pc ?? []).map((c) => c.branding_status)) } : hidden,
   };
@@ -694,6 +698,6 @@ async function staffPerformance(n: number, ctx: Ctx): Promise<Json> {
   return {
     period: `last ${n} days (${fromDay} to ${today})`, people: list,
     how_to_read: "tasks = the person's own and assigned tasks. smart_tasks are made by Kivu Daily every day from live data (e.g. payments to check) and repeat daily until the work behind them is done, so count them as days with work waiting, not as separate tasks, and never add them to the done rate. Done rate = own tasks done / given in the period. Done on the day = finished by the end of the day it was due. Compare people within the same kind of work: a Call Center agent and a Finance officer do different jobs.",
-    note: seen <= 1 ? "Only your own tasks are visible to you; the MD sees everyone's." : undefined,
+    note: seen <= 1 ? "Only your own tasks are visible to you; Administration sees everyone's." : undefined,
   };
 }

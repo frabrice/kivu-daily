@@ -19,7 +19,7 @@ export interface ItBudgetLine { id: string; initiative_id: string; category: Bud
 export interface ItSpend { id: string; it_initiative_id: string; amount: number; transaction_date: string; status: string; type: string; description: string | null; counterparty: string | null; reference: string | null }
 
 export const INITIATIVE_STATUS: Record<InitiativeStatus, { label: string; tone: Tone }> = {
-  idea: { label: 'Idea', tone: 'neutral' }, proposed: { label: 'Waiting for MD approval', tone: 'attention' }, approved: { label: 'Approved', tone: 'info' },
+  idea: { label: 'Idea', tone: 'neutral' }, proposed: { label: 'Waiting for approval', tone: 'attention' }, approved: { label: 'Approved', tone: 'info' },
   in_progress: { label: 'In progress', tone: 'accent' }, on_hold: { label: 'On hold', tone: 'neutral' }, done: { label: 'Done', tone: 'success' },
   declined: { label: 'Declined', tone: 'danger' }, cancelled: { label: 'Cancelled', tone: 'neutral' },
 };

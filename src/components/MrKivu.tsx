@@ -248,7 +248,7 @@ export default function MrKivu({ pageLabel }: { pageLabel?: string }) {
                         <button onClick={() => void copy(i)} className="p-1.5 rounded-lg hover:bg-hover" aria-label="Copy" title="Copy">{copied === i ? <Check size={13} className="text-success" /> : <Copy size={13} />}</button>
                         <button onClick={() => void rate(i, 1)} className={`p-1.5 rounded-lg hover:bg-hover ${t.rating === 1 ? 'text-success' : ''}`} aria-label="Helpful" aria-pressed={t.rating === 1}><ThumbsUp size={13} /></button>
                         <button onClick={() => void rate(i, -1)} className={`p-1.5 rounded-lg hover:bg-hover ${t.rating === -1 ? 'text-danger' : ''}`} aria-label="Not right" aria-pressed={t.rating === -1}><ThumbsDown size={13} /></button>
-                        {t.rating === -1 && <span className="text-caption ml-1">Thanks: the MD will see this and fix it.</span>}
+                        {t.rating === -1 && <span className="text-caption ml-1">Thanks: Administration will see this and fix it.</span>}
                       </div>
                     )}
                     {offer && i === turns.length - 1 && (

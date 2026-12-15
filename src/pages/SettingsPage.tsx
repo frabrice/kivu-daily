@@ -238,7 +238,7 @@ export default function SettingsPage() {
             ))}
             <p className="text-xs text-fg-subtle pt-1">
               {profile?.role === 'managing_director'
-                ? 'These are sent to employees. Your own briefings and reports are managed in MD Panel → Email notifications.'
+                ? 'These are sent to employees. Your own briefings and reports are managed in Administration → Email notifications.'
                 : "Emails about duties you're in charge of (driver payments, Finance approvals, call queues) can't be turned off here — they're part of the job."}
             </p>
           </div>

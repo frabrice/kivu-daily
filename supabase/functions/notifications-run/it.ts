@@ -43,7 +43,7 @@ async function checkin(ctx: Ctx, slot: "morning" | "afternoon", force: boolean):
       subject: "What are you working on? Nothing is In progress for you",
       heading: "What are you working on?",
       alert: { tone: "warning", text: "You have no issue In progress in Kivu Daily." },
-      intro: `Hi ${esc(first)}, the ${slot === "morning" ? "morning" : "afternoon"} check-in. Pick the issue you're working on — or create it if it isn't there yet — so the team and the MD can see it.`,
+      intro: `Hi ${esc(first)}, the ${slot === "morning" ? "morning" : "afternoon"} check-in. Pick the issue you're working on — or create it if it isn't there yet — so the team and Administration can see it.`,
       inApp: "Check-in: pick what you're working on",
       recipients: [m.profile_id],
       cta: { label: "Pick my work", query: "page=it_checkin" },

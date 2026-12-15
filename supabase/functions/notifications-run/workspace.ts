@@ -43,7 +43,7 @@ export const workspaceRules: Record<string, RuleDef> = {
           recipients: [p.id],
           subject: `Your day: ${plural(mine.length, "task")}${duties ? ` (${duties} standing ${duties === 1 ? "duty" : "duties"})` : ""}`,
           heading: `Good morning ${esc(firstName(p.full_name))}`,
-          intro: "Here's your list for today. Tick each one off in Kivu Daily as soon as it's done — the team board and the MD's morning briefing count them. Add anything else you plan to do.",
+          intro: "Here's your list for today. Tick each one off in Kivu Daily as soon as it's done — the team board and Administration's morning briefing count them. Add anything else you plan to do.",
           table: { head: ["Task", "Done by"], rows: mine.map(taskRow) },
           inApp: `${plural(mine.length, "task")} on your list today`,
         }];
@@ -82,7 +82,7 @@ export const workspaceRules: Record<string, RuleDef> = {
           recipients: [p.id],
           subject: `${plural(mine.length, "task")} still open today`,
           heading: "Before you finish for the day",
-          intro: `${esc(firstName(p.full_name))}, these are still open. Tick off what's done. Standing duties that aren't ticked show as missed in the MD's morning briefing.`,
+          intro: `${esc(firstName(p.full_name))}, these are still open. Tick off what's done. Standing duties that aren't ticked show as missed in Administration's morning briefing.`,
           table: { head: ["Task", "Done by"], rows: mine.map(taskRow) },
           inApp: `${plural(mine.length, "task")} still open today`,
         }));

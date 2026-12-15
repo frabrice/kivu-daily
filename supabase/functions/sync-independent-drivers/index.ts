@@ -77,7 +77,7 @@ Deno.serve(async (req: Request) => {
     const deptSlug = (callerProfile as { department?: { slug?: string } } | null)?.department?.slug;
     const allowed = callerProfile?.role === "managing_director" || ["fleet", "call_center", "it"].includes(deptSlug ?? "");
     if (!allowed) {
-      return json({ error: "Only Fleet, Call Center, IT, or the MD can sync Non-Insider data" }, 403);
+      return json({ error: "Only Fleet, Call Center, IT, or Administration can sync Non-Insider data" }, 403);
     }
 
     // Pull every page. The upstream list can reorder mid-paginate (drivers

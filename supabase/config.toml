@@ -439,3 +439,6 @@ verify_jwt = false
 
 [functions.password-reset]
 verify_jwt = false
+
+[functions.mr-kivu-daily]
+verify_jwt = false

@@ -143,8 +143,8 @@ const LIST_KINDS: ListKind[] = [
   },
   {
     key: "payments_to_check", priority: "normal", due: "11:00",
-    title: (n) => `Check ${plural(n, "payment")} and send to the MD`, doneTitle: "Payments checked",
-    intro: "Check each entry against its receipt, then mark it checked so it goes to the MD for approval.",
+    title: (n) => `Check ${plural(n, "payment")} and send to Administration`, doneTitle: "Payments checked",
+    intro: "Check each entry against its receipt, then mark it checked so it goes to Administration for approval.",
     compute: async (ctx) => {
       const items = (await openTransactions(ctx)).filter((t) => t.status === "pending").sort((a, b) => a.transaction_date.localeCompare(b.transaction_date))
         .map((t) => ({ id: t.id, label: `${TYPE_LABEL[t.type] ?? t.type}${t.counterparty ? ` · ${t.counterparty}` : ""}`, detail: `${rwf(t.amount)} · ${day(t.transaction_date)}${daysUntilDate(t.transaction_date, ctx.today) > 0 ? " · overdue" : ""}` }));
@@ -233,6 +233,18 @@ const LIST_KINDS: ListKind[] = [
         ...runs.map((r) => ({ id: `run:${r.id}`, label: `Payroll run ${r.period}`, detail: rwf(r.total_amount) })),
         ...removals.map((r) => ({ id: `removal:${r.id}`, label: `Payroll removal: ${r.full_name}` })),
       ];
+      return { assignments: assign(md(ctx), items), open: setOf(items) };
+    },
+  },
+  {
+    // Mr. Kivu's morning drafts (mr-kivu-daily), waiting for the MD on Team today.
+    key: "md_kivu_drafts", priority: "normal", due: "09:00",
+    title: (n) => `Approve or skip ${plural(n, "task")} Mr. Kivu drafted for the team`, doneTitle: "Mr. Kivu's tasks decided",
+    intro: "Mr. Kivu read this morning's numbers and drafted these. Open Team today to approve, change or skip them.",
+    compute: async (ctx) => {
+      const drafts = await rows<{ id: string; title: string; user_id: string }>(ctx.db.from("mr_kivu_task_drafts").select("id, title, user_id").eq("day", ctx.today).eq("status", "draft"));
+      const name = (id: string) => ctx.profiles.find((p) => p.id === id)?.full_name ?? "";
+      const items: SmartItem[] = drafts.map((d) => ({ id: d.id, label: d.title, detail: name(d.user_id) }));
       return { assignments: assign(md(ctx), items), open: setOf(items) };
     },
   },

@@ -59,7 +59,7 @@ interface PayrollRun { period: string; status: string; total_amount: number }
 interface PayrollEmployee { full_name: string; monthly_salary: number; status: string; pending_removal: boolean }
 
 const RUN_NEXT_STEP: Record<string, string> = {
-  draft: "Finance: finish and check the payroll run, then send it to the MD for approval.",
+  draft: "Finance: finish and check the payroll run, then send it to Administration for approval.",
   checked: "MD: the payroll run is checked and waiting for your approval.",
   approved: "Finance: payroll is approved — pay everyone and mark the run as paid.",
 };
@@ -123,7 +123,7 @@ export const financeRules: Record<string, RuleDef> = {
 
       const blocks: Block[] = [];
       if (toCheck.length) blocks.push({ heading: `To check (${toCheck.length})`, table: txTable(toCheck, ctx.today) });
-      if (withMd.length) blocks.push({ heading: `Waiting for the MD's approval (${withMd.length})`, text: `${rwf(withMd.reduce((s, t) => s + t.amount, 0))} in total — nothing for you to do until the MD approves.` });
+      if (withMd.length) blocks.push({ heading: `Waiting for Administration's approval (${withMd.length})`, text: `${rwf(withMd.reduce((s, t) => s + t.amount, 0))} in total — nothing for you to do until Administration approves.` });
       if (pendingDeposits.length) blocks.push({ heading: "Driver deposits", text: `${plural(pendingDeposits.length, "deposit")} (${rwf(pendingDeposits.reduce((s, d) => s + d.amount, 0))}) waiting for your confirmation on Deposit Confirmations.` });
       return [{
         subject: `Finance today: ${plural(due.length, "item")} due${overdue ? `, ${overdue} overdue` : ""}${pendingDeposits.length ? `, ${plural(pendingDeposits.length, "deposit")} to confirm` : ""}`,
@@ -180,8 +180,8 @@ export const financeRules: Record<string, RuleDef> = {
         subject: `Payroll removal ${confirmed ? "confirmed" : "declined"}: ${p.employee_name}`,
         heading: confirmed ? "Payroll removal confirmed" : "Payroll removal declined",
         intro: confirmed
-          ? `${esc(String(p.decided_by_name ?? "The MD"))} confirmed your request — <b>${esc(String(p.employee_name))}</b> has been removed from payroll.`
-          : `${esc(String(p.decided_by_name ?? "The MD"))} declined your request — <b>${esc(String(p.employee_name))}</b> stays on payroll.`,
+          ? `${esc(String(p.decided_by_name ?? "Administration"))} confirmed your request — <b>${esc(String(p.employee_name))}</b> has been removed from payroll.`
+          : `${esc(String(p.decided_by_name ?? "Administration"))} declined your request — <b>${esc(String(p.employee_name))}</b> stays on payroll.`,
         inApp: `Payroll removal ${confirmed ? "confirmed" : "declined"}: ${p.employee_name}`,
       };
     },

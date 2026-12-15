@@ -152,7 +152,7 @@ export default function UnderManagementPage() {
     <div className="animate-fade-in">
       <PageHeader icon={CarFront} title="Under Management"
         subtitle="Every car we manage and its drivers, in Kivu Daily and in the Kivu Ride app. What differs between the two waits in To confirm."
-        meta={<><span className={late ? 'text-danger' : ''}>App read {ago(lastOk, now)}{late ? ' — the check is late' : ' · every 10 minutes'}</span>{!canAct && <span>Fleet and the MD make the changes</span>}</>}
+        meta={<><span className={late ? 'text-danger' : ''}>App read {ago(lastOk, now)}{late ? ' — the check is late' : ' · every 10 minutes'}</span>{!canAct && <span>Fleet and Administration make the changes</span>}</>}
         actions={<><ExportButton initial="drivers" /><button onClick={checkNow} disabled={busy} className="btn-secondary"><RefreshCw size={14} className={busy ? 'animate-spin' : ''} /> {busy ? 'Reading the app…' : 'Check now'}</button></>} />
       {(error || d.sync?.last_error) && <p className="mb-3 text-caption text-danger bg-danger-muted rounded-md px-3 py-2">Couldn't read the app: {error || d.sync?.last_error}</p>}
       {notice && <p className="mb-3 text-small bg-success-muted text-success rounded-md px-3 py-2 flex items-center gap-2"><CheckCircle2 size={14} /> <span className="flex-1">{notice}</span><button onClick={() => setNotice('')} aria-label="Close"><X size={14} /></button></p>}
@@ -844,7 +844,7 @@ function CompaniesTab({ d, canAct, onDone }: { d: Data; canAct: boolean; onDone:
         </div>
       </Box>
       {error && <p className="text-caption text-danger mb-2">{error}</p>}
-      <p className="text-caption text-fg-muted">Cars of companies marked "Owner: we manage its cars" are under management. "Runs its own drivers" (Secure) and "Training or test" are left out; a driver whose contract ended is still taken out of a training or test company. The owner links a company to the car owner in Finance → Vehicle owners, so a car in the wrong company shows in To confirm.{!d.owners.length && ' Owner names are visible to the MD and Finance.'}</p>
+      <p className="text-caption text-fg-muted">Cars of companies marked "Owner: we manage its cars" are under management. "Runs its own drivers" (Secure) and "Training or test" are left out; a driver whose contract ended is still taken out of a training or test company. The owner links a company to the car owner in Finance → Vehicle owners, so a car in the wrong company shows in To confirm.{!d.owners.length && ' Owner names are visible to Administration and Finance.'}</p>
     </>
   );
 }

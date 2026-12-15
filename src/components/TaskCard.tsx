@@ -1,4 +1,4 @@
-import { Check, Trash2, Clock, CheckCircle2, ChevronRight, Zap, CalendarCheck } from 'lucide-react';
+import { Check, Trash2, Clock, CheckCircle2, ChevronRight, Zap, CalendarCheck, Sparkles } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Task, ReviewStatus } from '../lib/supabase';
 import { formatTime } from '../lib/utils';
@@ -94,7 +94,12 @@ export default function TaskCard({ task, onToggle, onDelete, showTime = true, on
             <span className="truncate"><b>{task.origin.title}</b> · {new Date(`${task.origin.day}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}{task.origin.start ? `, ${task.origin.start}` : ''}{task.origin.by_name ? ` · assigned by ${task.origin.by_name.split(' ')[0]}` : ''}</span>
           </Link>
         )}
-        {task.smart_key ? <SmartDetails task={task} /> : task.description && !task.completed && !task.origin && (
+        {task.origin?.kind === 'mr_kivu' && (
+          <span className="mt-1 inline-flex items-center gap-1 rounded-md border border-accent/30 bg-accent/5 px-2 py-0.5 text-micro text-accent-fg">
+            <Sparkles size={11} className="shrink-0" /> From Mr. Kivu
+          </span>
+        )}
+        {task.smart_key ? <SmartDetails task={task} /> : task.description && !task.completed && task.origin?.kind !== 'meeting' && (
           <p className="text-xs mt-0.5 text-fg-muted ">
             {task.description}
           </p>

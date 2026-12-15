@@ -250,13 +250,13 @@ function InitiativePage({ ctx, i, onBack }: { ctx: ReturnType<typeof useCtx>; i:
       <PageHeader icon={Flag} title={`I${i.number} · ${i.name}`} labels={<><Label tone={st.tone}>{st.label}</Label><Label>{i.priority.toUpperCase()}</Label><Label>{HORIZONS.find((h) => h.key === i.horizon)?.label}</Label></>}
         meta={<><span>Owner: {data.nameOf(i.owner_id)}</span><span>{i.start_date ? `${dayLabel(i.start_date)} → ${dayLabel(i.target_date, true)}` : 'No dates yet'}</span>{obj && <span className="flex items-center gap-1"><Target size={12} /> {obj.title}</span>}</>}
         actions={<>
-          {canPropose && <button onClick={propose} className="btn-primary"><Send size={14} /> {m.over ? 'Ask to approve the new budget' : 'Ask the MD to approve'}</button>}
+          {canPropose && <button onClick={propose} className="btn-primary"><Send size={14} /> {m.over ? 'Ask to approve the new budget' : 'Ask Administration to approve'}</button>}
           {canDecide && <button onClick={() => setDeciding(true)} className="btn-primary"><CheckCircle2 size={14} /> {m.over ? 'Decide on the bigger budget' : 'Approve or decline'}</button>}
           {isLead && <button onClick={() => setEditing(true)} className="btn-secondary"><Pencil size={14} /> Edit</button>}
         </>} />
       {error && <p className="mb-3 text-caption text-danger bg-danger-muted rounded-md px-3 py-2">{error}</p>}
       {i.decision_note && <p className="mb-3 text-small rounded-lg bg-inset px-3 py-2"><b>{data.nameOf(i.approved_by)}:</b> “{i.decision_note}”</p>}
-      {m.over && <p className="mb-3 text-small rounded-lg bg-danger-muted text-danger px-3 py-2">The planned budget ({rwf(m.planned)}) is above what was approved ({rwf(m.approved ?? 0)}). {asked ? `The MD has been asked (${dayLabel(i.proposed_at)}).` : isMd ? 'Approve it or keep the old budget.' : 'Ask the MD to approve the new budget.'}</p>}
+      {m.over && <p className="mb-3 text-small rounded-lg bg-danger-muted text-danger px-3 py-2">The planned budget ({rwf(m.planned)}) is above what was approved ({rwf(m.approved ?? 0)}). {asked ? `Administration has been asked (${dayLabel(i.proposed_at)}).` : isMd ? 'Approve it or keep the old budget.' : 'Ask Administration to approve the new budget.'}</p>}
 
       <StatGrid cols={5}>
         <StatCard icon={Wallet} label={m.approved !== null ? 'Approved budget' : 'Planned budget'} value={rwf(budgetBase)} sub={m.approved !== null ? `approved ${dayLabel(i.approved_at)} by ${data.nameOf(i.approved_by)}` : 'Not approved yet'} />
@@ -409,13 +409,13 @@ export function ItBudget() {
   const spentMonth = plan.spend.filter((s) => s.transaction_date.slice(0, 7) === month).reduce((s, x) => s + Number(x.amount), 0);
   return (
     <div className="animate-fade-in">
-      <PageHeader icon={Wallet} title="IT budget" subtitle="Approved by the MD per project; spending recorded by Finance against each project." />
+      <PageHeader icon={Wallet} title="IT budget" subtitle="Approved by Administration per project; spending recorded by Finance against each project." />
       <StatGrid cols={5}>
         <StatCard icon={CheckCircle2} label="Approved" value={rwf(approved)} sub={(() => { const n = rows.filter((x) => x.m.approved !== null).length; return `${n} project${n === 1 ? "" : "s"}`; })()} />
         <StatCard label="Planned" value={rwf(planned)} sub={planned > approved ? `${rwf(planned - approved)} not approved yet` : 'All approved'} tone={planned > approved ? 'attention' : undefined} />
         <StatCard icon={Banknote} label="Spent" value={rwf(spent)} sub={`${rwf(spentMonth)} this month`} />
         <StatCard label="Committed, not paid" value={rwf(committed)} />
-        <StatCard icon={AlertTriangle} label="Waiting for the MD" value={waiting.length} tone={waiting.length ? 'attention' : undefined} sub="New projects or bigger budgets" />
+        <StatCard icon={AlertTriangle} label="Waiting for Administration" value={waiting.length} tone={waiting.length ? 'attention' : undefined} sub="New projects or bigger budgets" />
       </StatGrid>
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
         <div className="xl:col-span-2">

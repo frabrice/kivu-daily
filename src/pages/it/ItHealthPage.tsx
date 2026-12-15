@@ -291,7 +291,7 @@ function SettingsTab({ h, data, isLead }: { h: Health; data: ReturnType<typeof u
             {field('max_pickup_minutes', 'Pickup time, at most (minutes)', 'Last 8 weeks: 4–9 min')}
             {field('min_crash_free_pct', 'Crash-free sessions, at least (%)')}
           </div>
-          <p className="text-caption text-fg-muted mt-2">A daily 08:00 alert goes to the head of IT and the MD when yesterday missed one of these.</p>
+          <p className="text-caption text-fg-muted mt-2">A daily 08:00 alert goes to the head of IT and Administration when yesterday missed one of these.</p>
         </Box>
         <Box title="GitHub usernames" icon={Users2}>
           <div className="space-y-2">{data.members.map((m) => (

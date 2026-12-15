@@ -18,7 +18,7 @@ export function isPausedOn(p: DriverPause, d: string) {
 }
 
 const STATUS: Record<DriverPause['approval_status'], { label: string; cls: string }> = {
-  pending: { label: 'Waiting for MD / Finance', cls: 'bg-amber-50 text-amber-800 dark:bg-amber-500/10 dark:text-amber-200' },
+  pending: { label: 'Waiting for Administration / Finance', cls: 'bg-amber-50 text-amber-800 dark:bg-amber-500/10 dark:text-amber-200' },
   approved: { label: 'Approved', cls: 'bg-emerald-50 text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-200' },
   rejected: { label: 'Rejected — days count', cls: 'bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300' },
 };

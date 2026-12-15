@@ -195,7 +195,7 @@ async function paymentsMorning(ctx: Ctx): Promise<Built[]> {
         const p = r.s.pausedToday!;
         const row = r.d.pauses.find((x) => x.start_date === p.start_date && x.approval_status !== "rejected");
         return [`<b>${esc(r.d.full_name)}</b><br><span style="color:#6b7280;font-size:12px;">${esc(car(r.d))}</span>`, PAUSE_REASON[p.reason ?? ""] ?? "—",
-          day(p.start_date), p.end_date ? day(p.end_date) : "Until back", row?.approval_status === "approved" ? "Approved" : "Waiting for MD / Finance"];
+          day(p.start_date), p.end_date ? day(p.end_date) : "Until back", row?.approval_status === "approved" ? "Approved" : "Waiting for Administration / Finance"];
       }),
       tones: paused.map((r) => (r.d.pauses.find((x) => x.start_date === r.s.pausedToday!.start_date)?.approval_status === "approved" ? null : "warning" as const)),
       phoneHide: [2],

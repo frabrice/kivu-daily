@@ -99,7 +99,7 @@ Deno.serve(async (req: Request) => {
     }
 
     const firstName = targetProfile.full_name?.split(" ")[0] || "Team Member";
-    const authorName = authorProfile?.full_name || "The Managing Director";
+    const authorName = authorProfile?.full_name || "Administration";
     const authorRole = authorProfile?.role === "managing_director"
       ? "Managing Director"
       : "Colleague";
