@@ -148,12 +148,12 @@ export default function OurDriversPage() {
   return (
     <div className="animate-fade-in">
       <PageHeader icon={Users} title="Our drivers"
-        subtitle="Every driver under management who has a car: the car, when they started, and whether they are online in the Kivu Ride app now."
+        subtitle="Insider drivers, on the cars we manage. Give trips to them first. Each one: the car, when they started, and whether they are online in the Kivu Ride app now."
         actions={<button onClick={refresh} disabled={busy} className="btn-secondary"><RefreshCw size={14} className={busy ? 'animate-spin' : ''} /> {busy ? 'Checking…' : 'Refresh'}</button>} />
       {error && <p className="mb-3 text-caption text-danger bg-danger-muted rounded-md px-3 py-2">{error}</p>}
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
-        <Tile label="Drivers with a car" value={rows.length} sub="Under management" icon={Car} />
+        <Tile label="Drivers with a car" value={rows.length} sub="Insider: our cars" icon={Car} />
         <Tile label="Online now" value={onlineN} sub={`${rows.length - onlineN} offline`} icon={Wifi} />
         <Tile label="Offline now" value={rows.length - onlineN} sub="Not in the app right now" icon={WifiOff} />
         <Tile label="Trips today" value={tripsN} sub="Completed, all our drivers" icon={Route} />
@@ -184,7 +184,7 @@ export default function OurDriversPage() {
 
       {otherRows.length > 0 && (
         <div className="mt-5">
-          <p className="text-caption font-medium text-fg-muted mb-2">Non-Insider drivers matching "{q.trim()}": on the Kivu Ride app with their own car, not under management</p>
+          <p className="text-caption font-medium text-fg-muted mb-2">Non-Insider drivers matching "{q.trim()}": on the Kivu Ride app with their own car, not one of our cars</p>
           <div className="card divide-y divide-line-muted">
             {otherRows.map((o) => (
               <div key={o.id} className="flex flex-wrap items-center gap-3 px-3 py-2.5">
@@ -228,7 +228,7 @@ function Row({ x, today }: { x: { d: OurDriver; s: DriverState | null; online: b
         <div className="min-w-0">
           <p className="font-medium text-fg truncate">{d.name}</p>
           <div className="flex flex-wrap gap-1 mt-0.5">
-            <Label tone="accent">Under management</Label>
+            <Label tone="accent">Insider</Label>
             {d.on_hold && <Label tone="attention">On hold</Label>}
             {d.not_cleared && <Label tone="danger" title="Ask Recovery why; the amount isn't shown here.">Not cleared to drive</Label>}
           </div>
