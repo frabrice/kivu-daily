@@ -246,9 +246,11 @@ export function AddToWeekModal({ week, data, closed, onClose, onSaved }: { week:
     if (p.driver) { setCarId(p.driver.vehicle_id ?? ''); setRate(String(rateOfDriver(p.driver))); }
   };
   const days = Array.from({ length: 7 }, (_, i) => shiftDay(week, i));
+  // Only drivers with a car are in an open week (MD, 15 Dec 2026). Past, closed weeks can still be filled in.
+  const needsCar = !closed && !!pick && !(pick !== 'new' && pick.driver?.vehicle_id && pick.driver.contract_status !== 'ended');
 
   const save = async () => {
-    if (!pick) return;
+    if (!pick || needsCar) return;
     setBusy(true); setErr('');
     let driverId = pick !== 'new' && pick.kind === 'driver' ? pick.id : '';
     let name = pick === 'new' ? newName.trim() : pick.name;
@@ -326,6 +328,7 @@ export function AddToWeekModal({ week, data, closed, onClose, onSaved }: { week:
               : <div className="min-w-0"><p className="font-medium truncate">{pick.name}</p><p className="text-caption text-fg-muted">{pick.note}{pick.phone ? ` · ${pick.phone}` : ''}</p></div>}
             <button className="btn-ghost px-1.5 h-7 self-start" aria-label="Choose someone else" onClick={() => setPick(null)}><X size={14} /></button>
           </div>
+          {needsCar && <p className="rounded-lg border border-attention/40 bg-attention/5 px-3 py-2 text-caption">Only drivers with a car are in this week. {pick !== 'new' && pick.driver?.contract_status === 'ended' ? 'Their contract ended: renew it first, on a car.' : <>Put them on a car first, in <Link className="link" to="/fleet/cars">Fleet → Cars</Link>, then add them here.</>}</p>}
           {pick !== 'new' && pick.driver?.vehicle_id && carId && carId !== pick.driver.vehicle_id && <p className="text-caption text-fg-muted">For this week only: their car on the Cars page doesn't change.</p>}
           <div className="grid sm:grid-cols-2 gap-3">
             <label className="block"><span className="text-caption text-fg-muted">Car they drove</span>
@@ -347,7 +350,7 @@ export function AddToWeekModal({ week, data, closed, onClose, onSaved }: { week:
         {err && <p className="text-caption text-danger">{err}</p>}
         <div className="flex justify-end gap-2">
           <button className="btn-secondary" onClick={onClose}>Cancel</button>
-          <button className="btn-primary" disabled={!pick || busy || !(Number(rate) >= 0) || rate === '' || (pick === 'new' && newName.trim().length < 3)} onClick={save}>
+          <button className="btn-primary" disabled={!pick || busy || needsCar || !(Number(rate) >= 0) || rate === '' || (pick === 'new' && newName.trim().length < 3)} onClick={save}>
             <UserPlus size={14} /> {busy ? 'Adding…' : 'Add to the week'}
           </button>
         </div>

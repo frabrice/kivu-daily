@@ -102,7 +102,7 @@ function OpenWeek({ week, prevWeek }: { week: string; prevWeek: string | null })
     if (prev && prevWeek) {
       // Drivers who stopped are kept while they still owe (or are owed), so the balance isn't lost.
       setDrafts(prev.rows.filter((r) => !r.left_on || Number(r.closing_balance ?? 0) !== 0).map((r) => ({
-        key: r.driver_id, include: true, stopped: !!r.left_on, driver_id: r.driver_id, name: prev.drivers.get(r.driver_id)?.full_name ?? 'Driver',
+        key: r.driver_id, include: true, stopped: !!r.left_on || !prev.drivers.get(r.driver_id)?.vehicle_id, driver_id: r.driver_id, name: prev.drivers.get(r.driver_id)?.full_name ?? 'Driver',
         vehicle_id: r.vehicle_id ?? '', plate: r.plate ?? '', daily_rate: String(Number(r.daily_rate)),
         carried: String(Number(r.closing_balance ?? 0)), carried_promise: '', carried_note: '', joined_on: '',
       })));

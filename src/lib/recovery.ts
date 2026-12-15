@@ -103,7 +103,7 @@ export const ADJUST_FIELDS: { key: 'carried' | 'daily_rate' | 'adjustment'; labe
 ];
 
 export interface DayNote { driver_id: string; day: string; kind: DayKind; reason: string | null; charged: boolean }
-export type DayKind = 'garage' | 'battery' | 'off' | 'sick' | 'accident' | 'police' | 'counted' | 'other';
+export type DayKind = 'garage' | 'battery' | 'off' | 'sick' | 'accident' | 'police' | 'counted' | 'other' | 'no_car';
 export const DAY_KINDS: { key: DayKind; label: string; charged: boolean }[] = [
   { key: 'garage', label: 'Car in the garage', charged: false },
   { key: 'battery', label: 'Battery or charging problem', charged: false },
@@ -113,7 +113,7 @@ export const DAY_KINDS: { key: DayKind; label: string; charged: boolean }[] = [
   { key: 'sick', label: 'Driver sick', charged: true },
   { key: 'other', label: 'Other reason', charged: true },
 ];
-export const DAY_KIND_LABEL: Record<DayKind, string> = { garage: 'Garage', battery: 'Battery', off: 'Day off', sick: 'Sick', accident: 'Accident', police: 'Police', counted: 'Paid in last sheet', other: 'Other' };
+export const DAY_KIND_LABEL: Record<DayKind, string> = { garage: 'Garage', battery: 'Battery', off: 'Day off', sick: 'Sick', accident: 'Accident', police: 'Police', counted: 'Paid in last sheet', other: 'Other', no_car: 'No car' };
 
 export interface Payment { id: string; driver_id: string; amount: number; paid_date: string; payment_method: string | null; bank_name: string | null; status: string; covers: 'days' | 'balance'; created_at: string }
 export interface Fine { id: string; driver_id: string; amount: number; fine_date: string; reason: string | null; kind: string | null; paid: number; left: number; due: string; overdue: boolean }
@@ -221,6 +221,8 @@ export function useRecoveryWeek(week: string | null) {
     enabled: !!week,
     queryFn: async (): Promise<RecoveryData> => {
       const we = weekEnd(week!);
+      // Days without a car are not charged: mark them first (open weeks, Recovery only; ignored otherwise).
+      await supabase.rpc('recovery_sync_no_car_days', { p_week: week! }).then(() => undefined, () => undefined);
       const [rows, drivers, cars, pays, notes, fines, finePays, owners, adjs, people] = await Promise.all([
         supabase.from('recovery_driver_weeks').select('*').eq('week_start', week!),
         supabase.from('drivers').select('id, full_name, phone, phone_alt, stage, contract_status, vehicle_id, model, rate_history'),

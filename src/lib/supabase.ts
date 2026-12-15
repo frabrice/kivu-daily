@@ -16,7 +16,7 @@ const SELF_ONLY: Record<string, string> = {
 };
 // Reads and automatic syncs a page runs by itself: not worth a history line.
 const QUIET_RPC = new Set([
-  'team_day', 'shift_stats', 'call_center_analytics', 'call_center_drivers', 'call_center_our_drivers', 'company_trips_daily', 'company_month_facts', 'company_money_live',
+  'team_day', 'shift_stats', 'call_center_analytics', 'call_center_drivers', 'call_center_our_drivers', 'recovery_sync_no_car_days', 'company_trips_daily', 'company_month_facts', 'company_money_live',
   'company_campaign_results', 'company_budget_spending', 'it_trip_health', 'it_initiative_spending', 'get_survey_progress', 'free_times_for',
   'booking_free_times', 'series_clashes', 'validate_collector_email', 'ensure_meeting_occurrences', 'sync_vehicle_obligations', 'sync_driver_payroll',
   'sync_issue_task', 'generate_recurring_tasks',

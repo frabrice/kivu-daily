@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, Banknote, CalendarCheck, CalendarPlus, Check, ChevronLeft, ChevronRight, Gavel, Lock, Plus, Search, SlidersHorizontal, Unlock, UserMinus, UserPlus, Wallet, X } from 'lucide-react';
+import { AlertTriangle, Banknote, CarFront, CalendarCheck, CalendarPlus, Check, ChevronLeft, ChevronRight, Gavel, Lock, Plus, Search, SlidersHorizontal, Unlock, UserMinus, UserPlus, Wallet, X } from 'lucide-react';
 import { WeekDriverModal } from './RecoveryWeeksPage';
 import { AddToWeekModal, DayMenu, useRefreshClosing, WeekPicker } from './weekTools';
 import { supabase } from '../../lib/supabase';
 import { useAccess } from '../../os/access';
 import { todayStr } from '../../lib/utils';
 import { shiftDay } from '../../lib/fleet';
+import { usePeek } from '../../os/peek';
 import { Box, EmptyState, Label, PageHeader, rwf, StatCard, StatGrid } from '../../ui/kit';
 import Modal from '../../components/Modal';
 import DateInput from '../../components/DateInput';
@@ -96,6 +97,8 @@ type Sort = 'owed' | 'name' | 'car';
 
 /** Stopped: left during the week, not driving at all, or their contract ended. */
 const isStopped = (l: WeekLine) => !!l.dw.left_on || l.driver?.contract_status === 'ended';
+/** Missing a car: still in the week but no car in Kivu Daily. Not charged; Recovery decides what happens. */
+const isMissingCar = (l: WeekLine) => !isStopped(l) && !l.driver?.vehicle_id;
 const daysBehind = (l: WeekLine) => { const r = Number(l.dw.daily_rate); return r > 0 && l.money.owesNow > 0 ? l.money.owesNow / r : 0; };
 const behindText = (d: number) => (d >= 1 ? `${Math.floor(d)}${d % 1 >= 0.5 ? '½' : ''} day${Math.floor(d) === 1 && d % 1 < 0.5 ? '' : 's'}` : 'part of a day');
 
@@ -118,6 +121,7 @@ function MiniDays({ l }: { l: WeekLine }) {
 function WeekGrid({ week, meta }: { week: string; meta: RecoveryWeek }) {
   const { data, isLoading } = useRecoveryWeek(week);
   const access = useAccess();
+  const peek = usePeek();
   const [filter, setFilter] = useState<Filter>('all');
   const [sort, setSort] = useState<Sort>('owed');
   const [q, setQ] = useState('');
@@ -146,7 +150,8 @@ function WeekGrid({ week, meta }: { week: string; meta: RecoveryWeek }) {
 
   if (isLoading || !data) return <div className="space-y-2">{[0, 1, 2, 3].map((i) => <div key={i} className="skeleton h-12 rounded-lg" />)}</div>;
 
-  const active = lines.filter((l) => !isStopped(l));
+  const missing = lines.filter(isMissingCar);
+  const active = lines.filter((l) => !isStopped(l) && !isMissingCar(l));
   const stopped = lines.filter(isStopped);
   const behind = active.filter((l) => l.money.owesNow > 0);
   const withFines = active.filter((l) => l.fines.length > 0);
@@ -164,7 +169,7 @@ function WeekGrid({ week, meta }: { week: string; meta: RecoveryWeek }) {
   const dueToDate = sum(lines, (l) => l.money.expectedToDate);
   const dueWeek = sum(lines, (l) => l.money.expected);
   const owedActive = sum(behind, (l) => l.money.owesNow);
-  const owedStopped = sum(stopped, (l) => Math.max(l.money.owesNow, 0));
+  const owedStopped = sum([...stopped, ...missing], (l) => Math.max(l.money.owesNow, 0));
   const carriedLeft = sum(lines, (l) => l.money.carriedLeft);
   const fineLeft = data.fines.reduce((s, f) => s + f.left, 0);
   const overdueFines = data.fines.filter((f) => f.overdue).length;
@@ -327,6 +332,31 @@ function WeekGrid({ week, meta }: { week: string; meta: RecoveryWeek }) {
         <span><span className="inline-block w-2.5 h-2.5 rounded-sm bg-danger/30 mr-1" />Not paid</span>
         <span><span className="inline-block w-2.5 h-2.5 rounded-sm bg-inset border border-line mr-1" />Not charged (reason shown) or still to come</span>
       </p>
+
+      {missing.length > 0 && (
+        <Box padded={false} title={<span className="flex items-center gap-2"><CarFront size={15} className="text-attention" /> Missing a car <span className="text-fg-subtle font-normal">{missing.length}</span></span>}
+          right={<span className="text-caption text-fg-muted">No days are charged while a driver has no car</span>}>
+          <ul className="divide-y divide-line">
+            {missing.filter(matches).map((l) => {
+              const first = l.money.days.find((c) => c.note?.kind === 'no_car')?.day;
+              return (
+                <li key={l.dw.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+                  <button className="min-w-0 flex-1 text-left" onClick={() => setOpenLine(l.dw.driver_id)}>
+                    <p className="font-medium">{l.name}</p>
+                    <p className="text-caption text-fg-muted">{first ? (first === week ? 'No car all week' : `No car from ${dayShort(first)} ${dayNum(first)}`) : 'Car taken off: not charged from tomorrow'}{l.driver?.phone ? ` · ${l.driver.phone}` : ''}</p>
+                  </button>
+                  <div className="text-right">{l.money.owesNow > 0 ? <><p className="font-semibold text-danger tabular-nums">{rwf(l.money.owesNow)}</p><p className="text-caption text-fg-muted">still owed</p></> : l.money.owesNow < 0 ? <><p className="font-semibold text-success tabular-nums">+{rwf(-l.money.owesNow)}</p><p className="text-caption text-fg-muted">ahead</p></> : <Label tone="success">Owes nothing</Label>}</div>
+                  {editable && <div className="flex flex-wrap gap-1.5 w-full sm:w-auto">
+                    {access.in('fleet', 'it', 'finance') || access.isMd ? <Link to="/fleet/cars" className="btn-secondary"><CarFront size={14} /> Put on a car</Link> : null}
+                    <button className="btn-secondary" onClick={() => peek.open({ type: 'driver', id: l.dw.driver_id, label: l.name })}>Put on hold or end contract</button>
+                    <button className="btn-ghost" onClick={() => setEditing(l)}><UserMinus size={14} /> Stopped driving</button>
+                  </div>}
+                </li>
+              );
+            })}
+          </ul>
+        </Box>
+      )}
 
       {stopped.length > 0 && (
         <Box padded={false} title={<span className="flex items-center gap-2"><UserMinus size={15} className="text-fg-muted" /> Stopped this week <span className="text-fg-subtle font-normal">{stopped.length}</span></span>}
