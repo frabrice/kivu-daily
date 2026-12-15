@@ -41,32 +41,27 @@ export default function RenewContractDrawer({ driver, drivers, vehicles, deposit
   const [reasonKey, setReasonKey] = useState('');
   const [otherReason, setOtherReason] = useState('');
   const [startDate, setStartDate] = useState(todayStr());
-  const [choice, setChoice] = useState<Choice>('day');
+  // Solo car only (MD, 15 Dec 2026): no day, night or both-shifts contracts.
+  const choice: Choice = 'solo_car';
   const picked = CHOICES.find((c) => c.key === choice)!;
   const shift = picked.seat;
   const terms = DRIVER_MODELS[picked.model];
   const [vehicleId, setVehicleId] = useState(initialVehicleId ?? '');
   const [restDay, setRestDay] = useState<DriverRestDay | ''>(driver.rest_day ?? '');
   const [paidFirst, setPaidFirst] = useState(true);
-  const [firstAmount, setFirstAmount] = useState(String(modelWeekly('one_shift')));
+  const [firstAmount, setFirstAmount] = useState(String(modelWeekly('solo_car')));
   const [firstDate, setFirstDate] = useState(todayStr());
   const [useCredit, setUseCredit] = useState(suggestedCredit > 0);
   const [creditAmount, setCreditAmount] = useState(String(suggestedCredit || ''));
-  const [changes, setChanges] = useState<string[]>([]);
+  const [changes, setChanges] = useState<string[]>(driver.model && driver.model !== 'solo_car' ? ['Now on Solo car'] : []);
   const [agreedNext, setAgreedNext] = useState('');
   const [details, setDetails] = useState('');
   const [contract, setContract] = useState<LegalDraft>(emptyDraft(todayStr()));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  // Pressed Renew with something missing: list it and outline those fields.
+  const [tried, setTried] = useState(false);
 
-  const pickChoice = (k: Choice) => {
-    const c = CHOICES.find((x) => x.key === k)!;
-    setChoice(k);
-    if (firstAmount === String(modelWeekly(picked.model)) || !firstAmount) setFirstAmount(String(modelWeekly(c.model)));
-    if (vehicleId && !seatFree(vehicleId, c.seat, drivers, driver.id)) setVehicleId('');
-    const note = k === 'both_shifts' ? 'Now on both shifts' : k === 'solo_car' ? 'Now on Solo car' : null;
-    if (note && !changes.includes(note)) setChanges((x) => [...x, note]);
-  };
   const cars = vehicles.map((v) => ({ v, free: seatFree(v.id, shift, drivers, driver.id), seats: carSeats(v.id, drivers, driver.id) }));
   const first = paidFirst ? Number(firstAmount.replace(/[^\d]/g, '')) || 0 : 0;
   const credit = useCredit ? Number(creditAmount.replace(/[^\d]/g, '')) || 0 : 0;
@@ -86,9 +81,23 @@ export default function RenewContractDrawer({ driver, drivers, vehicles, deposit
   }, [driver, startDate, shift, picked.model, terms, restDay, lastEnd, credit, first, firstDate, myDeposits]);
 
   const contractError = draftError('driver_contract', contract);
-  const canSave = !!reasonKey && (reasonKey !== 'other' || !!otherReason.trim()) && !!startDate && (!terms.restDay || !!restDay) && (!paidFirst || first > 0) && !contractError;
+  // Everything required, in the order it appears; each knows where it is.
+  const missing: { id: string; label: string }[] = [
+    !reasonKey && { id: 'rn-reason', label: 'why they are renewing' },
+    reasonKey === 'other' && !otherReason.trim() && { id: 'rn-other', label: 'the reason, in words' },
+    !startDate && { id: 'rn-start', label: 'the new start date' },
+    terms.restDay && !restDay && { id: 'rn-rest', label: 'the rest day' },
+    paidFirst && !(first > 0) && { id: 'rn-first', label: 'the first payment amount (or untick it)' },
+    paidFirst && !firstDate && { id: 'rn-first', label: 'the first payment date' },
+    useCredit && !(credit > 0) && { id: 'rn-credit', label: 'the amount still paid ahead (or untick it)' },
+    !!contractError && { id: 'rn-contract', label: contractError.replace(/\.$/, '').replace(/^./, (c) => c.toLowerCase()) },
+  ].filter(Boolean) as { id: string; label: string }[];
+  const canSave = missing.length === 0;
+  const bad = (id: string) => tried && missing.some((m) => m.id === id);
+  const ring = (id: string) => (bad(id) ? 'ring-2 ring-danger/60 rounded-lg' : '');
+  const goTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   const save = async () => {
-    if (!canSave) return;
+    if (!canSave) { setTried(true); goTo(missing[0].id); return; }
     setSaving(true);
     setError('');
     // The new signed contract is uploaded, then the renewal and the
@@ -118,28 +127,25 @@ export default function RenewContractDrawer({ driver, drivers, vehicles, deposit
         {canReturn === 'conditions' && <p className="text-small text-attention bg-attention-muted rounded-md px-3 py-2 flex items-start gap-2"><Info size={14} className="mt-0.5 shrink-0" /> They could come back only under conditions{lastEnd?.details ? `: ${lastEnd.details}` : ''}.</p>}
 
         <section className="grid sm:grid-cols-2 gap-3">
-          <label className="block">
-            <span className={label}>Why renew?</span>
+          <label className={`block ${ring('rn-reason')}`} id="rn-reason">
+            <span className={label}>Why renew? <span className="text-danger">*</span></span>
             <select value={reasonKey} onChange={(e) => setReasonKey(e.target.value)} className="input" autoFocus>
               <option value="" disabled>Choose a reason…</option>
               {CONTRACT_RENEW_REASONS.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}
             </select>
           </label>
-          <label className="block">
-            <span className={label}>New start date</span>
+          <label className={`block ${ring('rn-start')}`} id="rn-start">
+            <span className={label}>New start date <span className="text-danger">*</span></span>
             <DateInput value={startDate} onChange={setStartDate} />
           </label>
-          {reasonKey === 'other' && <label className="block sm:col-span-2"><span className={label}>The reason</span><input value={otherReason} onChange={(e) => setOtherReason(e.target.value)} className="input" /></label>}
+          {reasonKey === 'other' && <label className={`block sm:col-span-2 ${ring('rn-other')}`} id="rn-other"><span className={label}>The reason <span className="text-danger">*</span></span><input value={otherReason} onChange={(e) => setOtherReason(e.target.value)} className="input" /></label>}
         </section>
 
         <section>
           <p className={label}>How they'll work</p>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-            {CHOICES.map((s) => (
-              <button key={s.key} type="button" onClick={() => pickChoice(s.key)} className={`rounded-md border px-3 py-2 text-left ${choice === s.key ? 'border-accent bg-accent/10' : 'border-line hover:bg-hover'}`}>
-                <span className="block text-small font-semibold">{s.label}</span><span className="block text-caption text-fg-muted">{s.sub}</span>
-              </button>
-            ))}
+          <div className="rounded-md border border-accent bg-accent/10 px-3 py-2">
+            <span className="block text-small font-semibold">Solo car</span>
+            <span className="block text-caption text-fg-muted">The car alone · {rwfN(terms.daily)} a day, every day · {rwfN(modelWeekly('solo_car'))} a week</span>
           </div>
           <div className="grid sm:grid-cols-2 gap-3 mt-3">
             <label className="block">
@@ -154,8 +160,8 @@ export default function RenewContractDrawer({ driver, drivers, vehicles, deposit
               </select>
             </label>
             {terms.restDay ? (
-              <label className="block">
-                <span className={label}>Rest day</span>
+              <label className={`block ${ring('rn-rest')}`} id="rn-rest">
+                <span className={label}>Rest day <span className="text-danger">*</span></span>
                 <select value={restDay} onChange={(e) => setRestDay(e.target.value as DriverRestDay)} className="input">
                   <option value="" disabled>Choose…</option>
                   {REST_DAYS.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}
@@ -168,17 +174,18 @@ export default function RenewContractDrawer({ driver, drivers, vehicles, deposit
         </section>
 
         <section className="grid sm:grid-cols-2 gap-3">
-          <div className="rounded-lg border border-line p-3 space-y-2">
+          <div id="rn-first" className={`rounded-lg border p-3 space-y-2 ${bad('rn-first') ? 'border-danger ring-2 ring-danger/40' : 'border-line'}`}>
             <label className="flex items-center gap-2 text-small font-medium"><input type="checkbox" checked={paidFirst} onChange={(e) => setPaidFirst(e.target.checked)} /> Paid a new first payment</label>
             {paidFirst && (
               <div className="grid grid-cols-2 gap-2">
+                <span className="text-caption text-fg-muted">Amount (RWF) <span className="text-danger">*</span></span><span className="text-caption text-fg-muted">Paid on <span className="text-danger">*</span></span>
                 <input value={firstAmount} onChange={(e) => setFirstAmount(e.target.value)} inputMode="numeric" className="input" aria-label="First payment amount" />
                 <DateInput value={firstDate} onChange={setFirstDate} />
               </div>
             )}
             <p className="text-caption text-fg-muted">A full week on {picked.label.toLowerCase()} is {formatRwf(modelWeekly(picked.model))}{terms.salary ? '' : ', with no monthly salary'}.</p>
           </div>
-          <div className="rounded-lg border border-line p-3 space-y-2">
+          <div id="rn-credit" className={`rounded-lg border p-3 space-y-2 ${bad('rn-credit') ? 'border-danger ring-2 ring-danger/40' : 'border-line'}`}>
             <label className="flex items-center gap-2 text-small font-medium"><input type="checkbox" checked={useCredit} onChange={(e) => setUseCredit(e.target.checked)} /> Still had paid days left</label>
             {useCredit && <input value={creditAmount} onChange={(e) => setCreditAmount(e.target.value)} inputMode="numeric" className="input" aria-label="Credit carried over" placeholder="Amount in RWF" />}
             <p className="text-caption text-fg-muted">
@@ -220,14 +227,27 @@ export default function RenewContractDrawer({ driver, drivers, vehicles, deposit
           </div>
         </section>
 
-        <LegalDocFields kind="driver_contract" draft={contract} onChange={setContract} title="The new contract — signed and stamped *" />
+        <div id="rn-contract" className={ring('rn-contract')}>
+          <LegalDocFields kind="driver_contract" draft={contract} onChange={setContract} title="The new contract — signed and stamped *" />
+        </div>
         {error && <div className="text-caption text-danger bg-danger-muted rounded-md px-3 py-2">{error}</div>}
-        {!error && contractError && <p className="text-caption text-fg-muted">{contractError}</p>}
+        {tried && missing.length > 0 && (
+          <div className="rounded-lg border border-danger/40 bg-danger/5 px-3 py-2 text-small">
+            <p className="font-semibold text-danger">Before renewing, fill in {missing.length === 1 ? 'this' : `these ${missing.length}`}:</p>
+            <ul className="mt-1 space-y-0.5">
+              {missing.map((m, i) => <li key={i}><button type="button" className="text-left underline decoration-dotted underline-offset-2 hover:text-danger" onClick={() => goTo(m.id)}>• {m.label.charAt(0).toUpperCase() + m.label.slice(1)}</button></li>)}
+            </ul>
+          </div>
+        )}
         <div className="flex items-center justify-between gap-2 pt-3 border-t border-line-muted">
-          <p className="text-caption text-fg-muted">{CONTRACT_CAN_RETURN.find((c) => c.key === canReturn) ? `When it ended: ${CONTRACT_CAN_RETURN.find((c) => c.key === canReturn)!.label.toLowerCase()}` : ''}</p>
+          <p className="text-caption text-fg-muted">
+            {missing.length > 0 ? <span>Still to fill in: <b className="text-fg">{missing.length}</b> · <span className="text-danger">*</span> is required</span>
+              : <span className="text-positive font-medium">Everything needed is filled in.</span>}
+            {CONTRACT_CAN_RETURN.find((c) => c.key === canReturn) ? <span className="block">When it ended: {CONTRACT_CAN_RETURN.find((c) => c.key === canReturn)!.label.toLowerCase()}</span> : null}
+          </p>
           <div className="flex gap-2">
             <button onClick={onClose} className="btn-ghost">Cancel</button>
-            <button onClick={save} disabled={saving || !canSave} className="btn-primary disabled:opacity-50">{saving ? 'Renewing…' : 'Renew contract'}</button>
+            <button onClick={save} disabled={saving} className="btn-primary disabled:opacity-50">{saving ? 'Renewing…' : 'Renew contract'}</button>
           </div>
         </div>
       </div>

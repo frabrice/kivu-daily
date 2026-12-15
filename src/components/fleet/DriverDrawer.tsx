@@ -3,7 +3,7 @@ import { Trash2, Flag, Pencil, CalendarDays, Sun, Moon, SunMoon, BedDouble, File
 import { supabase, Driver, DriverShift, DriverStage, Vehicle, DriverModel, DriverRestDay, DriverDocument, PaymentDay } from '../../lib/supabase';
 import { useAuth } from '../../lib/auth';
 import { timeAgo, todayStr } from '../../lib/utils';
-import { effectiveStage, MANUAL_STAGES, REST_DAYS, availableForReplacement, formatRwf, formatDateLabelSafe, shiftLabel, driverShiftShort, carSeats, seatFree, DRIVER_MODELS, modelWeekly } from '../../lib/fleet';
+import { offeredModels, effectiveStage, MANUAL_STAGES, REST_DAYS, availableForReplacement, formatRwf, formatDateLabelSafe, shiftLabel, driverShiftShort, carSeats, seatFree, DRIVER_MODELS, modelWeekly } from '../../lib/fleet';
 import Modal from '../Modal';
 import DateInput from '../DateInput';
 import SearchableSelect from '../SearchableSelect';
@@ -51,7 +51,7 @@ export default function DriverDrawer({
   const [vehicleId, setVehicleId] = useState(driver?.vehicle_id ?? '');
   // One shift: 'day' or 'night' on a car; a whole-car model is always 'full'.
   const [shift, setShift] = useState<'day' | 'night' | ''>(driver?.shift === 'day' || driver?.shift === 'night' ? driver.shift : '');
-  const [model, setModel] = useState<DriverModel>(driver?.model ?? 'one_shift');
+  const [model, setModel] = useState<DriverModel>(driver?.model ?? 'solo_car');
   const [restDay, setRestDay] = useState<DriverRestDay | ''>(driver?.rest_day ?? '');
   const [paymentDay, setPaymentDay] = useState<PaymentDay | ''>(driver?.payment_day ?? '');
   const [replacedDriverId, setReplacedDriverId] = useState(driver?.replaced_driver_id ?? '');
@@ -352,7 +352,7 @@ export default function DriverDrawer({
         <div>
           <p className="block text-caption font-medium mb-1.5 text-fg-muted">Model <span className="text-red-500">*</span></p>
           <div className="grid grid-cols-3 gap-2">
-            {(Object.keys(DRIVER_MODELS) as DriverModel[]).map((k) => {
+            {offeredModels(driver?.model).map((k) => {
               const m = DRIVER_MODELS[k];
               return (
                 <button key={k} type="button" disabled={!editing || modelLocked} onClick={() => pickModel(k)} aria-pressed={model === k}

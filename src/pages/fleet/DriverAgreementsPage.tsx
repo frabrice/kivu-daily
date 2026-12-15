@@ -9,7 +9,7 @@ import Modal from '../../components/Modal';
 import DateInput from '../../components/DateInput';
 import { CONTRACT_LANGS, ContractLang } from '../../lib/driverContractPdf';
 import { AgreementRow, AgreementStatus, DriverAgreement, issueDriverAgreement, openAgreementFile, UploadSigned, useDriverAgreements } from '../../lib/driverAgreements';
-import { dailyRateOn, DRIVER_MODELS } from '../../lib/fleet';
+import { dailyRateOn, DRIVER_MODELS, offeredModels } from '../../lib/fleet';
 import { SampleAgreementsButton } from '../../components/legal/ContractPreview';
 
 // Fleet → Driver agreements: every driver agreement on file. One is made
@@ -268,7 +268,7 @@ function MakeAgreementModal({ onClose, driverId: forDriver }: { onClose: () => v
           <section className="space-y-2">
             <p className="text-caption font-semibold text-fg-muted">The work and the pay</p>
             <div className="flex flex-wrap gap-1.5">
-              {(Object.keys(DRIVER_MODELS) as DriverModelKey[]).map((k) => <button key={k} className={choice(model === k)} onClick={() => { setModel(k); setDaily(String(DRIVER_MODELS[k].daily)); }}>{DRIVER_MODELS[k].label} · {rwf(DRIVER_MODELS[k].daily)}/day</button>)}
+              {offeredModels(model).map((k) => <button key={k} className={choice(model === k)} onClick={() => { setModel(k); setDaily(String(DRIVER_MODELS[k].daily)); }}>{DRIVER_MODELS[k].label} · {rwf(DRIVER_MODELS[k].daily)}/day</button>)}
             </div>
             <div className="grid sm:grid-cols-4 gap-2">
               <label className="block"><span className="text-caption text-fg-muted">Daily rate (RWF) <span className="text-danger">*</span></span><input className="input mt-1 h-9 tabular-nums" inputMode="numeric" value={daily} onChange={(e) => setDaily(e.target.value.replace(/\D/g, ''))} /></label>

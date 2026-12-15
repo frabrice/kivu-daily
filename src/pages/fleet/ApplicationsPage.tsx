@@ -10,7 +10,7 @@ import Modal from '../../components/Modal';
 import DateInput from '../../components/DateInput';
 import { CONTRACT_LANGS, ContractData, ContractLang } from '../../lib/driverContractPdf';
 import { AgreementRow, issueDriverAgreement, useDriverAgreements } from '../../lib/driverAgreements';
-import { DRIVER_MODELS } from '../../lib/fleet';
+import { DRIVER_MODELS, offeredModels } from '../../lib/fleet';
 import { EntityLink } from '../../os/EntityLink';
 
 type DriverModelKey = keyof typeof DRIVER_MODELS;
@@ -384,7 +384,7 @@ function StartModal({ app, cars, onCars, onClose }: { app: App; cars: { id: stri
         <section className="space-y-2">
           <p className="text-caption font-semibold text-fg-muted">How they work</p>
           <div className="flex flex-wrap gap-1.5">
-            {(Object.keys(DRIVER_MODELS) as DriverModelKey[]).map((k) => <button key={k} className={choice(model === k)} onClick={() => setModel(k)}>{DRIVER_MODELS[k].label} · {rwf(DRIVER_MODELS[k].daily)}/day</button>)}
+            {offeredModels().map((k) => <button key={k} className={choice(model === k)} onClick={() => setModel(k)}>{DRIVER_MODELS[k].label} · {rwf(DRIVER_MODELS[k].daily)}/day</button>)}
           </div>
           <div className="grid sm:grid-cols-3 gap-2">
             <label className="block"><span className="text-caption text-fg-muted">Daily rate (RWF)</span><input className="input h-9 tabular-nums" inputMode="numeric" value={daily} onChange={(e) => setDaily(e.target.value.replace(/\D/g, ''))} /></label>

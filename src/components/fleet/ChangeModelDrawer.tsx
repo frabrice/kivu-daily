@@ -35,7 +35,8 @@ export default function ChangeModelDrawer({ driver, drivers, deposits, onClose, 
       { key: 'day', model: 'one_shift', shift: 'day', label: 'Day shift', sub: `${formatRwf(modelWeekly('one_shift'))} a week · shares the car` },
       { key: 'night', model: 'one_shift', shift: 'night', label: 'Night shift', sub: `${formatRwf(modelWeekly('one_shift'))} a week · shares the car` },
     ];
-    return list.map((c) => {
+    // Only Solo car is offered now (MD, 15 Dec 2026).
+    return list.filter((c) => c.key === 'solo_car').map((c) => {
       const whole = DRIVER_MODELS[c.model].wholeCar;
       const ok = whole ? !others.day && !others.night : !others.full && !(c.shift && others[c.shift]);
       return { ...c, ok, why: ok ? undefined : whole ? `${coDriver?.full_name ?? 'Another driver'} also drives ${plate}: ${c.label} needs the car to itself.` : `The ${c.shift} shift on ${plate} is taken.` };

@@ -49,6 +49,13 @@ export const DRIVER_MODELS: Record<DriverModelKey, { label: string; daily: numbe
   both_shifts: { label: 'Both shifts', daily: 60000, restDay: true, wholeCar: true, salary: 300000 },
   solo_car: { label: 'Solo car', daily: 45000, restDay: false, wholeCar: true, salary: null },
 };
+// What a new or changed contract can be today (MD, 15 Dec 2026): every
+// driver has the car alone, Solo car, 45,000 a day. One shift and Both
+// shifts stay above for past contracts and their history.
+export const OFFERED_MODELS: DriverModelKey[] = ['solo_car'];
+/** The models to offer: Solo car, plus the driver's own if they are still on an old one. */
+export const offeredModels = (current?: string | null): DriverModelKey[] =>
+  current && !OFFERED_MODELS.includes(current as DriverModelKey) && current in DRIVER_MODELS ? [...OFFERED_MODELS, current as DriverModelKey] : OFFERED_MODELS;
 export const modelOf = (key: string | null | undefined) => DRIVER_MODELS[(key ?? '') as DriverModelKey] ?? null;
 // A model's full week: the day rate times its paid days (6 with a rest day, 7 without).
 export const modelWeekly = (key: string | null | undefined) => { const m = modelOf(key); return m ? m.daily * (m.restDay ? 6 : 7) : WEEKLY_DEPOSIT_AMOUNT; };
