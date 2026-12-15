@@ -209,7 +209,7 @@ export function useDriverPerformance(period: Period) {
       const from = dayStart(days[0]);
       const to = Math.min(now, dayStart(days[days.length - 1]) + DAY);
       const [drv, acc, hrs, first, pending] = await Promise.all([
-        supabase.from('drivers').select('id, full_name, phone, start_date, rest_day, contract_status, vehicle_id, shift, model, vehicle:vehicles(plate_number), pauses:driver_pauses(start_date, end_date, approval_status)').eq('contract_status', 'active').not('vehicle_id', 'is', null),
+        supabase.from('drivers').select('id, full_name, phone, start_date, rest_day, contract_status, vehicle_id, shift, model, vehicle:vehicles!drivers_vehicle_id_fkey(plate_number), pauses:driver_pauses(start_date, end_date, approval_status)').eq('contract_status', 'active').not('vehicle_id', 'is', null),
         supabase.from('platform_driver_status').select('platform_driver_id, kivu_driver_id, is_online').not('kivu_driver_id', 'is', null),
         supabase.from('fleet_shift_hours').select('shift, starts, ends'),
         supabase.from('platform_trip_offers').select('offered_at').order('offered_at').limit(1).maybeSingle(),

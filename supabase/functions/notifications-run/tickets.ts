@@ -38,7 +38,7 @@ export const UNRESOLVED = ["open", "in_progress", "waiting_on_caller"];
 
 export function loadTickets(ctx: Ctx) {
   return cached(ctx, "tickets", () => rows<TicketRow>(ctx.db.from("call_tickets").select(
-    "id, reference, caller_name, caller_phone, caller_email, caller_type, driver_id, platform_driver_id, category, priority, details, status, resolved_on_call, assignee_id, created_by, resolution_note, resolved_by, resolved_at, created_at, last_activity_at, channel, situation, trip_reference, vehicle_plate, actions_taken, promised_update_at, first_response_at, assigned_at, callback_at, emergency_details, md_acknowledged_at, satisfaction, outcome_kind, driver:drivers(full_name, vehicle:vehicles(plate_number)), platform_driver:platform_drivers(full_name, phone)",
+    "id, reference, caller_name, caller_phone, caller_email, caller_type, driver_id, platform_driver_id, category, priority, details, status, resolved_on_call, assignee_id, created_by, resolution_note, resolved_by, resolved_at, created_at, last_activity_at, channel, situation, trip_reference, vehicle_plate, actions_taken, promised_update_at, first_response_at, assigned_at, callback_at, emergency_details, md_acknowledged_at, satisfaction, outcome_kind, driver:drivers(full_name, vehicle:vehicles!drivers_vehicle_id_fkey(plate_number)), platform_driver:platform_drivers(full_name, phone)",
   ).order("created_at", { ascending: false }).limit(1000)));
 }
 

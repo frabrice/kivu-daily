@@ -37,7 +37,7 @@ export async function loadMissingData(): Promise<MissingData> {
   const [v, o, d, docs, rv] = await Promise.all([
     supabase.from('vehicles').select('*').order('plate_number'),
     supabase.from('vehicle_owners').select('*').order('full_name'),
-    supabase.from('drivers').select('*, vehicle:vehicles(*)').order('full_name'),
+    supabase.from('drivers').select('*, vehicle:vehicles!drivers_vehicle_id_fkey(*)').order('full_name'),
     supabase.from('contract_documents').select('*'),
     supabase.from('driver_money_reviews').select('driver_id'),
   ]);

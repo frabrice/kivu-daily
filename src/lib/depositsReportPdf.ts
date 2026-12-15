@@ -67,7 +67,7 @@ export async function buildDepositsReport(preparedBy: string): Promise<Blob> {
   const yesterday = addDays(today, -1);
   const endedSince = addDays(today, -ENDED_DAYS);
   const [dr, dep, pr, pc, logo, ev, cars, rv, om] = await Promise.all([
-    supabase.from('drivers').select('*, vehicle:vehicles(plate_number), pauses:driver_pauses(*)'),
+    supabase.from('drivers').select('*, vehicle:vehicles!drivers_vehicle_id_fkey(plate_number), pauses:driver_pauses(*)'),
     supabase.from('driver_deposits').select('*'),
     supabase.from('profiles').select('id, full_name'),
     supabase.from('driver_payment_calls').select('*, author:profiles!driver_payment_calls_created_by_fkey(full_name)').order('happened_at', { ascending: false }).limit(2000),

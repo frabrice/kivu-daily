@@ -41,7 +41,7 @@ interface Summary { title: string; sub?: string; facts: [string, ReactNode][]; l
 async function summarize(type: EntityType, id: string): Promise<Summary | null> {
   if (type === 'driver') {
     const [{ data: d }, { data: deps }] = await Promise.all([
-      supabase.from('drivers').select('*, vehicle:vehicles(plate_number), pauses:driver_pauses(*)').eq('id', id).maybeSingle(),
+      supabase.from('drivers').select('*, vehicle:vehicles!drivers_vehicle_id_fkey(plate_number), pauses:driver_pauses(*)').eq('id', id).maybeSingle(),
       supabase.from('driver_deposits').select('*').eq('driver_id', id),
     ]);
     if (!d) return null;

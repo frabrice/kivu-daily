@@ -45,7 +45,7 @@ async function all<T>(make: () => any): Promise<T[]> {
 
 export async function loadExportData(from: string, to: string): Promise<ExportData> {
   const [drivers, vehicles, deposits, fines, events, trips, owners, people] = await Promise.all([
-    all<Driver>(() => supabase.from('drivers').select('*, vehicle:vehicles(*), pauses:driver_pauses(*)').order('full_name')),
+    all<Driver>(() => supabase.from('drivers').select('*, vehicle:vehicles!drivers_vehicle_id_fkey(*), pauses:driver_pauses(*)').order('full_name')),
     all<Vehicle>(() => supabase.from('vehicles').select('*').order('plate_number')),
     all<DriverDeposit>(() => supabase.from('driver_deposits').select('*').order('paid_date').order('id')),
     all<Fine>(() => supabase.from('driver_fines').select('id, driver_id, vehicle_id, amount, fine_date, reason, payments:driver_fine_payments(amount, paid_date)').order('fine_date').order('id')),

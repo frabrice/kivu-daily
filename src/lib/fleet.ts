@@ -75,7 +75,7 @@ const fleetStore = {
 };
 async function fetchFleet(): Promise<FleetSnapshot> {
   const [d, v, dep, fin, finePay, contractEvts, docs] = await Promise.all([
-    supabase.from('drivers').select('*, vehicle:vehicles(*), pauses:driver_pauses(*)').order('created_at', { ascending: false }),
+    supabase.from('drivers').select('*, vehicle:vehicles!drivers_vehicle_id_fkey(*), pauses:driver_pauses(*)').order('created_at', { ascending: false }),
     supabase.from('vehicles').select('*').order('created_at', { ascending: false }),
     fetchAll(() => supabase.from('driver_deposits').select('*').order('paid_date', { ascending: false }).order('id')),
     fetchAll(() => supabase.from('driver_fines').select('*, driver:drivers(*), vehicle:vehicles(*)').order('fine_date', { ascending: false }).order('id')),

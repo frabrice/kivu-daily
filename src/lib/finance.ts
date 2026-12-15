@@ -60,7 +60,7 @@ export function useFinanceData() {
       supabase.from('payroll_runs').select('*, lines:payroll_lines(*, employee:payroll_employees(*))').order('period', { ascending: false }),
       supabase.from('payroll_employees').select('*').order('full_name'),
       supabase.from('payroll_settings').select('*').eq('id', true).maybeSingle(),
-      supabase.from('drivers').select('*, vehicle:vehicles(*), pauses:driver_pauses(*)'),
+      supabase.from('drivers').select('*, vehicle:vehicles!drivers_vehicle_id_fkey(*), pauses:driver_pauses(*)'),
       fetchAll(() => supabase.from('driver_deposits').select('*').order('id')),
       supabase.from('vehicles').select('*, owner:vehicle_owners(*)'),
       supabase.from('vehicle_owners').select('*').order('full_name'),

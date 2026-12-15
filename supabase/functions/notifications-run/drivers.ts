@@ -19,7 +19,7 @@ export interface DepositRow { id: string; driver_id: string; paid_date: string; 
 
 export function loadDrivers(ctx: Ctx) {
   return cached(ctx, "drivers", () => rows<DriverRow>(ctx.db.from("drivers").select(
-    "id, full_name, phone, start_date, rest_day, initial_deposit_paid, initial_deposit_amount, initial_deposit_date, contract_status, vehicle_id, shift, model, stage, created_at, payments_from, opening_credit, rate_history, balance_adjustments, vehicle:vehicles(plate_number), pauses:driver_pauses(id, group_id, reason, note, start_date, end_date, approval_status, recorded_by, created_at)",
+    "id, full_name, phone, start_date, rest_day, initial_deposit_paid, initial_deposit_amount, initial_deposit_date, contract_status, vehicle_id, shift, model, stage, created_at, payments_from, opening_credit, rate_history, balance_adjustments, vehicle:vehicles!drivers_vehicle_id_fkey(plate_number), pauses:driver_pauses(id, group_id, reason, note, start_date, end_date, approval_status, recorded_by, created_at)",
   )));
 }
 

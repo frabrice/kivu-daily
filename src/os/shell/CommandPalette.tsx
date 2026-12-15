@@ -19,7 +19,7 @@ async function searchAll(q: string, a: Access): Promise<Hit[]> {
   const tasks: Promise<void>[] = [];
   const add = (p: PromiseLike<{ data: unknown }>, map: (r: Record<string, unknown>) => Hit) => tasks.push(Promise.resolve(p).then(({ data }) => { for (const r of (data as Record<string, unknown>[]) ?? []) out.push(map(r)); }).catch(() => undefined));
   if (a.in('fleet', 'it', 'finance')) {
-    add(supabase.from('drivers').select('id, full_name, phone, vehicle:vehicles(plate_number)').or(`full_name.ilike.${like},phone.ilike.${like}`).limit(6),
+    add(supabase.from('drivers').select('id, full_name, phone, vehicle:vehicles!drivers_vehicle_id_fkey(plate_number)').or(`full_name.ilike.${like},phone.ilike.${like}`).limit(6),
       (r) => ({ type: 'driver', id: String(r.id), label: String(r.full_name), sub: [(r.vehicle as { plate_number?: string } | null)?.plate_number, r.phone].filter(Boolean).join(' · ') }));
     add(supabase.from('vehicles').select('id, plate_number, make, model').ilike('plate_number', like).limit(5),
       (r) => ({ type: 'car', id: String(r.id), label: String(r.plate_number), sub: [r.make, r.model].filter(Boolean).join(' ') }));

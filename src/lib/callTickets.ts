@@ -133,7 +133,7 @@ export function useCallTickets() {
 
   const load = useCallback(async () => {
     const [t, u, p] = await Promise.all([
-      fetchAll(() => supabase.from('call_tickets').select('*, driver:drivers(full_name, vehicle:vehicles(plate_number)), platform_driver:platform_drivers(full_name, phone)').order('created_at', { ascending: false })),
+      fetchAll(() => supabase.from('call_tickets').select('*, driver:drivers(full_name, vehicle:vehicles!drivers_vehicle_id_fkey(plate_number)), platform_driver:platform_drivers(full_name, phone)').order('created_at', { ascending: false })),
       supabase.from('call_ticket_updates').select('*').order('created_at'),
       supabase.from('profiles').select('id, full_name, responsibility_label, role, is_active, department:departments(name, slug)').order('full_name'),
     ]);

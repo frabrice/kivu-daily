@@ -57,7 +57,7 @@ export function usePerformanceData() {
       const [profiles, tasks, drivers, vehicles, deposits, fines, events, transactions, tickets, shifts, outreach, pendingPauses, pendingTx, emergencies, pendingDeposits] = await Promise.all([
         all<PerfProfile>(() => supabase.from('profiles').select('id, full_name, role, is_active, terminated_at, department:departments(slug, name)').order('full_name')),
         all<PerfTask>(() => supabase.from('tasks').select('id, user_id, title, date, completed, completed_at, due_time, is_carried_over, smart_key, smart_total, smart_done, auto_completed, priority, assigned_by, review_status').order('date')),
-        all<Driver>(() => supabase.from('drivers').select('*, vehicle:vehicles(*), pauses:driver_pauses(*)').order('full_name')),
+        all<Driver>(() => supabase.from('drivers').select('*, vehicle:vehicles!drivers_vehicle_id_fkey(*), pauses:driver_pauses(*)').order('full_name')),
         all<Vehicle>(() => supabase.from('vehicles').select('*').order('plate_number')),
         all<DriverDeposit>(() => supabase.from('driver_deposits').select('*').order('paid_date')),
         all<PerfFine>(() => supabase.from('driver_fines').select('id, driver_id, vehicle_id, amount, fine_date, payments:driver_fine_payments(amount, paid_date)')),

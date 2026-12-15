@@ -43,7 +43,7 @@ export function LegalDocsBoard({ scope, onMakeOwnerAgreement }: { scope: Scope; 
   useEffect(() => {
     (async () => {
       const [d, v, o] = await Promise.all([
-        withDrivers ? supabase.from('drivers').select('*, vehicle:vehicles(*)') : Promise.resolve({ data: [] }),
+        withDrivers ? supabase.from('drivers').select('*, vehicle:vehicles!drivers_vehicle_id_fkey(*)') : Promise.resolve({ data: [] }),
         supabase.from('vehicles').select('*'),
         withOwners ? supabase.from('vehicle_owners').select('id, full_name') : Promise.resolve({ data: [] }),
       ]);
