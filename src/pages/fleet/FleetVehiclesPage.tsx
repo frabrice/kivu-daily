@@ -321,8 +321,10 @@ function FleetVehiclesPageView({ data }: { data: ReturnType<typeof useFleetData>
                     {canEdit && <button className="btn-ghost h-7 px-2 text-caption" onClick={() => setAssigning(v)}><UserPlus size={13} /> Put a driver on</button>}
                   </div>
                 );
+                const free = ds.length === 1 && (ds[0].shift === 'day' || ds[0].shift === 'night') ? (ds[0].shift === 'day' ? 'night' : 'day') : null;
                 return (
                   <div className="space-y-1.5">
+                    {free && canEdit && <button className="btn-ghost h-7 px-2 text-caption" onClick={(e) => { e.stopPropagation(); setAssigning(v); }}><UserPlus size={13} /> Put a {free} driver on</button>}
                     {ds.map((d) => {
                       const from = sinceOf(d, v.id);
                       return (
@@ -639,11 +641,18 @@ function AssignDriverModal({ car, drivers, vehicles, onClose, onDone, onRenew }:
     .sort((a, b) => group(a) - group(b) || a.full_name.localeCompare(b.full_name)), [drivers, q, car.id]);
   const chosen = drivers.find((d) => d.id === pick) ?? null;
   const past = chosen?.contract_status === 'ended';
+  // A one-shift driver takes the day or the night seat; whole-car models take the car.
+  const onCar = drivers.filter((d) => d.vehicle_id === car.id && d.contract_status !== 'ended');
+  const taken = (sh: 'day' | 'night') => onCar.find((d) => d.id !== chosen?.id && (d.shift === sh || d.shift === 'full' || !d.shift)) ?? null;
+  const oneShift = !!chosen && !past && chosen.model === 'one_shift';
+  const [seat, setSeat] = useState<'day' | 'night' | null>(null);
+  const own = chosen && (chosen.shift === 'day' || chosen.shift === 'night') ? chosen.shift : null;
+  const seatNow = oneShift ? (seat ?? (own && !taken(own) ? own : !taken('day') ? 'day' : !taken('night') ? 'night' : null)) : null;
   const save = async () => {
     if (!chosen) return;
     if (past) { onRenew(chosen); return; }
     setSaving(true); setErr(null);
-    const { error } = await supabase.rpc('put_driver_on_car', { p_driver: chosen.id, p_vehicle: car.id, p_from: from });
+    const { error } = await supabase.rpc('put_driver_on_car', { p_driver: chosen.id, p_vehicle: car.id, p_from: from, p_shift: seatNow });
     setSaving(false);
     if (error) { setErr(error.message); return; }
     onDone();
@@ -661,7 +670,7 @@ function AssignDriverModal({ car, drivers, vehicles, onClose, onDone, onRenew }:
           {pool.map((d, i) => (
             <div key={d.id}>
               {(i === 0 || group(pool[i - 1]) !== group(d)) && <p className="sticky top-0 z-10 bg-surface-2 border-b border-line-muted px-3 py-1 text-micro font-semibold uppercase tracking-wide text-fg-subtle">{heads[group(d)]}</p>}
-              <button type="button" onClick={() => setPick(d.id)}
+              <button type="button" onClick={() => { setPick(d.id); setSeat(null); }}
                 className={`w-full flex items-center gap-2.5 px-3 py-2 text-left border-b border-line-muted ${pick === d.id ? 'bg-accent-muted/50' : 'hover:bg-hover'}`}>
                 <DriverAvatar name={d.full_name} size={28} />
                 <span className="flex-1 min-w-0">
@@ -673,13 +682,30 @@ function AssignDriverModal({ car, drivers, vehicles, onClose, onDone, onRenew }:
             </div>
           ))}
         </div>
+        {oneShift && (
+          <div>
+            <p className="text-caption text-fg-muted mb-1">{chosen!.full_name.split(' ')[0]} works one shift: which one?</p>
+            <div className="flex gap-1.5">
+              {(['day', 'night'] as const).map((sh) => {
+                const t = taken(sh);
+                return (
+                  <button key={sh} type="button" disabled={!!t} onClick={() => setSeat(sh)} title={t ? `Taken by ${t.full_name}` : undefined}
+                    className={`rounded-lg border px-3 h-9 text-body ${seatNow === sh ? 'border-accent bg-accent/10 font-semibold' : 'border-line hover:bg-hover'} disabled:opacity-40 disabled:cursor-not-allowed`}>
+                    {sh === 'day' ? 'Day shift' : 'Night shift'}{t ? ` · ${t.full_name.split(' ')[0]}` : ''}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+        {chosen && !past && !oneShift && onCar.length > 0 && <p className="rounded-lg border border-danger/40 bg-danger/5 px-3 py-2 text-caption">{chosen.full_name.split(' ')[0]} drives the whole car, and {onCar.map((d) => d.full_name).join(' and ')} {onCar.length === 1 ? 'is' : 'are'} already on it. Remove them first, or pick a one-shift driver.</p>}
         {chosen && !past && <label className="block max-w-[14rem]"><span className="text-caption text-fg-muted">On the car since</span><DateInput value={from} onChange={setFrom} max={todayStr()} /></label>}
         {chosen && !past && chosen.vehicle_id && <p className="rounded-lg border border-attention/40 bg-attention/5 px-3 py-2 text-caption">{chosen.full_name} leaves <b>{plate(chosen.vehicle_id)}</b>, which will then be waiting for a driver. Both cars' histories keep the move.</p>}
         {past && <p className="rounded-lg border border-line bg-inset px-3 py-2 text-caption">{chosen!.full_name}'s contract ended. Next, start a new contract: the start date, their first payment and the shift, with <b>{car.plate_number}</b> already chosen.</p>}
         {err && <p className="text-caption text-danger">{err}</p>}
         <div className="flex justify-end gap-2">
           <button className="btn-secondary" onClick={onClose}>Cancel</button>
-          <button className="btn-primary" disabled={!chosen || saving || (!past && !from)} onClick={save}>
+          <button className="btn-primary" disabled={!chosen || saving || (!past && !from) || (oneShift && !seatNow) || (!!chosen && !past && !oneShift && onCar.length > 0)} onClick={save}>
             {past ? <><RotateCcw size={14} /> Start a new contract</> : <><UserPlus size={14} /> {saving ? 'Saving…' : chosen ? `Put ${chosen.full_name.split(' ')[0]} on ${car.plate_number}` : 'Put on the car'}</>}
           </button>
         </div>
