@@ -40,6 +40,8 @@ const SECTIONS = {
   10: { id: 'owner-view', title: 'Owner view', subtitle: 'Cars, money, analytics and alerts in the Kivu Ride app', app: 'Owners' },
   7: { id: 'owner-wallet', title: 'Owner wallet', subtitle: 'Powered by Bank of Kigali', app: 'Owners' },
   9: { id: 'owner-web', title: 'Owners on the web', subtitle: 'The same view in a browser', app: 'Owners' },
+  19: { id: 'first-run', title: 'First run', subtitle: 'One splash, then sign in with your phone', app: 'Rider app' },
+  20: { id: 'driver-signup', title: 'Driver sign-up', subtitle: 'Phone code first, then the fleet code', app: 'Driver app' },
 };
 const APP_ORDER = ['Rider app', 'Driver app', 'Owners'];
 // Account journeys start with opening the account: the sign-up screens lead their flow,
@@ -49,7 +51,7 @@ const MOVES = [
   { to: 'kids', notesFrom: 'signup', start: ['KidsWelcome', 'KidsSetupChild', 'KidsSetupPlaces', 'KidsTerms', 'KidsReady', 'KidsHomeNew'] },
 ];
 // Flow order in the list, by canvas title number; rows not listed go last.
-const RANK = [1, 16, 2, 3, 4, 5, 6, 17, 11, 15, 12, 18, 13, 14, 8, 10, 7, 9];
+const RANK = [19, 1, 16, 2, 3, 4, 5, 6, 17, 11, 15, 12, 18, 13, 20, 14, 8, 10, 7, 9];
 const rank = (n) => (RANK.indexOf(n) + 1) || 1000 + n;
 
 // ---------------------------------------------------------------- rows

@@ -1,7 +1,24 @@
 {
- "version": "2026-12-04T19:06Z",
+ "version": "2026-12-16T15:39Z",
  "source": "Kivu Explore App Screens (Claude Design canvas)",
  "sections": [
+  {
+   "id": "first-run",
+   "title": "First run",
+   "subtitle": "One splash, then sign in with your phone",
+   "app": "Rider app",
+   "screens": [
+    "FirstSplash",
+    "FirstLanding",
+    "FirstLandingDriver",
+    "FirstPhone",
+    "FirstCode",
+    "FirstName"
+   ],
+   "notes": [
+    "First run, all light\n\nOne splash (19a) instead of a white one and then a dark one. It is the native splash, so it shows while the app loads and then goes straight to the landing.\n\nLanding (19b): one main button, Get a ride. Guest is a text link under it. Drivers still swipe up (or tap the round button) to open 19c: Sign in as a driver, or Apply to drive.\n\nSign in = sign up: phone number (19d), then the SMS code (19e). A returning rider lands on the map. A new rider adds a name once (19f). No passwords, so the Sign In / Create Account sheets are gone.\n\nButtons stay grey until the step is done, and the line under them says what is missing."
+   ]
+  },
   {
    "id": "ride",
    "title": "Kivu Ride",
@@ -234,6 +251,22 @@
    ],
    "notes": [
     "Kivu Places: see only, no work\n\nKivu Places is the app for any location whose people come and go by Kivu: schools first, later hotels, hospitals, offices, venues. The header shows the place type (here: School). Staff open it from Settings → Switch Kivu app → Kivu Places. It is view only: nothing to approve, verify or hand over, so it adds no work to what the school already records.\n\nThey see today's rides (13a), each ride (13b): the children, the parent who booked and when, and the driver Kivu Ride assigned. Plus History (13c) and Students (13d, 13e). Every row opens.\n\nAt pickup the driver matches each child to their photo; the parent is told at once.\n\nTop right: Rider view takes them back to the Kivu Ride home."
+   ]
+  },
+  {
+   "id": "driver-signup",
+   "title": "Driver sign-up",
+   "subtitle": "Phone code first, then the fleet code",
+   "app": "Driver app",
+   "screens": [
+    "DrvSignupFleet",
+    "DrvSignupAbout",
+    "DrvSignupLicense",
+    "DrvSignupCar",
+    "DrvSignupSent"
+   ],
+   "notes": [
+    "Driver sign-up\n\nThe driver verifies the phone first (19d, 19e), then 20a asks for a fleet code. A code shows the fleet's name before going on.\n\nFleet drivers (Kivu Ride Insider and partner fleets): about you, then license, then sent. The fleet adds the car.\nOwn car: about you, license, car and papers (20d), then sent.\n\nFixes from v1.16: nothing is pre-filled (no 2026 year, no White colour), seats come from the type, the long vehicle page is split, and the promises 'Set your rates' and 'Your schedule' are gone because they are not true for fleet drivers.\n\nFor IT: the backend signs in by email and password today. Phone codes need new endpoints that use the InTouch SMS client the backend already has."
    ]
   },
   {
@@ -2384,6 +2417,148 @@
     "KidsSchedule",
     "KidsTopUp",
     "Menu"
+   ]
+  },
+  {
+   "id": "FirstSplash",
+   "code": "19a",
+   "title": "One splash: logo, name, tagline",
+   "section": "first-run",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": []
+  },
+  {
+   "id": "FirstLanding",
+   "code": "19b",
+   "title": "Landing: Get a ride first, guest as a link",
+   "section": "first-run",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "FirstLandingDriver",
+    "FirstPhone",
+    "Main"
+   ]
+  },
+  {
+   "id": "FirstLandingDriver",
+   "code": "19c",
+   "title": "Swiped up: driver sign in or apply",
+   "section": "first-run",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "DrvSignupFleet",
+    "FirstLanding",
+    "FirstPhone",
+    "Main"
+   ]
+  },
+  {
+   "id": "FirstPhone",
+   "code": "19d",
+   "title": "Phone number: sign in and sign up are one step",
+   "section": "first-run",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "FirstCode",
+    "FirstLanding"
+   ]
+  },
+  {
+   "id": "FirstCode",
+   "code": "19e",
+   "title": "SMS code",
+   "section": "first-run",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "FirstName",
+    "FirstPhone"
+   ]
+  },
+  {
+   "id": "FirstName",
+   "code": "19f",
+   "title": "New rider only: name, email optional",
+   "section": "first-run",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "FirstCode",
+    "Main"
+   ]
+  },
+  {
+   "id": "DrvSignupFleet",
+   "code": "20a",
+   "title": "Asked first: do you drive for a fleet?",
+   "section": "driver-signup",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "DrvSignupAbout",
+    "FirstLandingDriver"
+   ]
+  },
+  {
+   "id": "DrvSignupAbout",
+   "code": "20b",
+   "title": "Step 1 of 3: about you",
+   "section": "driver-signup",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "DrvSignupFleet",
+    "DrvSignupLicense"
+   ]
+  },
+  {
+   "id": "DrvSignupLicense",
+   "code": "20c",
+   "title": "Step 2 of 3: driving license",
+   "section": "driver-signup",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "DrvSignupAbout",
+    "DrvSignupCar"
+   ]
+  },
+  {
+   "id": "DrvSignupCar",
+   "code": "20d",
+   "title": "Step 3 of 3: your car",
+   "section": "driver-signup",
+   "w": 390,
+   "h": 1150,
+   "interactive": true,
+   "links": [
+    "DrvSignupLicense",
+    "DrvSignupSent"
+   ]
+  },
+  {
+   "id": "DrvSignupSent",
+   "code": "20e",
+   "title": "Application sent: what happens next",
+   "section": "driver-signup",
+   "w": 390,
+   "h": 844,
+   "interactive": true,
+   "links": [
+    "FirstLanding"
    ]
   }
  ]
