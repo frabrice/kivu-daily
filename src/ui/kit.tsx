@@ -63,7 +63,7 @@ export function PageHeader({ icon: Icon, avatar, title, subtitle, labels, action
 export interface TabDef<K extends string> { key: K; label: string; icon?: LucideIcon; count?: number; tone?: 'danger' }
 export function UnderlineTabs<K extends string>({ tabs, value, onChange, right }: { tabs: TabDef<K>[]; value: K; onChange: (k: K) => void; right?: ReactNode }) {
   return (
-    <div className="flex items-end gap-1 border-b border-line-muted mb-4 overflow-x-auto" role="tablist">
+    <div className="flex items-end gap-1 border-b border-line-muted mb-4 overflow-x-auto overflow-y-hidden" role="tablist">
       {tabs.map((t) => {
         const active = t.key === value;
         return (

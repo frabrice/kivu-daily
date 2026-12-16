@@ -1,8 +1,10 @@
-import { Fragment, ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
-import { BookOpen, Check, Copy, Globe2, KeyRound, Lock, LogOut, Plus, RefreshCw, ScrollText, Send, Trash2, Webhook } from 'lucide-react';
+import { Fragment, ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  AlertTriangle, BookOpen, Check, Copy, FlaskConical, Globe2, Handshake, KeyRound, Lock, LogOut, Plus, Radio, RefreshCw, ScrollText, Send, ShieldCheck, Trash2, Webhook, X,
+} from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { usePageTitle } from '../../os/workspace';
-import { Box, EmptyState, Label, PageHeader, UnderlineTabs, fmtWhen } from '../../ui/kit';
+import { Box, EmptyState, Label, PageHeader, Tone, UnderlineTabs, fmtWhen } from '../../ui/kit';
 
 // IT & Product → Tahura developer portal. Behind an IT login AND the portal code:
 // the tahura-developer edge function checks the code and gives an 8-hour pass,
@@ -11,28 +13,33 @@ import { Box, EmptyState, Label, PageHeader, UnderlineTabs, fmtWhen } from '../.
 
 const PASS_KEY = 'kd-tahura-dev-pass';
 
-interface Partner { id: string; name: string; slug: string; active: boolean; created_at: string }
-interface ApiKey { id: string; partner_id: string; mode: 'test' | 'live'; prefix: string; label: string; created_by: string; created_at: string; last_used_at: string | null; revoked_at: string | null }
-interface Hook { id: string; partner_id: string; mode: 'test' | 'live'; url: string; events: string[]; active: boolean; created_at: string }
-interface Delivery { id: number; webhook_id: string; event: string; status: string; attempts: number; last_status_code: number | null; last_error: string | null; created_at: string }
-interface Call { partner_id: string | null; mode: string | null; method: string; path: string; status: number; ms: number | null; error_code: string | null; created_at: string }
-interface Overview { partners: Partner[]; keys: ApiKey[]; webhooks: Hook[]; deliveries: Delivery[]; calls: Call[]; events: string[] }
-interface HistoryRow { action: string; detail: Record<string, unknown>; ok: boolean; created_at: string; profiles: { full_name: string } | null }
+export interface Partner { id: string; name: string; slug: string; active: boolean; created_at: string }
+export interface ApiKey { id: string; partner_id: string; mode: Mode; prefix: string; label: string; created_by: string; created_at: string; last_used_at: string | null; revoked_at: string | null }
+export interface Hook { id: string; partner_id: string; mode: Mode; url: string; events: string[]; active: boolean; created_at: string }
+export interface Delivery { id: number; webhook_id: string; event: string; status: string; attempts: number; last_status_code: number | null; last_error: string | null; created_at: string }
+export interface Call { partner_id: string | null; mode: string | null; method: string; path: string; status: number; ms: number | null; error_code: string | null; created_at: string }
+export interface Overview { partners: Partner[]; keys: ApiKey[]; webhooks: Hook[]; deliveries: Delivery[]; calls: Call[]; events: string[] }
+export interface HistoryRow { action: string; detail: Record<string, unknown>; ok: boolean; created_at: string; profiles: { full_name: string } | null }
+type Mode = 'test' | 'live';
 
-function readPass(): string | null {
+/** Talks to the tahura-developer function. The page takes it as a prop, so it can be previewed with sample data. */
+export type PortalApi = <T>(action: string, body?: Record<string, unknown>) => Promise<T>;
+
+interface Pass { pass: string; expires_at: string }
+function readPass(): Pass | null {
   try {
-    const p = JSON.parse(sessionStorage.getItem(PASS_KEY) || 'null') as { pass: string; expires_at: string } | null;
-    return p && new Date(p.expires_at) > new Date() ? p.pass : null;
+    const p = JSON.parse(sessionStorage.getItem(PASS_KEY) || 'null') as Pass | null;
+    return p && new Date(p.expires_at) > new Date() ? p : null;
   } catch { return null; }
 }
 
-async function call<T>(action: string, body: Record<string, unknown> = {}, pass?: string | null): Promise<T> {
+async function invoke<T>(action: string, body: Record<string, unknown> = {}, pass?: string | null): Promise<T> {
   const { data, error } = await supabase.functions.invoke('tahura-developer', {
     body: { action, ...body },
     headers: pass ? { 'X-Portal-Pass': pass } : undefined,
   });
   if (error) {
-    // deno-style errors come back in the response body
+    // The function's own message is in the response body.
     const ctx = (error as { context?: Response }).context;
     const msg = ctx ? await ctx.json().then((j: { error?: string }) => j.error).catch(() => null) : null;
     throw new Error(msg || error.message);
@@ -40,373 +47,605 @@ async function call<T>(action: string, body: Record<string, unknown> = {}, pass?
   return data as T;
 }
 
-// ------------------------------------------------------------------ the guide
-function inline(text: string): ReactNode[] {
-  return text.split(/(`[^`]+`|\*\*[^*]+\*\*)/g).map((part, i) =>
-    part.startsWith('`') && part.endsWith('`') ? <code key={i} className="px-1 py-px rounded bg-surface-2 border border-line-muted font-mono text-[0.85em]">{part.slice(1, -1)}</code>
-      : part.startsWith('**') && part.endsWith('**') ? <strong key={i}>{part.slice(2, -2)}</strong>
-        : <Fragment key={i}>{part}</Fragment>);
-}
+const clock = (iso: string) => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Kigali' });
+const modeTone = (m: string | null): Tone => (m === 'live' ? 'success' : 'neutral');
+const ACTION_WORDS: Record<string, string> = {
+  create_partner: 'added a partner', set_partner_active: 'switched a partner on or off', create_key: 'made a key', revoke_key: 'revoked a key',
+  add_webhook: 'added a webhook', rotate_webhook_secret: 'made a new signing secret', set_webhook_active: 'switched a webhook on or off',
+  delete_webhook: 'deleted a webhook', test_webhook: 'sent a test event', dispatch: 'sent queued events',
+};
 
-function Markdown({ text }: { text: string }) {
-  const blocks = useMemo(() => {
-    const out: ReactNode[] = [];
-    const lines = text.replace(/\r\n/g, '\n').split('\n');
-    let i = 0;
-    while (i < lines.length) {
-      const line = lines[i];
-      if (line.startsWith('```')) {
-        const code: string[] = [];
-        i++;
-        while (i < lines.length && !lines[i].startsWith('```')) code.push(lines[i++]);
-        i++;
-        out.push(<CodeBlock key={out.length} code={code.join('\n')} />);
-      } else if (/^#{1,3} /.test(line)) {
-        const level = line.indexOf(' ');
-        const t = line.slice(level + 1);
-        const id = t.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-        out.push(level === 1 ? <h1 key={out.length} id={id} className="text-h2 font-semibold mt-2 mb-3">{inline(t)}</h1>
-          : level === 2 ? <h2 key={out.length} id={id} className="text-h3 font-semibold mt-7 mb-2 scroll-mt-4">{inline(t)}</h2>
-            : <h3 key={out.length} id={id} className="text-body font-semibold mt-5 mb-1.5 scroll-mt-4">{inline(t)}</h3>);
-        i++;
-      } else if (line.startsWith('|')) {
-        const rows: string[][] = [];
-        while (i < lines.length && lines[i].startsWith('|')) {
-          if (!/^\|[\s:|-]+\|$/.test(lines[i])) rows.push(lines[i].slice(1, -1).split('|').map((c) => c.trim()));
-          i++;
-        }
-        out.push(
-          <div key={out.length} className="overflow-x-auto my-3"><table className="w-full text-small border border-line-muted rounded">
-            <thead><tr>{rows[0].map((c, k) => <th key={k} className="text-left font-semibold px-2.5 py-1.5 bg-surface-2 border-b border-line-muted">{inline(c)}</th>)}</tr></thead>
-            <tbody>{rows.slice(1).map((r, k) => <tr key={k} className="border-b border-line-muted last:border-0">{r.map((c, m) => <td key={m} className="px-2.5 py-1.5 align-top">{inline(c)}</td>)}</tr>)}</tbody>
-          </table></div>,
-        );
-      } else if (/^(- |\d+\. )/.test(line)) {
-        const ordered = /^\d+\. /.test(line);
-        const items: string[] = [];
-        while (i < lines.length && /^(- |\d+\. )/.test(lines[i])) items.push(lines[i++].replace(/^(- |\d+\. )/, ''));
-        const List = ordered ? 'ol' : 'ul';
-        out.push(<List key={out.length} className={`${ordered ? 'list-decimal' : 'list-disc'} pl-5 my-2 space-y-1`}>{items.map((t, k) => <li key={k}>{inline(t)}</li>)}</List>);
-      } else if (line.trim() === '---') {
-        out.push(<hr key={out.length} className="my-5 border-line-muted" />);
-        i++;
-      } else if (!line.trim()) {
-        i++;
-      } else {
-        const para: string[] = [];
-        while (i < lines.length && lines[i].trim() && !/^(#|```|\||- |\d+\. |---)/.test(lines[i])) para.push(lines[i++]);
-        out.push(<p key={out.length} className="my-2 leading-relaxed">{inline(para.join(' '))}</p>);
-      }
-    }
-    return out;
-  }, [text]);
-  return <div className="text-body max-w-[860px]">{blocks}</div>;
-}
-
-function CopyButton({ text, label = 'Copy' }: { text: string; label?: string }) {
-  const [done, setDone] = useState(false);
-  return (
-    <button className="btn-ghost text-caption" onClick={() => { navigator.clipboard.writeText(text); setDone(true); setTimeout(() => setDone(false), 1500); }}>
-      {done ? <Check size={13} /> : <Copy size={13} />} {done ? 'Copied' : label}
-    </button>
-  );
-}
-
-function CodeBlock({ code }: { code: string }) {
-  return (
-    <div className="relative my-3 group">
-      <pre className="bg-surface-2 border border-line-muted rounded-lg p-3 overflow-x-auto text-small font-mono leading-snug">{code}</pre>
-      <span className="absolute top-1.5 right-1.5 opacity-0 group-hover:opacity-100 transition-opacity"><CopyButton text={code} /></span>
-    </div>
-  );
-}
-
-// ------------------------------------------------------------------ secrets shown once
-function SecretOnce({ title, secret, note, onClose }: { title: string; secret: string; note: string; onClose: () => void }) {
-  return (
-    <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" role="dialog" aria-modal>
-      <div className="card w-full max-w-lg p-5">
-        <h2 className="text-h3 font-semibold mb-1">{title}</h2>
-        <p className="text-small text-fg-muted mb-3">{note}</p>
-        <div className="flex items-center gap-2 bg-surface-2 border border-line rounded-lg px-3 py-2">
-          <code className="font-mono text-small break-all flex-1 select-all">{secret}</code>
-          <CopyButton text={secret} />
-        </div>
-        <p className="text-caption text-danger mt-3">This is the only time it is shown. Kivu Daily does not keep it.</p>
-        <div className="flex justify-end mt-4"><button className="btn-primary" onClick={onClose}>I have saved it</button></div>
-      </div>
-    </div>
-  );
-}
-
-// ------------------------------------------------------------------ page
+// ================================================================== page
 type Tab = 'guide' | 'keys' | 'webhooks' | 'activity';
 
 export default function TahuraDeveloperPage() {
   usePageTitle('Tahura developer portal');
-  const [pass, setPass] = useState<string | null>(readPass);
-  const [tab, setTab] = useState<Tab>('guide');
-
+  const [pass, setPass] = useState<Pass | null>(readPass);
   const lock = useCallback(() => { sessionStorage.removeItem(PASS_KEY); setPass(null); }, []);
+  const api = useCallback<PortalApi>(async (action, body) => {
+    try { return await invoke(action, body, pass?.pass); } catch (e) { if ((e as Error).message === 'locked') lock(); throw e; }
+  }, [pass, lock]);
 
-  if (!pass) return <Unlock onPass={(p, exp) => { sessionStorage.setItem(PASS_KEY, JSON.stringify({ pass: p, expires_at: exp })); setPass(p); }} />;
+  if (!pass) {
+    return <UnlockScreen onUnlock={async (code) => {
+      const p = await invoke<Pass>('unlock', { code });
+      sessionStorage.setItem(PASS_KEY, JSON.stringify(p));
+      setPass(p);
+    }} />;
+  }
+  return <Portal api={api} openUntil={pass.expires_at} onLock={lock} />;
+}
+
+export function Portal({ api, openUntil, onLock }: { api: PortalApi; openUntil: string; onLock: () => void }) {
+  const [tab, setTab] = useState<Tab>('guide');
+  const [o, setO] = useState<Overview | null>(null);
+  const [history, setHistory] = useState<HistoryRow[]>([]);
+  const [loadErr, setLoadErr] = useState<string | null>(null);
+  const [partnerId, setPartnerId] = useState('');
+
+  const load = useCallback(() => {
+    setLoadErr(null);
+    api<Overview>('overview').then((r) => { setO(r); setPartnerId((p) => (r.partners.some((x) => x.id === p) ? p : r.partners[0]?.id ?? '')); })
+      .catch((e: Error) => setLoadErr(e.message));
+    api<{ history: HistoryRow[] }>('history').then((r) => setHistory(r.history)).catch(() => {});
+  }, [api]);
+  useEffect(load, [load]);
+
+  const partner = o?.partners.find((p) => p.id === partnerId) ?? null;
+  const keys = o && partner ? o.keys.filter((k) => k.partner_id === partner.id) : [];
+  const hooks = o && partner ? o.webhooks.filter((h) => h.partner_id === partner.id) : [];
 
   return (
-    <div className="p-4 md:p-6">
-      <PageHeader icon={Globe2} title="Tahura developer portal" subtitle="The Tahura API for Kivu Ride: the guide, API keys and webhooks."
-        labels={<Label tone="success" icon={Lock}>Unlocked</Label>}
-        actions={<button className="btn-secondary" onClick={lock}><LogOut size={14} /> Lock</button>} />
-      <UnderlineTabs<Tab> value={tab} onChange={setTab} tabs={[
-        { key: 'guide', label: 'API guide', icon: BookOpen },
-        { key: 'keys', label: 'API keys', icon: KeyRound },
-        { key: 'webhooks', label: 'Webhooks', icon: Webhook },
-        { key: 'activity', label: 'Activity', icon: ScrollText },
-      ]} />
-      <div className="mt-4">
-        {tab === 'guide' ? <Guide pass={pass} onLocked={lock} /> : <Manage pass={pass} tab={tab} onLocked={lock} />}
-      </div>
+    <div className="animate-fade-in">
+      <PageHeader icon={Globe2} title="Tahura developer portal"
+        subtitle="Everything a partner needs to build on the Tahura API: the guide, API keys and webhooks."
+        labels={<Label tone="success" icon={ShieldCheck} title="Opening the portal again after this needs the code">Open until {clock(openUntil)}</Label>}
+        actions={<button className="btn-secondary" onClick={onLock}><LogOut size={14} /> Lock</button>} />
+
+      <UnderlineTabs<Tab> value={tab} onChange={setTab}
+        tabs={[
+          { key: 'guide', label: 'API guide', icon: BookOpen },
+          { key: 'keys', label: 'API keys', icon: KeyRound, count: keys.filter((k) => !k.revoked_at).length },
+          { key: 'webhooks', label: 'Webhooks', icon: Webhook, count: hooks.length },
+          { key: 'activity', label: 'Activity', icon: ScrollText },
+        ]}
+        right={tab !== 'guide' && o && o.partners.length > 1 ? (
+          <select className="input !w-auto !h-8 !py-0 text-small" aria-label="Partner" value={partnerId} onChange={(e) => setPartnerId(e.target.value)}>
+            {o.partners.map((p) => <option key={p.id} value={p.id}>{p.name}{p.active ? '' : ' (off)'}</option>)}
+          </select>
+        ) : undefined} />
+
+      {tab === 'guide' ? <Guide api={api} />
+        : !o ? (loadErr
+          ? <div className="card"><EmptyState icon={AlertTriangle} title="Could not reach Tahura" body={loadErr} action={<button className="btn-secondary" onClick={load}><RefreshCw size={14} /> Try again</button>} /></div>
+          : <Loading />)
+          : tab === 'activity' ? <Activity o={o} history={history} onRefresh={load} />
+            : !partner ? <FirstPartner api={api} onDone={(id) => { setPartnerId(id); load(); }} />
+              : tab === 'keys' ? <Keys api={api} partner={partner} keys={keys} onChange={load} />
+                : <Webhooks api={api} partner={partner} hooks={hooks} events={o.events} deliveries={o.deliveries.filter((d) => hooks.some((h) => h.id === d.webhook_id))} onChange={load} />}
     </div>
   );
 }
 
-function Unlock({ onPass }: { onPass: (pass: string, expiresAt: string) => void }) {
+function Loading() {
+  return <div className="card px-4 py-10 text-center text-body text-fg-muted">Loading…</div>;
+}
+
+// ================================================================== unlock
+export function UnlockScreen({ onUnlock }: { onUnlock: (code: string) => Promise<void> }) {
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const submit = async () => {
     if (!code.trim() || busy) return;
     setBusy(true); setErr(null);
-    try {
-      const r = await call<{ pass: string; expires_at: string }>('unlock', { code });
-      onPass(r.pass, r.expires_at);
-    } catch (e) { setErr((e as Error).message); setCode(''); } finally { setBusy(false); }
+    try { await onUnlock(code.trim()); } catch (e) { setErr((e as Error).message); setCode(''); } finally { setBusy(false); }
   };
   return (
-    <div className="p-4 md:p-6 flex justify-center">
-      <div className="card w-full max-w-sm p-6 mt-10 text-center">
-        <span className="mx-auto w-12 h-12 rounded-xl bg-surface-2 border border-line flex items-center justify-center mb-3"><Lock size={20} className="text-fg-muted" /></span>
+    <div className="animate-fade-in flex justify-center pt-6 md:pt-16">
+      <div className="card w-full max-w-[380px] p-6">
+        <span className="w-11 h-11 rounded-xl bg-inset border border-line-muted flex items-center justify-center mb-4"><Lock size={19} className="text-fg-muted" /></span>
         <h1 className="text-h3 font-semibold">Tahura developer portal</h1>
-        <p className="text-small text-fg-muted mt-1 mb-4">Enter the portal code. Administration gives it to the developers who need it.</p>
-        <form onSubmit={(e) => { e.preventDefault(); submit(); }}>
-          <input className="input text-center tracking-widest" type="password" autoComplete="off" autoFocus placeholder="Portal code" value={code} onChange={(e) => setCode(e.target.value)} />
-          {err && <p className="text-caption text-danger mt-2">{err}</p>}
-          <button className="btn-primary w-full mt-3" disabled={busy || !code.trim()}>{busy ? 'Checking…' : 'Open the portal'}</button>
+        <p className="text-body text-fg-muted mt-1">Enter the portal code to open it. Administration gives the code to the developers who need it.</p>
+        <form className="mt-5" onSubmit={(e) => { e.preventDefault(); submit(); }}>
+          <label className="text-small font-medium" htmlFor="portal-code">Portal code</label>
+          <input id="portal-code" className="input mt-1.5" type="password" autoComplete="off" autoFocus value={code} onChange={(e) => setCode(e.target.value)} />
+          {err && <p className="text-small text-danger mt-2 flex items-start gap-1.5"><AlertTriangle size={14} className="mt-0.5 shrink-0" />{err}</p>}
+          <button className="btn-primary w-full mt-4" disabled={busy || !code.trim()}>{busy ? 'Checking…' : 'Open the portal'}</button>
         </form>
-        <p className="text-caption text-fg-muted mt-3">The portal stays open for 8 hours on this tab.</p>
+        <p className="text-caption text-fg-subtle mt-4">It stays open for 8 hours in this tab. Five wrong codes lock it for 15 minutes.</p>
       </div>
     </div>
   );
 }
 
-function Guide({ pass, onLocked }: { pass: string; onLocked: () => void }) {
-  const [md, setMd] = useState<string | null>(null);
-  const [err, setErr] = useState<string | null>(null);
-  useEffect(() => {
-    call<{ markdown: string }>('guide', {}, pass).then((r) => setMd(r.markdown)).catch((e: Error) => (e.message === 'locked' ? onLocked() : setErr(e.message)));
-  }, [pass, onLocked]);
-  if (err) return <EmptyState icon={BookOpen} title="Could not load the guide" body={err} />;
-  if (!md) return <p className="text-small text-fg-muted">Loading the guide…</p>;
+// ================================================================== small parts
+function CopyButton({ text, label = 'Copy', className = '' }: { text: string; label?: string; className?: string }) {
+  const [done, setDone] = useState(false);
   return (
-    <Box padded>
-      <div className="flex justify-end -mb-6"><CopyButton text={md} label="Copy as Markdown" /></div>
-      <Markdown text={md} />
-    </Box>
-  );
-}
-
-function Manage({ pass, tab, onLocked }: { pass: string; tab: Tab; onLocked: () => void }) {
-  const [o, setO] = useState<Overview | null>(null);
-  const [history, setHistory] = useState<HistoryRow[]>([]);
-  const [err, setErr] = useState<string | null>(null);
-  const [busy, setBusy] = useState<string | null>(null);
-  const [secret, setSecret] = useState<{ title: string; secret: string; note: string } | null>(null);
-  const [partnerId, setPartnerId] = useState<string>('');
-
-  const fail = useCallback((e: Error) => (e.message === 'locked' ? onLocked() : setErr(e.message)), [onLocked]);
-  const load = useCallback(() => {
-    setErr(null);
-    call<Overview>('overview', {}, pass).then((r) => { setO(r); setPartnerId((p) => p || r.partners[0]?.id || ''); }).catch(fail);
-    call<{ history: HistoryRow[] }>('history', {}, pass).then((r) => setHistory(r.history)).catch(() => {});
-  }, [pass, fail]);
-  useEffect(load, [load]);
-
-  const act = async <T,>(key: string, action: string, body: Record<string, unknown>, after?: (r: T) => void) => {
-    setBusy(key); setErr(null);
-    try { const r = await call<T>(action, body, pass); after?.(r); load(); } catch (e) { fail(e as Error); } finally { setBusy(null); }
-  };
-
-  if (!o) return err ? <EmptyState icon={Globe2} title="Could not reach Tahura" body={err} action={<button className="btn-secondary" onClick={load}><RefreshCw size={14} /> Try again</button>} /> : <p className="text-small text-fg-muted">Loading…</p>;
-
-  const partner = o.partners.find((p) => p.id === partnerId);
-  const partnerName = (id: string | null) => o.partners.find((p) => p.id === id)?.name ?? '—';
-
-  return (
-    <div className="space-y-4">
-      {err && <div className="card px-4 py-2 text-small text-danger">{err}</div>}
-      {secret && <SecretOnce {...secret} onClose={() => setSecret(null)} />}
-
-      {tab !== 'activity' && (
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-small text-fg-muted">Partner</span>
-          {o.partners.map((p) => (
-            <button key={p.id} className={p.id === partnerId ? 'btn-primary text-caption' : 'btn-secondary text-caption'} onClick={() => setPartnerId(p.id)}>
-              {p.name}{!p.active && ' (off)'}
-            </button>
-          ))}
-          <NewPartner busy={busy === 'partner'} onCreate={(name) => act<{ partner: Partner }>('partner', 'create_partner', { name }, (r) => setPartnerId(r.partner.id))} />
-        </div>
-      )}
-
-      {tab === 'keys' && (partner ? (
-        <Box title={`${partner.name}: API keys`} icon={KeyRound} padded={false} right={
-          <div className="flex gap-2">
-            {(['test', 'live'] as const).map((mode) => (
-              <button key={mode} className={mode === 'live' ? 'btn-primary text-caption' : 'btn-secondary text-caption'} disabled={!!busy}
-                onClick={() => {
-                  const label = window.prompt(`What is this ${mode} key for? (e.g. "Kivu Ride server ${mode === 'test' ? 'staging' : 'production'}")`, '');
-                  if (label === null) return;
-                  act<{ secret: string }>(`key-${mode}`, 'create_key', { partner_id: partner.id, mode, label }, (r) => setSecret({
-                    title: `New ${mode} key for ${partner.name}`, secret: r.secret,
-                    note: mode === 'live' ? 'This key makes real bookings. Put it only in the partner\'s server secrets.' : 'Sandbox key: real listings, test bookings only.',
-                  }));
-                }}>
-                <Plus size={13} /> New {mode} key
-              </button>
-            ))}
-          </div>
-        }>
-          <KeyTable keys={o.keys.filter((k) => k.partner_id === partner.id)} busy={busy}
-            onRevoke={(k) => window.confirm(`Revoke ${k.prefix}…? Anything using it stops working at once.`) && act('revoke-' + k.id, 'revoke_key', { key_id: k.id })} />
-        </Box>
-      ) : <EmptyState icon={KeyRound} title="No partner yet" body="Add Kivu Ride as a partner first, then make its keys." />)}
-
-      {tab === 'webhooks' && (partner ? (
-        <>
-          <Box title={`${partner.name}: webhooks`} icon={Webhook} padded={false}
-            right={<NewWebhook busy={busy === 'hook'} onAdd={(url, mode) => act<{ signing_secret: string }>('hook', 'add_webhook', { partner_id: partner.id, url, mode }, (r) => setSecret({
-              title: 'Webhook signing secret', secret: r.signing_secret, note: `Tahura signs every ${mode} event to ${url} with this secret (the Tahura-Signature header).`,
-            }))} />}>
-            {o.webhooks.filter((h) => h.partner_id === partner.id).length === 0
-              ? <p className="text-small text-fg-muted px-4 py-3">No webhook yet. Add the partner's HTTPS address, once for test and once for live.</p>
-              : (
-                <table className="w-full text-small">
-                  <thead><tr className="text-left text-fg-muted border-b border-line-muted"><th className="px-4 py-2 font-medium">Address</th><th className="px-2 font-medium">Mode</th><th className="px-2 font-medium">Events</th><th className="px-4" /></tr></thead>
-                  <tbody>
-                    {o.webhooks.filter((h) => h.partner_id === partner.id).map((h) => (
-                      <tr key={h.id} className="border-b border-line-muted last:border-0">
-                        <td className="px-4 py-2 font-mono break-all">{h.url}{!h.active && <span className="ml-2"><Label tone="attention">Off</Label></span>}</td>
-                        <td className="px-2"><Label tone={h.mode === 'live' ? 'success' : 'info'}>{h.mode}</Label></td>
-                        <td className="px-2 text-caption text-fg-muted">{h.events.length === o.events.length ? 'All' : h.events.join(', ')}</td>
-                        <td className="px-4 py-2 text-right whitespace-nowrap">
-                          <button className="btn-ghost text-caption" disabled={!!busy} onClick={() => act<{ delivered: boolean; status_code?: number; error?: string }>('test-' + h.id, 'test_webhook', { webhook_id: h.id },
-                            (r) => window.alert(r.delivered ? `Delivered (HTTP ${r.status_code}).` : `Not delivered: ${r.error ?? `HTTP ${r.status_code}`}`))}><Send size={13} /> Send test</button>
-                          <button className="btn-ghost text-caption" disabled={!!busy} onClick={() => act('on-' + h.id, 'set_webhook_active', { webhook_id: h.id, active: !h.active })}>{h.active ? 'Turn off' : 'Turn on'}</button>
-                          <button className="btn-ghost text-caption" disabled={!!busy} onClick={() => window.confirm('Make a new signing secret? The old one stops working at once.') && act<{ signing_secret: string }>('rot-' + h.id, 'rotate_webhook_secret', { webhook_id: h.id },
-                            (r) => setSecret({ title: 'New signing secret', secret: r.signing_secret, note: `For ${h.url}. Update the partner's server now.` }))}><RefreshCw size={13} /> New secret</button>
-                          <button className="btn-ghost text-caption text-danger" disabled={!!busy} onClick={() => window.confirm(`Delete the webhook to ${h.url}?`) && act('del-' + h.id, 'delete_webhook', { webhook_id: h.id })}><Trash2 size={13} /></button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-          </Box>
-          <Box title="Latest deliveries" icon={Send} padded={false} right={<button className="btn-ghost text-caption" disabled={!!busy} onClick={() => act('dispatch', 'dispatch', {})}><RefreshCw size={13} /> Send queued now</button>}>
-            <DeliveryTable rows={o.deliveries.filter((d) => o.webhooks.some((h) => h.id === d.webhook_id && h.partner_id === partner.id))} />
-          </Box>
-        </>
-      ) : <EmptyState icon={Webhook} title="No partner yet" body="Add Kivu Ride as a partner first." />)}
-
-      {tab === 'activity' && (
-        <>
-          <Box title="Latest API calls" icon={ScrollText} padded={false} right={<button className="btn-ghost text-caption" onClick={load}><RefreshCw size={13} /> Refresh</button>}>
-            {o.calls.length === 0 ? <p className="text-small text-fg-muted px-4 py-3">No calls yet.</p> : (
-              <table className="w-full text-small">
-                <thead><tr className="text-left text-fg-muted border-b border-line-muted"><th className="px-4 py-2 font-medium">When</th><th className="px-2 font-medium">Partner</th><th className="px-2 font-medium">Call</th><th className="px-2 font-medium">Result</th><th className="px-4 font-medium text-right">Time</th></tr></thead>
-                <tbody>{o.calls.map((c, i) => (
-                  <tr key={i} className="border-b border-line-muted last:border-0">
-                    <td className="px-4 py-1.5 whitespace-nowrap text-fg-muted">{fmtWhen(c.created_at)}</td>
-                    <td className="px-2">{partnerName(c.partner_id)}{c.mode && <span className="ml-1"><Label tone={c.mode === 'live' ? 'success' : 'info'}>{c.mode}</Label></span>}</td>
-                    <td className="px-2 font-mono">{c.method} {c.path}</td>
-                    <td className="px-2"><Label tone={c.status < 300 ? 'success' : c.status < 500 ? 'attention' : 'danger'}>{c.status}{c.error_code ? ` ${c.error_code}` : ''}</Label></td>
-                    <td className="px-4 text-right text-fg-muted">{c.ms != null ? `${c.ms} ms` : ''}</td>
-                  </tr>
-                ))}</tbody>
-              </table>
-            )}
-          </Box>
-          <Box title="Changes made from this portal" icon={KeyRound} padded={false}>
-            {history.length === 0 ? <p className="text-small text-fg-muted px-4 py-3">Nothing changed yet.</p> : (
-              <ul className="divide-y divide-line-muted">{history.map((h, i) => (
-                <li key={i} className="px-4 py-2 text-small flex gap-3">
-                  <span className="text-fg-muted whitespace-nowrap">{fmtWhen(h.created_at)}</span>
-                  <span className="flex-1">{h.profiles?.full_name ?? 'Someone'}: {h.action.replace(/_/g, ' ')}{h.detail?.mode ? ` (${h.detail.mode})` : ''}{h.detail?.url ? ` ${h.detail.url}` : ''}{h.detail?.label ? ` “${h.detail.label}”` : ''}</span>
-                  {!h.ok && <Label tone="danger">failed</Label>}
-                </li>
-              ))}</ul>
-            )}
-          </Box>
-        </>
-      )}
-    </div>
-  );
-}
-
-function KeyTable({ keys, busy, onRevoke }: { keys: ApiKey[]; busy: string | null; onRevoke: (k: ApiKey) => void }) {
-  if (!keys.length) return <p className="text-small text-fg-muted px-4 py-3">No keys yet. Start with a test key: it books into the sandbox only.</p>;
-  return (
-    <table className="w-full text-small">
-      <thead><tr className="text-left text-fg-muted border-b border-line-muted"><th className="px-4 py-2 font-medium">Key</th><th className="px-2 font-medium">For</th><th className="px-2 font-medium">Made</th><th className="px-2 font-medium">Last used</th><th className="px-4" /></tr></thead>
-      <tbody>{keys.map((k) => (
-        <tr key={k.id} className={`border-b border-line-muted last:border-0 ${k.revoked_at ? 'opacity-50' : ''}`}>
-          <td className="px-4 py-2 whitespace-nowrap"><code className="font-mono">{k.prefix}…</code> <Label tone={k.mode === 'live' ? 'success' : 'info'}>{k.mode}</Label></td>
-          <td className="px-2">{k.label || '—'}</td>
-          <td className="px-2 text-fg-muted">{fmtWhen(k.created_at)}{k.created_by ? ` · ${k.created_by}` : ''}</td>
-          <td className="px-2 text-fg-muted">{k.last_used_at ? fmtWhen(k.last_used_at) : 'Never'}</td>
-          <td className="px-4 text-right">{k.revoked_at ? <Label tone="danger">Revoked</Label>
-            : <button className="btn-ghost text-caption text-danger" disabled={!!busy} onClick={() => onRevoke(k)}>Revoke</button>}</td>
-        </tr>
-      ))}</tbody>
-    </table>
-  );
-}
-
-function DeliveryTable({ rows }: { rows: Delivery[] }) {
-  if (!rows.length) return <p className="text-small text-fg-muted px-4 py-3">No events sent yet.</p>;
-  return (
-    <table className="w-full text-small">
-      <thead><tr className="text-left text-fg-muted border-b border-line-muted"><th className="px-4 py-2 font-medium">When</th><th className="px-2 font-medium">Event</th><th className="px-2 font-medium">Result</th><th className="px-4 font-medium">Tries</th></tr></thead>
-      <tbody>{rows.map((d) => (
-        <tr key={d.id} className="border-b border-line-muted last:border-0">
-          <td className="px-4 py-1.5 text-fg-muted whitespace-nowrap">{fmtWhen(d.created_at)}</td>
-          <td className="px-2 font-mono">{d.event}</td>
-          <td className="px-2"><Label tone={d.status === 'delivered' ? 'success' : d.status === 'failed' ? 'danger' : 'attention'}>{d.status}{d.last_status_code ? ` · HTTP ${d.last_status_code}` : ''}</Label>{d.last_error && d.status !== 'delivered' && <span className="ml-2 text-caption text-fg-muted">{d.last_error}</span>}</td>
-          <td className="px-4">{d.attempts}</td>
-        </tr>
-      ))}</tbody>
-    </table>
-  );
-}
-
-function NewPartner({ busy, onCreate }: { busy: boolean; onCreate: (name: string) => void }) {
-  return (
-    <button className="btn-ghost text-caption" disabled={busy} onClick={() => { const n = window.prompt('Partner name (e.g. Kivu Ride)'); if (n?.trim()) onCreate(n.trim()); }}>
-      <Plus size={13} /> Add partner
+    <button type="button" className={`inline-flex items-center gap-1.5 h-7 px-2 rounded-md text-small text-fg-muted hover:text-fg hover:bg-hover transition-colors ${className}`}
+      onClick={() => { navigator.clipboard.writeText(text); setDone(true); setTimeout(() => setDone(false), 1500); }}>
+      {done ? <Check size={13} className="text-success" /> : <Copy size={13} />}{done ? 'Copied' : label}
     </button>
   );
 }
 
-function NewWebhook({ busy, onAdd }: { busy: boolean; onAdd: (url: string, mode: 'test' | 'live') => void }) {
-  const [open, setOpen] = useState(false);
-  const [url, setUrl] = useState('');
-  const [mode, setMode] = useState<'test' | 'live'>('test');
-  if (!open) return <button className="btn-secondary text-caption" onClick={() => setOpen(true)}><Plus size={13} /> Add webhook</button>;
+/** A small text button; `tone="danger"` for destructive ones. */
+function SmallButton({ children, onClick, disabled, tone, title }: { children: ReactNode; onClick: () => void; disabled?: boolean; tone?: 'danger'; title?: string }) {
   return (
-    <form className="flex items-center gap-2" onSubmit={(e) => { e.preventDefault(); if (/^https:\/\//.test(url)) { onAdd(url.trim(), mode); setOpen(false); setUrl(''); } }}>
-      <input className="input text-small h-8 w-64" placeholder="https://…/tahura/webhooks" value={url} onChange={(e) => setUrl(e.target.value)} autoFocus />
-      <select className="input text-small h-8 w-24" value={mode} onChange={(e) => setMode(e.target.value as 'test' | 'live')}><option value="test">test</option><option value="live">live</option></select>
-      <button className="btn-primary text-caption" disabled={busy || !/^https:\/\//.test(url)}>Add</button>
-      <button type="button" className="btn-ghost text-caption" onClick={() => setOpen(false)}>Cancel</button>
-    </form>
+    <button type="button" title={title} disabled={disabled} onClick={onClick}
+      className={`inline-flex items-center gap-1.5 h-7 px-2 rounded-md text-small transition-colors disabled:opacity-50 ${tone === 'danger' ? 'text-danger hover:bg-danger/10' : 'text-fg-muted hover:text-fg hover:bg-hover'}`}>
+      {children}
+    </button>
+  );
+}
+
+/** Asks "are you sure?" in place, instead of a browser pop-up. */
+function ConfirmButton({ children, question, yes, onConfirm, disabled }: { children: ReactNode; question: string; yes: string; onConfirm: () => void; disabled?: boolean }) {
+  const [asking, setAsking] = useState(false);
+  if (!asking) return <SmallButton tone="danger" disabled={disabled} onClick={() => setAsking(true)}>{children}</SmallButton>;
+  return (
+    <span className="inline-flex items-center gap-1 text-small">
+      <span className="text-fg-muted mr-1">{question}</span>
+      <button type="button" className="h-7 px-2 rounded-md bg-danger text-white font-medium hover:brightness-110" onClick={() => { setAsking(false); onConfirm(); }}>{yes}</button>
+      <SmallButton onClick={() => setAsking(false)}>Cancel</SmallButton>
+    </span>
+  );
+}
+
+function ModePicker({ value, onChange }: { value: Mode; onChange: (m: Mode) => void }) {
+  return (
+    <div className="inline-flex p-0.5 rounded-[10px] bg-inset border border-line" role="radiogroup" aria-label="Mode">
+      {(['test', 'live'] as const).map((m) => (
+        <button key={m} type="button" role="radio" aria-checked={value === m} onClick={() => onChange(m)}
+          className={`h-7 px-3 rounded-lg text-small font-medium transition-colors ${value === m ? 'bg-surface-2 dark:bg-hover text-fg shadow-raised ring-1 ring-line' : 'text-fg-muted hover:text-fg'}`}>
+          {m === 'test' ? 'Test' : 'Live'}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function ErrorLine({ text }: { text: string | null }) {
+  if (!text) return null;
+  return <p className="text-small text-danger flex items-start gap-1.5 px-4 py-2 border-b border-line-muted bg-danger/5"><AlertTriangle size={14} className="mt-0.5 shrink-0" />{text}</p>;
+}
+
+function SecretOnce({ title, secret, note, onClose }: { title: string; secret: string; note: string; onClose: () => void }) {
+  const [saved, setSaved] = useState(false);
+  return (
+    <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" role="dialog" aria-modal aria-labelledby="secret-title">
+      <div className="card w-full max-w-[520px] p-5 animate-fade-in">
+        <div className="flex items-start gap-3">
+          <span className="w-9 h-9 rounded-lg bg-inset border border-line-muted flex items-center justify-center shrink-0"><KeyRound size={16} className="text-fg-muted" /></span>
+          <div className="min-w-0">
+            <h2 id="secret-title" className="text-h3 font-semibold leading-tight">{title}</h2>
+            <p className="text-body text-fg-muted mt-1">{note}</p>
+          </div>
+        </div>
+        <div className="mt-4 flex items-center gap-2 bg-inset border border-line rounded-[10px] pl-3 pr-1 py-1">
+          <code className="font-mono text-small break-all flex-1 select-all py-1">{secret}</code>
+          <CopyButton text={secret} />
+        </div>
+        <p className="mt-3 text-small text-attention flex items-start gap-1.5"><AlertTriangle size={14} className="mt-0.5 shrink-0" />This is the only time it is shown. Kivu Daily does not keep it.</p>
+        <label className="mt-4 flex items-center gap-2 text-body cursor-pointer select-none">
+          <input type="checkbox" checked={saved} onChange={(e) => setSaved(e.target.checked)} className="accent-accent w-4 h-4" />
+          I have copied it somewhere safe
+        </label>
+        <div className="flex justify-end mt-4"><button className="btn-primary" disabled={!saved} onClick={onClose}>Done</button></div>
+      </div>
+    </div>
+  );
+}
+
+// ================================================================== guide
+interface Heading { id: string; text: string }
+const slug = (t: string) => t.toLowerCase().replace(/`/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+function inline(text: string): ReactNode[] {
+  return text.split(/(`[^`]+`|\*\*[^*]+\*\*)/g).map((part, i) =>
+    part.length > 2 && part.startsWith('`') && part.endsWith('`') ? <code key={i} className={`px-1 py-px rounded bg-inset border border-line-muted font-mono text-[0.86em] ${part.length < 40 ? 'whitespace-nowrap' : 'break-words'}`}>{part.slice(1, -1)}</code>
+      : part.length > 4 && part.startsWith('**') && part.endsWith('**') ? <strong key={i} className="font-semibold">{part.slice(2, -2)}</strong>
+        : <Fragment key={i}>{part}</Fragment>);
+}
+
+function CodeBlock({ code }: { code: string }) {
+  return (
+    <div className="my-3 rounded-[10px] border border-line-muted bg-inset overflow-hidden">
+      <div className="flex justify-end px-1 pt-1 -mb-1"><CopyButton text={code} /></div>
+      <pre className="px-3.5 pb-3 overflow-x-auto text-small font-mono leading-relaxed text-fg">{code}</pre>
+    </div>
+  );
+}
+
+function parseGuide(text: string): { blocks: ReactNode[]; headings: Heading[] } {
+  const blocks: ReactNode[] = [];
+  const headings: Heading[] = [];
+  const lines = text.replace(/\r\n/g, '\n').split('\n');
+  let i = 0;
+  const key = () => blocks.length;
+  while (i < lines.length) {
+    const line = lines[i];
+    if (line.startsWith('```')) {
+      const code: string[] = [];
+      i++;
+      while (i < lines.length && !lines[i].startsWith('```')) code.push(lines[i++]);
+      i++;
+      blocks.push(<CodeBlock key={key()} code={code.join('\n')} />);
+    } else if (/^#{1,3} /.test(line)) {
+      const level = line.indexOf(' ');
+      const t = line.slice(level + 1);
+      const id = slug(t);
+      if (level === 1) blocks.push(<h1 key={key()} className="text-h2 font-semibold leading-tight mb-2">{inline(t)}</h1>);
+      else if (level === 2) {
+        headings.push({ id, text: t.replace(/`/g, '').replace(/^\d+\.\s*/, '') });
+        blocks.push(<h2 key={key()} id={id} className="text-h3 font-semibold mt-9 mb-3 pt-6 border-t border-line-muted scroll-mt-20 first:mt-0">{inline(t)}</h2>);
+      } else blocks.push(<h3 key={key()} id={id} className="text-ui font-semibold mt-6 mb-2 scroll-mt-20">{inline(t)}</h3>);
+      i++;
+    } else if (line.startsWith('|')) {
+      const rows: string[][] = [];
+      while (i < lines.length && lines[i].startsWith('|')) {
+        if (!/^\|[\s:|-]+\|$/.test(lines[i])) rows.push(lines[i].slice(1, -1).split('|').map((c) => c.trim()));
+        i++;
+      }
+      blocks.push(
+        <div key={key()} className="my-4 overflow-x-auto rounded-[10px] border border-line-muted">
+          <table className="w-full text-small">
+            <thead className="bg-inset text-left text-fg-muted"><tr>{rows[0].map((c, k) => <th key={k} className="px-3 py-2 font-medium">{inline(c)}</th>)}</tr></thead>
+            <tbody className="divide-y divide-line-muted">{rows.slice(1).map((r, k) => <tr key={k}>{r.map((c, m) => <td key={m} className="px-3 py-2 align-top">{inline(c)}</td>)}</tr>)}</tbody>
+          </table>
+        </div>,
+      );
+    } else if (/^(- |\d+\. )/.test(line)) {
+      const ordered = /^\d+\. /.test(line);
+      const items: string[] = [];
+      while (i < lines.length && /^(- |\d+\. )/.test(lines[i])) items.push(lines[i++].replace(/^(- |\d+\. )/, ''));
+      const List = ordered ? 'ol' : 'ul';
+      blocks.push(<List key={key()} className={`${ordered ? 'list-decimal' : 'list-disc'} pl-5 my-3 space-y-1.5 marker:text-fg-subtle`}>{items.map((t, k) => <li key={k} className="pl-1">{inline(t)}</li>)}</List>);
+    } else if (line.trim() === '---' || !line.trim()) {
+      i++;
+    } else {
+      const para: string[] = [];
+      while (i < lines.length && lines[i].trim() && !/^(#|```|\||- |\d+\. |---)/.test(lines[i])) para.push(lines[i++]);
+      blocks.push(<p key={key()} className="my-3 leading-relaxed text-fg">{inline(para.join(' '))}</p>);
+    }
+  }
+  return { blocks, headings };
+}
+
+export function GuideView({ markdown }: { markdown: string }) {
+  const { blocks, headings } = useMemo(() => parseGuide(markdown), [markdown]);
+  const [active, setActive] = useState(headings[0]?.id ?? '');
+  const body = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const els = headings.map((h) => document.getElementById(h.id)).filter(Boolean) as HTMLElement[];
+    if (!els.length) return;
+    const io = new IntersectionObserver((entries) => {
+      const top = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+      if (top) setActive(top.target.id);
+    }, { rootMargin: '0px 0px -70% 0px' });
+    els.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, [headings]);
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-[220px_minmax(0,1fr)] items-start">
+      <nav className="hidden lg:block sticky top-4" aria-label="Guide sections">
+        <p className="section-title mb-2 px-2">On this page</p>
+        <ul className="space-y-0.5">
+          {headings.map((h) => (
+            <li key={h.id}>
+              <a href={`#${h.id}`} onClick={(e) => { e.preventDefault(); document.getElementById(h.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); setActive(h.id); }}
+                className={`block px-2 py-1.5 rounded-md text-small leading-snug transition-colors ${active === h.id ? 'bg-hover text-fg font-medium' : 'text-fg-muted hover:text-fg hover:bg-hover'}`}>
+                {h.text}
+              </a>
+            </li>
+          ))}
+        </ul>
+        <div className="mt-3 pt-3 border-t border-line-muted px-1"><CopyButton text={markdown} label="Copy the guide (Markdown)" /></div>
+      </nav>
+      <article ref={body} className="card px-5 py-6 md:px-8 md:py-8 min-w-0">
+        <div className="max-w-[720px] text-body">{blocks}</div>
+      </article>
+    </div>
+  );
+}
+
+function Guide({ api }: { api: PortalApi }) {
+  const [md, setMd] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => { api<{ markdown: string }>('guide').then((r) => setMd(r.markdown)).catch((e: Error) => setErr(e.message)); }, [api]);
+  if (err) return <div className="card"><EmptyState icon={BookOpen} title="Could not load the guide" body={err} /></div>;
+  if (!md) return <Loading />;
+  return <GuideView markdown={md} />;
+}
+
+// ================================================================== first partner
+function FirstPartner({ api, onDone }: { api: PortalApi; onDone: (id: string) => void }) {
+  const [name, setName] = useState('Kivu Ride');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const add = async () => {
+    setBusy(true); setErr(null);
+    try { const r = await api<{ partner: Partner }>('create_partner', { name: name.trim() }); onDone(r.partner.id); } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
+  };
+  return (
+    <div className="card max-w-[520px] p-6">
+      <span className="w-10 h-10 rounded-lg bg-inset border border-line-muted flex items-center justify-center mb-3"><Handshake size={18} className="text-fg-muted" /></span>
+      <h2 className="text-h3 font-semibold">Add the first partner</h2>
+      <p className="text-body text-fg-muted mt-1">A partner is a company that builds on the Tahura API. Its keys, webhooks and bookings belong to it.</p>
+      <form className="mt-4 flex gap-2" onSubmit={(e) => { e.preventDefault(); if (name.trim()) add(); }}>
+        <input className="input" aria-label="Partner name" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} />
+        <button className="btn-primary shrink-0" disabled={busy || !name.trim()}><Plus size={14} /> Add partner</button>
+      </form>
+      {err && <p className="text-small text-danger mt-2">{err}</p>}
+    </div>
+  );
+}
+
+// ================================================================== keys
+function Keys({ api, partner, keys, onChange }: { api: PortalApi; partner: Partner; keys: ApiKey[]; onChange: () => void }) {
+  const [adding, setAdding] = useState(false);
+  const [mode, setMode] = useState<Mode>('test');
+  const [label, setLabel] = useState('');
+  const [busy, setBusy] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [secret, setSecret] = useState<{ title: string; secret: string; note: string } | null>(null);
+  const [showRevoked, setShowRevoked] = useState(false);
+  const active = keys.filter((k) => !k.revoked_at);
+  const revoked = keys.filter((k) => k.revoked_at);
+
+  const run = async (id: string, f: () => Promise<void>) => {
+    setBusy(id); setErr(null);
+    try { await f(); onChange(); } catch (e) { setErr((e as Error).message); } finally { setBusy(null); }
+  };
+  const create = () => run('create', async () => {
+    const r = await api<{ secret: string }>('create_key', { partner_id: partner.id, mode, label: label.trim() });
+    setSecret({
+      title: `New ${mode} key for ${partner.name}`, secret: r.secret,
+      note: mode === 'live' ? 'This key makes real bookings. Put it only in the partner\'s server secrets, never in an app.' : 'A sandbox key: real listings and prices, test bookings only.',
+    });
+    setAdding(false); setLabel(''); setMode('test');
+  });
+
+  return (
+    <div className="space-y-4">
+      {secret && <SecretOnce {...secret} onClose={() => setSecret(null)} />}
+      <Box title={`${partner.name} · API keys`} icon={KeyRound} padded={false}
+        right={!adding && <button className="btn-primary" onClick={() => setAdding(true)}><Plus size={14} /> New key</button>}>
+        <ErrorLine text={err} />
+        {adding && (
+          <form className="flex flex-wrap items-end gap-3 px-4 py-3 border-b border-line-muted" onSubmit={(e) => { e.preventDefault(); create(); }}>
+            <div className="flex-1 min-w-[220px]">
+              <label className="text-small font-medium" htmlFor="key-label">What is it for?</label>
+              <input id="key-label" className="input mt-1" autoFocus maxLength={80} placeholder={mode === 'test' ? 'Kivu Ride server, staging' : 'Kivu Ride server, production'} value={label} onChange={(e) => setLabel(e.target.value)} />
+            </div>
+            <div>
+              <span className="text-small font-medium block mb-1">Mode</span>
+              <ModePicker value={mode} onChange={setMode} />
+            </div>
+            <div className="flex gap-2">
+              <button className="btn-primary" disabled={busy === 'create'}>{busy === 'create' ? 'Making…' : `Make ${mode} key`}</button>
+              <button type="button" className="btn-secondary" onClick={() => setAdding(false)}>Cancel</button>
+            </div>
+            {mode === 'live' && <p className="basis-full text-small text-attention flex items-center gap-1.5"><AlertTriangle size={14} />A live key makes real bookings that hosts see and Tahura pays out. Make one only after the partner has finished testing.</p>}
+          </form>
+        )}
+        {active.length === 0 && !adding ? (
+          <EmptyState icon={KeyRound} title="No keys yet" body="Start with a test key: it books into the sandbox only, so nothing reaches a host." />
+        ) : active.length > 0 && (
+          <div className="overflow-x-auto">
+            <table className="w-full text-small">
+              <thead className="text-caption text-fg-muted text-left border-b border-line-muted">
+                <tr><th className="px-4 py-2 font-medium">Key</th><th className="px-3 py-2 font-medium">For</th><th className="px-3 py-2 font-medium">Made</th><th className="px-3 py-2 font-medium">Last used</th><th className="px-4 py-2" /></tr>
+              </thead>
+              <tbody className="divide-y divide-line-muted">
+                {active.map((k) => (
+                  <tr key={k.id}>
+                    <td className="px-4 py-2.5 whitespace-nowrap"><span className="inline-flex items-center gap-2"><code className="font-mono">{k.prefix}…</code><Label tone={modeTone(k.mode)}>{k.mode}</Label></span></td>
+                    <td className="px-3 py-2.5">{k.label || <span className="text-fg-subtle">—</span>}</td>
+                    <td className="px-3 py-2.5 whitespace-nowrap">{fmtWhen(k.created_at)}{k.created_by && <span className="block text-caption text-fg-muted">{k.created_by}</span>}</td>
+                    <td className="px-3 py-2.5 whitespace-nowrap">{k.last_used_at ? fmtWhen(k.last_used_at) : <span className="text-fg-subtle">Never</span>}</td>
+                    <td className="px-4 py-2.5 text-right whitespace-nowrap">
+                      <ConfirmButton question="Stop it working now?" yes="Revoke" disabled={!!busy} onConfirm={() => run(k.id, () => api('revoke_key', { key_id: k.id }))}><Trash2 size={13} /> Revoke</ConfirmButton>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        {revoked.length > 0 && (
+          <div className="border-t border-line-muted">
+            <button type="button" className="w-full text-left px-4 py-2 text-small text-fg-muted hover:text-fg hover:bg-hover" onClick={() => setShowRevoked((v) => !v)}>
+              {showRevoked ? 'Hide' : 'Show'} {revoked.length} revoked key{revoked.length > 1 ? 's' : ''}
+            </button>
+            {showRevoked && (
+              <ul className="divide-y divide-line-muted border-t border-line-muted">
+                {revoked.map((k) => (
+                  <li key={k.id} className="px-4 py-2 text-small text-fg-muted flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <code className="font-mono line-through">{k.prefix}…</code><Label tone="neutral">{k.mode}</Label>
+                    <span>{k.label}</span><span className="ml-auto">revoked {fmtWhen(k.revoked_at!)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+      </Box>
+      <div className="grid gap-3 md:grid-cols-2">
+        <Hint icon={FlaskConical} title="Test keys (tah_test_…)" body="Real listings and prices, but bookings go into a sandbox. Nothing reaches a host, an attraction or a payout." />
+        <Hint icon={Radio} title="Live keys (tah_live_…)" body="Real bookings. Give one only after the partner passes the checklist at the end of the guide. Revoke a key at once if it leaks." />
+      </div>
+    </div>
+  );
+}
+
+function Hint({ icon: Icon, title, body }: { icon: typeof KeyRound; title: string; body: string }) {
+  return (
+    <div className="card-muted px-4 py-3 flex gap-3">
+      <Icon size={16} className="text-fg-muted mt-0.5 shrink-0" />
+      <div><p className="text-body font-medium">{title}</p><p className="text-small text-fg-muted mt-0.5">{body}</p></div>
+    </div>
+  );
+}
+
+// ================================================================== webhooks
+function Webhooks({ api, partner, hooks, events, deliveries, onChange }: { api: PortalApi; partner: Partner; hooks: Hook[]; events: string[]; deliveries: Delivery[]; onChange: () => void }) {
+  const [adding, setAdding] = useState(false);
+  const [url, setUrl] = useState('');
+  const [mode, setMode] = useState<Mode>('test');
+  const [busy, setBusy] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [secret, setSecret] = useState<{ title: string; secret: string; note: string } | null>(null);
+  const [tested, setTested] = useState<Record<string, { ok: boolean; text: string }>>({});
+  const urlOk = /^https:\/\/[^\s/]+\.[^\s]+$/.test(url.trim());
+
+  const run = async (id: string, f: () => Promise<void>, refresh = true) => {
+    setBusy(id); setErr(null);
+    try { await f(); if (refresh) onChange(); } catch (e) { setErr((e as Error).message); } finally { setBusy(null); }
+  };
+  const add = () => run('add', async () => {
+    const r = await api<{ signing_secret: string }>('add_webhook', { partner_id: partner.id, url: url.trim(), mode });
+    setSecret({ title: 'Webhook signing secret', secret: r.signing_secret, note: `Tahura signs every ${mode} event it sends to ${url.trim()} with this secret, in the Tahura-Signature header.` });
+    setAdding(false); setUrl(''); setMode('test');
+  });
+  const test = (h: Hook) => run(h.id, async () => {
+    const r = await api<{ delivered: boolean; status_code?: number; error?: string }>('test_webhook', { webhook_id: h.id });
+    setTested((t) => ({ ...t, [h.id]: { ok: r.delivered, text: r.delivered ? `Test event delivered (HTTP ${r.status_code})` : `Not delivered: ${r.error ?? `HTTP ${r.status_code}`}` } }));
+  }, false);
+
+  return (
+    <div className="space-y-4">
+      {secret && <SecretOnce {...secret} onClose={() => setSecret(null)} />}
+      <Box title={`${partner.name} · webhooks`} icon={Webhook} padded={false}
+        right={!adding && <button className="btn-primary" onClick={() => setAdding(true)}><Plus size={14} /> Add webhook</button>}>
+        <ErrorLine text={err} />
+        {adding && (
+          <form className="flex flex-wrap items-end gap-3 px-4 py-3 border-b border-line-muted" onSubmit={(e) => { e.preventDefault(); if (urlOk) add(); }}>
+            <div className="flex-1 min-w-[260px]">
+              <label className="text-small font-medium" htmlFor="hook-url">The partner's HTTPS address</label>
+              <input id="hook-url" className="input mt-1 font-mono text-small" autoFocus placeholder="https://api.kivuride.com/tahura/webhooks" value={url} onChange={(e) => setUrl(e.target.value)} />
+            </div>
+            <div>
+              <span className="text-small font-medium block mb-1">Mode</span>
+              <ModePicker value={mode} onChange={setMode} />
+            </div>
+            <div className="flex gap-2">
+              <button className="btn-primary" disabled={!urlOk || busy === 'add'}>{busy === 'add' ? 'Adding…' : 'Add'}</button>
+              <button type="button" className="btn-secondary" onClick={() => setAdding(false)}>Cancel</button>
+            </div>
+          </form>
+        )}
+        {hooks.length === 0 && !adding ? (
+          <EmptyState icon={Webhook} title="No webhooks yet" body="Add the partner's HTTPS address so Tahura can tell it when a booking is paid, changed, cancelled or expires. Add one for test and one for live." />
+        ) : (
+          <ul className="divide-y divide-line-muted">
+            {hooks.map((h) => (
+              <li key={h.id} className="px-4 py-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Label tone={modeTone(h.mode)}>{h.mode}</Label>
+                  {!h.active && <Label tone="attention">Off</Label>}
+                  <code className="font-mono text-small break-all flex-1 min-w-[200px]">{h.url}</code>
+                </div>
+                <p className="text-caption text-fg-muted mt-1">
+                  {h.events.length >= events.length ? 'All booking events' : h.events.join(', ')} · added {fmtWhen(h.created_at)}
+                </p>
+                <div className="flex flex-wrap items-center gap-1 mt-2 -ml-2">
+                  <SmallButton disabled={!!busy} onClick={() => test(h)}><Send size={13} /> {busy === h.id ? 'Sending…' : 'Send test'}</SmallButton>
+                  <SmallButton disabled={!!busy} onClick={() => run(h.id, () => api('set_webhook_active', { webhook_id: h.id, active: !h.active }))}>{h.active ? 'Turn off' : 'Turn on'}</SmallButton>
+                  <ConfirmButton question="The old secret stops working." yes="New secret" disabled={!!busy}
+                    onConfirm={() => run(h.id, async () => {
+                      const r = await api<{ signing_secret: string }>('rotate_webhook_secret', { webhook_id: h.id });
+                      setSecret({ title: 'New signing secret', secret: r.signing_secret, note: `For ${h.url}. Update the partner's server now.` });
+                    })}><RefreshCw size={13} /> New secret</ConfirmButton>
+                  <ConfirmButton question="Delete this webhook?" yes="Delete" disabled={!!busy} onConfirm={() => run(h.id, () => api('delete_webhook', { webhook_id: h.id }))}><Trash2 size={13} /> Delete</ConfirmButton>
+                </div>
+                {tested[h.id] && (
+                  <p className={`mt-2 text-small flex items-center gap-1.5 ${tested[h.id].ok ? 'text-success' : 'text-danger'}`}>
+                    {tested[h.id].ok ? <Check size={14} /> : <X size={14} />}{tested[h.id].text}
+                  </p>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </Box>
+
+      <Box title="Latest deliveries" icon={Send} padded={false}
+        right={<SmallButton disabled={!!busy} onClick={() => run('dispatch', () => api('dispatch'))}><RefreshCw size={13} /> Send queued now</SmallButton>}>
+        {deliveries.length === 0 ? <p className="text-body text-fg-muted px-4 py-6 text-center">No events sent yet.</p> : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-small">
+              <thead className="text-caption text-fg-muted text-left border-b border-line-muted">
+                <tr><th className="px-4 py-2 font-medium">When</th><th className="px-3 py-2 font-medium">Event</th><th className="px-3 py-2 font-medium">Result</th><th className="px-4 py-2 font-medium text-right">Tries</th></tr>
+              </thead>
+              <tbody className="divide-y divide-line-muted">
+                {deliveries.map((d) => (
+                  <tr key={d.id}>
+                    <td className="px-4 py-2 whitespace-nowrap text-fg-muted">{fmtWhen(d.created_at)}</td>
+                    <td className="px-3 py-2"><code className="font-mono">{d.event}</code></td>
+                    <td className="px-3 py-2">
+                      <Label tone={d.status === 'delivered' ? 'success' : d.status === 'failed' ? 'danger' : 'attention'}>{d.status === 'pending' ? 'retrying' : d.status}{d.last_status_code ? ` · ${d.last_status_code}` : ''}</Label>
+                      {d.last_error && d.status !== 'delivered' && <span className="block text-caption text-fg-muted mt-0.5">{d.last_error}</span>}
+                    </td>
+                    <td className="px-4 py-2 text-right tabular-nums">{d.attempts}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Box>
+    </div>
+  );
+}
+
+// ================================================================== activity
+function Activity({ o, history, onRefresh }: { o: Overview; history: HistoryRow[]; onRefresh: () => void }) {
+  const partnerName = (id: string | null) => o.partners.find((p) => p.id === id)?.name ?? '—';
+  return (
+    <div className="space-y-4">
+      <Box title="Latest API calls" icon={ScrollText} padded={false} right={<SmallButton onClick={onRefresh}><RefreshCw size={13} /> Refresh</SmallButton>}>
+        {o.calls.length === 0 ? <p className="text-body text-fg-muted px-4 py-6 text-center">No calls yet. They show here as soon as a partner uses a key.</p> : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-small">
+              <thead className="text-caption text-fg-muted text-left border-b border-line-muted">
+                <tr><th className="px-4 py-2 font-medium">When</th><th className="px-3 py-2 font-medium">Partner</th><th className="px-3 py-2 font-medium">Call</th><th className="px-3 py-2 font-medium">Result</th><th className="px-4 py-2 font-medium text-right">Time</th></tr>
+              </thead>
+              <tbody className="divide-y divide-line-muted">
+                {o.calls.map((c, i) => (
+                  <tr key={i}>
+                    <td className="px-4 py-2 whitespace-nowrap text-fg-muted">{fmtWhen(c.created_at)}</td>
+                    <td className="px-3 py-2 whitespace-nowrap"><span className="inline-flex items-center gap-1.5">{partnerName(c.partner_id)}{c.mode && <Label tone={modeTone(c.mode)}>{c.mode}</Label>}</span></td>
+                    <td className="px-3 py-2"><code className="font-mono"><span className="text-fg-muted">{c.method}</span> {c.path}</code></td>
+                    <td className="px-3 py-2 whitespace-nowrap"><Label tone={c.status < 300 ? 'success' : c.status < 500 ? 'attention' : 'danger'}>{c.status}{c.error_code ? ` · ${c.error_code}` : ''}</Label></td>
+                    <td className="px-4 py-2 text-right tabular-nums text-fg-muted">{c.ms != null ? `${c.ms} ms` : ''}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Box>
+      <Box title="Changes made here" icon={ShieldCheck} padded={false}>
+        {history.length === 0 ? <p className="text-body text-fg-muted px-4 py-6 text-center">Nothing changed yet.</p> : (
+          <ul className="divide-y divide-line-muted">
+            {history.map((h, i) => (
+              <li key={i} className="px-4 py-2.5 text-small flex items-start gap-3">
+                <span className="text-fg-muted whitespace-nowrap w-28 shrink-0">{fmtWhen(h.created_at)}</span>
+                <span className="flex-1 min-w-0">
+                  <span className="font-medium">{h.profiles?.full_name ?? 'Someone'}</span> {ACTION_WORDS[h.action] ?? h.action.replace(/_/g, ' ')}
+                  {h.detail?.mode ? <> · <Label tone={modeTone(String(h.detail.mode))}>{String(h.detail.mode)}</Label></> : null}
+                  {h.detail?.label ? <span className="text-fg-muted"> “{String(h.detail.label)}”</span> : null}
+                  {h.detail?.url ? <code className="block font-mono text-caption text-fg-muted truncate mt-0.5">{String(h.detail.url)}</code> : null}
+                </span>
+                {!h.ok && <Label tone="danger">failed</Label>}
+              </li>
+            ))}
+          </ul>
+        )}
+      </Box>
+    </div>
   );
 }
