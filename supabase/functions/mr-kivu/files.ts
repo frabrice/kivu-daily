@@ -8,9 +8,10 @@
 // - Rows are always read with the asker's own sign-in (ctx.db carries their
 //   token), so the database's row rules decide what comes back.
 // - On top of that, driver money (payments, fines, balances, rates, pay
-//   models, and fares too in a file) never goes in a file for someone who
-//   can't see driver money (recovery_staff() is false, e.g. the Call
-//   Center): those columns are dropped and money-only data is refused.
+//   models) never goes in a file for someone who can't see driver money
+//   (driver_money_viewer() is false, e.g. Marketing): those columns are
+//   dropped and money-only data is refused. Trip fares are not driver
+//   money: everyone who sees trips sees their fares (18 Dec 2026).
 // - Mr. Kivu asks before making a file when the format or the period is
 //   missing; he never guesses them.
 
@@ -46,7 +47,7 @@ export const DATASETS: Dataset[] = [
     columns: [
       C("at", "Date & time", { kind: "datetime", width: 16 }), C("status", "Status", { width: 11 }), C("from", "From", { width: 28 }), C("to", "To", { width: 28 }),
       C("driver", "Driver", { width: 20 }), C("car", "Car", { width: 11 }), C("rider", "Rider", { width: 10 }),
-      C("fare", "Fare (RWF)", { money: true, sum: true, kind: "number", width: 11 }), C("paid_by", "Paid by", { width: 10 }),
+      C("fare", "Fare (RWF)", { sum: true, kind: "number", width: 11 }), C("paid_by", "Paid by", { width: 10 }),
     ],
   },
   {
@@ -162,7 +163,7 @@ export function planFile(input: Json, money: boolean, today: string): PlanResult
   const d = BY_KEY.get(String(input?.dataset ?? ""));
   if (!d) return { error: `There is no data called "${input?.dataset}". Choose one of: ${DATASETS.map((x) => x.key).join(", ")}.` };
   if (d.moneyOnly && !money) {
-    return { error: `${d.label} are driver money, which this person cannot see (only Recovery, Fleet, Finance, IT and Administration can). Say it is administrative and handled by Recovery and Administration; make no file.` };
+    return { error: `${d.label} are driver money, which this person cannot see (only Recovery, Fleet, Finance, IT, the Call Center and Administration can). Say it is administrative and handled by Recovery and Administration; make no file.` };
   }
   const format = input?.format === "pdf" || input?.format === "xlsx" ? input.format as Format : null;
   const missing: string[] = [];

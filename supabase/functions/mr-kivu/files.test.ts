@@ -124,18 +124,18 @@ test("without driver money, no money column is planned in any dataset", () => {
   }
 });
 
-test("trips without driver money leave the fare out and say so", () => {
+test("trip fares are not driver money: everyone who sees trips gets the fare", () => {
   const p = planOf({ dataset: "trips", format: "pdf", from: "2026-12-14", to: "2026-12-17" }, false);
-  assert.ok(!p.columns.some((c) => c.key === "fare"));
-  assert.deepEqual(p.leftOut, ["Fare (RWF)"]);
+  assert.ok(p.columns.some((c) => c.key === "fare"));
+  assert.deepEqual(p.leftOut, []);
   const withMoney = planOf({ dataset: "trips", format: "pdf", from: "2026-12-14", to: "2026-12-17" }, true);
   assert.ok(withMoney.columns.some((c) => c.key === "fare"));
 });
 
 test("asking for a money column by name doesn't get it in", () => {
-  const p = planOf({ dataset: "trips", format: "xlsx", from: "2026-12-14", to: "2026-12-17", columns: ["at", "fare", "driver"] }, false);
-  assert.deepEqual(p.columns.map((c) => c.key), ["at", "driver"]);
-  assert.deepEqual(p.leftOut, ["Fare (RWF)"]);
+  const p = planOf({ dataset: "drivers", format: "xlsx", columns: ["name", "pay_model"] }, false);
+  assert.deepEqual(p.columns.map((c) => c.key), ["name"]);
+  assert.deepEqual(p.leftOut, ["Pay model"]);
   const only = planFile({ dataset: "drivers", format: "pdf", columns: ["pay_model"] }, false, TODAY);
   assert.ok("error" in only);
 });
@@ -171,10 +171,10 @@ test("a forged plan for money-only data still reads nothing without driver money
 });
 
 test("only planned columns reach the file, even if a row carries more", async () => {
-  const p = planOf({ dataset: "trips", format: "pdf", from: "2026-12-14", to: "2026-12-17" }, false);
+  const p = planOf({ dataset: "trips", format: "pdf", from: "2026-12-14", to: "2026-12-17", columns: ["at", "driver"] }, false);
   const { db } = fakeDb({ platform_trips: [{ created_at: "2026-12-15T08:00:00Z", status: "completed", pickup_address: "Kimihurura", destination_address: "Nyamirambo", driver_name: "Jean", vehicle_plate: "RAH 214 C", rider_kind: "rider", total_fare: 4321, payment_method: "momo" }] });
   const got = await fetchRows(p, { db, today: TODAY, money: false });
-  assert.equal(got.rows[0].fare, 4321); // read (the database allowed it)...
+  assert.equal(got.rows[0].fare, 4321); // read...
   const cells = shape(p, got.rows);
   assert.equal(cells[0].length, p.columns.length);
   assert.ok(!cells.flat().includes(4321)); // ...but never written to the file

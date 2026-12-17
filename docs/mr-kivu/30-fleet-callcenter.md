@@ -13,7 +13,7 @@
 - **Call Center menu** (Calls & cases, Ours On Shift, Calls after trips, Team, Reports…): the Call Center. Finance also sees the Live board.
 - **Trips → Branding sign-ups**: Finance, Fleet, Call Center, and the person in charge of branding sign-ups.
 - **Dispatch** and **Cases for me**: everyone.
-- The Call Center never sees driver money or driver documents.
+- The Call Center can see driver payments, balances and fines (to confirm to a driver what the system shows), but cannot record or change them: Recovery does that. The Call Center never sees driver documents.
 
 ---
 
@@ -218,7 +218,7 @@ The nearest drivers get the offer; the first to accept takes it. The page follow
 ## Rules to know
 
 - Only Fleet, IT and Administration change cars and drivers. Finance and the Call Center can look.
-- The Call Center never sees driver payments or driver documents.
+- The Call Center can see driver payments (read only); only Recovery records them. The Call Center never sees driver documents.
 - Models: One shift 30,000/day (one rest day), Both shifts 60,000/day (one rest day, car alone), Solo car 45,000/day (every day, car alone).
 - A company car (like CEVR) is not in Recovery's daily payments. Its driver is paid monthly.
 - Papers (inspection, contract, termination letter) never block saving. Missing papers are listed under Admin → Missing until added.
