@@ -35,7 +35,7 @@ export interface TourContext {
 // Turn on in the release that deploys that skill: the tour becomes version 2,
 // so people who saw version 1 get the short "what's new" once, and people who
 // never saw it get the full tour with files in it.
-export const FILES_READY = false;
+export const FILES_READY = true;
 
 export const TOUR_VERSION = FILES_READY ? 2 : 1;
 
