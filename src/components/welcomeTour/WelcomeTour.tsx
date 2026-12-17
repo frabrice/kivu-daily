@@ -76,28 +76,38 @@ export default function WelcomeTour({ access }: { access: Access }) {
     setRun({ steps, auto });
   }, []);
 
+  // The tour's words follow the latest access, but a change in access must not
+  // restart the login check (duties, plan and grants load just after sign-in).
+  const ctxRef = useRef(ctx);
+  ctxRef.current = ctx;
+  const hasProfile = !!access.profile;
+
   // At login: has this person seen the newest tour? (Not while Administration
   // is looking at someone else's dashboard: that is theirs to see.)
   useEffect(() => {
     const me = realProfile?.id;
-    if (!me || viewing || !access.profile || checked.current === me) return;
-    checked.current = me;
+    if (!me || viewing || !hasProfile || checked.current === me) return;
     let cancelled = false;
+    let done = false;
     const t = window.setTimeout(async () => {
+      checked.current = me;
       const { data, error } = await supabase.from('mr_kivu_tour_seen').select('version').eq('profile_id', me);
+      if (cancelled) return;
+      done = true;
       // No table yet (migration not applied) or no network: say nothing.
-      if (cancelled || error) return;
+      if (error) return;
       const seen = Math.max(0, ...((data ?? []) as { version: number }[]).map((r) => r.version));
       if (seen >= TOUR_VERSION) return;
-      if (seen === 0) begin(fullTour(ctx), true);
+      if (seen === 0) begin(fullTour(ctxRef.current), true);
       else {
-        const steps = whatsNewTour(ctx, seen);
+        const steps = whatsNewTour(ctxRef.current, seen);
         if (steps.length) begin(steps, true);
         else void supabase.from('mr_kivu_tour_seen').upsert({ profile_id: me, version: TOUR_VERSION, outcome: 'finished', step_reached: 0, steps: 0 });
       }
     }, 1200);
-    return () => { cancelled = true; window.clearTimeout(t); };
-  }, [realProfile?.id, viewing, access.profile, ctx, begin]);
+    // Stopped before it answered (someone else's dashboard opened, signed out): check again next time.
+    return () => { cancelled = true; window.clearTimeout(t); if (!done) checked.current = null; };
+  }, [realProfile?.id, viewing, hasProfile, begin]);
 
   // From Mr. Kivu's panel, or ?tour=1 (?tour=new for the short one) in the address.
   useEffect(() => {
