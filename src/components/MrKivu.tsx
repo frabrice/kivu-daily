@@ -1,8 +1,9 @@
 import { Fragment, ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ArrowUp, CalendarCheck, Check, Copy, ListTodo, MapPin, Maximize2, Minimize2, Quote, RotateCcw, Sparkles, ThumbsDown, ThumbsUp, Users, X } from 'lucide-react';
+import { ArrowUp, CalendarCheck, Check, Copy, ListTodo, MapPin, Maximize2, Minimize2, Paperclip, Quote, RotateCcw, Sparkles, ThumbsDown, ThumbsUp, Users, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../lib/auth';
+import MrKivuCard, { cardsForWire, Saved, splitCards } from './MrKivuCard';
 import './mrKivu.css';
 
 // Mr. Kivu, everywhere: a living orb on every page (Ctrl/Cmd + J opens it),
@@ -12,7 +13,7 @@ import './mrKivu.css';
 // lasts for the browser tab (sessionStorage); every question is also kept
 // server-side for the MD.
 
-type Turn = { role: 'user' | 'assistant'; content: string; quote?: string; id?: string; rating?: -1 | 1; error?: boolean };
+type Turn = { role: 'user' | 'assistant'; content: string; quote?: string; id?: string; rating?: -1 | 1; error?: boolean; photo?: string; saved?: Record<number, Saved> };
 type Mood = 'idle' | 'thinking' | 'speaking';
 
 const STORE = 'mrkivu.chat';
@@ -21,7 +22,24 @@ const RW = /\b(ni|nde|iki|uyu|ese|zingahe|bangahe|nigute|ndashaka|mbwira|ubona|d
 const mod = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl';
 
 // What the model sees for a turn: a quoted bit of the page comes first.
-const wire = (t: Turn) => (t.quote ? `About this, on the page I'm on: "${t.quote}"\n\n${t.content}` : t.content);
+// A form he filled in goes back as one line, not its details; a photo as its name.
+const wire = (t: Turn) => t.role === 'assistant'
+  ? cardsForWire(t.content, t.saved)
+  : `${t.quote ? `About this, on the page I'm on: "${t.quote}"\n\n` : ''}${t.content}${t.photo ? `\n(I attached a file: ${t.photo})` : ''}`;
+
+// Photos go to him as JPEG, at most 1600 px on the long side; PDFs as they are.
+async function encodeFile(file: File): Promise<{ name: string; media_type: string; data: string }> {
+  const b64 = (blob: Blob) => new Promise<string>((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] ?? ''); r.onerror = () => no(r.error); r.readAsDataURL(blob); });
+  if (file.type === 'application/pdf') return { name: file.name, media_type: file.type, data: await b64(file) };
+  const img = await createImageBitmap(file);
+  const k = Math.min(1, 1600 / Math.max(img.width, img.height));
+  const c = document.createElement('canvas');
+  c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+  c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
+  const blob = await new Promise<Blob | null>((ok) => c.toBlob(ok, 'image/jpeg', 0.88));
+  if (!blob) throw new Error('This photo could not be read.');
+  return { name: file.name, media_type: 'image/jpeg', data: await b64(blob) };
+}
 
 function greeting(name?: string | null) {
   const h = Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hourCycle: 'h23', timeZone: 'Africa/Kigali' }).format(new Date()));
@@ -43,6 +61,11 @@ export default function MrKivu({ pageLabel }: { pageLabel?: string }) {
   const [tick, setTick] = useState(0);
   const [copied, setCopied] = useState<number | null>(null);
   const [chip, setChip] = useState<{ x: number; y: number; text: string } | null>(null);
+  // A photo or PDF for the next question, and the ones already sent in this tab (by turn).
+  const [attach, setAttach] = useState<File | null>(null);
+  const [attachErr, setAttachErr] = useState('');
+  const photos = useRef(new Map<number, File>());
+  const picker = useRef<HTMLInputElement>(null);
   const loc = useLocation();
   const end = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
@@ -99,13 +122,21 @@ export default function MrKivu({ pageLabel }: { pageLabel?: string }) {
   }
 
   async function ask(text: string) {
-    const q = text.trim() || (quote ? 'What is this, and what should I do about it?' : '');
+    const q = text.trim() || (quote ? 'What is this, and what should I do about it?' : attach ? 'Read this and fill in the form.' : '');
     if (!q || busy) return;
-    const mine: Turn = { role: 'user', content: q, ...(quote ? { quote } : {}) };
+    const file = attach;
+    let attachment: Awaited<ReturnType<typeof encodeFile>> | null = null;
+    if (file) {
+      try { attachment = await encodeFile(file); } catch { setAttachErr('This file could not be read. Try a JPG or PNG photo, or a PDF.'); return; }
+      if (attachment.data.length > 7_000_000) { setAttachErr('This file is too big for Mr. Kivu (about 5 MB at most).'); return; }
+      photos.current.set(turns.length, file);
+    }
+    const mine: Turn = { role: 'user', content: q, ...(quote ? { quote } : {}), ...(file ? { photo: file.name } : {}) };
     const history = [...turns.filter((t) => !t.error), mine];
     setTurns([...turns, mine, { role: 'assistant', content: '' }]);
     setDraft('');
     setQuote(null);
+    setAttach(null); setAttachErr('');
     setBusy(true);
     const put = (patch: Partial<Turn>) => setTurns((ts) => ts.map((t, i) => (i === ts.length - 1 ? { ...t, ...patch } : t)));
     try {
@@ -113,7 +144,7 @@ export default function MrKivu({ pageLabel }: { pageLabel?: string }) {
       const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/mr-kivu`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token ?? ''}`, apikey: import.meta.env.VITE_SUPABASE_ANON_KEY },
-        body: JSON.stringify({ messages: history.map((t) => ({ role: t.role, content: wire(t) })), page: loc.pathname, pageLabel }),
+        body: JSON.stringify({ messages: history.map((t) => ({ role: t.role, content: wire(t) })), page: loc.pathname, pageLabel, ...(attachment ? { attachment } : {}) }),
       });
       if (!res.ok || !res.body) {
         const body = await res.json().catch(() => null) as { error?: string } | null;
@@ -147,13 +178,16 @@ export default function MrKivu({ pageLabel }: { pageLabel?: string }) {
   }
 
   async function copy(i: number) {
-    try { await navigator.clipboard.writeText(turns[i].content); setCopied(i); window.setTimeout(() => setCopied(null), 1400); } catch { /* not allowed */ }
+    try { await navigator.clipboard.writeText(splitCards(turns[i].content).text); setCopied(i); window.setTimeout(() => setCopied(null), 1400); } catch { /* not allowed */ }
   }
 
   // His answers often end with an offer ("Want the full steps?"): one tap answers it.
   const lastUser = [...turns].reverse().find((t) => t.role === 'user');
   const rw = !!lastUser && RW.test(lastUser.content);
-  const offer = !busy && last?.role === 'assistant' && !last.error && /\?\s*$/.test(last.content.trim());
+  const offer = !busy && last?.role === 'assistant' && !last.error && !splitCards(last.content).cards.length && /\?\s*$/.test(last.content.trim());
+  // The photo a form was filled from: the newest one sent before that answer.
+  const photoFor = (i: number) => { for (let j = i - 1; j >= 0; j--) { const f = photos.current.get(j); if (f) return f; } return null; };
+  const markSaved = (i: number, n: number, sv: Saved) => setTurns((ts) => ts.map((x, j) => (j === i ? { ...x, saved: { ...x.saved, [n]: sv } } : x)));
   const followUps = rw ? ['Yego', 'Birambuye'] : ['Yes, please', 'More details'];
 
   const starters: { icon: ReactNode; text: string }[] = [
@@ -207,7 +241,7 @@ export default function MrKivu({ pageLabel }: { pageLabel?: string }) {
                   : <span className="mk-shimmer font-medium">{mood === 'thinking' ? THINKING[tick % THINKING.length] : 'Writing…'}</span>}
               </p>
             </div>
-            {turns.length > 0 && <button onClick={() => { setTurns([]); setQuote(null); }} disabled={busy} className="btn-ghost p-2 rounded-full" aria-label="New chat" title="New chat"><RotateCcw size={15} /></button>}
+            {turns.length > 0 && <button onClick={() => { setTurns([]); setQuote(null); photos.current.clear(); }} disabled={busy} className="btn-ghost p-2 rounded-full" aria-label="New chat" title="New chat"><RotateCcw size={15} /></button>}
             <button onClick={() => setWide((w) => !w)} className="hidden md:inline-flex btn-ghost p-2 rounded-full" aria-label={wide ? 'Smaller' : 'Full screen'} title={wide ? 'Smaller' : 'Full screen'}>{wide ? <Minimize2 size={15} /> : <Maximize2 size={15} />}</button>
             <button onClick={() => setOpen(false)} className="btn-ghost p-2 rounded-full" aria-label="Close" title={`Close (Esc)`}><X size={17} /></button>
           </header>
@@ -232,6 +266,7 @@ export default function MrKivu({ pageLabel }: { pageLabel?: string }) {
               {turns.map((t, i) => t.role === 'user' ? (
                 <div key={i} className="flex flex-col items-end gap-1 mk-in">
                   {t.quote && <p className="max-w-[85%] text-small text-fg-muted flex gap-1.5 items-start"><Quote size={12} className="mt-0.5 shrink-0 text-accent-fg" /><span className="italic line-clamp-3">{t.quote}</span></p>}
+                  {t.photo && <p className="max-w-[85%] text-small text-fg-muted flex gap-1.5 items-center"><Paperclip size={12} className="shrink-0 text-accent-fg" /><span className="truncate">{t.photo}</span></p>}
                   <p className="max-w-[85%] whitespace-pre-wrap text-body px-3.5 py-2 rounded-2xl rounded-br-md bg-accent-muted border border-accent/20">{t.content}</p>
                 </div>
               ) : (
@@ -239,10 +274,13 @@ export default function MrKivu({ pageLabel }: { pageLabel?: string }) {
                   <Orb size={22} mood={busy && i === turns.length - 1 ? mood : 'idle'} />
                   <div className="flex-1 min-w-0">
                     <div className={`mk-answer pl-3 text-body leading-relaxed ${t.error ? 'text-danger' : ''}`}>
-                      {t.content
-                        ? <>{<Answer text={t.content} onLink={() => { setWide(false); if (window.innerWidth < 768) setOpen(false); }} />}{busy && i === turns.length - 1 && <span className="mk-caret" />}</>
+                      {splitCards(t.content).text || splitCards(t.content).cards.length
+                        ? <>{<Answer text={splitCards(t.content).text} onLink={() => { setWide(false); if (window.innerWidth < 768) setOpen(false); }} />}{busy && i === turns.length - 1 && <span className="mk-caret" />}</>
                         : <span className="mk-shimmer text-body font-medium">{THINKING[tick % THINKING.length]}</span>}
                     </div>
+                    {!t.error && splitCards(t.content).cards.map((c, n) => (
+                      <MrKivuCard key={n} card={c} photo={photoFor(i)} saved={t.saved?.[n]} onSaved={(sv) => markSaved(i, n, sv)} />
+                    ))}
                     {t.id && !t.error && !(busy && i === turns.length - 1) && (
                       <div className="flex items-center gap-0.5 mt-1.5 pl-2 text-fg-subtle">
                         <button onClick={() => void copy(i)} className="p-1.5 rounded-lg hover:bg-hover" aria-label="Copy" title="Copy">{copied === i ? <Check size={13} className="text-success" /> : <Copy size={13} />}</button>
@@ -265,9 +303,15 @@ export default function MrKivu({ pageLabel }: { pageLabel?: string }) {
 
           <form onSubmit={(e) => { e.preventDefault(); void ask(draft); }} className={`relative px-3 pb-3 pt-1 ${wide ? 'md:px-10 md:pb-6' : ''}`}>
             <div className={`mk-composer rounded-3xl px-2 pt-2 pb-2 ${wide ? 'max-w-2xl mx-auto' : ''}`}>
-              {(quote || pageLabel) && (
+              {(quote || pageLabel || attach) && (
                 <div className="flex flex-wrap items-center gap-1.5 px-1.5 pb-1.5">
                   {pageLabel && <span className="inline-flex items-center gap-1 text-caption text-fg-muted px-2 py-0.5 rounded-full bg-inset"><MapPin size={11} /> {pageLabel}</span>}
+                  {attach && (
+                    <span className="inline-flex items-center gap-1 max-w-full text-caption px-2 py-0.5 rounded-full bg-accent-muted text-accent-fg">
+                      <Paperclip size={11} className="shrink-0" /><span className="truncate max-w-[200px]">{attach.name}</span>
+                      <button type="button" onClick={() => { setAttach(null); setAttachErr(''); }} aria-label="Remove the file" className="ml-0.5 hover:text-fg"><X size={11} /></button>
+                    </span>
+                  )}
                   {quote && (
                     <span className="inline-flex items-center gap-1 max-w-full text-caption px-2 py-0.5 rounded-full bg-accent-muted text-accent-fg">
                       <Quote size={11} className="shrink-0" /><span className="truncate max-w-[240px]">{quote}</span>
@@ -276,18 +320,23 @@ export default function MrKivu({ pageLabel }: { pageLabel?: string }) {
                   )}
                 </div>
               )}
+              {attachErr && <p className="px-2 pb-1 text-caption text-danger">{attachErr}</p>}
               <div className="flex items-end gap-2">
+                <input ref={picker} type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="hidden"
+                  onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; setAttachErr(f.size > 15_000_000 ? 'This file is too big (15 MB at most).' : ''); if (f.size <= 15_000_000) setAttach(f); input.current?.focus(); }} />
+                <button type="button" onClick={() => picker.current?.click()} disabled={busy} aria-label="Attach a photo or PDF" title="Attach a photo of an ID, driving license or yellow card"
+                  className="btn-ghost w-9 h-9 p-0 rounded-full flex items-center justify-center shrink-0 text-fg-muted"><Paperclip size={16} /></button>
                 <textarea ref={input} value={draft} onChange={(e) => setDraft(e.target.value)} rows={1} maxLength={2000}
                   onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void ask(draft); } }}
-                  placeholder={quote ? 'Ask about this… (or just press Enter)' : 'Ask Mr. Kivu…'} aria-label="Your question"
+                  placeholder={quote ? 'Ask about this… (or just press Enter)' : attach ? 'Add a note, or just press Enter…' : 'Ask Mr. Kivu…'} aria-label="Your question"
                   className="flex-1 resize-none bg-transparent outline-none text-body px-2 py-2 max-h-40 placeholder:text-fg-subtle" />
-                <button type="submit" disabled={busy || (!draft.trim() && !quote)} aria-label="Send"
+                <button type="submit" disabled={busy || (!draft.trim() && !quote && !attach)} aria-label="Send"
                   className="mk-send w-9 h-9 rounded-full text-white flex items-center justify-center shrink-0 transition-all disabled:opacity-35 disabled:grayscale hover:scale-105 hover:shadow-[0_0_16px_rgb(47_143_131/0.7)]">
                   <ArrowUp size={17} strokeWidth={2.5} />
                 </button>
               </div>
             </div>
-            <p className="hidden md:block text-center text-[11px] text-fg-subtle mt-1.5">{mod} + J opens me anywhere · He reads live data but can't change anything</p>
+            <p className="hidden md:block text-center text-[11px] text-fg-subtle mt-1.5">{mod} + J opens me anywhere · He reads live data and fills in forms; you save them</p>
           </form>
         </section>
       )}
