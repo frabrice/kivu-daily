@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Activity, AlertTriangle, Bug, Car, Clock, ExternalLink, GitBranch, GitPullRequest, HeartPulse, Loader2, Plus, RefreshCw, Settings, Sparkles, Timer, Users2 } from 'lucide-react';
+import { Activity, AlertTriangle, Bug, Car, Clock, MailX, RefreshCcw, ExternalLink, GitBranch, GitPullRequest, HeartPulse, Loader2, Plus, RefreshCw, Settings, Sparkles, Timer, Users2 } from 'lucide-react';
 import { useAuth } from '../../lib/auth';
 import { supabase } from '../../lib/supabase';
 import { ItIssue, ago, keyOf, useItData, when } from '../../lib/it';
@@ -11,11 +11,12 @@ import { usePageTitle } from '../../os/workspace';
 import { Box, Label, PageHeader, StatCard, StatGrid, UnderlineTabs } from '../../ui/kit';
 import { ChartCard, DailyBars, DailyLines, RangeTabs, RankBars, usePalette } from '../../components/charts/kit';
 import { IssueFormModal } from '../../components/it/ItModals';
+import { MessagesTab, SyncTab } from '../../components/it/HealthExtras';
 
 // IT & Product phase 4: product health - trips, app errors (Sentry), code
 // activity (GitHub) - with the thresholds and connections in Settings.
 
-type Tab = 'trips' | 'errors' | 'code' | 'settings';
+type Tab = 'trips' | 'errors' | 'code' | 'messages' | 'sync' | 'settings';
 const th = 'px-3 py-2 font-medium whitespace-nowrap';
 const td = 'px-3 py-2.5';
 const Loading = () => <div className="space-y-3">{[0, 1, 2].map((i) => <div key={i} className="h-24 skeleton rounded-card" />)}</div>;
@@ -46,11 +47,13 @@ export function ItHealth() {
         actions={isLead && (tab === 'errors' || tab === 'code') && <button onClick={refresh} disabled={refreshing} className="btn-secondary">{refreshing ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />} Refresh now</button>} />
       {error && <p className="mb-3 text-caption text-danger bg-danger-muted rounded-md px-3 py-2">{error}</p>}
       <UnderlineTabs<Tab> value={tab} onChange={(t) => setParams({ tab: t })} tabs={[
-        { key: 'trips', label: 'Trips', icon: Car }, { key: 'errors', label: 'App errors', icon: Bug }, { key: 'code', label: 'Code', icon: GitBranch }, { key: 'settings', label: 'Settings', icon: Settings },
+        { key: 'trips', label: 'Trips', icon: Car }, { key: 'errors', label: 'App errors', icon: Bug }, { key: 'code', label: 'Code', icon: GitBranch }, { key: 'messages', label: 'Messages', icon: MailX }, { key: 'sync', label: 'Data sync', icon: RefreshCcw }, { key: 'settings', label: 'Settings', icon: Settings },
       ]} right={tab === 'trips' && <RangeTabs value={days} onChange={setDays} options={[{ v: 7, label: '7 days' }, { v: 14, label: '14 days' }, { v: 30, label: '30 days' }]} />} />
       {tab === 'trips' && <TripsTab h={h} days={days} />}
       {tab === 'errors' && (sentryOn ? <ErrorsTab h={h} data={data} isLead={isLead} me={profile?.id ?? ''} /> : <Connect what="Sentry" onSettings={() => setParams({ tab: 'settings' })} />)}
       {tab === 'code' && (githubOn ? <CodeTab h={h} data={data} /> : <Connect what="GitHub" onSettings={() => setParams({ tab: 'settings' })} />)}
+      {tab === 'messages' && <MessagesTab />}
+      {tab === 'sync' && <SyncTab />}
       {tab === 'settings' && <SettingsTab h={h} data={data} isLead={isLead} />}
     </div>
   );
