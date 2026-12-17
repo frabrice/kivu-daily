@@ -62,8 +62,8 @@ const link = (path: string) => [`aside a[href="${path}"]`, `nav a[href="${path}"
 const mod = (label: string, path: string) => [`nav[aria-label="Modules"] button[aria-label="${label}"]`, `nav[aria-label="Main"] a[href="${path}"]`];
 const key = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ + J' : 'Ctrl + J';
 
-// Who can see driver money (recovery_staff() in the database): they also get payment and fine files.
-const seesMoney = (a: Access) => a.isMd || ['fleet', 'finance', 'it'].includes(a.dept ?? '') || a.grants.has('recovery');
+// Who can see driver money (driver_money_viewer() in the database): they also get payment and fine files.
+const seesMoney = (a: Access) => a.isMd || ['fleet', 'finance', 'it', 'call_center'].includes(a.dept ?? '') || a.grants.has('recovery');
 const filesLine = (c: TourContext) => `Make files: ask for a PDF or an Excel of ${seesMoney(c.access) ? 'trips, payments, drivers, cars, shifts and more' : 'trips, drivers, cars, shifts and more'}, and download it from the chat (the link works for an hour)`;
 
 // Short tours for later skills: version -> steps.
