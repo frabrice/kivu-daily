@@ -2,7 +2,8 @@
 
 ## Where it stands (December 2026)
 
-- Kivu Explore is **being built** inside the Kivu Ride app. It is not open to riders yet, and Kivu Daily has no Explore bookings page yet. If a caller says they booked a visit, ask for the booking reference and their phone number and pass the case to Administration; do not promise anything beyond the policy below.
+- Kivu Explore is **being built** inside the Kivu Ride app. It is not open to riders yet, and Kivu Daily has no Explore bookings page yet.
+- When it is switched on, the Call Center, IT and Administration can ask Mr. Kivu about a rider's Explore booking by **the rider's phone number or the booking reference (BK-...)**: he gives the place, date, status, pickup and refund state in words, never an amount. Until then, or if he cannot find it, ask for the booking reference and the phone number and pass the case to Administration; do not promise anything beyond the policy below.
 - The policy and the steps below are what Administration decided on 17 December 2026. They can still change before launch, so say "the plan is" when a detail might still move (for example the exact refund times).
 
 ## What Kivu Explore is
