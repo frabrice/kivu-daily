@@ -3,6 +3,7 @@ import { Car, CarFront, Phone, RefreshCw, Route, Search, Users, Wallet, Wifi, Wi
 import { sundayOf, useRecoveryWeek, weekLines } from '../../lib/recovery';
 import { todayStr } from '../../lib/utils';
 import { rwf } from '../../ui/kit';
+import { EntityLink } from '../../os/EntityLink';
 import { supabase } from '../../lib/supabase';
 import { APP_STATUS, DriverState, LogEntry, kigaliDay, onlineMinutes } from '../../lib/onShift';
 import { Trip, loadActivity } from '../../lib/driverPerformance';
@@ -263,7 +264,7 @@ function Row({ x, today, money, moneyReady }: { x: { d: OurDriver; s: DriverStat
       <div className="flex items-center gap-3 min-w-0">
         <DriverAvatar name={d.name} colourful />
         <div className="min-w-0">
-          <p className="font-medium text-fg truncate">{d.name}</p>
+          <p className="font-medium text-fg truncate"><EntityLink type="driver" id={d.id} label={d.name} /></p>
           <div className="flex flex-wrap gap-1 mt-0.5">
             <Label tone="accent">Insider</Label>
             {d.on_hold && <Label tone="attention">On hold</Label>}

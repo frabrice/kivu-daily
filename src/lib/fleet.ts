@@ -50,10 +50,13 @@ export function canReviewPause(profile: Profile | null | undefined): boolean {
   return !!profile && (profile.role === 'managing_director' || profile.department?.slug === 'finance');
 }
 
-// Deposits, fines, what a driver owes: never shown to the Call Center
-// (MD's rule, 8 Oct 2026). The database refuses them the data too.
+// Deposits, fines, what a driver owes: who may SEE them. Since the access
+// review of 18 Dec 2026 the Call Center sees them too, read-only
+// (driver_money_viewer() in the database, which decides what each person
+// gets; recording stays with recovery_staff()). Before that the Call Center
+// never saw them (MD, 8 Oct 2026).
 export function canSeeDriverPayments(profile: Profile | null | undefined): boolean {
-  return !!profile && profile.department?.slug !== 'call_center';
+  return !!profile;
 }
 
 // Shared by every Fleet page (Driver Pipeline, Vehicles, Deposits, Fines) so

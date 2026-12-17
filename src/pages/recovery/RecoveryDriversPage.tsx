@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, Car, Check, CheckCircle2, Copy, Gavel, Phone, Plus, Search, Trash2, UserCheck, X } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { canRecordDriverMoney, useAccess } from '../../os/access';
+import DriverCallLog from '../../components/fleet/DriverCallLog';
 import { useAuth } from '../../lib/auth';
 import { todayStr } from '../../lib/utils';
 import { Box, EmptyState, Label, PageHeader, rwf, StatCard, StatGrid } from '../../ui/kit';
@@ -354,6 +355,9 @@ function OpenDriverModal({ line, week, last, mine, others, nameOf, onClose }: {
             </div>
           </section>
         ) : <>
+        <section className="rounded-lg border border-line px-3 py-2">
+          <DriverCallLog driverId={line.dw.driver_id} limit={5} title="Last calls to this driver (Recovery and the Call Center)" />
+        </section>
         <Step n={1} title="What the driver owes us now" ok={owesValid}>
           <p className="text-caption text-fg-muted">Kivu Daily: carried in {rwf(Number(line.dw.carried))} + this week up to yesterday {rwf(m.expectedToDate)} − paid {rwf(m.paid)}{m.adjustment ? ` ${m.adjustment > 0 ? '+' : '−'} adjustment ${rwf(Math.abs(m.adjustment))}` : ''} = <b className="text-fg">{rwf(m.owesNow)}</b></p>
           <div className="flex items-center gap-2">

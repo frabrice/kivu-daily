@@ -28,6 +28,7 @@ import RenewContractDrawer from '../../components/fleet/RenewContractDrawer';
 import ChangeModelDrawer from '../../components/fleet/ChangeModelDrawer';
 import { AddLegalDocModal, LegalDocsBox } from '../../components/legal/LegalDocFields';
 import { LEGAL_KIND, LegalKind, missingForDriver, useLegalDocs } from '../../lib/legalDocs';
+import DriverCallLog from '../../components/fleet/DriverCallLog';
 
 type Tab = 'overview' | 'money' | 'promises' | 'contract' | 'cases' | 'documents';
 const DAY_COLOR = { paid: '#2a78d6', unpaid: '#eb6834', paused: '#1baf7a', rest: 'rgb(var(--c-line-strong))', none: 'rgb(var(--c-line-muted))' };
@@ -59,7 +60,9 @@ export default function DriverEntity({ id, mode }: EntityViewProps) {
   const { calls, reload: reloadCalls } = usePaymentCalls();
   const [calling, setCalling] = useState<'call' | 'take' | 'return' | null>(null);
   const isFollowup = duties.driver_payment_followup?.profile_id === profile?.id;
-  const canCall = canEdit || profile?.department?.slug === 'finance' || isFollowup;
+  // The Call Center logs payment calls too (the database allows it, except taking the car), so
+  // Recovery and the Call Center share one call log (dashboard review, Dec 2026).
+  const canCall = canEdit || profile?.department?.slug === 'finance' || profile?.department?.slug === 'call_center' || isFollowup;
   const canTake = canTakeCar(profile, isFollowup);
   const showMoney = canSeeDriverPayments(profile);
   useEntityMeta('driver', id, mode, driver?.full_name, driver?.vehicle?.plate_number);
@@ -285,6 +288,11 @@ export default function DriverEntity({ id, mode }: EntityViewProps) {
               })}
             </ul>
           )}
+        </Box>
+      )}
+      {tab === 'promises' && (
+        <Box title="The Call Center's other calls to this driver" icon={PhoneCall} className="mt-4">
+          <DriverCallLog driverId={id} only="call_center" limit={15} />
         </Box>
       )}
       {tab === 'contract' && (
