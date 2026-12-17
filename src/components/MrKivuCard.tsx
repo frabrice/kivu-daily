@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertTriangle, Car, Check, Loader2, Paperclip, UserPlus } from 'lucide-react';
+import { AlertTriangle, Car, Check, Download, FileSpreadsheet, FileText, Loader2, Paperclip, UserPlus } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../lib/auth';
 
@@ -9,13 +9,26 @@ import { useAuth } from '../lib/auth';
 // Add driver / Add vehicle forms, with their own permissions. The photo they
 // sent him (if still in this tab) is filed as the driver's or car's document.
 
-export type CardData = {
+export type FormCardData = {
   kind: 'driver' | 'car';
   fields: Record<string, string>;
   photo: 'id' | 'driving_license' | 'vehicle_yellow_card' | null;
   unsure?: string;
   duplicates?: string[];
 };
+// A PDF or Excel file Mr. Kivu made (mr-kivu/files-run.ts): a download link that works for an hour.
+export type FileCardData = {
+  kind: 'file';
+  name: string;
+  title: string;
+  format: 'pdf' | 'xlsx';
+  rows: number;
+  capped?: boolean;
+  url: string;
+  expires_at: string;
+  left_out?: string[];
+};
+export type CardData = FormCardData | FileCardData;
 export type Saved = { id: string; label: string };
 
 const CARD_RE = /\[\[mk-card:([^\]]*)\]\]/g;
@@ -40,6 +53,7 @@ export const cardsForWire = (content: string, saved?: Record<number, Saved>) => 
     n += 1;
     try {
       const c = JSON.parse(decodeURIComponent(enc)) as CardData;
+      if (c.kind === 'file') return `[I made the file ${c.name} (${c.rows} rows) and showed its download button]`;
       const what = c.kind === 'driver' ? `Add driver form for ${c.fields.full_name}` : `Add vehicle form for ${c.fields.plate_number}`;
       return `[I showed the ${what}; ${saved?.[n] ? 'they saved it' : 'not saved yet'}]`;
     } catch { return ''; }
@@ -66,8 +80,35 @@ const CAR_FIELDS: { key: string; label: string; type?: string; half?: boolean }[
 ];
 const PHOTO_LABEL = { id: 'National ID', driving_license: 'Driving license', vehicle_yellow_card: 'Yellow card' } as const;
 
-export default function MrKivuCard({ card, photo, saved, onSaved }: {
-  card: CardData;
+export default function MrKivuCard(props: { card: CardData; photo: File | null; saved?: Saved; onSaved: (s: Saved) => void }) {
+  const { card } = props;
+  return card.kind === 'file' ? <FileCard card={card} /> : <FormCard {...props} card={card} />;
+}
+
+function FileCard({ card }: { card: FileCardData }) {
+  const until = new Date(card.expires_at);
+  const [now, setNow] = useState(() => Date.now());
+  const expired = now >= until.getTime();
+  const Icon = card.format === 'pdf' ? FileText : FileSpreadsheet;
+  return (
+    <div className="mt-2 rounded-2xl border border-line bg-surface/70 p-3 flex items-center gap-3">
+      <span className="w-10 h-10 rounded-xl bg-brand/10 text-brand flex items-center justify-center shrink-0"><Icon size={20} /></span>
+      <div className="min-w-0 flex-1">
+        <p className="text-body font-semibold truncate" title={card.name}>{card.title || card.name}</p>
+        <p className="text-caption text-fg-muted">
+          {card.format === 'pdf' ? 'PDF' : 'Excel'} · {card.rows.toLocaleString('en-US')} {card.rows === 1 ? 'row' : 'rows'}{card.capped ? ' (the first 5,000)' : ''} · {expired ? 'link expired: ask me again' : `link works until ${until.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`}
+        </p>
+        {!!card.left_out?.length && <p className="text-caption text-fg-subtle">Left out (driver money): {card.left_out.join(', ')}</p>}
+      </div>
+      {expired
+        ? <span className="text-caption text-fg-subtle">Expired</span>
+        : <a href={card.url} download={card.name} onClick={() => setTimeout(() => setNow(Date.now()), 0)} className="btn-primary text-caption shrink-0" data-no-mrkivu><Download size={14} /> Download</a>}
+    </div>
+  );
+}
+
+function FormCard({ card, photo, saved, onSaved }: {
+  card: FormCardData;
   photo: File | null;
   saved?: Saved;
   onSaved: (s: Saved) => void;
