@@ -69,8 +69,8 @@ export function Scorecard({ pulse, tickets, p0, itOpen }: { pulse: PulseLite | n
   const carsPct = pct(pulse.carsWorking, pulse.cars), paidPct = pct(pulse.paidUp, pulse.drivers);
   const rows: { key: string; label: string; icon: typeof Truck; to: string; nums: Num[] }[] = [
     { key: 'fleet', label: 'Fleet', icon: Truck, to: '/fleet', nums: [
-      { label: 'Cars working', value: `${pulse.carsWorking}/${pulse.cars}`, goal: `${GOALS.carsWorkingPct}%`, tone: pctTone(carsPct, GOALS.carsWorkingPct) },
-      { label: 'Drivers paid up', value: `${paidPct}%`, goal: `${GOALS.paidUpPct}%`, tone: pctTone(paidPct, GOALS.paidUpPct) },
+      { label: 'Cars working', value: pulse.cars ? `${pulse.carsWorking}/${pulse.cars}` : '—', goal: `${GOALS.carsWorkingPct}%`, tone: pulse.cars ? pctTone(carsPct, GOALS.carsWorkingPct) : 'success' },
+      { label: 'Drivers paid up', value: pulse.drivers ? `${paidPct}%` : '—', goal: `${GOALS.paidUpPct}%`, tone: pulse.drivers ? pctTone(paidPct, GOALS.paidUpPct) : 'success' },
       { label: 'Collected, 7 days', value: pulse.collectedPrev7 ? `${pulse.collected7 >= pulse.collectedPrev7 ? '▲' : '▼'} ${Math.abs(pct(pulse.collected7 - pulse.collectedPrev7, pulse.collectedPrev7))}%` : '—', goal: 'up on last week', tone: pulse.collected7 >= pulse.collectedPrev7 ? 'success' : pulse.collected7 >= pulse.collectedPrev7 * 0.9 ? 'attention' : 'danger' },
     ] },
     { key: 'calls', label: 'Call Center', icon: Headphones, to: '/call-center', nums: [
