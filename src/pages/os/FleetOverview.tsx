@@ -9,6 +9,7 @@ import { EntityLink } from '../../os/EntityLink';
 import { Box, Label, PageHeader, StatCard, StatGrid, Timeline, TimelineItem, rwf } from '../../ui/kit';
 import ExportButton from '../../components/fleet/ExportButton';
 import { PAPER_LABEL, usePapers } from '../../lib/papers';
+import { CarsThisWeek, NoDriverByHour, ServiceDue } from '../../components/fleet/FleetWeekBoxes';
 
 // Fleet at a glance: cars working, who's paid up, days off, fines,
 // licences, the driver pipeline, and what needs someone today.
@@ -127,6 +128,14 @@ export default function FleetOverview() {
             </ul>
           ) : <p className="px-4 py-6 text-center text-body text-fg-muted">No RURA licence, insurance, registration or driving licence expires in the next 30 days.</p>}
         </Box>
+      </div>
+
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 mt-4">
+        <CarsThisWeek vehicles={vehicles} />
+        <div className="space-y-4">
+          <NoDriverByHour />
+          <ServiceDue vehicles={vehicles} />
+        </div>
       </div>
     </div>
   );
