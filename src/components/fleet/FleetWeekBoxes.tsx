@@ -128,7 +128,7 @@ export function ServiceDue({ vehicles }: { vehicles: { id: string; plate_number:
   return (
     <Box title={`Servicing${due ? ` · ${due} due` : ''}`} icon={Wrench} padded={false} right={<span className="text-caption text-fg-muted">From the latest owner newsletter</span>}>
       {q.isLoading ? <div className="h-32 skeleton rounded m-4" /> : q.error || !q.data?.size ? (
-        <p className="px-4 py-6 text-center text-body text-fg-muted">No mileage recorded yet. Finance types each car's mileage and km to the next service in the owner newsletter; it shows here.</p>
+        <p className="px-4 py-6 text-center text-body text-fg-muted">No mileage to show. Finance types each car's mileage and km to the next service in the owner newsletter; it shows here once Fleet may read it (dashboards migration 20261223090000).</p>
       ) : (
         <ul className="divide-y divide-line-muted max-h-[340px] overflow-y-auto">
           {rows.map(({ v, r }) => {

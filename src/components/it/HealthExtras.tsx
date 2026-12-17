@@ -43,7 +43,8 @@ export function MessagesTab() {
   const t = term.trim().toLowerCase();
   const found = useMemo(() => (t.length < 3 ? [] : emails.filter((x) => `${x.recipient_email ?? ''} ${x.subject ?? ''}`.toLowerCase().includes(t)).slice(0, 20)), [emails, t]);
   if (q.isLoading) return <div className="h-40 skeleton rounded-card" />;
-  if (q.data?.denied && !emails.length) return <p className="card p-5 text-body text-fg-muted">IT can't read the message logs yet: it needs the read rule in the dashboards migration (20261223090000).</p>;
+  // The database hides rows it doesn't let you read (no error), so an empty log may mean "no access yet".
+  if (!emails.length && !outbox.length) return <p className="card p-5 text-body text-fg-muted">No email or notification to show for the last 14 days. If messages were sent, IT can't read the logs yet: that needs the read rule in the dashboards migration (20261223090000).</p>;
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
