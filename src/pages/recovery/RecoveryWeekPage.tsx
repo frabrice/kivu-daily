@@ -5,7 +5,7 @@ import { AlertTriangle, Banknote, CarFront, CalendarCheck, CalendarPlus, Check, 
 import { WeekDriverModal } from './RecoveryWeeksPage';
 import { AddToWeekModal, DayMenu, useRefreshClosing, WeekPicker } from './weekTools';
 import { supabase } from '../../lib/supabase';
-import { useAccess } from '../../os/access';
+import { canRecordDriverMoney, useAccess } from '../../os/access';
 import { todayStr } from '../../lib/utils';
 import { shiftDay } from '../../lib/fleet';
 import { usePeek } from '../../os/peek';
@@ -50,7 +50,7 @@ export default function RecoveryWeekPage() {
             if (error) window.alert(error.message);
             qc.invalidateQueries();
           }}><Unlock size={14} /> Reopen</button>}
-          <Link to="/recovery/weeks" className="btn-secondary"><CalendarPlus size={14} /> Open & close weeks</Link>
+          {canRecordDriverMoney(access) && <Link to="/recovery/weeks" className="btn-secondary"><CalendarPlus size={14} /> Open & close weeks</Link>}
         </>} />
       <WeekGrid key={week} week={week} meta={meta} />
     </div>
@@ -140,7 +140,8 @@ function WeekGrid({ week, meta }: { week: string; meta: RecoveryWeek }) {
   const lines = useMemo(() => (data ? weekLines(data, today) : []), [data, today]);
   const days = weekDays(week);
   const qc = useQueryClient();
-  const staff = access.isMd || access.in('fleet', 'finance', 'it') || access.grants.has('recovery');
+  // IT sees the week but records nothing (recovery_staff(), 18 Dec 2026).
+  const staff = canRecordDriverMoney(access);
   const editable = meta.status === 'open' && staff;
   // Payments, day reasons and drivers can be recorded in any week from the first, closed ones too (logged).
   const closed = meta.status === 'closed';
@@ -182,6 +183,15 @@ function WeekGrid({ week, meta }: { week: string; meta: RecoveryWeek }) {
   const line = lines.find((l) => l.dw.driver_id === openLine) ?? null;
   const waiting = lines.filter((l) => l.pending);
   const paidOn = (d: string) => data.payments.filter((p) => p.paid_date === d).reduce((s, p) => s + Number(p.amount), 0);
+  // Promises due today (or missed): the next payment date or the date they promised to clear what they
+  // carried in has come, they still owe, and nothing came in today.
+  const promises = inWeek ? [...active, ...stopped].map((l) => {
+    const next = l.dw.next_payment_on && l.dw.next_payment_on <= today && l.money.owesNow > 0 ? l.dw.next_payment_on : null;
+    const clear = l.dw.carried_promise && l.dw.carried_promise <= today && l.money.carriedLeft > 0 ? l.dw.carried_promise : null;
+    const on = [next, clear].filter(Boolean).sort()[0] ?? null;
+    const paidToday = l.pays.some((p) => p.paid_date === today);
+    return on && !paidToday ? { l, on, what: clear && (!next || clear <= next) ? 'to clear what they carried in' : 'their next payment' } : null;
+  }).filter((x): x is { l: WeekLine; on: string; what: string } => !!x).sort((a, b) => a.on.localeCompare(b.on) || b.l.money.owesNow - a.l.money.owesNow) : [];
 
   const tag = (on: boolean) => `px-3 h-8 rounded-[10px] text-sm font-medium ${on ? 'bg-navy-800 text-white dark:bg-white/15' : 'text-fg-muted hover:bg-hover'}`;
 
@@ -193,12 +203,30 @@ function WeekGrid({ week, meta }: { week: string; meta: RecoveryWeek }) {
           <p className="flex-1">This week is closed. You can still click a day, record a payment or add a driver: each change is logged for Administration and the week's closing is worked out again. Later weeks' balances don't change by themselves.</p>
         </div>
       )}
-      {meta.status === 'open' && today >= weekEnd(week) && (
+      {meta.status === 'open' && today >= weekEnd(week) && staff && (
         <div className="rounded-card border border-attention/40 bg-attention/5 px-4 py-3 flex flex-wrap items-center gap-3">
           <CalendarCheck size={16} className="text-attention" />
           <p className="flex-1 text-body">It's the end of the week: record what's missing, then close it.</p>
           <Link to="/recovery/weeks" className="btn-primary">Close the week</Link>
         </div>
+      )}
+      {inWeek && (
+        <Box title={`Promises due today${promises.length ? ` · ${promises.length}` : ''}`} icon={CalendarCheck} padded={false}>
+          {promises.length ? (
+            <ul className="divide-y divide-line-muted">
+              {promises.map(({ l, on, what }) => (
+                <li key={l.dw.id}><button onClick={() => setOpenLine(l.dw.driver_id)} className="w-full flex flex-wrap items-center gap-x-3 gap-y-0.5 px-4 py-2.5 text-left hover:bg-hover">
+                  <span className="font-medium text-fg">{l.name}</span>
+                  <span className="text-caption text-fg-muted">{l.dw.plate ?? 'No car'} · promised {what}{on < today ? `, on ${dayShort(on)} ${dayNum(on)}` : ' today'}</span>
+                  <span className="ml-auto flex items-center gap-2">
+                    {on < today && <Label tone="danger">Missed</Label>}
+                    <span className="text-body font-semibold tabular-nums text-danger">{rwf(Math.max(l.money.owesNow, l.money.carriedLeft))}</span>
+                  </span>
+                </button></li>
+              ))}
+            </ul>
+          ) : <p className="px-4 py-3 text-body text-fg-muted">No promise is due today: every driver who promised a payment for today has paid, or nobody promised one.</p>}
+        </Box>
       )}
       {waiting.length > 0 && (
         <div className="rounded-card border border-attention/40 bg-attention/5 px-4 py-3 space-y-2">

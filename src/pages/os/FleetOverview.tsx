@@ -8,6 +8,7 @@ import { ChartCard, DailyBars, MiniTable, longDay, usePalette } from '../../comp
 import { EntityLink } from '../../os/EntityLink';
 import { Box, Label, PageHeader, StatCard, StatGrid, Timeline, TimelineItem, rwf } from '../../ui/kit';
 import ExportButton from '../../components/fleet/ExportButton';
+import { PAPER_LABEL, usePapers } from '../../lib/papers';
 
 // Fleet at a glance: cars working, who's paid up, days off, fines,
 // licences, the driver pipeline, and what needs someone today.
@@ -19,6 +20,7 @@ export default function FleetOverview() {
   const t = today();
   const data = useMemo(() => ({ drivers, vehicles, deposits, events: contractEvents }) as unknown as PerfData, [drivers, vehicles, deposits, contractEvents]);
   const days = useMemo(() => (loading ? [] : fleetDays(data, addDays(t, -29), t)), [data, loading, t]);
+  const papers = usePapers(30).data ?? [];
 
   if (loading) return <div className="space-y-3">{[0, 1, 2].map((i) => <div key={i} className="h-28 skeleton rounded-card" />)}</div>;
 
@@ -32,7 +34,6 @@ export default function FleetOverview() {
   const todayCars = days[days.length - 1];
   const noDriverCars = vehicles.filter((v) => !drivers.some((d) => d.vehicle_id === v.id && d.contract_status === 'active'));
   const finesUnpaid = fines.reduce((s, f) => s + Math.max(0, f.amount - fineAmountPaid(f.id, finePayments)), 0);
-  const licences = vehicles.filter((v) => v.rura_license_expiry_date && v.rura_license_expiry_date <= addDays(t, 30)).sort((a, b) => (a.rura_license_expiry_date ?? '').localeCompare(b.rura_license_expiry_date ?? ''));
   const collected7 = deposits.filter((x) => x.paid_date > addDays(t, -7)).reduce((s, x) => s + Number(x.amount), 0);
   const collectedPrev7 = deposits.filter((x) => x.paid_date > addDays(t, -14) && x.paid_date <= addDays(t, -7)).reduce((s, x) => s + Number(x.amount), 0);
   const dailyCollected = Array.from({ length: 14 }, (_, i) => deposits.filter((x) => x.paid_date === addDays(t, i - 13)).reduce((s, x) => s + Number(x.amount), 0));
@@ -66,7 +67,7 @@ export default function FleetOverview() {
         <StatCard to="/fleet/days-off" icon={CalendarOff} label="On days off now" value={pausedNow.length} sub={pendingPauses.length ? `${pendingPauses.length} waiting for approval` : 'None waiting for approval'} tone={pendingPauses.length ? 'attention' : undefined} />
         <StatCard to="/fleet/cars" icon={CircleSlash} label="Cars with no driver" value={noDriverCars.length} tone={noDriverCars.length ? 'danger' : undefined} sub="Earn nothing until assigned" />
         {showMoney && <StatCard to="/recovery/fines" icon={Receipt} label="Fines unpaid" value={rwf(finesUnpaid)} tone={finesUnpaid ? 'attention' : undefined} sub={`${fines.length} fines in total`} />}
-        <StatCard to="/fleet/cars" icon={FileWarning} label="Licences due (30 days)" value={licences.length} tone={licences.some((v) => (v.rura_license_expiry_date ?? '') < t) ? 'danger' : licences.length ? 'attention' : undefined} sub={licences[0] ? `Next: ${licences[0].plate_number}` : 'All fine'} />
+        <StatCard icon={FileWarning} label="Papers due (30 days)" value={papers.length} tone={papers.some((p) => p.expired) ? 'danger' : papers.length ? 'attention' : undefined} sub={papers[0] ? `${papers.filter((p) => p.expired).length} expired · next: ${papers[0].name}` : 'RURA, insurance, registration, licences: all fine'} />
         <StatCard to="/fleet/drivers" icon={Truck} label="Ready to start" value={stageCounts.find((s) => s.key === 'ready')?.n ?? 0} sub="Drivers waiting for a car" />
       </StatGrid>
 
@@ -105,13 +106,27 @@ export default function FleetOverview() {
             {longPauses.map(({ d, p }) => (
               <li key={`l${p.id}`} className="flex items-center gap-2 px-4 py-2 text-body"><CalendarOff size={14} className="text-attention" /><EntityLink type="driver" id={d.id} label={d.full_name} /><span className="text-caption text-fg-muted">off since {formatDateLabelSafe(p.start_date)} — check in</span></li>
             ))}
-            {licences.map((v) => (
-              <li key={`r${v.id}`} className="flex items-center gap-2 px-4 py-2 text-body"><FileWarning size={14} className={(v.rura_license_expiry_date ?? '') < t ? 'text-danger' : 'text-attention'} /><EntityLink type="car" id={v.id} label={v.plate_number} className="font-mono" /><span className="text-caption text-fg-muted">licence {(v.rura_license_expiry_date ?? '') < t ? 'expired' : 'expires'} {formatDateLabelSafe(v.rura_license_expiry_date!)}</span></li>
-            ))}
-            {(!showMoney || !notPaid.length) && !noDriverCars.length && !pendingPauses.length && !longPauses.length && !licences.length && <li className="px-4 py-8 text-center text-body text-fg-muted">Nothing needs anyone right now.</li>}
+            {(!showMoney || !notPaid.length) && !noDriverCars.length && !pendingPauses.length && !longPauses.length && <li className="px-4 py-8 text-center text-body text-fg-muted">Nothing needs anyone right now.</li>}
           </ul>
         </Box>
         <Box title="Latest" icon={History}><Timeline items={recent} empty="Nothing yet." /></Box>
+      </div>
+
+      <div className="mt-4">
+        <Box title={`Papers expiring · next 30 days${papers.length ? ` · ${papers.length}` : ''}`} icon={FileWarning} padded={false}>
+          {papers.length ? (
+            <ul className="divide-y divide-line-muted">
+              {papers.map((p) => (
+                <li key={p.key} className="flex flex-wrap items-center gap-2 px-4 py-2 text-body">
+                  <FileWarning size={14} className={p.expired ? 'text-danger' : 'text-attention'} />
+                  <EntityLink type={p.who} id={p.id} label={p.name} className={p.who === 'car' ? 'font-mono' : undefined} />
+                  <span className="text-caption text-fg-muted">{PAPER_LABEL[p.kind]} {p.expired ? 'expired' : 'expires'} {formatDateLabelSafe(p.expires)}</span>
+                  <span className="ml-auto"><Label tone={p.expired ? 'danger' : 'attention'}>{p.expired ? 'Expired' : 'Soon'}</Label></span>
+                </li>
+              ))}
+            </ul>
+          ) : <p className="px-4 py-6 text-center text-body text-fg-muted">No RURA licence, insurance, registration or driving licence expires in the next 30 days.</p>}
+        </Box>
       </div>
     </div>
   );

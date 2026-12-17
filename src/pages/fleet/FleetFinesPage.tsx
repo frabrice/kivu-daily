@@ -1,9 +1,8 @@
 import { useState, useMemo } from 'react';
 import { Pager, usePaged } from '../../ui/Pager';
 import { Search, Plus, Receipt, Car } from 'lucide-react';
-import { useAuth } from '../../lib/auth';
-import { useAccess } from '../../os/access';
-import { useFleetData, formatDateLabelSafe, canEditFleet, fineAmountPaid, fineStatus, FINE_STATUS_STYLE, fineStatusLabel, fineKindLabel, AWAITING_MD, FineStatus } from '../../lib/fleet';
+import { canRecordDriverMoney, useAccess } from '../../os/access';
+import { useFleetData, formatDateLabelSafe, fineAmountPaid, fineStatus, FINE_STATUS_STYLE, fineStatusLabel, fineKindLabel, AWAITING_MD, FineStatus } from '../../lib/fleet';
 import { Label } from '../../ui/kit';
 import { DriverFine } from '../../lib/supabase';
 import ViewToggle, { ViewMode } from '../../components/ViewToggle';
@@ -27,12 +26,12 @@ function FleetFinesPageWithData() {
 }
 
 function FleetFinesPageView({ data }: { data: ReturnType<typeof useFleetData> }) {
-  const { profile } = useAuth();
   const { drivers, vehicles, fines, finePayments, loading, reload } = data;
-  // Fines are recorded by Recovery: Fleet, Finance, IT, anyone the MD gave
-  // Recovery to, and the MD (MD, 14 Dec 2026). The database allows the same.
+  // Fines are recorded by Recovery: Fleet, Finance, anyone Administration gave
+  // Recovery to, and Administration. IT only sees them since 18 Dec 2026
+  // (recovery_staff()). The database allows the same.
   const access = useAccess();
-  const canEdit = canEditFleet(profile) || access.in('finance') || access.grants.has('recovery');
+  const canEdit = canRecordDriverMoney(access);
   const [view, setView] = useState<ViewMode>('cards');
   const [search, setSearch] = useState('');
   const [fineDrawer, setFineDrawer] = useState<FineDrawerState | null>(null);

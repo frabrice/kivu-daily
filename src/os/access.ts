@@ -21,6 +21,12 @@ export interface Access {
 
 export interface PlanMembership { access: 'full' | 'department'; department_slug: string | null }
 
+// Who may record or change driver money (payments, fines, receipts, opening
+// and closing weeks): Administration, Fleet, Finance and the 'recovery' grant.
+// Matches the database's recovery_staff() (IT left it on 18 Dec 2026). IT
+// and the Call Center still SEE driver money (driver_money_viewer()).
+export const canRecordDriverMoney = (a: Access) => a.isMd || a.in('fleet', 'finance') || a.grants.has('recovery');
+
 export function makeAccess(profile: Profile | null, duties: Record<string, { profile_id: string | null }>, plan: PlanMembership | null = null, grants: string[] = []): Access {
   const isMd = profile?.role === 'managing_director';
   const dept = profile?.department?.slug ?? null;
