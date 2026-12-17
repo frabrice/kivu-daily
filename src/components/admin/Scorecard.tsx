@@ -123,7 +123,8 @@ type Slip = { key: string; icon: typeof Truck; text: ReactNode; sub: string; to?
 export function Slipped({ tickets, tasks, names, vehicles }: { tickets: CallTicket[]; tasks: Task[]; names: Map<string, string>; vehicles: { id: string; plate_number: string }[] }) {
   const t = today();
   const trips = useFleetTrips(14);
-  const papers = usePapers(0).data ?? [];
+  const paperQ = usePapers(0);
+  const papers = useMemo(() => paperQ.data ?? [], [paperQ.data]);
   const promises = useQuery({
     queryKey: ['md-slipped-promises', t], staleTime: 10 * 60_000,
     queryFn: async () => {

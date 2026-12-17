@@ -36,7 +36,8 @@ export function MessagesTab() {
     },
   });
   const [term, setTerm] = useState('');
-  const emails = q.data?.emails ?? [], outbox = q.data?.outbox ?? [];
+  const emails = useMemo(() => q.data?.emails ?? [], [q.data]);
+  const outbox = q.data?.outbox ?? [];
   const failedEmails = emails.filter((x) => x.status && x.status !== 'sent');
   const stuck = outbox.filter((x) => x.status === 'failed' || (x.status === 'pending' && Date.now() - Date.parse(x.created_at) > 30 * 60_000));
   const t = term.trim().toLowerCase();
