@@ -154,6 +154,10 @@ export default function WelcomeTour({ access }: { access: Access }) {
   const last = !!run && i === run.steps.length - 1;
   const next = useCallback(() => { if (!run) return; if (i >= run.steps.length - 1) close('finished'); else setI(i + 1); }, [run, i, close]);
   const back = useCallback(() => setI((x) => Math.max(0, x - 1)), []);
+  // The part of the tour this step is in, and where the next part starts.
+  const part = run && step?.chapter ? run.steps.filter((x) => x.chapter === step.chapter) : [];
+  const partAt = step ? part.indexOf(step) : -1;
+  const nextPart = run && step?.chapter ? run.steps.findIndex((x, n) => n > i && x.chapter !== step.chapter && x.chapter !== undefined) : -1;
 
   useEffect(() => {
     if (!run) return;
@@ -167,6 +171,7 @@ export default function WelcomeTour({ access }: { access: Access }) {
   }, [run, next, back, close]);
 
   if (!run || !step) return null;
+  const canSkipPart = i > 0 && nextPart > i + 1 && part.length - partAt > 2;
 
   // Where the card goes: beside what we point at when there is room, under or
   // over it otherwise; on a phone, at the bottom (or top if the target is low).
@@ -189,6 +194,11 @@ export default function WelcomeTour({ access }: { access: Access }) {
 
   // The hint sits on the side of the target facing away from the card.
   const hintBelow = !rect ? false : rect.top < 60 ? true : rect.top + rect.height + 40 > H ? false : pos.top < rect.top;
+  // ...and when it can't (a target at the very top), the card makes room for it.
+  if (rect && step.hint) {
+    if (hintBelow && pos.top >= rect.top + rect.height - 1 && pos.top < rect.top + rect.height + 44) pos.top = Math.min(rect.top + rect.height + 44, H - cardH - 12);
+    if (!hintBelow && pos.top + cardH <= rect.top + 1 && pos.top + cardH > rect.top - 44) pos.top = Math.max(12, rect.top - 44 - cardH);
+  }
 
   return (
     <div data-tour-ui className="mkt-root" role="presentation">
@@ -219,7 +229,9 @@ export default function WelcomeTour({ access }: { access: Access }) {
         <div className="flex items-start gap-3">
           <span className="mk-orb block shrink-0 mt-0.5" data-state="idle" style={{ width: 34, height: 34 }} aria-hidden />
           <div className="flex-1 min-w-0">
-            <p className="text-caption text-fg-muted">Mr. Kivu · {i + 1} of {run.steps.length}</p>
+            <p className="text-caption text-fg-muted truncate">
+              {step.chapter && part.length > 1 ? <>{step.chapter} · {partAt + 1} of {part.length}</> : <>Mr. Kivu · {i + 1} of {run.steps.length}</>}
+            </p>
             <h2 id="mkt-title" className="text-ui font-semibold tracking-tight mt-0.5">{step.title}</h2>
           </div>
           <button onClick={() => close('skipped')} className="btn-ghost p-1.5 rounded-full -mr-1 -mt-1" aria-label="Skip the tour" title="Skip the tour (Esc)"><X size={15} /></button>
@@ -233,9 +245,18 @@ export default function WelcomeTour({ access }: { access: Access }) {
           )}
         </div>
         <div className="mt-4 flex items-center gap-2">
-          <div className="flex-1 flex items-center gap-1" aria-hidden>
-            {run.steps.map((s, n) => <span key={s.id} className={`h-1.5 rounded-full transition-all ${n === i ? 'w-4 bg-accent' : n < i ? 'w-1.5 bg-accent/50' : 'w-1.5 bg-line-strong'}`} />)}
-          </div>
+          {run.steps.length <= 14 ? (
+            <div className="flex-1 flex items-center gap-1" aria-hidden>
+              {run.steps.map((s, n) => <span key={s.id} className={`h-1.5 rounded-full transition-all ${n === i ? 'w-4 bg-accent' : n < i ? 'w-1.5 bg-accent/50' : 'w-1.5 bg-line-strong'}`} />)}
+            </div>
+          ) : (
+            <div className="flex-1 min-w-0 flex flex-col gap-1">
+              <div className="h-1.5 rounded-full bg-line-strong/60 overflow-hidden" role="progressbar" aria-label="Tour progress" aria-valuemin={1} aria-valuemax={run.steps.length} aria-valuenow={i + 1}>
+                <div className="h-full rounded-full bg-accent transition-all" style={{ width: `${((i + 1) / run.steps.length) * 100}%` }} />
+              </div>
+              {canSkipPart && <button onClick={() => setI(nextPart)} className="self-start text-caption font-medium text-accent-fg hover:underline">Skip this part</button>}
+            </div>
+          )}
           {i === 0
             ? <button onClick={() => close('skipped')} className="btn-ghost h-8 px-3 text-small">Skip</button>
             : <button onClick={back} className="btn-secondary h-8 px-3"><ArrowLeft size={14} /> Back</button>}
