@@ -1,9 +1,10 @@
 import { Fragment, ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ArrowUp, CalendarCheck, Check, Copy, ListTodo, MapPin, Maximize2, Minimize2, Paperclip, Quote, RotateCcw, Sparkles, ThumbsDown, ThumbsUp, Users, X } from 'lucide-react';
+import { ArrowUp, CalendarCheck, Check, Copy, ListTodo, Map as MapIcon, MapPin, Maximize2, Minimize2, Paperclip, Quote, RotateCcw, Sparkles, ThumbsDown, ThumbsUp, Users, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../lib/auth';
 import MrKivuCard, { cardsForWire, Saved, splitCards } from './MrKivuCard';
+import { openWelcomeTour } from './welcomeTour/events';
 import './mrKivu.css';
 
 // Mr. Kivu, everywhere: a living orb on every page (Ctrl/Cmd + J opens it),
@@ -242,6 +243,7 @@ export default function MrKivu({ pageLabel }: { pageLabel?: string }) {
               </p>
             </div>
             {turns.length > 0 && <button onClick={() => { setTurns([]); setQuote(null); photos.current.clear(); }} disabled={busy} className="btn-ghost p-2 rounded-full" aria-label="New chat" title="New chat"><RotateCcw size={15} /></button>}
+            <button onClick={() => { setOpen(false); setWide(false); openWelcomeTour(); }} className="btn-ghost p-2 rounded-full" aria-label="Take the tour again" title="Take the tour again"><MapIcon size={15} /></button>
             <button onClick={() => setWide((w) => !w)} className="hidden md:inline-flex btn-ghost p-2 rounded-full" aria-label={wide ? 'Smaller' : 'Full screen'} title={wide ? 'Smaller' : 'Full screen'}>{wide ? <Minimize2 size={15} /> : <Maximize2 size={15} />}</button>
             <button onClick={() => setOpen(false)} className="btn-ghost p-2 rounded-full" aria-label="Close" title={`Close (Esc)`}><X size={17} /></button>
           </header>
@@ -260,6 +262,7 @@ export default function MrKivu({ pageLabel }: { pageLabel?: string }) {
                   ))}
                 </div>
                 <p className="mt-5 text-caption text-fg-subtle">Tip: select any text on a page to ask about it.</p>
+                <button onClick={() => { setOpen(false); setWide(false); openWelcomeTour(); }} className="mt-2 text-caption font-medium text-accent-fg hover:underline inline-flex items-center gap-1"><MapIcon size={12} /> Take the tour: what I can do for you</button>
               </div>
             )}
             <div className={`space-y-5 ${wide ? 'max-w-2xl mx-auto' : ''}`}>
