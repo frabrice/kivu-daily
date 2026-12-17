@@ -10,6 +10,7 @@ import Modal from '../Modal';
 import AssigneePicker from './AssigneePicker';
 import DriverLinkPicker, { DriverLink } from './DriverLinkPicker';
 import ScriptCardView from './ScriptCardView';
+import CallerTrips from './CallerTrips';
 
 type Outcome = 'assign' | 'resolved' | 'booking' | 'abusive';
 
@@ -293,6 +294,7 @@ export default function NewCallDrawer({
                 <span className={label}>Driver or car involved</span>
                 <DriverLinkPicker value={driverLink} onChange={setDriverLink} autoMatchPhone={callerPhone} />
               </div>
+              <CallerTrips phone={callerPhone} value={tripReference} onPick={setTripReference} />
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div><label className={label} htmlFor="trip-ref">Trip reference <span className="text-fg-subtle font-normal">(if any)</span></label><input id="trip-ref" value={tripReference} onChange={(e) => setTripReference(e.target.value)} className="input" /></div>
                 <div><label className={label} htmlFor="actions">What you already did</label><input id="actions" value={actionsTaken} onChange={(e) => setActionsTaken(e.target.value)} className="input" placeholder="e.g. called the driver, no answer" /></div>
