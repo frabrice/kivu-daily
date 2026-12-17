@@ -3,6 +3,7 @@ import { canSeeMoney, type Ctx } from "./lookups.ts";
 import { fetchRows, fileName, LINK_MINUTES, planFile, shape, totals } from "./files.ts";
 import { renderPdf, renderXlsx } from "./files-render.ts";
 import { BUCKET, sweep } from "./files-store.ts";
+import { loadBrand } from "./brand.ts";
 
 // make_file: plan (files.ts) -> rows read as the asker -> PDF or Excel ->
 // a private bucket -> a download link that works for LINK_MINUTES. Files are
@@ -28,7 +29,9 @@ export async function runMakeFile(input: Json, ctx: Ctx, store: SupabaseClient, 
   const cells = shape(plan, got.rows);
   const sums = totals(plan, cells);
   const madeAt = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Kigali", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date());
-  const meta = { madeFor, madeAt, leftOut: plan.leftOut, capped: got.capped };
+  // The company details on every document, as Administration keeps them for the invoices.
+  const brand = await loadBrand(store);
+  const meta = { madeFor, madeAt, leftOut: plan.leftOut, capped: got.capped, brand };
   const bytes = plan.format === "pdf" ? await renderPdf(plan, cells, sums, meta) : await renderXlsx(plan, cells, sums, meta);
   const type = plan.format === "pdf" ? "application/pdf" : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
