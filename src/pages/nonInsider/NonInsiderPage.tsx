@@ -1,5 +1,12 @@
-import { useState } from 'react';
-import { Users2, CarFront, RefreshCw } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Users2, CarFront, Coins, RefreshCw } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { exemptMap, loadCommissions, summarise } from '../../lib/commissions';
+import { kigaliToday } from '../../lib/kigali';
+import { addDays } from '../../lib/performance';
+import { useAccess } from '../../os/access';
+import { Box, Label, rwf } from '../../ui/kit';
 import { useAuth } from '../../lib/auth';
 import { canEditFleet } from '../../lib/fleet';
 import { supabase } from '../../lib/supabase';
@@ -25,6 +32,7 @@ export default function NonInsiderPage() {
   // Sync only refreshes the list from the platform, so Call Center keeps it.
   const canSync = canEdit || profile?.department?.slug === 'call_center';
   const [tab, setTab] = useState<Tab>('drivers');
+  const access = useAccess();
   const data = useNonInsiderData();
   const [syncing, setSyncing] = useState(false);
   const [syncResult, setSyncResult] = useState<SyncResult | null>(null);
@@ -100,9 +108,35 @@ export default function NonInsiderPage() {
         <TabButton active={tab === 'vehicles'} onClick={() => setTab('vehicles')} icon={CarFront} label="Vehicles" />
       </div>
 
+      {access.in('finance') && <CommissionOwed />}
+
       {tab === 'drivers' && <NonInsiderDriversPage data={data} />}
       {tab === 'vehicles' && <NonInsiderVehiclesPage data={data} />}
     </div>
+  );
+}
+
+// For Finance (dashboard review, Dec 2026): who owes commission from their cash trips
+// of the last 14 days, and whether the Call Center called them. Read-only.
+function CommissionOwed() {
+  const t = kigaliToday(), from = addDays(t, -14);
+  const q = useQuery({ queryKey: ['ni-commission-owed', from], staleTime: 10 * 60_000, queryFn: () => loadCommissions(from, t) });
+  const rows = useMemo(() => (q.data ? summarise(q.data.trips, q.data.followups, [], exemptMap(q.data.trips)).drivers.filter((d) => !d.ours && d.owed >= 1) : []), [q.data]);
+  return (
+    <Box title={`Commission owed · last 14 days${rows.length ? ` · ${rows.length} drivers · ${rwf(rows.reduce((s, r) => s + r.owed, 0))}` : ''}`} icon={Coins} padded={false}
+      right={<Link to="/call-center/commissions" className="text-caption link">Follow-up</Link>}>
+      {q.isLoading ? <div className="h-20 skeleton rounded m-4" /> : rows.length ? (
+        <ul className="divide-y divide-line-muted max-h-[280px] overflow-y-auto">
+          {rows.map((r) => (
+            <li key={r.key} className="flex flex-wrap items-center gap-2 px-4 py-2 text-small">
+              <span className="flex-1 min-w-[180px]"><b>{r.name}</b>{r.phone ? <span className="text-fg-muted"> · {r.phone}</span> : null}</span>
+              <span className="tabular-nums font-semibold text-danger">{rwf(r.owed)}</span>
+              {r.last ? <Label tone={r.last.outcome === 'paid' ? 'success' : r.last.outcome === 'promised' ? 'attention' : 'neutral'}>Called {r.last.day}: {r.last.outcome.replace(/_/g, ' ')}</Label> : <Label tone="danger">Not called</Label>}
+            </li>
+          ))}
+        </ul>
+      ) : <p className="px-4 py-4 text-small text-fg-muted">No Non-Insider driver owes commission from the last 14 days.</p>}
+    </Box>
   );
 }
 

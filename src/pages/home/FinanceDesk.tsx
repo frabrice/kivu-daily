@@ -7,6 +7,7 @@ import { useFinanceData, movedMoney, KIVU_REVENUE_TYPES, TYPE_META, nextInternal
 import { useFleetData, computeDepositStanding, fineAmountPaid } from '../../lib/fleet';
 import { addDays, today } from '../../lib/performance';
 import { Box, Label, rwf, rwfShort } from '../../ui/kit';
+import { BudgetVsSpent, CommissionsWeek, DatesDue, MonthEndPack } from '../../components/finance/DeskExtras';
 
 // Finance's desk (MD, 6 Dec 2026): the questions a finance lead asks every
 // morning, each answered from the books - where our money is, who owes us,
@@ -130,7 +131,7 @@ export function useFinanceDesk() {
     const cash30 = cash + in30 - out30 - owe;
 
     return {
-      loading, cash, accounts, owed, lines, rows, weOwe, owe, payrollThisMonth, payDay, salaries,
+      loading, cash, accounts, owed, lines, rows, weOwe, owe, payrollThisMonth, payDay, salaries, tx, payrollRuns: fin.payrollRuns,
       toCheck, toApprove, depositsWaiting, notMatched, prevYm, flags, mIn, mOut, mRevenue, close, in30, out30, cash30,
       waitingCount: toCheck.length + depositsWaiting.length + notMatched.length,
     };
@@ -265,6 +266,15 @@ export default function FinanceDesk({ desk }: { desk: ReturnType<typeof useFinan
           </ul>
           <p className="px-4 pb-3 text-caption text-fg-subtle">{d.close.filter((c) => c.ok).length} of {d.close.length} done</p>
         </Box>
+      </div>
+
+      <div className="flex justify-end"><MonthEndPack desk={d} /></div>
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+        <DatesDue desk={d} />
+        <div className="space-y-4">
+          <CommissionsWeek />
+          <BudgetVsSpent />
+        </div>
       </div>
     </div>
   );
