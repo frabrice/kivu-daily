@@ -2,6 +2,7 @@ import Anthropic from "npm:@anthropic-ai/sdk";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { HANDBOOK } from "../mr-kivu/handbook.ts";
 import { Ctx, kigaliToday, runLookup } from "../mr-kivu/lookups.ts";
+import { sweep } from "../mr-kivu/files-store.ts";
 
 // Mr. Kivu's morning drafts (MD, 15 Dec 2026): every day at 06:00 Kigali
 // (pg_cron, x-cron-secret) - or when the MD presses "Draft today's tasks" -
@@ -66,6 +67,9 @@ Deno.serve(async (req) => {
     const { data: md } = await asUser.rpc("is_managing_director");
     if (md !== true) return json({ error: "Only Administration can ask Mr. Kivu for today's tasks." }, 403);
   }
+
+  // Every morning: delete the PDF and Excel files Mr. Kivu made more than a day ago.
+  if (fromCron) await sweep(db, null).then((n) => n && console.log("mr-kivu-daily: old files deleted", n)).catch((e) => console.error("mr-kivu-daily sweep", e));
 
   const today = kigaliToday();
   const { data: existing } = await db.from("mr_kivu_task_drafts").select("id, status").eq("day", today);

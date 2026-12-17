@@ -162,7 +162,7 @@ function weekMoney(dw: DW, payments: Pay[], notes: Note[], today: string) {
   return { owesNow: carried + expectedToDate - paid + adjustment, closing: carried + expected - paid + adjustment, paid, expected, daysPaid, daysDue, unpaidDays };
 }
 
-async function canSeeMoney(ctx: Ctx): Promise<boolean> {
+export async function canSeeMoney(ctx: Ctx): Promise<boolean> {
   if (ctx.all) return true;
   const { data } = await ctx.db.rpc("recovery_staff");
   return data === true;

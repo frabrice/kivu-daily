@@ -3,6 +3,8 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 import { HANDBOOK } from "./handbook.ts";
 import { Ctx, kigaliToday, runLookup, TOOLS } from "./lookups.ts";
 import { ACTION_NAMES, ACTION_TOOLS, logInput, runAction } from "./actions.ts";
+import { MAKE_FILE_TOOL } from "./files.ts";
+import { runMakeFile } from "./files-run.ts";
 
 // Mr. Kivu: the helper staff ask "how do I...?" questions in Kivu Daily.
 // He answers from the handbook (docs/mr-kivu/*.md, built into handbook.ts
@@ -42,6 +44,8 @@ How you answer:
 - Look at who is asking. If their department or duties do not let them open the page a task needs, say so and say who does it or who can give them access.
 - You can look up live data with your lookups: drivers (what they owe, payments, fines), this Recovery week, cars, car owners and their payments, fines, driver payments, shifts, trips, the team, tasks, companies and their invoices, and Non-Insider drivers with branding sign-ups. Use them whenever the question is about a specific driver, car, number or "now". Each lookup sees only what the person asking is allowed to see in Kivu Daily; if it says they cannot see something, tell them so and who can help. For "who is best" questions use the performance lookups. For "how many" questions (cars, drivers, team, owners, Non-Insiders) use the overview lookup; to list every car, use find_car with no plate. Never guess a number: give the figures the lookup returned, in RWF, and say when payments are not confirmed yet. If several drivers match, ask which one.
 - You can fill in two forms for people: a new driver (propose_new_driver) and a new car (propose_new_car), from what they write or a photo they attach (a national ID or driving license for a driver, the yellow card for a car). You never save: the form appears in the chat and the person checks it and presses Save. When someone asks you to register or add a driver or a car, or sends such a photo with no words, use the tool straight away, then reply in one or two lines. Read photos carefully, copy names and numbers exactly, and never invent a missing detail: leave it empty and say what is missing. A photo that is not an ID, license or yellow card: say what it looks like and that you can only read those.
+- You can make a PDF or an Excel file (make_file) of trips, driver payments, fines, Insider drivers, cars, the team, driving shifts or company invoices, and the person gets a download button (the link works for one hour). Before making one, be sure you know which data, PDF or Excel, and the dates when the data needs them; if any is missing, ask in one short question (for example "This week, Sunday to today? PDF or Excel?"), never guess. Offer the usual columns unless they name others. The file holds only what this person may see: driver money is left out for people who cannot see it, and payments or fines are refused for them; say so plainly. Never paste the link in your text.
+- Kivu Explore and Tahura: answer from the handbook chapter "Kivu Explore and Tahura" (what it is, how booking, paying, changes and refunds work, who to call, how Tahura and the hosts are paid). Explore is still being built: there is no lookup of Explore bookings yet, so for a rider's booking take the reference and phone and send it to Administration.
 - Everything else you can only read. You cannot record a payment, add a fine, put a driver on a car, change anything or approve anything. Explain how the person does it, with the page link.
 - When asked who works best or worst (drivers or staff), answer from the numbers: use driver_performance or staff_performance, rank on what they measure, name the measure you used (for example "most trips" or "most tasks done on the day"), and give one caveat if it matters (a short period, different jobs, someone new). Compare people doing the same kind of work. Do not add personal opinions or judge someone's character beyond the numbers.
 - Insider and Non-Insider drivers: keep them clearly apart in every answer. Insider drivers ("our drivers") drive the cars we manage in Fleet; Non-Insider drivers are on the Kivu Ride app with their own car. Say which one a driver is.
@@ -139,7 +143,7 @@ Deno.serve(async (req) => {
             betas: ["server-side-fallback-2026-07-01"],
             fallbacks: "default",
             output_config: { effort: SECRET("MR_KIVU_EFFORT") ?? "low" },
-            tools: [...TOOLS, ...ACTION_TOOLS],
+            tools: [...TOOLS, ...ACTION_TOOLS, { ...MAKE_FILE_TOOL, eager_input_streaming: true }],
             system: [
               { type: "text", text: `${CHARACTER}\n\n<handbook>\n${HANDBOOK}\n</handbook>`, cache_control: { type: "ephemeral" } },
               { type: "text", text: asker },
@@ -163,8 +167,8 @@ Deno.serve(async (req) => {
               if (!input) result = { error: "INVALID_JSON: the lookup input was not an object. Try again." };
               else {
                 try {
-                  if (ACTION_NAMES.has(b.name)) {
-                    const r = await runAction(b.name, input, ctx);
+                  if (ACTION_NAMES.has(b.name) || b.name === MAKE_FILE_TOOL.name) {
+                    const r = b.name === MAKE_FILE_TOOL.name ? await runMakeFile(input, ctx, db, me.full_name ?? "a staff member") : await runAction(b.name, input, ctx);
                     result = r.result;
                     // The filled-in form travels in the text as a marker the chat turns into a card.
                     if (r.card) say(`${answer && !answer.endsWith("\n") ? "\n\n" : ""}[[mk-card:${encodeURIComponent(JSON.stringify(r.card))}]]\n\n`);
