@@ -18,7 +18,8 @@ const PASS_HOURS = 8;
 const MAX_FAILURES = 5;
 const LOCK_MINUTES = 15;
 const FORWARD = new Set(["overview", "create_partner", "set_partner_active", "create_key", "revoke_key", "add_webhook",
-  "rotate_webhook_secret", "set_webhook_active", "delete_webhook", "test_webhook", "dispatch"]);
+  "rotate_webhook_secret", "set_webhook_active", "delete_webhook", "test_webhook", "dispatch",
+  "set_partner_options", "set_cancellation_policy", "settlements"]);
 
 const ORIGINS = ["https://kivu-daily.app", "https://www.kivu-daily.app", "https://kivu-daily.vercel.app"];
 function cors(req: Request) {
