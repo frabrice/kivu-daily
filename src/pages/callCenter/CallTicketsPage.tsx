@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import ExportRowsButton from '../../components/ExportRowsButton';
 import HelpButton from '../../components/HelpButton';
 import { PhoneIncoming, Plus, PhoneCall, CheckCircle2, Inbox, AlertTriangle, PhoneForwarded, Search, CarTaxiFront, ShieldAlert } from 'lucide-react';
 import { useCallTickets, isOverdue, isResponseOverdue, isUnresolved, needsMdAck, sortForWork } from '../../lib/callTickets';
@@ -59,6 +60,12 @@ export default function CallTicketsPage({ initialTicketId, initialNew }: { initi
         </div>
         <div className="flex gap-2 flex-wrap">
           <HelpButton navKey="call_center_tickets" title="Calls & Tickets" />
+          <ExportRowsButton title="Cases" columns={[
+            { header: 'Case', key: 'ref' }, { header: 'Opened', key: 'at', width: 18 }, { header: 'Caller', key: 'caller', width: 20 }, { header: 'Phone', key: 'phone', width: 14 },
+            { header: 'Caller is', key: 'type' }, { header: 'About', key: 'category', width: 18 }, { header: 'Status', key: 'status' }, { header: 'With', key: 'with', width: 18 },
+            { header: 'Solved on the call', key: 'solved' }, { header: 'Trip', key: 'trip' }, { header: 'What happened', key: 'details', width: 50 },
+          ]} rows={tickets.map((t) => ({ ref: t.reference, at: new Date(t.created_at).toLocaleString('en-GB', { timeZone: 'Africa/Kigali' }), caller: t.caller_name, phone: t.caller_phone, type: t.caller_type,
+            category: t.category.replace(/_/g, ' '), status: t.status.replace(/_/g, ' '), with: t.assignee_id ? personName(t.assignee_id) : '', solved: t.resolved_on_call ? 'Yes' : '', trip: t.trip_reference ?? '', details: t.details }))} />
           <button onClick={() => setCreating('booking')} className="btn-ghost flex items-center gap-1.5 whitespace-nowrap"><CarTaxiFront size={14} /> Log booking</button>
           <button onClick={() => setCreating('call')} className="btn-primary flex items-center gap-1.5 whitespace-nowrap"><Plus size={14} /> New call</button>
         </div>

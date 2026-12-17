@@ -11,7 +11,8 @@ import { Label, PageHeader, StatCard, StatGrid, Tagged, UnderlineTabs, rwf } fro
 import { Pager, usePaged } from '../../ui/Pager';
 import { RangeTabs } from '../../components/charts/kit';
 import Modal from '../../components/Modal';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
+import ExportRowsButton from '../../components/ExportRowsButton';
 import { useAccess } from '../../os/access';
 import { useBusinessData } from '../../lib/business';
 import { AssignToCompanyModal } from '../../components/business/BusinessModals';
@@ -40,11 +41,13 @@ export default function TripsPage() {
   const fromDay = period === 'today' ? todayK() : period === '7d' ? daysAgo(6) : period === '30d' ? daysAgo(29) : null;
   const { trips, sync, loading, error, syncNow } = useTrips(fromDay);
   const [view, setView] = useState<View>('all');
-  const [q, setQ] = useState('');
+  // ?q= opens the page searched (command palette: a phone number or #trip); ?ours=1 on our fleet's trips.
+  const [params] = useSearchParams();
+  const [q, setQ] = useState(params.get('q') ?? '');
   const [vehicleType, setVehicleType] = useState('');
   const [payment, setPayment] = useState('');
   const [dispatch, setDispatch] = useState('');
-  const [ours, setOurs] = useState(false);
+  const [ours, setOurs] = useState(params.get('ours') === '1');
   const [open, setOpen] = useState<PlatformTrip | null>(null);
   const [syncing, setSyncing] = useState(false);
   const [syncMsg, setSyncMsg] = useState('');
@@ -122,7 +125,15 @@ export default function TripsPage() {
           {sync?.last_error && <span className="text-danger flex items-center gap-1"><AlertTriangle size={12} /> Last sync failed: {sync.last_error.slice(0, 120)}</span>}
           {syncMsg && <span className={syncMsg.startsWith('Sync failed') ? 'text-danger' : 'text-success'}>{syncMsg}</span>}
         </>}
-        actions={<button onClick={runSync} disabled={syncing} className="btn-secondary"><RefreshCw size={14} className={syncing ? 'animate-spin' : ''} /> {syncing ? 'Syncing…' : 'Sync now'}</button>} />
+        actions={<>
+          <ExportRowsButton title="Trips" columns={[
+            { header: 'Trip', key: 'id', kind: 'int' }, { header: 'Requested', key: 'at', width: 18 }, { header: 'Status', key: 'status' }, { header: 'Rider', key: 'rider', width: 20 }, { header: 'Rider phone', key: 'rphone', width: 14 },
+            { header: 'Driver', key: 'driver', width: 20 }, { header: 'Plate', key: 'plate' }, { header: 'From', key: 'from', width: 28 }, { header: 'To', key: 'to', width: 28 },
+            { header: 'Fare', key: 'fare', kind: 'money' }, { header: 'Paid by', key: 'pay' }, { header: 'Company', key: 'company', width: 18 },
+          ]} rows={shown.map((t) => ({ id: t.id, at: kigaliTime(t.requested_at ?? t.created_at), status: statusOf(t.status).label, rider: t.rider_name, rphone: t.rider_phone, driver: t.driver_name, plate: t.vehicle_plate,
+            from: t.pickup_address, to: t.destination_address, fare: t.total_fare != null ? Number(t.total_fare) : null, pay: t.payment_method, company: companyOf.get(t.id)?.name ?? null }))} />
+          <button onClick={runSync} disabled={syncing} className="btn-secondary"><RefreshCw size={14} className={syncing ? 'animate-spin' : ''} /> {syncing ? 'Syncing…' : 'Sync now'}</button>
+        </>} />
       {error && <p className="mb-3 text-caption text-danger bg-danger-muted rounded-md px-3 py-2">{error}</p>}
 
       <div className="flex flex-wrap items-center gap-2 mb-4">

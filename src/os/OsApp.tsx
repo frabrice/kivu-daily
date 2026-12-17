@@ -56,6 +56,8 @@ function OsRoutes() {
   const access = useAccess();
   const routes = useMemo(() => routeTable(access), [access]);
   const canFleet = access.in('fleet', 'it', 'finance');
+  // The Call Center reads drivers and cars since the access review (18 Dec 2026): their pages open read-only.
+  const canDriverPages = canFleet || access.in('call_center');
   return (
     <WorkspaceProvider>
       <PeekProvider>
@@ -68,8 +70,8 @@ function OsRoutes() {
             {[['/fleet/deposits', '/recovery'], ['/fleet/fines', '/recovery/fines'], ['/fleet/leaderboard', '/recovery/leaderboard'], ['/fleet/car-money', '/recovery/cars'], ['/fleet/fresh-start', '/recovery/weeks']].map(([from, to]) => (
               <Route key={from} path={from} element={<Navigate to={to} replace />} />
             ))}
-            {canFleet && <Route path="/fleet/drivers/:id" element={<EntityRoute type="driver" />} />}
-            {canFleet && <Route path="/fleet/cars/:id" element={<EntityRoute type="car" />} />}
+            {canDriverPages && <Route path="/fleet/drivers/:id" element={<EntityRoute type="driver" />} />}
+            {canDriverPages && <Route path="/fleet/cars/:id" element={<EntityRoute type="car" />} />}
             {access.in('finance') && <Route path="/finance/owners/:id" element={<EntityRoute type="owner" />} />}
             {(access.isMd || access.dept === 'finance') && <Route path="/people/:id" element={<EntityRoute type="person" />} />}
             {access.isMd && <Route path="/call-center/agents/:id" element={<EntityRoute type="agent" />} />}
