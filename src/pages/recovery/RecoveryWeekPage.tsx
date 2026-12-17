@@ -32,7 +32,7 @@ export default function RecoveryWeekPage() {
   const setWeek = (w: string) => { const n = new URLSearchParams(params); n.set('week', w); setParams(n, { replace: true }); };
 
   if (loadingWeeks) return <div className="space-y-2">{[0, 1, 2, 3].map((i) => <div key={i} className="skeleton h-12 rounded-lg" />)}</div>;
-  if (!week || !meta) return <NoWeek />;
+  if (!week || !meta) return <NoWeek canOpen={canRecordDriverMoney(access)} />;
   const idx = weeks.findIndex((w) => w.week_start === week);
   return (
     <div className="space-y-4 animate-fade-in">
@@ -57,7 +57,7 @@ export default function RecoveryWeekPage() {
   );
 }
 
-function NoWeek() {
+function NoWeek({ canOpen }: { canOpen: boolean }) {
   const sunday = sundayOf(todayStr());
   return (
     <div className="space-y-4 animate-fade-in">
@@ -65,8 +65,8 @@ function NoWeek() {
       <div className="card p-8 text-center max-w-xl mx-auto">
         <CalendarPlus size={30} className="mx-auto text-fg-subtle" />
         <p className="text-h3 font-semibold mt-3">No week is open</p>
-        <p className="text-body text-fg-muted mt-1">Open the week to confirm every driver, their car, their daily rate and what they carry in. Then payments can be recorded.</p>
-        <Link to={`/recovery/weeks?open=${sunday}`} className="btn-primary mt-4 inline-flex"><CalendarPlus size={14} /> Open the week of {weekName(sunday)}</Link>
+        <p className="text-body text-fg-muted mt-1">{canOpen ? 'Open the week to confirm every driver, their car, their daily rate and what they carry in. Then payments can be recorded.' : 'Fleet, Finance or Recovery opens the week; it shows here once it is open.'}</p>
+        {canOpen && <Link to={`/recovery/weeks?open=${sunday}`} className="btn-primary mt-4 inline-flex"><CalendarPlus size={14} /> Open the week of {weekName(sunday)}</Link>}
       </div>
     </div>
   );
