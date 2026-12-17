@@ -5,7 +5,7 @@ import { useAuth } from '../../lib/auth';
 import { supabase } from '../../lib/supabase';
 import type { Access } from '../../os/access';
 import { pageOfPath } from '../../os/registry';
-import { fullTour, TOUR_VERSION, TourStep, whatsNewTour } from './stories';
+import { FILES_READY, fullTour, TOUR_VERSION, TourStep, whatsNewTour } from './stories';
 import { OPEN_TOUR_EVENT } from './events';
 import '../mrKivu.css';
 import './tour.css';
@@ -18,8 +18,6 @@ import './tour.css';
 // buttons and menus, opening the page a step talks about.
 
 
-// Mr. Kivu makes PDF and Excel files. Turn on when that skill is live.
-const FILES_READY = false;
 
 type Rect = { top: number; left: number; width: number; height: number };
 type Run = { steps: TourStep[]; auto: boolean };
@@ -101,7 +99,7 @@ export default function WelcomeTour({ access }: { access: Access }) {
     return () => { cancelled = true; window.clearTimeout(t); };
   }, [realProfile?.id, viewing, access.profile, ctx, begin]);
 
-  // From Mr. Kivu's panel, or ?tour=1 in the address.
+  // From Mr. Kivu's panel, or ?tour=1 (?tour=new for the short one) in the address.
   useEffect(() => {
     const open = () => begin(fullTour(ctx), false);
     window.addEventListener(OPEN_TOUR_EVENT, open);
@@ -109,9 +107,12 @@ export default function WelcomeTour({ access }: { access: Access }) {
   }, [ctx, begin]);
   useEffect(() => {
     if (!access.profile || !new URLSearchParams(loc.search).has('tour')) return;
-    const p = new URLSearchParams(loc.search); p.delete('tour');
+    const p = new URLSearchParams(loc.search);
+    const which = p.get('tour');
+    p.delete('tour');
     nav({ pathname: loc.pathname, search: p.toString() ? `?${p}` : '' }, { replace: true });
-    begin(fullTour(ctx), false);
+    // ?tour=new: the short "what's new" of the newest version.
+    begin(which === 'new' ? whatsNewTour(ctx, TOUR_VERSION - 1) : fullTour(ctx), false);
   }, [loc.search, loc.pathname, access.profile, ctx, begin, nav]);
 
   const step = run?.steps[i];

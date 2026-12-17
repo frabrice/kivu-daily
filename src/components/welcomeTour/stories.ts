@@ -31,10 +31,38 @@ export interface TourContext {
   files: boolean;
 }
 
-export const TOUR_VERSION = 1;
+// Mr. Kivu makes PDF and Excel files (branch claude/mr-kivu-explore-files).
+// Turn on in the release that deploys that skill: the tour becomes version 2,
+// so people who saw version 1 get the short "what's new" once, and people who
+// never saw it get the full tour with files in it.
+export const FILES_READY = false;
 
-// Short tours for later skills: version -> steps. Empty until the first one ships.
-export const WHATS_NEW: Record<number, { title: string; steps: (c: TourContext) => TourStep[] }> = {};
+export const TOUR_VERSION = FILES_READY ? 2 : 1;
+
+// Who can see driver money (recovery_staff() in the database): they also get payment and fine files.
+const seesMoney = (a: Access) => a.isMd || ['fleet', 'finance', 'it'].includes(a.dept ?? '') || a.grants.has('recovery');
+const filesLine = (c: TourContext) => `Make files: ask for a PDF or an Excel of ${seesMoney(c.access) ? 'trips, payments, drivers, cars, shifts and more' : 'trips, drivers, cars, shifts and more'}, and download it from the chat (the link works for an hour)`;
+
+// Short tours for later skills: version -> steps.
+export const WHATS_NEW: Record<number, { title: string; steps: (c: TourContext) => TourStep[] }> = FILES_READY ? {
+  2: {
+    title: 'I make PDF and Excel files now',
+    steps: (c) => [
+      { id: 'new-files', target: ORB, hint: `Ask me here (${key})`,
+        title: 'Ask me for a PDF or an Excel',
+        body: 'Ask in your own words, for example "make me an Excel of this week\'s trips". If I need to know more (PDF or Excel, which dates), I ask. Then a card appears under my answer with a Download button.',
+        points: [
+          seesMoney(c.access)
+            ? 'Trips, driver payments, fines, drivers, cars, the team, shifts and company invoices'
+            : 'Trips, drivers, cars, the team and shifts. Files leave out driver money, and the card says what was left out',
+          'The link works for an hour. Need it again later? Just ask again',
+        ] },
+      { id: 'new-explore', target: ORB,
+        title: 'I know Kivu Explore and Tahura too',
+        body: 'Ask me how an Explore booking works: paying, moving the date, refunds, and who to call.' },
+    ],
+  },
+} : {};
 
 // ------------------------------------------------------------ where things are
 const ORB = ['button[aria-label^="Ask Mr. Kivu"] .mk-orb', 'button[aria-label^="Ask Mr. Kivu"]'];
@@ -78,7 +106,7 @@ function helps(c: TourContext, examples: string[]): TourStep {
     body: 'Open me from any page and ask in English, Kinyarwanda or French. I read the live numbers with your own access, so I see only what you see.',
     points: [
       `Look things up: ${examples.map((e) => `"${e}"`).join(' or ')}`,
-      ...(c.files ? ['Make files: ask for a PDF report or an Excel sheet, and download it from the chat'] : []),
+      ...(c.files ? [filesLine(c)] : []),
       'Guide you: "How do I…?" and I give you the steps and a link to the page',
       'Select any text on a page, and "Ask Mr. Kivu" explains it',
     ],
