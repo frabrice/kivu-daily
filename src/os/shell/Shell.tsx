@@ -1,7 +1,7 @@
 import { lazy, ReactNode, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
-  CalendarPlus, ChevronDown, Eye, Keyboard, LogOut, Megaphone, Menu, Moon, PanelLeftClose, PanelLeftOpen, Pin, PinOff,
+  CalendarPlus, ChevronDown, Eye, Keyboard, LogOut, MonitorOff, Megaphone, Menu, Moon, PanelLeftClose, PanelLeftOpen, Pin, PinOff,
   PhoneIncoming, Plus, Rocket, Search, Settings, Sun, X, ListTodo, CalendarOff, Briefcase,
 } from 'lucide-react';
 import { useAuth } from '../../lib/auth';
@@ -215,7 +215,7 @@ function TopBar({ access, current, onPalette, onMenu, onNew, onShortcuts, signOu
   access: Access; current: ModuleDef | undefined; onPalette: () => void; onMenu: () => void;
   onNew: (k: 'task' | 'announcement' | 'meeting' | 'it_request') => void; onShortcuts: () => void; signOut: () => void; shiftChip: ReactNode;
 }) {
-  const { profile } = useAuth();
+  const { profile, viewing, signOutEverywhere } = useAuth();
   const { theme, toggle } = useTheme();
   const loc = useLocation();
   const nav = useNavigate();
@@ -278,6 +278,10 @@ function TopBar({ access, current, onPalette, onMenu, onNew, onShortcuts, signOu
             <MenuItem icon={Rocket} label="What's new" onClick={() => { close(); nav('/docs/whats-new'); }} />
             <MenuDivider />
             <MenuItem icon={LogOut} label="Sign out" danger onClick={() => { close(); signOut(); }} />
+            {!viewing && <MenuItem icon={MonitorOff} label="Sign out of all my devices" danger onClick={() => {
+              close();
+              if (window.confirm('Sign out of Kivu Daily on every phone and computer, including this one? Use it if you lost a device or signed in somewhere you shouldn\'t have.')) void signOutEverywhere();
+            }} />}
           </div>
         )}
       </Popover>

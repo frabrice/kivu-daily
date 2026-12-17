@@ -1,6 +1,11 @@
 // Six-digit email code at every sign-in (MD, 6 Dec 2026).
 // POST { action: 'send' }            -> emails a new code for this sign-in
-// POST { action: 'verify', code }    -> marks this sign-in as verified
+// POST { action: 'verify', code, device: 'own' | 'shared' }
+//                                    -> marks this sign-in as verified: 30 days
+//                                       on an own device, 12 hours on a shared one
+// POST { action: 'send' | 'verify', purpose: 'confirm' }
+//                                    -> a code to confirm a sensitive action on a
+//                                       sign-in already verified (17 Dec 2026)
 // The caller must be signed in with a password; the sign-in (session) is
 // read from their token, so a code only ever opens the sign-in it was sent to.
 import { createClient } from "jsr:@supabase/supabase-js@2";
@@ -14,6 +19,7 @@ const cors = {
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
 const CODE_MINUTES = 10, MAX_TRIES = 5, MAX_SENDS = 5, SEND_WINDOW_MIN = 15;
+const OWN_DAYS = 30, SHARED_HOURS = 12;
 
 async function sha256(s: string) {
   const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
@@ -44,7 +50,13 @@ Deno.serve(async (req) => {
     if (!user || !sessionId) return json({ error: "Sign in first." }, 401);
 
     const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
-    const { action, code } = await req.json().catch(() => ({}));
+    const { action, code, device, purpose } = await req.json().catch(() => ({}));
+    const confirming = purpose === "confirm";
+    if (confirming) {
+      // Only a sign-in that is already open can confirm an action.
+      const { data: open } = await admin.from("login_sessions").select("expires_at").eq("session_id", sessionId).eq("user_id", user.id).maybeSingle();
+      if (!open || (open.expires_at && new Date(open.expires_at).getTime() < Date.now())) return json({ error: "Sign in again first." }, 401);
+    }
 
     if (action === "send") {
       const since = new Date(Date.now() - SEND_WINDOW_MIN * 60_000).toISOString();
@@ -65,11 +77,11 @@ Deno.serve(async (req) => {
       const first = (prof?.full_name ?? "").trim().split(" ").slice(-1)[0] || "there";
       const html = wrapEmail(`
         <p style="margin:0 0 12px;font-size:15px;color:#141B26">Hello ${first},</p>
-        <p style="margin:0 0 18px;font-size:15px;color:#374151">Your code to enter Kivu Daily:</p>
+        <p style="margin:0 0 18px;font-size:15px;color:#374151">${confirming ? "Your code to confirm an action in Kivu Daily:" : "Your code to enter Kivu Daily:"}</p>
         <p style="margin:0 0 18px;font-size:34px;font-weight:700;letter-spacing:10px;color:#141B26;font-family:'JetBrains Mono',Menlo,monospace">${c}</p>
         <p style="margin:0 0 8px;font-size:13px;color:#6B7280">It works for ${CODE_MINUTES} minutes, for this sign-in only.</p>
-        <p style="margin:0;font-size:13px;color:#6B7280">If you did not just sign in, someone has your password: change it now and tell Administration.</p>`, { preheader: `Your Kivu Daily code is ${c}` });
-      const sent = await sendWithResend(user.email!, `${c} is your Kivu Daily code`, html, `Your Kivu Daily code: ${c}. It works for ${CODE_MINUTES} minutes. If you did not just sign in, change your password and tell Administration.`);
+        <p style="margin:0;font-size:13px;color:#6B7280">${confirming ? "If you did not just ask for it, tell Administration." : "If you did not just sign in, someone has your password: change it now and tell Administration."}</p>`, { preheader: `Your Kivu Daily code is ${c}` });
+      const sent = await sendWithResend(user.email!, `${c} is your Kivu Daily code`, html, `Your Kivu Daily code: ${c}. It works for ${CODE_MINUTES} minutes. ${confirming ? "If you did not just ask for it, tell Administration." : "If you did not just sign in, change your password and tell Administration."}`);
       if (!sent.success) return json({ error: "The email could not be sent. Try again in a minute." }, 502);
       return json({ ok: true, minutes: CODE_MINUTES });
     }
@@ -88,7 +100,14 @@ Deno.serve(async (req) => {
         return json({ error: left > 0 ? `That code isn't right. ${left} ${left === 1 ? "try" : "tries"} left.` : "Too many wrong tries. Send a new code." }, 400);
       }
       await admin.from("login_codes").update({ used_at: new Date().toISOString() }).eq("id", row.id);
-      const { error: upErr } = await admin.from("login_sessions").upsert({ session_id: sessionId, user_id: user.id, verified_at: new Date().toISOString() });
+      const now = new Date();
+      const { error: upErr } = confirming
+        ? await admin.from("login_sessions").update({ confirmed_at: now.toISOString() }).eq("session_id", sessionId).eq("user_id", user.id)
+        : await admin.from("login_sessions").upsert({
+          session_id: sessionId, user_id: user.id, verified_at: now.toISOString(), confirmed_at: now.toISOString(),
+          device: device === "shared" ? "shared" : "own",
+          expires_at: new Date(now.getTime() + (device === "shared" ? SHARED_HOURS * 3600_000 : OWN_DAYS * 86400_000)).toISOString(),
+        });
       if (upErr) return json({ error: "Could not finish signing in." }, 500);
       await admin.rpc("login_cleanup");
       return json({ ok: true });

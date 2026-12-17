@@ -17,6 +17,8 @@ interface AuthContextValue {
   closeDashboard: () => Promise<void>;
   loading: boolean;
   signOut: () => Promise<void>;
+  // Ends every sign-in of this person, on every device.
+  signOutEverywhere: () => Promise<void>;
   refreshProfile: () => Promise<void>;
   // Has this sign-in entered its 6-digit email code? null while checking.
   codeOk: boolean | null;
@@ -103,10 +105,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const v = getViewAs();
     if (v) { await supabase.rpc('view_as_end', { p_session: v.session }); setViewAs(null); }
     await supabase.auth.signOut();
+    // Mr. Kivu's chat stays with the person, not the computer (shared Call Center desks).
+    try { sessionStorage.removeItem('mrkivu.chat'); } catch { /* blocked */ }
     setProfile(null);
     setViewed(null);
     setViewing(null);
     setSession(null);
+  };
+
+  const signOutEverywhere = async () => {
+    await supabase.rpc('sign_out_everywhere');
+    await supabase.auth.signOut({ scope: 'global' }).catch(() => undefined);
+    await signOut();
   };
 
   // Each switch reloads the app so no page keeps data from the other person.
@@ -139,7 +149,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ session, user: session?.user ?? null, profile: viewed ?? profile, realProfile: profile, viewing, openDashboard, closeDashboard, loading, signOut: viewing ? closeDashboard : signOut, refreshProfile, codeOk, codeEntered, recovery, recoveryDone }}>
+    <AuthContext.Provider value={{ session, user: session?.user ?? null, profile: viewed ?? profile, realProfile: profile, viewing, openDashboard, closeDashboard, loading, signOut: viewing ? closeDashboard : signOut, signOutEverywhere, refreshProfile, codeOk, codeEntered, recovery, recoveryDone }}>
       {children}
     </AuthContext.Provider>
   );

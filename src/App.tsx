@@ -9,11 +9,12 @@ import PublicSurveyApp from './pages/survey/PublicSurveyApp';
 import LoginCodePage from './pages/LoginCodePage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
 import { useIdleSignOut } from './lib/idle';
+import FreshCodeGate from './components/FreshCodeGate';
 
 function AppInner() {
   const { user, profile, loading, signOut, codeOk, recovery } = useAuth();
-  // 3 hours without using it signs the person out (lib/idle.ts).
-  useIdleSignOut(!!user && !recovery, signOut);
+  // On a shared computer, 1 hour without using it signs the person out (lib/idle.ts).
+  useIdleSignOut(!!user && !!codeOk && !recovery, signOut);
 
   if (loading) return <LoadingScreen />;
 
@@ -41,7 +42,7 @@ function AppInner() {
 
   if (profile.force_password_change) return <SetPasswordPage />;
 
-  return <OsApp />;
+  return <><OsApp /><FreshCodeGate /></>;
 }
 
 // /survey/<token> is a fully public, unauthenticated route for field

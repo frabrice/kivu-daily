@@ -1,15 +1,16 @@
 import { ClipboardEvent, KeyboardEvent, useEffect, useRef, useState } from 'react';
-import { Loader2, MailCheck, RotateCw } from 'lucide-react';
+import { Laptop, Loader2, MailCheck, RotateCw, Users } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../lib/auth';
 import AuthCard from '../components/AuthCard';
+import { Device, getDevice, setDevice } from '../lib/idle';
 
 // Step two of every sign-in: the 6-digit code emailed to the person.
 const SENT_KEY = 'kivu-code-sent';
 const mask = (e: string) => e.replace(/^(.{2})[^@]*(@.*)$/, (_, a, b) => `${a}•••${b}`);
 
-async function call(action: 'send' | 'verify', code?: string): Promise<{ ok?: boolean; error?: string }> {
-  const { data, error } = await supabase.functions.invoke('login-code', { body: { action, code } });
+async function call(action: 'send' | 'verify', code?: string, device?: Device): Promise<{ ok?: boolean; error?: string }> {
+  const { data, error } = await supabase.functions.invoke('login-code', { body: { action, code, device } });
   if (error) {
     try { const body = await (error as { context?: Response }).context?.json(); if (body?.error) return { error: body.error }; } catch { /* not json */ }
     return { error: 'Kivu Daily could not be reached. Check your internet and try again.' };
@@ -25,6 +26,8 @@ export default function LoginCodePage() {
   const [error, setError] = useState('');
   const [note, setNote] = useState('');
   const [wait, setWait] = useState(0);
+  // Own device: signed in for 30 days. Shared computer: out after 1 hour unused.
+  const [device, pickDevice] = useState<Device>(() => getDevice() ?? 'own');
   const boxes = useRef<(HTMLInputElement | null)[]>([]);
   const sid = session?.access_token.slice(-24) ?? '';
 
@@ -52,8 +55,8 @@ export default function LoginCodePage() {
 
   const verify = async (code: string) => {
     setBusy(true); setError('');
-    const r = await call('verify', code);
-    if (r.ok) { try { sessionStorage.removeItem(SENT_KEY); } catch { /* ignore */ } await codeEntered(); return; }
+    const r = await call('verify', code, device);
+    if (r.ok) { setDevice(device); try { sessionStorage.removeItem(SENT_KEY); } catch { /* ignore */ } await codeEntered(); return; }
     setBusy(false);
     setError(r.error ?? 'That code did not work.');
     setDigits(['', '', '', '', '', '']);
@@ -90,6 +93,16 @@ export default function LoginCodePage() {
         ))}
       </div>
       {error && <p role="alert" className="mt-3 text-small text-danger">{error}</p>}
+      <fieldset className="mt-4 grid grid-cols-2 gap-2" disabled={busy}>
+        <legend className="sr-only">This computer or phone</legend>
+        {([['own', Laptop, 'My own device', 'Stay signed in for 30 days'], ['shared', Users, 'Shared computer', 'Sign out after 1 hour unused']] as const).map(([k, Icon, title, sub]) => (
+          <label key={k} className={`cursor-pointer rounded-[12px] border px-3 py-2.5 transition-colors ${device === k ? 'border-accent bg-accent-muted' : 'border-line hover:bg-hover'}`}>
+            <input type="radio" name="device" className="sr-only" checked={device === k} onChange={() => pickDevice(k)} />
+            <span className="flex items-center gap-1.5 text-small font-semibold"><Icon size={14} className="text-accent-fg" /> {title}</span>
+            <span className="block text-caption text-fg-muted mt-0.5">{sub}</span>
+          </label>
+        ))}
+      </fieldset>
       {note && !error && <p className="mt-3 text-small text-accent-fg">{note}</p>}
       <button className="btn-primary w-full h-11 mt-5 text-ui" disabled={busy || digits.some((x) => !x)} onClick={() => verify(digits.join(''))}>
         {busy ? <><Loader2 size={15} className="animate-spin" /> Checking…</> : 'Enter Kivu Daily'}

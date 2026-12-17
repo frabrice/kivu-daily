@@ -51,6 +51,21 @@ async function viewAsFetch(input: RequestInfo | URL, init?: RequestInit): Promis
   return res;
 }
 
+// Sensitive actions answer KD002 when no email code was entered in the last
+// 15 minutes (require_fresh_code). The window (FreshCodeGate) asks for one,
+// then the same call is sent again; if it is closed, the error goes back.
+let freshCodeAsker: (() => Promise<boolean>) | null = null;
+export const setFreshCodeAsker = (f: (() => Promise<boolean>) | null) => { freshCodeAsker = f; };
+async function appFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  const res = await viewAsFetch(input, init);
+  if (res.status !== 400 || !freshCodeAsker) return res;
+  const href = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+  if (!/\/rest\/v1\/rpc\//.test(href)) return res;
+  const body = await res.clone().json().catch(() => null) as { code?: string } | null;
+  if (body?.code !== 'KD002' || !(await freshCodeAsker())) return res;
+  return viewAsFetch(input, init);
+}
+
 function record(session: string, kind: string, target: string, status: number, detail: string) {
   void supabase.rpc('view_as_log', { p_session: session, p_kind: kind, p_target: target, p_status: status, p_detail: detail.slice(0, 800) }).then(() => undefined);
 }
@@ -61,7 +76,7 @@ export const supabase = createClient(url, anonKey, {
     autoRefreshToken: true,
     detectSessionInUrl: true,
   },
-  global: { fetch: viewAsFetch },
+  global: { fetch: appFetch },
 });
 
 export type Role = 'employee' | 'managing_director';
