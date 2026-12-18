@@ -6,7 +6,7 @@ import type { Task } from '../lib/supabase';
 // Task links: the page where a task is done. A link is only ever an address
 // inside Kivu Daily ("/finance/payroll", "/fleet/drivers/<id>"), never another
 // site, so a task can't send anyone to a fake page. The database refuses
-// anything else too (is_app_path, migration 20261221090000).
+// anything else too (is_app_path, migration 20261222110000).
 
 export const LINK_LABEL_MAX = 60;
 

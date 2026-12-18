@@ -1,4 +1,5 @@
 -- Task links (18 Dec 2026): every task can carry the page where it is done,
+-- (Applied to production on 18 Dec 2026, first named 20261221090000_task_links.sql.)
 -- e.g. "Approve the payroll run" opens Payroll runs, "Call Jean" opens Jean's
 -- line in This week. The app shows a button that opens it.
 --

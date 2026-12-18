@@ -458,7 +458,7 @@ export interface Task {
   auto_completed?: boolean;
   priority?: 'low' | 'normal' | 'high';
   // The page where the task is done (an in-app address) and its button's
-  // words (migration 20261221090000). See os/taskLinks.ts.
+  // words (migration 20261222110000). See os/taskLinks.ts.
   link_path?: string | null;
   link_label?: string | null;
   created_at: string;
@@ -478,7 +478,7 @@ export interface RecurringTask {
   weekdays: number[];
   month_day: number | null;
   due_time: string | null;
-  // The page each day's task opens (copied onto the task; migration 20261221090000).
+  // The page each day's task opens (copied onto the task; migration 20261222110000).
   link_path?: string | null;
   link_label?: string | null;
   is_active: boolean;
