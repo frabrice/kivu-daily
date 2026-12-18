@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom';
 import { Task, ReviewStatus } from '../lib/supabase';
 import { formatTime } from '../lib/utils';
 import type { Access } from '../os/access';
-import { pageOfLink, safeAppPath } from '../os/taskLinks';
+import { pageOfLink, safeAppPath, taskLink } from '../os/taskLinks';
+import { askMrKivu, taskQuote, TASK_QUESTION } from '../lib/mrKivuAsk';
 import TaskLinkButton from './TaskLinkButton';
 
 interface TaskCardProps {
@@ -15,6 +16,8 @@ interface TaskCardProps {
   reviewMode?: boolean;
   // Who is looking, for the task's page button (lists pass it once).
   access?: Access;
+  // The person's own task list: show "Ask Mr. Kivu" on open tasks.
+  ask?: boolean;
 }
 
 const statusConfig: Record<ReviewStatus, { label: string; color: string; bgColor: string }> = {
@@ -23,7 +26,7 @@ const statusConfig: Record<ReviewStatus, { label: string; color: string; bgColor
   not_done: { label: 'Not Done', color: 'text-red-500', bgColor: 'bg-red-50 dark:bg-red-500/10' },
 };
 
-export default function TaskCard({ task, onToggle, onDelete, showTime = true, onClick, reviewMode = false, access }: TaskCardProps) {
+export default function TaskCard({ task, onToggle, onDelete, showTime = true, onClick, reviewMode = false, access, ask = false }: TaskCardProps) {
   const createdTime = new Date(task.created_at).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
   const completedTime = task.completed_at
     ? new Date(task.completed_at).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })
@@ -109,7 +112,24 @@ export default function TaskCard({ task, onToggle, onDelete, showTime = true, on
             {task.description}
           </p>
         )}
-        <div className="mt-1.5 empty:hidden"><TaskLinkButton task={task} access={access} /></div>
+        <div className="mt-1.5 flex flex-wrap items-center gap-1.5 empty:hidden">
+          <TaskLinkButton task={task} access={access} />
+          {ask && !task.completed && (
+            <button
+              type="button"
+              data-tour="task-ask"
+              onClick={(e) => {
+                e.stopPropagation();
+                const page = access ? taskLink(task, access)?.page : null;
+                askMrKivu({ quote: taskQuote(task, page?.label), question: TASK_QUESTION });
+              }}
+              title="Ask Mr. Kivu how to get this done and how to do it well"
+              className="inline-flex items-center gap-1 rounded-md border border-accent/30 bg-accent/5 px-2 py-1 text-caption font-medium text-accent-fg hover:bg-accent/10"
+            >
+              <Sparkles size={12} className="shrink-0" /> Ask Mr. Kivu
+            </button>
+          )}
+        </div>
         {task.review_note && (
           <p className="text-xs mt-1 text-fg-muted bg-inset p-1.5 rounded">
             {task.review_note}

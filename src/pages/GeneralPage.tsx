@@ -194,6 +194,7 @@ function TodayTab({ tasks, reload }: GeneralPageProps) {
                       onClick={isToday ? (t) => setReviewTask(t) : undefined}
                       reviewMode={isToday}
                       access={access}
+                      ask
                     />
                   ))}
                 {dayTasks.length === 0 && isToday && (

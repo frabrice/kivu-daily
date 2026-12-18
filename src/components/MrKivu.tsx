@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase';
 import { useAuth } from '../lib/auth';
 import MrKivuCard, { cardsForWire, Saved, splitCards } from './MrKivuCard';
 import { openWelcomeTour } from './welcomeTour/events';
+import { ASK_EVENT, AskDetail } from '../lib/mrKivuAsk';
 import './mrKivu.css';
 
 // Mr. Kivu, everywhere: a living orb on every page (Ctrl/Cmd + J opens it),
@@ -58,6 +59,7 @@ export default function MrKivu({ pageLabel }: { pageLabel?: string }) {
   const [turns, setTurns] = useState<Turn[]>(() => { try { return JSON.parse(sessionStorage.getItem(STORE) ?? '[]') as Turn[]; } catch { return []; } });
   const [draft, setDraft] = useState('');
   const [quote, setQuote] = useState<string | null>(null);
+  const quoteNow = quote;
   const [busy, setBusy] = useState(false);
   const [tick, setTick] = useState(0);
   const [copied, setCopied] = useState<number | null>(null);
@@ -122,7 +124,10 @@ export default function MrKivu({ pageLabel }: { pageLabel?: string }) {
     setOpen(true);
   }
 
-  async function ask(text: string) {
+  // withQuote: a quote passed in directly (the "Ask Mr. Kivu" button on a
+  // task), since a quote just put in state isn't read until the next render.
+  async function ask(text: string, withQuote?: string) {
+    const quote = withQuote ?? quoteNow;
     const q = text.trim() || (quote ? 'What is this, and what should I do about it?' : attach ? 'Read this and fill in the form.' : '');
     if (!q || busy) return;
     const file = attach;
@@ -169,6 +174,26 @@ export default function MrKivu({ pageLabel }: { pageLabel?: string }) {
       setBusy(false);
     }
   }
+
+  // "Ask Mr. Kivu" from elsewhere in Kivu Daily (a task's button): open and
+  // answer at once; if he is still answering, leave the question ready to send.
+  const askRef = useRef(ask);
+  askRef.current = ask;
+  const busyRef = useRef(busy);
+  busyRef.current = busy;
+  useEffect(() => {
+    const on = (e: Event) => {
+      const d = (e as CustomEvent<AskDetail>).detail;
+      if (!d?.question) return;
+      setChip(null);
+      setWide(false);
+      setOpen(true);
+      if (busyRef.current) { setQuote(d.quote || null); setDraft(d.question); return; }
+      void askRef.current(d.question, d.quote || undefined);
+    };
+    window.addEventListener(ASK_EVENT, on);
+    return () => window.removeEventListener(ASK_EVENT, on);
+  }, []);
 
   async function rate(i: number, rating: -1 | 1) {
     const t = turns[i];
