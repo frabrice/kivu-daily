@@ -18,6 +18,7 @@ import { PeekPanel, usePeek } from '../peek';
 import { Popover, MenuItem, MenuDivider, MenuLabel, Tooltip } from '../../ui/Popover';
 import CommandPalette from './CommandPalette';
 import MrKivu from '../../components/MrKivu';
+import WelcomeTour from '../../components/welcomeTour/WelcomeTour';
 import PageBoundary from '../PageBoundary';
 import { withChunkReload } from '../../lib/chunkReload';
 
@@ -177,6 +178,7 @@ export default function Shell({ access, children }: { access: Access; children: 
         </div>
       )}
       <MrKivu pageLabel={pageOfPath(loc.pathname, access)?.label} />
+      <WelcomeTour access={access} />
       <MobileBar access={access} badges={badges} onMenu={() => setMobileMenu(true)} onSearch={() => setPalette(true)} />
       {mobileMenu && <MobileMenu access={access} badges={badges} onClose={() => setMobileMenu(false)} signOut={signOut} />}
       <CommandPalette open={palette} onClose={() => setPalette(false)} access={access} onSignOut={signOut} onShortcuts={() => setShortcuts(true)} />

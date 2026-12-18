@@ -1,0 +1,33 @@
+/* Mr. Kivu's welcome tour: dimmed page, a lit hole over what he points at,
+   a pulsing ring, a "click here" label and his card. */
+.mkt-root { position: fixed; inset: 0; z-index: 90; pointer-events: none; }
+.mkt-block { position: fixed; background: rgb(6 12 22 / 0.55); pointer-events: auto; transition: all 0.25s ease; }
+.dark .mkt-block { background: rgb(0 0 0 / 0.62); }
+.mkt-hole {
+  position: fixed; border-radius: 12px; pointer-events: none;
+  box-shadow: 0 0 0 2px rgb(var(--c-accent)), 0 0 0 6px rgb(var(--c-accent) / 0.25);
+  transition: all 0.25s ease; animation: mkt-pulse 1.8s ease-in-out infinite;
+}
+@keyframes mkt-pulse {
+  0%, 100% { box-shadow: 0 0 0 2px rgb(var(--c-accent)), 0 0 0 6px rgb(var(--c-accent) / 0.25); }
+  50% { box-shadow: 0 0 0 2px rgb(var(--c-accent)), 0 0 0 12px rgb(var(--c-accent) / 0.08); }
+}
+.mkt-hint {
+  position: fixed; white-space: nowrap; pointer-events: none;
+  font-size: 12px; font-weight: 600; line-height: 1; padding: 6px 10px; border-radius: 999px;
+  background: rgb(var(--c-accent)); color: rgb(var(--c-fg-onaccent)); box-shadow: 0 4px 14px rgb(0 0 0 / 0.25);
+}
+.mkt-hint::after { content: ''; position: absolute; left: var(--ax, 50%); width: 8px; height: 8px; background: inherit; transform: translateX(-50%) rotate(45deg); }
+.mkt-hint-above::after { bottom: -3px; }
+.mkt-hint-below::after { top: -3px; }
+.mkt-card {
+  position: fixed; pointer-events: auto; border-radius: 20px; padding: 16px;
+  max-height: calc(100vh - 24px); overflow-y: auto;
+  transition: left 0.25s ease, top 0.25s ease; animation: mkt-in 0.22s ease-out;
+}
+@keyframes mkt-in { from { opacity: 0; transform: translateY(6px) scale(0.98); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .mkt-hole, .mkt-card { animation: none !important; }
+  .mkt-block, .mkt-hole, .mkt-card { transition: none !important; }
+}
+.mkt-card.mk-glass { background: rgb(var(--c-surface-2) / 0.97); }

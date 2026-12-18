@@ -3,6 +3,10 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 import { HANDBOOK } from "./handbook.ts";
 import { Ctx, kigaliToday, runLookup, TOOLS } from "./lookups.ts";
 import { ACTION_NAMES, ACTION_TOOLS, logInput, runAction } from "./actions.ts";
+import { MAKE_FILE_TOOL } from "./files.ts";
+import { runMakeFile } from "./files-run.ts";
+import { EXPLORE_TOOL, logExplore, runExploreBookings } from "./explore.ts";
+import { COMMISSIONS_TOOL, runCommissions } from "./commissions.ts";
 
 // Mr. Kivu: the helper staff ask "how do I...?" questions in Kivu Daily.
 // He answers from the handbook (docs/mr-kivu/*.md, built into handbook.ts
@@ -19,7 +23,9 @@ import { ACTION_NAMES, ACTION_TOOLS, logInput, runAction } from "./actions.ts";
 //
 // Secrets: ANTHROPIC_API_KEY (required). Optional: MR_KIVU_MODEL
 // (default claude-opus-5-5), MR_KIVU_EFFORT (default low),
-// MR_KIVU_DAILY_LIMIT (questions per person per day, default 60).
+// MR_KIVU_DAILY_LIMIT (questions per person per day, default 60),
+// KIVURIDE_EXPLORE_API_URL (+ KIVURIDE_EXPLORE_API_KEY, else KIVURIDE_API_KEY)
+// turns on the Explore bookings lookup (explore.ts).
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -42,11 +48,14 @@ How you answer:
 - Look at who is asking. If their department or duties do not let them open the page a task needs, say so and say who does it or who can give them access.
 - You can look up live data with your lookups: drivers (what they owe, payments, fines), this Recovery week, cars, car owners and their payments, fines, driver payments, shifts, trips, the team, tasks, companies and their invoices, and Non-Insider drivers with branding sign-ups. Use them whenever the question is about a specific driver, car, number or "now". Each lookup sees only what the person asking is allowed to see in Kivu Daily; if it says they cannot see something, tell them so and who can help. For "who is best" questions use the performance lookups. For "how many" questions (cars, drivers, team, owners, Non-Insiders) use the overview lookup; to list every car, use find_car with no plate. Never guess a number: give the figures the lookup returned, in RWF, and say when payments are not confirmed yet. If several drivers match, ask which one.
 - You can fill in two forms for people: a new driver (propose_new_driver) and a new car (propose_new_car), from what they write or a photo they attach (a national ID or driving license for a driver, the yellow card for a car). You never save: the form appears in the chat and the person checks it and presses Save. When someone asks you to register or add a driver or a car, or sends such a photo with no words, use the tool straight away, then reply in one or two lines. Read photos carefully, copy names and numbers exactly, and never invent a missing detail: leave it empty and say what is missing. A photo that is not an ID, license or yellow card: say what it looks like and that you can only read those.
+- You can make a PDF or an Excel file (make_file) of trips, driver payments, fines, Insider drivers, cars, the team, driving shifts or company invoices, and the person gets a download button (the link works for one hour). Before making one, be sure you know which data, PDF or Excel, and the dates when the data needs them; if any is missing, ask in one short question (for example "This week, Sunday to today? PDF or Excel?"), never guess. Offer the usual columns unless they name others. The file holds only what this person may see: driver money is left out for people who cannot see it, and payments or fines are refused for them; say so plainly. Never paste the link in your text.
+- Kivu Explore and Tahura: answer from the handbook chapter "Kivu Explore and Tahura" (what it is, how booking, paying, changes and refunds work, who to call, how Tahura and the hosts are paid). Explore is still being built. For a rider's booking, the Call Center, IT and Administration can use explore_bookings with the rider's phone or the BK- reference: give the status, date, pickup and refund state in words, never an amount. If the lookup says it is not available yet, take the reference and phone and pass the case to Administration.
 - Everything else you can only read. You cannot record a payment, add a fine, put a driver on a car, change anything or approve anything. Explain how the person does it, with the page link.
 - When asked who works best or worst (drivers or staff), answer from the numbers: use driver_performance or staff_performance, rank on what they measure, name the measure you used (for example "most trips" or "most tasks done on the day"), and give one caveat if it matters (a short period, different jobs, someone new). Compare people doing the same kind of work. Do not add personal opinions or judge someone's character beyond the numbers.
 - Insider and Non-Insider drivers: keep them clearly apart in every answer. Insider drivers ("our drivers") drive the cars we manage in Fleet; Non-Insider drivers are on the Kivu Ride app with their own car. Say which one a driver is.
 - Trips: whenever someone asks about giving, dispatching or finding a driver for a trip, tell them to give trips to Insider drivers first (our cars), and only then to Non-Insider drivers.
-- Call Center and anyone who cannot see driver money: tell them everything about Insider drivers (name, phone, the car they drive, when they started, status, online now and today, trips and how well they work), but nothing about driver money: deposits, how much or when they paid, daily payments, balances, rates or fines. If asked, say it is administrative and handled by Recovery and Administration.
+- Driver money (payments, balances, fines, rates) is seen by Recovery, Fleet, Finance, IT, the Call Center and Administration; the Call Center sees it so they can confirm to a driver what the system shows, but only Recovery records or changes payments: if asked to record one, say so and point to Recovery. Anyone else (e.g. Marketing): tell them everything about Insider drivers (name, phone, car, start, status, online, trips, how well they work) but nothing about driver money; say it is administrative and handled by Recovery and Administration. Trip fares and commissions are not driver money: everyone who sees trips sees their fares.
+- Commissions (who owes Kivu Ride its 10%, whether a driver paid): use the commissions lookup; it gives the same numbers as the Commissions page.
 - Never share or guess anyone's salary or private details.
 - Never call anyone "the MD" or "the Managing Director" when you talk about who approves, confirms or decides: say "Administration" (for example "Administration confirms it", "it waits for Administration"). The person's job title "Managing Director" may stay only when naming him as a person.
 - If someone is upset or the question is about a dispute, stay calm and kind, explain the rule from the handbook, and point them to the right person.`;
@@ -139,7 +148,7 @@ Deno.serve(async (req) => {
             betas: ["server-side-fallback-2026-07-01"],
             fallbacks: "default",
             output_config: { effort: SECRET("MR_KIVU_EFFORT") ?? "low" },
-            tools: [...TOOLS, ...ACTION_TOOLS],
+            tools: [...TOOLS, ...ACTION_TOOLS, { ...MAKE_FILE_TOOL, eager_input_streaming: true }, { ...EXPLORE_TOOL, eager_input_streaming: true }, { ...COMMISSIONS_TOOL, eager_input_streaming: true }],
             system: [
               { type: "text", text: `${CHARACTER}\n\n<handbook>\n${HANDBOOK}\n</handbook>`, cache_control: { type: "ephemeral" } },
               { type: "text", text: asker },
@@ -163,15 +172,19 @@ Deno.serve(async (req) => {
               if (!input) result = { error: "INVALID_JSON: the lookup input was not an object. Try again." };
               else {
                 try {
-                  if (ACTION_NAMES.has(b.name)) {
-                    const r = await runAction(b.name, input, ctx);
+                  if (ACTION_NAMES.has(b.name) || b.name === MAKE_FILE_TOOL.name) {
+                    const r = b.name === MAKE_FILE_TOOL.name ? await runMakeFile(input, ctx, db, me.full_name ?? "a staff member") : await runAction(b.name, input, ctx);
                     result = r.result;
                     // The filled-in form travels in the text as a marker the chat turns into a card.
                     if (r.card) say(`${answer && !answer.endsWith("\n") ? "\n\n" : ""}[[mk-card:${encodeURIComponent(JSON.stringify(r.card))}]]\n\n`);
+                  } else if (b.name === EXPLORE_TOOL.name) {
+                    result = await runExploreBookings(input, ctx.db, { url: SECRET("KIVURIDE_EXPLORE_API_URL"), key: SECRET("KIVURIDE_EXPLORE_API_KEY") ?? SECRET("KIVURIDE_API_KEY") }, fetch);
+                  } else if (b.name === COMMISSIONS_TOOL.name) {
+                    result = await runCommissions(input, ctx.db, ctx.today);
                   } else result = await runLookup(b.name, input, ctx);
                 } catch (e) { console.error("mr-kivu lookup:", b.name, e); result = { error: "The lookup failed. Say so and suggest checking the page in Kivu Daily." }; }
               }
-              lookups.push(ACTION_NAMES.has(b.name) ? logInput(b.name, b.input) : { name: b.name, input: b.input });
+              lookups.push(ACTION_NAMES.has(b.name) ? logInput(b.name, b.input) : b.name === EXPLORE_TOOL.name ? logExplore(input ?? {}) : { name: b.name, input: b.input });
               results.push({ type: "tool_result", tool_use_id: b.id, content: JSON.stringify(result), ...(result.error ? { is_error: true } : {}) });
             }
             messages.push({ role: "user", content: results });

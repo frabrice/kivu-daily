@@ -55,11 +55,23 @@ const ApplyPage = lazy(() => import('./pages/apply/ApplyPage'));
 // /receipt/<number>?c=<code>: the public check behind a receipt's QR code, no login.
 const receiptMatch = window.location.pathname.match(/^\/receipt\/([^/]+)\/?$/);
 const ReceiptCheckPage = lazy(() => import('./pages/apply/ReceiptCheckPage'));
+// Dev only: Mr. Kivu's tour for any role without signing in (/?tourpreview=call_center, ?tourpreview=off to end).
+const TourPreview = import.meta.env.DEV ? lazy(() => import('./components/welcomeTour/TourPreview')) : null;
+function tourPreviewRole(): string | null {
+  const q = new URLSearchParams(window.location.search).get('tourpreview');
+  if (q === 'off') { sessionStorage.removeItem('kivu-tour-preview'); return null; }
+  if (q) sessionStorage.setItem('kivu-tour-preview', q);
+  return sessionStorage.getItem('kivu-tour-preview');
+}
 
 export default function App() {
   if (surveyMatch) return <PublicSurveyApp token={surveyMatch[1]} />;
   if (isApply) return <Suspense fallback={null}><ApplyPage /></Suspense>;
   if (receiptMatch) return <Suspense fallback={null}><ReceiptCheckPage number={decodeURIComponent(receiptMatch[1])} /></Suspense>;
+  if (import.meta.env.DEV && TourPreview) {
+    const role = tourPreviewRole();
+    if (role) return <ThemeProvider><AuthProvider><Suspense fallback={null}><TourPreview role={role} /></Suspense></AuthProvider></ThemeProvider>;
+  }
 
   return (
     <ThemeProvider>

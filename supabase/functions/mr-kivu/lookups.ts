@@ -162,9 +162,9 @@ function weekMoney(dw: DW, payments: Pay[], notes: Note[], today: string) {
   return { owesNow: carried + expectedToDate - paid + adjustment, closing: carried + expected - paid + adjustment, paid, expected, daysPaid, daysDue, unpaidDays };
 }
 
-async function canSeeMoney(ctx: Ctx): Promise<boolean> {
+export async function canSeeMoney(ctx: Ctx): Promise<boolean> {
   if (ctx.all) return true;
-  const { data } = await ctx.db.rpc("recovery_staff");
+  const { data } = await ctx.db.rpc("driver_money_viewer");
   return data === true;
 }
 
@@ -300,7 +300,7 @@ async function findDriver(q: string, ctx: Ctx): Promise<Json> {
       kind, name: d.full_name, gender: d.gender ?? "not recorded", phone: d.phone, other_phone: d.phone_alt || undefined, stage: d.stage, contract: d.contract_status,
       car: plateOf.get(d.vehicle_id) ?? null, model: d.model, started: d.start_date, ...appOf(d.id),
     };
-    if (!money) { out.money = "This person cannot see driver money, rates included (only Recovery, Fleet, Finance, IT and Administration can)."; return out; }
+    if (!money) { out.money = "This person cannot see driver money, rates included (only Recovery, Fleet, Finance, IT, the Call Center and Administration can)."; return out; }
     out.daily_rate = rate;
     const dw = rows.find((r) => r.driver_id === d.id);
     const myPays = pays.filter((p) => p.driver_id === d.id);
@@ -486,7 +486,7 @@ async function driverIds(db: Ctx["db"], name: string): Promise<{ ids: string[]; 
 
 async function finesList(input: Json, ctx: Ctx): Promise<Json> {
   const { db, today } = ctx;
-  if (!(await canSeeMoney(ctx))) return { error: "This person cannot see fines (Recovery, Fleet, Finance, IT and Administration can)." };
+  if (!(await canSeeMoney(ctx))) return { error: "This person cannot see fines (Recovery, Fleet, Finance, IT, the Call Center and Administration can)." };
   let qy = db.from("driver_fines").select("id, driver_id, amount, fine_date, reason, kind, status, charged_to").order("fine_date", { ascending: false }).limit(300);
   const name = clean(input?.driver ?? "", 40);
   if (name) { const d = await driverIds(db, name); if (!d) return { error: `No driver called "${name}".` }; qy = qy.in("driver_id", d.ids); }
@@ -507,7 +507,7 @@ async function finesList(input: Json, ctx: Ctx): Promise<Json> {
 
 async function paymentsList(input: Json, ctx: Ctx): Promise<Json> {
   const { db, today } = ctx;
-  if (!(await canSeeMoney(ctx))) return { error: "This person cannot see driver payments (Recovery, Fleet, Finance, IT and Administration can)." };
+  if (!(await canSeeMoney(ctx))) return { error: "This person cannot see driver payments (Recovery, Fleet, Finance, IT, the Call Center and Administration can)." };
   const from = day(input?.from) ?? sundayOf(today), to = day(input?.to) ?? today;
   let qy = db.from("driver_deposits").select("driver_id, amount, paid_date, payment_method, bank_name, status, covers, created_at").gte("paid_date", from).lte("paid_date", to).order("paid_date", { ascending: false }).order("created_at", { ascending: false }).limit(500);
   const name = clean(input?.driver ?? "", 40);
