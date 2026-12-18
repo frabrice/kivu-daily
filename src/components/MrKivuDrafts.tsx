@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Check, Loader2, RefreshCw, Sparkles, X } from 'lucide-react';
+import { ArrowRight, Check, Loader2, RefreshCw, Sparkles, X } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { safeAppPath } from '../os/taskLinks';
 import { supabase } from '../lib/supabase';
 import { kigaliToday } from '../lib/kigali';
 import './mrKivu.css';
@@ -8,7 +10,7 @@ import './mrKivu.css';
 // and drafts tasks for the team (mr-kivu-daily). Nothing reaches anyone until
 // the MD approves it here; the MD may reword or reassign a draft first.
 
-type Draft = { id: string; user_id: string; title: string; why: string | null; priority: 'normal' | 'high'; status: 'draft' | 'approved' | 'skipped' };
+type Draft = { id: string; user_id: string; title: string; why: string | null; priority: 'normal' | 'high'; status: 'draft' | 'approved' | 'skipped'; link_path: string | null; link_label: string | null };
 type Person = { id: string; full_name: string };
 
 export default function MrKivuDrafts() {
@@ -20,7 +22,7 @@ export default function MrKivuDrafts() {
 
   const load = useCallback(async () => {
     const [d, p] = await Promise.all([
-      supabase.from('mr_kivu_task_drafts').select('id, user_id, title, why, priority, status').eq('day', today).order('created_at'),
+      supabase.from('mr_kivu_task_drafts').select('id, user_id, title, why, priority, status, link_path, link_label').eq('day', today).order('created_at'),
       supabase.from('profiles').select('id, full_name').eq('is_active', true).is('terminated_at', null).order('full_name'),
     ]);
     if (d.error) { setErr(d.error.message); return; }
@@ -36,7 +38,7 @@ export default function MrKivuDrafts() {
     if (error) setErr(error.message); else void load();
   }
 
-  async function change(d: Draft, patch: Partial<Pick<Draft, 'title' | 'user_id'>>) {
+  async function change(d: Draft, patch: Partial<Pick<Draft, 'title' | 'user_id' | 'link_path' | 'link_label'>>) {
     setDrafts((xs) => xs?.map((x) => (x.id === d.id ? { ...x, ...patch } : x)) ?? null);
     const { error } = await supabase.from('mr_kivu_task_drafts').update(patch).eq('id', d.id);
     if (error) setErr(error.message);
@@ -91,6 +93,15 @@ export default function MrKivuDrafts() {
                     onBlur={(e) => { const t = e.target.value.trim(); if (t) void change(d, { title: t }); }}
                     className="w-full bg-transparent text-body font-medium outline-none rounded px-1 -mx-1 hover:bg-hover focus:bg-hover" aria-label="Task" />
                   {d.why && <p className="text-caption text-fg-muted mt-0.5">{d.why}</p>}
+                  {safeAppPath(d.link_path) && (
+                    <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-caption text-fg-muted">
+                      Button on the task:
+                      <Link to={safeAppPath(d.link_path)!} className="inline-flex items-center gap-1 rounded-md border border-brand/40 bg-brand/5 px-2 py-0.5 font-medium text-brand-700 dark:text-brand-300 hover:bg-brand/10" title={d.link_path!}>
+                        {d.link_label || 'Open the page'} <ArrowRight size={11} />
+                      </Link>
+                      <button className="text-fg-subtle hover:text-fg underline-offset-2 hover:underline" onClick={() => void change(d, { link_path: null, link_label: null })}>Remove</button>
+                    </p>
+                  )}
                 </div>
                 {d.priority === 'high' && <span className="text-micro font-semibold px-1.5 py-0.5 rounded bg-danger/10 text-danger">High</span>}
               </div>

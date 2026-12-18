@@ -2,6 +2,9 @@ import { Check, Trash2, Clock, CheckCircle2, ChevronRight, Zap, CalendarCheck, S
 import { Link } from 'react-router-dom';
 import { Task, ReviewStatus } from '../lib/supabase';
 import { formatTime } from '../lib/utils';
+import type { Access } from '../os/access';
+import { pageOfLink, safeAppPath } from '../os/taskLinks';
+import TaskLinkButton from './TaskLinkButton';
 
 interface TaskCardProps {
   task: Task;
@@ -10,6 +13,8 @@ interface TaskCardProps {
   showTime?: boolean;
   onClick?: (task: Task) => void;
   reviewMode?: boolean;
+  // Who is looking, for the task's page button (lists pass it once).
+  access?: Access;
 }
 
 const statusConfig: Record<ReviewStatus, { label: string; color: string; bgColor: string }> = {
@@ -18,7 +23,7 @@ const statusConfig: Record<ReviewStatus, { label: string; color: string; bgColor
   not_done: { label: 'Not Done', color: 'text-red-500', bgColor: 'bg-red-50 dark:bg-red-500/10' },
 };
 
-export default function TaskCard({ task, onToggle, onDelete, showTime = true, onClick, reviewMode = false }: TaskCardProps) {
+export default function TaskCard({ task, onToggle, onDelete, showTime = true, onClick, reviewMode = false, access }: TaskCardProps) {
   const createdTime = new Date(task.created_at).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
   const completedTime = task.completed_at
     ? new Date(task.completed_at).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })
@@ -99,11 +104,12 @@ export default function TaskCard({ task, onToggle, onDelete, showTime = true, on
             <Sparkles size={11} className="shrink-0" /> From Mr. Kivu
           </span>
         )}
-        {task.smart_key ? <SmartDetails task={task} /> : task.description && !task.completed && task.origin?.kind !== 'meeting' && (
+        {task.smart_key ? <SmartDetails task={task} access={access} /> : task.description && !task.completed && task.origin?.kind !== 'meeting' && (
           <p className="text-xs mt-0.5 text-fg-muted ">
             {task.description}
           </p>
         )}
+        <div className="mt-1.5 empty:hidden"><TaskLinkButton task={task} access={access} /></div>
         {task.review_note && (
           <p className="text-xs mt-1 text-fg-muted bg-inset p-1.5 rounded">
             {task.review_note}
@@ -168,12 +174,10 @@ export default function TaskCard({ task, onToggle, onDelete, showTime = true, on
 const LOCKED = new Map<string, string>([
   ['drivers_offline', 'Completes itself when every driver on shift is online or has a reason recorded'],
 ]);
-// Where the work of a smart task is done.
-const SMART_LINK: Record<string, { to: string; label: string }> = {
-  drivers_offline: { to: '/call-center/on-shift', label: 'Open Ours On Shift to call or record why' },
-};
 
-function SmartDetails({ task }: { task: Task }) {
+function SmartDetails({ task, access }: { task: Task; access?: Access }) {
+  // An item opens its own page (a driver's line, a case) only for someone who can open it.
+  const itemTo = (to?: string) => { const p = safeAppPath(to); return p && access && pageOfLink(p, access)?.allowed ? p : null; };
   const items = task.smart_items ?? [];
   const total = task.smart_total ?? items.length;
   const done = task.smart_done ?? items.filter((i) => i.done).length;
@@ -181,9 +185,6 @@ function SmartDetails({ task }: { task: Task }) {
   return (
     <div className="mt-1 space-y-1.5">
       {intro && !task.completed && <p className="text-caption text-fg-muted ">{intro}</p>}
-      {task.smart_key && SMART_LINK[task.smart_key] && !task.completed && (
-        <Link to={SMART_LINK[task.smart_key].to} onClick={(e) => e.stopPropagation()} className="text-caption link inline-flex">{SMART_LINK[task.smart_key].label} →</Link>
-      )}
       {total > 1 && (
         <div className="flex items-center gap-2">
           <div className="h-1.5 flex-1 max-w-[180px] rounded-full bg-inset overflow-hidden" role="progressbar" aria-valuenow={done} aria-valuemax={total}>
@@ -197,7 +198,9 @@ function SmartDetails({ task }: { task: Task }) {
           {[...items].sort((a, b) => Number(a.done) - Number(b.done)).slice(0, 12).map((i) => (
             <li key={i.id} className={`text-caption flex gap-1.5 ${i.done ? 'text-fg-subtle line-through' : 'text-fg-muted '}`}>
               <span className={i.done ? 'text-green-500' : 'text-fg-subtle'}>{i.done ? '✓' : '•'}</span>
-              <span>{i.label}{i.detail && <span className="text-fg-muted "> — {i.detail}</span>}</span>
+              <span>{itemTo(i.to) && !i.done
+                ? <Link to={itemTo(i.to)!} onClick={(e) => e.stopPropagation()} className="link">{i.label}</Link>
+                : i.label}{i.detail && <span className="text-fg-muted "> — {i.detail}</span>}</span>
             </li>
           ))}
           {items.length > 12 && <li className="text-micro text-fg-subtle">+ {items.length - 12} more</li>}

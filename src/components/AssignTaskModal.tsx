@@ -4,6 +4,7 @@ import DateInput from './DateInput';
 import { supabase, Profile } from '../lib/supabase';
 import { useAuth } from '../lib/auth';
 import { todayStr } from '../lib/utils';
+import TaskLinkPicker, { PickedLink } from './TaskLinkPicker';
 
 interface AssignTaskModalProps {
   open: boolean;
@@ -18,6 +19,7 @@ export default function AssignTaskModal({ open, onClose, employees, onAssigned }
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [date, setDate] = useState(todayStr());
+  const [link, setLink] = useState<PickedLink>({ link_path: null, link_label: null });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -26,6 +28,7 @@ export default function AssignTaskModal({ open, onClose, employees, onAssigned }
     setTitle('');
     setDescription('');
     setDate(todayStr());
+    setLink({ link_path: null, link_label: null });
     setError('');
   };
 
@@ -39,6 +42,8 @@ export default function AssignTaskModal({ open, onClose, employees, onAssigned }
       description: description.trim() || null,
       date,
       assigned_by: profile!.id,
+      link_path: link.link_path,
+      link_label: link.link_path ? link.link_label?.trim() || null : null,
     }).select('id').single();
     if (insertError) {
       setError(insertError.message);
@@ -87,6 +92,10 @@ export default function AssignTaskModal({ open, onClose, employees, onAssigned }
           rows={3}
           className="input resize-none mb-3"
         />
+
+        <label className="block text-sm font-medium mb-1.5">Page to open (optional)</label>
+        <p className="text-caption text-fg-muted mb-1.5">Gives the task a button that opens the page where it's done.</p>
+        <div className="mb-3"><TaskLinkPicker value={link} onChange={setLink} /></div>
 
         <label className="block text-sm font-medium mb-1.5">Date</label>
         <DateInput value={date} onChange={setDate} wrapperClassName="mb-4" />

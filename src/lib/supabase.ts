@@ -452,11 +452,15 @@ export interface Task {
   // Smart tasks (created from live data by the notifications engine):
   // the items they cover, progress, and whether the system completed them.
   smart_key?: string | null;
-  smart_items?: { id: string; label: string; detail?: string; done: boolean }[] | null;
+  smart_items?: { id: string; label: string; detail?: string; done: boolean; to?: string }[] | null;
   smart_total?: number | null;
   smart_done?: number | null;
   auto_completed?: boolean;
   priority?: 'low' | 'normal' | 'high';
+  // The page where the task is done (an in-app address) and its button's
+  // words (migration 20261221090000). See os/taskLinks.ts.
+  link_path?: string | null;
+  link_label?: string | null;
   created_at: string;
 }
 
@@ -474,6 +478,9 @@ export interface RecurringTask {
   weekdays: number[];
   month_day: number | null;
   due_time: string | null;
+  // The page each day's task opens (copied onto the task; migration 20261221090000).
+  link_path?: string | null;
+  link_label?: string | null;
   is_active: boolean;
   sort_order: number;
   created_by: string | null;

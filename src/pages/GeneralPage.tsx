@@ -5,6 +5,7 @@ import TaskReviewModal from '../components/TaskReviewModal';
 import TaskCard from '../components/TaskCard';
 import ProgressRing from '../components/ProgressRing';
 import { useAuth } from '../lib/auth';
+import { useAccess } from '../os/access';
 import { tasksForDate, completionPct, computeStreak } from '../lib/hooks';
 import { supabase, Task } from '../lib/supabase';
 import { todayStr, greeting, formatDateFull, formatTime, formatDateLabel } from '../lib/utils';
@@ -70,6 +71,7 @@ export default function GeneralPage({ tasks, reload }: GeneralPageProps) {
 
 function TodayTab({ tasks, reload }: GeneralPageProps) {
   const { profile } = useAuth();
+  const access = useAccess();
   const [addOpen, setAddOpen] = useState(false);
   const [reviewTask, setReviewTask] = useState<Task | null>(null);
   const [now, setNow] = useState(new Date());
@@ -191,6 +193,7 @@ function TodayTab({ tasks, reload }: GeneralPageProps) {
                       onDelete={isToday ? deleteTask : undefined}
                       onClick={isToday ? (t) => setReviewTask(t) : undefined}
                       reviewMode={isToday}
+                      access={access}
                     />
                   ))}
                 {dayTasks.length === 0 && isToday && (

@@ -1,5 +1,6 @@
 import Anthropic from "npm:@anthropic-ai/sdk";
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { LINKABLE_PAGES, linkFromDraft } from "../_shared/taskLinks.ts";
 import { HANDBOOK } from "../mr-kivu/handbook.ts";
 import { Ctx, kigaliToday, runLookup } from "../mr-kivu/lookups.ts";
 
@@ -28,7 +29,11 @@ How to draft:
 - Lateness, low task completion or poor numbers of a staff member go to Administration as a task to talk with them, never to the person themselves.
 - Prefer fewer, important tasks: at most 12 in all and at most 3 per person. If nothing needs doing, return no tasks.
 - Title: short and direct, at most 100 characters, in English. Why: one or two sentences with the numbers behind it.
-- Priority "high" only when money, safety or a driver being off the road is at stake today.`;
+- Priority "high" only when money, safety or a driver being off the road is at stake today.
+- Link: the Kivu Daily page where the task is done, so the person opens it with one button. Pick it from the pages below; fill in an id only when that exact id is in the numbers you were given, otherwise use the page without an id. Leave it empty when no page fits (a phone call or a talk). Link label: the button's words, at most 40 characters, starting with a verb (e.g. "Open Payroll runs", "Open Jean's line").
+
+Pages:
+${LINKABLE_PAGES.map((p) => `- ${p.path}: ${p.what}`).join("\n")}`;
 
 const SCHEMA = {
   type: "object",
@@ -40,12 +45,14 @@ const SCHEMA = {
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["person_id", "title", "why", "priority"],
+        required: ["person_id", "title", "why", "priority", "link_path", "link_label"],
         properties: {
           person_id: { type: "string", description: "The id of the person from the team list." },
           title: { type: "string" },
           why: { type: "string" },
           priority: { type: "string", enum: ["normal", "high"] },
+          link_path: { type: "string", description: "The page where the task is done, from the list; empty when none fits." },
+          link_label: { type: "string", description: "The button's words; empty when there is no link." },
         },
       },
     },
@@ -103,7 +110,7 @@ Deno.serve(async (req) => {
   const data = { today, team, overview, this_week: week, drivers_last_7_days: drivers, staff_last_7_days: staff, unpaid_company_invoices: invoices, unpaid_fines: fines, call_center_shifts: shifts };
 
   const client = new Anthropic();
-  let drafts: { person_id: string; title: string; why: string; priority: "normal" | "high" }[] = [];
+  let drafts: { person_id: string; title: string; why: string; priority: "normal" | "high"; link_path?: string; link_label?: string }[] = [];
   try {
     const stream = client.beta.messages.stream({
       model: "claude-opus-5-5",
@@ -130,6 +137,7 @@ Deno.serve(async (req) => {
   if (drafts.length) {
     const { error } = await db.from("mr_kivu_task_drafts").insert(drafts.map((t) => ({
       day: today, user_id: t.person_id, title: t.title.trim().slice(0, 160), why: t.why?.trim() || null, priority: t.priority === "high" ? "high" : "normal",
+      ...linkFromDraft(t.link_path, t.link_label),
     })));
     if (error) { console.error("mr-kivu-daily insert", error); return json({ error: error.message }, 500); }
   }

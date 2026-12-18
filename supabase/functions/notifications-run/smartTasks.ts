@@ -5,6 +5,7 @@ import { openTransactions, TYPE_LABEL } from "./finance.ts";
 import { carsWithoutDriver, loadFlaggedStories } from "./operations.ts";
 import { isOverdue, isResponseOverdue, loadTickets, UNRESOLVED } from "./tickets.ts";
 import { DriverState, needsCall, presenceOf, stateOf } from "../_shared/onShift.ts";
+import { isAppPath, link, TaskLinkValue } from "../_shared/taskLinks.ts";
 
 // Smart tasks: created from live data, only when there is real work, with
 // the specifics (who, how much) in the task, and completed automatically
@@ -16,7 +17,8 @@ import { DriverState, needsCall, presenceOf, stateOf } from "../_shared/onShift.
 // - open: every item still open anywhere (an item missing from it is done,
 //   even for someone no longer assigned - e.g. an agent whose shift ended)
 
-export interface SmartItem { id: string; label: string; detail?: string }
+// to: the page for this one item (a driver's line, a case), shown as a link.
+export interface SmartItem { id: string; label: string; detail?: string; to?: string }
 interface StoredItem extends SmartItem { done: boolean }
 interface Assignment { userId: string; items: SmartItem[] }
 interface SmartResult { assignments: Assignment[]; open: Set<string> }
@@ -29,16 +31,20 @@ interface ListKind {
   // returns now (done = not open), the title counts them, and it completes
   // itself when nothing is open (a tick by hand doesn't hold).
   live?: (left: number, total: number) => string;
+  // The page where the work is done: the task's button (see _shared/taskLinks.ts).
+  link?: TaskLinkValue | ((items: StoredItem[]) => TaskLinkValue);
 }
 interface TargetKind {
   key: string; priority: "normal" | "high"; due: string | null; target: number;
   title: (done: number, target: number) => string; intro: string;
   compute: (ctx: Ctx) => Promise<{ userId: string; done: number }[]>;
+  link?: TaskLinkValue;
 }
 
 interface TaskRow {
   id: string; user_id: string; title: string; completed: boolean; auto_completed: boolean;
   smart_key: string; smart_items: StoredItem[] | null; smart_total: number | null; smart_done: number | null;
+  link_path: string | null; link_label: string | null;
 }
 
 const one = (ctx: Ctx, duty: string) => ctx.responsibilities[duty] ?? null;
@@ -55,9 +61,27 @@ const finance = (ctx: Ctx) => ctx.responsibilities["route_finance"] ?? null;
 // First week of app commissions to enter (Mon 5 Oct 2026, due Fri 16 Oct).
 const COMMISSIONS_START = "2026-10-05";
 
+// Administration's approvals: payroll when that's all there is, else the payments waiting.
+const mdApprovalsLink = (items: StoredItem[]) => {
+  const open = items.filter((i) => !i.done);
+  return open.length && open.every((i) => i.id.startsWith("run:")) ? link("/finance/payroll", "Open Payroll runs")
+    : open.length && open.every((i) => i.id.startsWith("removal:")) ? link("/finance/staff", "Open Staff & contracts")
+    : link("/finance/ledger?view=waiting", "Open what's waiting for you");
+};
+// One case: that case; several: the list.
+const casesLink = (items: StoredItem[]) => {
+  const open = items.filter((i) => !i.done);
+  return open.length === 1 ? link(`/cases/${open[0].id}`, "Open the case") : link("/me/cases", "Open your cases");
+};
+const linkOf = (kind: { link?: TaskLinkValue | ((items: StoredItem[]) => TaskLinkValue) }, items: StoredItem[]): TaskLinkValue | Record<string, never> => {
+  const l = typeof kind.link === "function" ? kind.link(items) : kind.link;
+  return l && isAppPath(l.link_path) ? l : {};
+};
+
 const LIST_KINDS: ListKind[] = [
   {
     key: "pauses_to_review", priority: "normal", due: "12:00",
+    link: link("/fleet/days-off", "Open Days off"),
     title: (n) => `Approve or reject ${plural(n, "driver pause")}`, doneTitle: "Driver pauses reviewed",
     intro: "Days paused for sick drivers, cars in the garage, etc. don't count while the pause stands. Check each one (Driver days off).",
     compute: async (ctx) => {
@@ -73,6 +97,7 @@ const LIST_KINDS: ListKind[] = [
   },
   {
     key: "pauses_check_in", priority: "normal", due: "12:00",
+    link: link("/fleet/days-off", "Open Days off"),
     title: (n) => `Check on ${plural(n, "paused driver")}`, doneTitle: "Paused drivers checked",
     intro: "Open-ended pauses for more than 3 days. Call the driver (or garage): resume them in Kivu Daily as soon as they're back.",
     compute: async (ctx) => {
@@ -87,6 +112,7 @@ const LIST_KINDS: ListKind[] = [
   },
   {
     key: "deposits_confirm", priority: "high", due: "17:00",
+    link: link("/finance/confirmations", "Open Deposit confirmations"),
     title: (n) => `Confirm ${plural(n, "driver deposit")}`, doneTitle: "Driver deposits confirmed",
     intro: "Confirm each payment once you've seen the money arrive (Deposit Confirmations), or reject it if it's a mistake.",
     compute: async (ctx) => {
@@ -98,27 +124,30 @@ const LIST_KINDS: ListKind[] = [
   },
   {
     key: "drivers_owing_calls", priority: "high", due: "10:00",
+    link: link("/recovery", "Open This week"),
     title: (n) => `Call ${plural(n, "driver")} who owe us`, doneTitle: "Every driver has paid",
     intro: "Call each driver below and get today's payment. They tick off by themselves the moment the payment is logged.",
     compute: async (ctx) => {
       const items = (await activeStandings(ctx)).filter((r) => !r.s.isCleared || r.s.owes > 0 || r.s.weekBehind > 0)
         .sort((a, b) => b.s.owes - a.s.owes || b.s.weekBehind - a.s.weekBehind)
-        .map((r) => ({ id: r.d.id, label: r.d.full_name, detail: `${r.d.phone ?? "no phone"} · ${r.s.owes > 0 ? `owes ${rwf(r.s.owes)} · ` : ""}behind ${rwf(r.s.weekBehind)}` }));
+        .map((r) => ({ id: r.d.id, label: r.d.full_name, to: `/recovery?driver=${r.d.id}`, detail: `${r.d.phone ?? "no phone"} · ${r.s.owes > 0 ? `owes ${rwf(r.s.owes)} · ` : ""}behind ${rwf(r.s.weekBehind)}` }));
       return { assignments: assign(one(ctx, "driver_payment_followup"), items), open: setOf(items) };
     },
   },
   {
     key: "cars_off_road", priority: "high", due: "09:00",
+    link: link("/recovery", "Open This week"),
     title: (n) => `Keep ${plural(n, "car")} off the road until the driver pays`, doneTitle: "Every driver is cleared to drive",
     intro: "These drivers are not cleared to drive. Each one ticks off by itself when they pay in full.",
     compute: async (ctx) => {
       const items = (await activeStandings(ctx)).filter((r) => !r.s.isCleared)
-        .map((r) => ({ id: r.d.id, label: car(r.d), detail: `${r.d.full_name} · ${r.s.pausedToday ? `paused (${(PAUSE_REASON[r.s.pausedToday.reason ?? ""] ?? "").toLowerCase()}) · ` : ""}${plural(r.s.current?.daysLost ?? 0, "day")} unpaid · behind ${rwf(r.s.weekBehind)}` }));
+        .map((r) => ({ id: r.d.id, label: car(r.d), to: `/recovery?driver=${r.d.id}`, detail: `${r.d.full_name} · ${r.s.pausedToday ? `paused (${(PAUSE_REASON[r.s.pausedToday.reason ?? ""] ?? "").toLowerCase()}) · ` : ""}${plural(r.s.current?.daysLost ?? 0, "day")} unpaid · behind ${rwf(r.s.weekBehind)}` }));
       return { assignments: assign(one(ctx, "route_operations"), items), open: setOf(items) };
     },
   },
   {
     key: "idle_cars", priority: "normal", due: "12:00",
+    link: link("/fleet/cars", "Open Cars"),
     title: (n) => `Find drivers for ${plural(n, "idle car")}`, doneTitle: "Every car has a driver",
     intro: "Cars with no driver on an active contract earn nothing for us or the owner. Swap in a Ready driver or recruit.",
     compute: async (ctx) => {
@@ -128,6 +157,7 @@ const LIST_KINDS: ListKind[] = [
   },
   {
     key: "noninsider_followup", priority: "normal", due: "12:00",
+    link: link("/fleet/branding", "Open Branding & devices"),
     title: (n) => `Contact ${plural(n, "Non-Insider driver")} who want our device or branding`, doneTitle: "Non-Insider drivers followed up",
     intro: "Agree the payment and a date, then move the car on in Branding & Devices — it ticks off here by itself.",
     compute: async (ctx) => {
@@ -143,6 +173,7 @@ const LIST_KINDS: ListKind[] = [
   },
   {
     key: "payments_to_check", priority: "normal", due: "11:00",
+    link: link("/finance/ledger?view=waiting", "Open payments to check"),
     title: (n) => `Check ${plural(n, "payment")} and send to Administration`, doneTitle: "Payments checked",
     intro: "Check each entry against its receipt, then mark it checked so it goes to Administration for approval.",
     compute: async (ctx) => {
@@ -155,6 +186,7 @@ const LIST_KINDS: ListKind[] = [
     // Every Friday Finance enters the app commissions for the Monday-Sunday
     // week before; the task stays until each overdue week is entered.
     key: "app_commissions", priority: "normal", due: "17:00",
+    link: link("/finance", "Open Finance overview"),
     title: (n) => `Enter app commissions for ${plural(n, "week")}`, doneTitle: "App commissions entered",
     intro: "The commissions collected through the app, one entry per Monday-Sunday week (Finance overview → Log app commissions). Enter 0 for a week with none.",
     compute: async (ctx) => {
@@ -171,6 +203,7 @@ const LIST_KINDS: ListKind[] = [
     // signed and stamped contract for this contract, every ended contract
     // its termination letter.
     key: "contract_papers", priority: "high", due: "12:00",
+    link: link("/fleet/contracts", "Open Contracts"),
     title: (n) => `Add ${plural(n, "missing contract paper")}`, doneTitle: "Contract papers complete",
     intro: "Each one is missing from the driver's file (Fleet → Contracts, or the driver's Contract papers tab). Contracts must be signed and stamped.",
     compute: async (ctx) => {
@@ -187,6 +220,7 @@ const LIST_KINDS: ListKind[] = [
   },
   {
     key: "owner_agreements", priority: "normal", due: "12:00",
+    link: link("/finance/agreements", "Open Agreements"),
     title: (n) => `Add ${plural(n, "missing management agreement")}`, doneTitle: "Owner agreements complete",
     intro: "Owners whose car we manage without their signed and stamped management agreement on file (Finance → Agreements).",
     compute: async (ctx) => {
@@ -205,6 +239,7 @@ const LIST_KINDS: ListKind[] = [
     // Trips added to companies (by Janviere / Call Center) wait for Finance
     // or the MD to verify them before they can be invoiced.
     key: "company_trips_verify", priority: "normal", due: "16:00",
+    link: link("/trips/companies", "Open Companies to verify"),
     title: (n) => `Verify ${plural(n, "company trip")}`, doneTitle: "Company trips verified",
     intro: "Trips added to business clients that need your check before they can be invoiced (Trips → Companies → Verify).",
     compute: async (ctx) => {
@@ -220,6 +255,7 @@ const LIST_KINDS: ListKind[] = [
   },
   {
     key: "md_approvals", priority: "high", due: "10:00",
+    link: mdApprovalsLink,
     title: (n) => `Approve or reject ${plural(n, "item")}`, doneTitle: "Nothing waiting for your approval",
     intro: "Checked by Finance and waiting for you.",
     compute: async (ctx) => {
@@ -230,8 +266,8 @@ const LIST_KINDS: ListKind[] = [
       ]);
       const items: SmartItem[] = [
         ...tx.filter((t) => t.status === "checked").map((t) => ({ id: t.id, label: `${TYPE_LABEL[t.type] ?? t.type}${t.counterparty ? ` · ${t.counterparty}` : ""}`, detail: rwf(t.amount) })),
-        ...runs.map((r) => ({ id: `run:${r.id}`, label: `Payroll run ${r.period}`, detail: rwf(r.total_amount) })),
-        ...removals.map((r) => ({ id: `removal:${r.id}`, label: `Payroll removal: ${r.full_name}` })),
+        ...runs.map((r) => ({ id: `run:${r.id}`, label: `Payroll run ${r.period}`, detail: rwf(r.total_amount), to: "/finance/payroll" })),
+        ...removals.map((r) => ({ id: `removal:${r.id}`, label: `Payroll removal: ${r.full_name}`, to: `/finance/staff?employee=${r.id}` })),
       ];
       return { assignments: assign(md(ctx), items), open: setOf(items) };
     },
@@ -239,6 +275,7 @@ const LIST_KINDS: ListKind[] = [
   {
     // Mr. Kivu's morning drafts (mr-kivu-daily), waiting for the MD on Team today.
     key: "md_kivu_drafts", priority: "normal", due: "09:00",
+    link: link("/people/today", "Open Team today"),
     title: (n) => `Approve or skip ${plural(n, "task")} Mr. Kivu drafted for the team`, doneTitle: "Mr. Kivu's tasks decided",
     intro: "Mr. Kivu read this morning's numbers and drafted these. Open Team today to approve, change or skip them.",
     compute: async (ctx) => {
@@ -250,16 +287,18 @@ const LIST_KINDS: ListKind[] = [
   },
   {
     key: "md_emergencies", priority: "high", due: null,
+    link: link("/me/cases", "Open From Call Center"),
     title: (n) => `Acknowledge ${plural(n, "emergency", "emergencies")}`, doneTitle: "Emergencies acknowledged",
     intro: "An emergency can't be closed until you acknowledge it (From Call Center).",
     compute: async (ctx) => {
       const items = (await loadTickets(ctx)).filter((t) => t.priority === "emergency" && !t.md_acknowledged_at && t.status !== "closed")
-        .map((t) => ({ id: t.id, label: `${t.reference} · ${t.caller_name}`, detail: t.situation ?? undefined }));
+        .map((t) => ({ id: t.id, label: `${t.reference} · ${t.caller_name}`, detail: t.situation ?? undefined, to: `/cases/${t.id}` }));
       return { assignments: assign(md(ctx), items), open: setOf(items) };
     },
   },
   {
     key: "cases_assigned", priority: "normal", due: null,
+    link: casesLink,
     title: (n) => `Answer ${plural(n, "Call Center case")}`, doneTitle: "Your Call Center cases are answered",
     intro: "Callers waiting on you (From Call Center). Respond within 2 hours of assignment.",
     compute: async (ctx) => {
@@ -267,13 +306,14 @@ const LIST_KINDS: ListKind[] = [
       const by = new Map<string, SmartItem[]>();
       for (const t of open) {
         const late = isResponseOverdue(t) ? "no response in 2 h" : isOverdue(t) ? "overdue" : "";
-        by.set(t.assignee_id!, [...(by.get(t.assignee_id!) ?? []), { id: t.id, label: `${t.reference} · ${t.caller_name}`, detail: [t.situation, late].filter(Boolean).join(" · ") || undefined }]);
+        by.set(t.assignee_id!, [...(by.get(t.assignee_id!) ?? []), { id: t.id, label: `${t.reference} · ${t.caller_name}`, detail: [t.situation, late].filter(Boolean).join(" · ") || undefined, to: `/cases/${t.id}` }]);
       }
       return { assignments: [...by].map(([userId, items]) => ({ userId, items })), open: new Set(open.map((t) => t.id)) };
     },
   },
   {
     key: "it_triage", priority: "normal", due: "12:00",
+    link: link("/product/inbox", "Open the IT inbox"),
     title: (n) => `Triage ${plural(n, "request")} in IT's inbox`, doneTitle: "IT inbox triaged",
     intro: "Requests and ideas sent to IT: accept as an issue, merge, park or decline (IT & Product → Inbox).",
     compute: async (ctx) => {
@@ -293,6 +333,7 @@ const LIST_KINDS: ListKind[] = [
     // for being offline (driver_offline_reasons, on Ours On Shift), and
     // reopens when someone else drops offline.
     key: "drivers_offline", priority: "high", due: null,
+    link: link("/call-center/on-shift", "Open Ours On Shift"),
     title: (n) => `Keep our drivers online: ${plural(n, "driver")} to call`, doneTitle: "Keep our drivers online: all online or explained",
     live: (left, total) => (left ? `Keep our drivers online: ${left} of ${total} offline, call them` : `Keep our drivers online: all ${total} online or explained`),
     intro: "Every shift: keep all our drivers under management online so they get the clients first, from our call center and from the app. Call each one who is offline and remind them: online = clients. If one can't be online (garage, sick…), record why on Ours On Shift. This completes itself when everyone is online or explained.",
@@ -342,6 +383,7 @@ const LIST_KINDS: ListKind[] = [
     // completed a trip and is due a call. Shared between the agents on
     // shift, only 07:00-21:00 (no calls to drivers at night).
     key: "trip_calls", priority: "high", due: null,
+    link: link("/call-center/trip-calls", "Open Calls after trips"),
     title: (n) => `Call ${plural(n, "Non-Insider driver")} after their trip`, doneTitle: "Every driver called after their trip",
     intro: "Ask how the app works for them, then: branded cars with our device get more passengers (the app prioritises them) and fares are more accurate. Branding 20,000 RWF, device 120,000 RWF. Record each call in Calls after trips; a yes goes to Rodrigue.",
     compute: async (ctx) => {
@@ -364,6 +406,7 @@ const LIST_KINDS: ListKind[] = [
     // Branding sign-ups for Rodrigue (duty branding_signups): contact the
     // ones who agreed, then finish the paid ones.
     key: "branding_signups", priority: "high", due: "12:00",
+    link: link("/trips/branding", "Open Branding sign-ups"),
     title: (n) => `Follow up ${plural(n, "branding sign-up")}`, doneTitle: "Branding sign-ups followed up",
     intro: "Non-Insider drivers who said yes on a Call Center call (Trips → Branding sign-ups): call the new ones to agree the payment and a date; mark the paid ones completed once branded and the device is installed.",
     compute: async (ctx) => {
@@ -378,6 +421,7 @@ const LIST_KINDS: ListKind[] = [
   },
   {
     key: "callbacks", priority: "high", due: null,
+    link: link("/call-center/cases", "Open Calls & cases"),
     title: (n) => `Call back ${plural(n, "caller")}`, doneTitle: "Every caller called back",
     intro: "Their case is resolved — tell them, record how they felt, and close it (Calls & Tickets → Call back).",
     compute: async (ctx) => {
@@ -407,7 +451,7 @@ const describe = (intro: string, items: StoredItem[]) => {
 
 export async function syncSmartTasks(ctx: Ctx): Promise<{ created: number; updated: number; completed: number; errors: string[] }> {
   const out = { created: 0, updated: 0, completed: 0, errors: [] as string[] };
-  const existing = await rows<TaskRow>(ctx.db.from("tasks").select("id, user_id, title, completed, auto_completed, smart_key, smart_items, smart_total, smart_done").eq("date", ctx.today).not("smart_key", "is", null));
+  const existing = await rows<TaskRow>(ctx.db.from("tasks").select("id, user_id, title, completed, auto_completed, smart_key, smart_items, smart_total, smart_done, link_path, link_label").eq("date", ctx.today).not("smart_key", "is", null));
   const now = new Date().toISOString();
   const active = new Set(ctx.profiles.filter((p) => p.is_active).map((p) => p.id));
 
@@ -422,7 +466,7 @@ export async function syncSmartTasks(ctx: Ctx): Promise<{ created: number; updat
         if (kind.live) {
           const items = a.items.map((i) => ({ ...i, done: !open.has(i.id) }));
           const left = items.filter((i) => !i.done).length;
-          const fields = { title: kind.live(left, items.length), description: describe(kind.intro, items), smart_items: items, smart_total: items.length, smart_done: items.length - left,
+          const fields = { title: kind.live(left, items.length), description: describe(kind.intro, items), smart_items: items, smart_total: items.length, smart_done: items.length - left, ...linkOf(kind, items),
             completed: left === 0, auto_completed: left === 0, completed_at: left === 0 ? (ex?.completed ? undefined : now) : null };
           if (!ex) {
             const { error } = await ctx.db.from("tasks").insert({ user_id: a.userId, date: ctx.today, smart_key: kind.key, priority: kind.priority, due_time: kind.due, ...fields });
@@ -434,7 +478,7 @@ export async function syncSmartTasks(ctx: Ctx): Promise<{ created: number; updat
           const items = a.items.map((i) => ({ ...i, done: false }));
           const { error } = await ctx.db.from("tasks").insert({
             user_id: a.userId, date: ctx.today, title: kind.title(items.length), description: describe(kind.intro, items),
-            smart_key: kind.key, smart_items: items, smart_total: items.length, smart_done: 0, priority: kind.priority, due_time: kind.due,
+            smart_key: kind.key, smart_items: items, smart_total: items.length, smart_done: 0, priority: kind.priority, due_time: kind.due, ...linkOf(kind, items),
           });
           if (error) out.errors.push(`${kind.key}: ${error.message}`); else out.created++;
           continue;
@@ -447,7 +491,7 @@ export async function syncSmartTasks(ctx: Ctx): Promise<{ created: number; updat
         // Reopen when new work arrives, or when it had been auto-completed.
         const completed = left === 0 ? true : ex.completed && !ex.auto_completed && !isNew;
         await writeIfChanged(ctx, ex, {
-          title: left ? kind.title(left) : kind.doneTitle, description: describe(kind.intro, items), smart_items: items,
+          title: left ? kind.title(left) : kind.doneTitle, description: describe(kind.intro, items), smart_items: items, ...linkOf(kind, items),
           smart_total: items.length, smart_done: items.length - left, completed,
           auto_completed: left === 0 ? true : completed && ex.auto_completed, completed_at: completed ? (ex.completed ? undefined : now) : null,
         }, out);
@@ -458,7 +502,7 @@ export async function syncSmartTasks(ctx: Ctx): Promise<{ created: number; updat
         const items = (ex.smart_items ?? []).map((i) => (open.has(i.id) ? i : { ...i, done: true }));
         const left = items.filter((i) => !i.done).length;
         await writeIfChanged(ctx, ex, {
-          title: left ? kind.title(left) : kind.doneTitle, description: describe(kind.intro, items), smart_items: items,
+          title: left ? kind.title(left) : kind.doneTitle, description: describe(kind.intro, items), smart_items: items, ...linkOf(kind, items),
           smart_total: items.length, smart_done: items.length - left,
           completed: left === 0 ? true : ex.completed, auto_completed: left === 0 ? (ex.completed ? ex.auto_completed : true) : ex.auto_completed,
           completed_at: left === 0 && !ex.completed ? now : undefined,
@@ -475,7 +519,7 @@ export async function syncSmartTasks(ctx: Ctx): Promise<{ created: number; updat
         if (!active.has(r.userId)) continue;
         const ex = existing.find((t) => t.smart_key === kind.key && t.user_id === r.userId);
         const done = Math.min(r.done, kind.target);
-        const fields = { title: kind.title(done, kind.target), description: kind.intro, smart_total: kind.target, smart_done: done };
+        const fields = { title: kind.title(done, kind.target), description: kind.intro, smart_total: kind.target, smart_done: done, ...linkOf(kind, []) };
         if (!ex) {
           const { error } = await ctx.db.from("tasks").insert({ user_id: r.userId, date: ctx.today, smart_key: kind.key, priority: kind.priority, due_time: kind.due, ...fields, completed: done >= kind.target, auto_completed: done >= kind.target, completed_at: done >= kind.target ? now : null });
           if (error) out.errors.push(`${kind.key}: ${error.message}`); else out.created++;

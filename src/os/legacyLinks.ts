@@ -41,5 +41,6 @@ export function notificationTarget(link: string | null | undefined, dept: string
     try { const u = new URL(link); if (u.origin !== window.location.origin) return null; link = u.pathname + u.search; } catch { return null; }
   }
   if (link.startsWith('/?') || link.startsWith('?')) return legacyPath(link.slice(link.indexOf('?')), dept) ?? '/';
-  return link.startsWith('/') ? link : null;
+  // Only addresses inside the app: never "//other-site" or a backslash trick.
+  return link.startsWith('/') && !link.startsWith('//') && !link.includes('\\') ? link : null;
 }

@@ -1,6 +1,7 @@
 import { useEffect, useState, useMemo } from 'react';
 import { Plus, Flame } from 'lucide-react';
 import { useAuth } from '../lib/auth';
+import { useAccess } from '../os/access';
 import { useTasks, tasksForDate, completionPct, computeStreak } from '../lib/hooks';
 import { todayStr, formatDateFull, formatDateLabel } from '../lib/utils';
 import { Task, supabase } from '../lib/supabase';
@@ -11,6 +12,7 @@ import ProgressRing from '../components/ProgressRing';
 
 export default function MDTasksPage() {
   const { profile } = useAuth();
+  const access = useAccess();
   const [addOpen, setAddOpen] = useState(false);
   const [reviewTask, setReviewTask] = useState<Task | null>(null);
   const [now, setNow] = useState(new Date());
@@ -124,6 +126,7 @@ export default function MDTasksPage() {
                       onDelete={isToday ? deleteTask : undefined}
                       onClick={isToday ? (t) => setReviewTask(t) : undefined}
                       reviewMode={isToday}
+                      access={access}
                     />
                   ))}
                 {dayTasks.length === 0 && isToday && (

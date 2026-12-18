@@ -23,7 +23,7 @@ export default function FinanceLedger() {
   const { accounts, transactions, drivers, vehicles, documents, adjustments, loading, reload } = useFinanceData();
   const canEdit = profile?.role === 'managing_director' || profile?.department?.slug === 'finance';
   const [params] = useSearchParams();
-  const [view, setView] = useState<View>(() => (params.get('view') === 'adjustments' ? 'adjustments' : 'all'));
+  const [view, setView] = useState<View>(() => { const v = params.get('view'); return v === 'adjustments' || v === 'waiting' ? v : 'all'; });
   const [type, setType] = useState<FinanceTransactionType | ''>(() => ((params.get('type') ?? '') in TYPE_META ? (params.get('type') as FinanceTransactionType) : ''));
   const [direction, setDirection] = useState<'' | 'in' | 'out'>('');
   const [account, setAccount] = useState('');

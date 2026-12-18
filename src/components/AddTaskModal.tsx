@@ -2,6 +2,7 @@ import { useState } from 'react';
 import Modal from './Modal';
 import { supabase } from '../lib/supabase';
 import { todayStr } from '../lib/utils';
+import TaskLinkPicker, { PickedLink } from './TaskLinkPicker';
 
 interface AddTaskModalProps {
   open: boolean;
@@ -14,6 +15,7 @@ interface AddTaskModalProps {
 export default function AddTaskModal({ open, onClose, userId, date, onAdded }: AddTaskModalProps) {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
+  const [link, setLink] = useState<PickedLink>({ link_path: null, link_label: null });
   const [loading, setLoading] = useState(false);
 
   const save = async () => {
@@ -24,11 +26,14 @@ export default function AddTaskModal({ open, onClose, userId, date, onAdded }: A
       title: title.trim(),
       description: description.trim() || null,
       date: date ?? todayStr(),
+      link_path: link.link_path,
+      link_label: link.link_path ? link.link_label?.trim() || null : null,
     });
     setLoading(false);
     if (error) return;
     setTitle('');
     setDescription('');
+    setLink({ link_path: null, link_label: null });
     onAdded?.();
     onClose();
   };
@@ -54,8 +59,10 @@ export default function AddTaskModal({ open, onClose, userId, date, onAdded }: A
           onChange={(e) => setDescription(e.target.value)}
           placeholder="Add a short description (optional)"
           rows={3}
-          className="input resize-none mb-4"
+          className="input resize-none mb-3"
         />
+        <label className="block text-sm font-medium mb-1.5">Page to open (optional)</label>
+        <div className="mb-4"><TaskLinkPicker value={link} onChange={setLink} /></div>
         <div className="flex gap-2 justify-end">
           <button type="button" onClick={onClose} className="btn-ghost">
             Cancel

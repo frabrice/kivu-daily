@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { SlidersHorizontal, CheckCircle2, AlertTriangle, Plus, Wallet, Receipt, HandCoins, Loader2, Search, Ban, Check, CalendarClock, Users2, UserX } from 'lucide-react';
 import { supabase, Driver, DriverDeposit, DriverFine, DriverFineKind, DriverFinePayment, DriverRestDay, DriverShift } from '../../lib/supabase';
 import { useAuth } from '../../lib/auth';
@@ -38,7 +39,13 @@ export default function DriverAdjustPage() {
   const today = kigaliToday();
   const [tab, setTab] = useState<Tab>('todo');
   const [search, setSearch] = useState('');
-  const [openId, setOpenId] = useState<string | null>(null);
+  // ?driver=<id> opens that driver (links from tasks and notifications).
+  const [params, setParams] = useSearchParams();
+  const [openId, setOpenIdRaw] = useState<string | null>(params.get('driver'));
+  const setOpenId = (id: string | null) => {
+    setOpenIdRaw(id);
+    if (!id && params.get('driver')) { const n = new URLSearchParams(params); n.delete('driver'); setParams(n, { replace: true }); }
+  };
 
   const rows = useMemo(
     () => buildAdjustRows(fleet.drivers, fleet.deposits, fleet.fines, fleet.finePayments, extras.reviews, extras.payroll, today),

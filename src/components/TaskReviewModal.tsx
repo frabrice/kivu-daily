@@ -3,6 +3,7 @@ import Modal from './Modal';
 import { Task, ReviewStatus, supabase } from '../lib/supabase';
 import { CheckCircle2, Clock, XCircle, AlertCircle, Loader2, History, ChevronDown, ChevronUp } from 'lucide-react';
 import { formatDateLabel, dateStr, addDays } from '../lib/utils';
+import TaskLinkButton from './TaskLinkButton';
 
 interface TaskReviewModalProps {
   open: boolean;
@@ -101,6 +102,8 @@ export default function TaskReviewModal({ open, onClose, task, onReviewed }: Tas
           is_carried_over: true,
           original_date: task.date,
           parent_task_id: task.id,
+          link_path: task.link_path ?? null,
+          link_label: task.link_label ?? null,
         });
       }
     }
@@ -127,6 +130,7 @@ export default function TaskReviewModal({ open, onClose, task, onReviewed }: Tas
           {task.description && (
             <p className="text-sm text-fg-muted mt-1">{task.description}</p>
           )}
+          <div className="mt-2.5 empty:hidden"><TaskLinkButton task={task} size="md" onOpen={onClose} /></div>
           {task.is_carried_over && (
             <span className="inline-block text-xs font-medium text-orange-500 bg-orange-50 dark:bg-orange-500/10 px-2 py-0.5 rounded mt-2">
               Carried over from {formatDateLabel(task.original_date || task.date)}

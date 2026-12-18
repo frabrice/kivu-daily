@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import TaskLinkPicker, { PickedLink } from '../components/TaskLinkPicker';
 import { ArrowLeft, Plus, Pencil, Repeat, Play, Pause, Zap } from 'lucide-react';
 import { supabase, Department, Profile, RecurringFrequency, RecurringTask } from '../lib/supabase';
 import { useAuth } from '../lib/auth';
@@ -151,6 +152,7 @@ function RecurringTaskEditor({ task, profiles, departments, duties, onClose, onS
   const [weekdays, setWeekdays] = useState<number[]>(task?.weekdays ?? []);
   const [monthDay, setMonthDay] = useState(task?.month_day ?? 1);
   const [dueTime, setDueTime] = useState(task?.due_time ?? '');
+  const [link, setLink] = useState<PickedLink>({ link_path: task?.link_path ?? null, link_label: task?.link_label ?? null });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -169,6 +171,7 @@ function RecurringTaskEditor({ task, profiles, departments, duties, onClose, onS
       target_duty: targetType === 'duty' ? targetDuty : null,
       frequency, weekdays: frequency === 'weekly' ? weekdays : [], month_day: frequency === 'monthly' ? monthDay : null,
       due_time: dueTime || null, updated_at: new Date().toISOString(),
+      link_path: link.link_path, link_label: link.link_path ? link.link_label?.trim() || null : null,
     };
     const { error: err } = task
       ? await supabase.from('recurring_tasks').update(payload).eq('id', task.id)
@@ -193,6 +196,7 @@ function RecurringTaskEditor({ task, profiles, departments, duties, onClose, onS
       <div className="space-y-3">
         <div><label className={label} htmlFor="rt-title">Task</label><input id="rt-title" value={title} onChange={(e) => setTitle(e.target.value)} className="input" placeholder="e.g. Confirm every pending driver deposit" /></div>
         <div><label className={label} htmlFor="rt-desc">How / why <span className="font-normal text-fg-subtle">(optional)</span></label><textarea id="rt-desc" value={description} onChange={(e) => setDescription(e.target.value)} rows={2} className="input resize-none" /></div>
+        <div><span className={label}>Page to open <span className="font-normal text-fg-subtle">(optional)</span></span><TaskLinkPicker value={link} onChange={setLink} /></div>
         <div>
           <span className={label}>Who does it</span>
           <div className="grid grid-cols-3 gap-1 p-0.5 rounded-lg bg-inset mb-2" role="radiogroup" aria-label="Who does it">
