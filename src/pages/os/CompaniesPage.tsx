@@ -1,5 +1,6 @@
 import { ReactNode, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import ExportRowsButton from '../../components/ExportRowsButton';
 import {
   ArrowLeft, BadgeCheck, Building2, CalendarRange, History, CircleDollarSign, Download, FileDown, FileText, Hourglass, LayoutGrid, Pencil, Plus, Receipt, Route, Trash2, Users, Wallet,
 } from 'lucide-react';
@@ -66,6 +67,10 @@ export default function CompaniesPage() {
     <div className="animate-fade-in">
       <PageHeader icon={Building2} title="Companies" subtitle="Companies whose people ride with Kivu Ride and are invoiced weekly for their trips."
         actions={<>
+          <ExportRowsButton title="Companies" columns={[
+            { header: 'Company', key: 'name', width: 26 }, { header: 'Status', key: 'status' }, { header: 'Trips this week', key: 'week', kind: 'int' }, { header: 'This month', key: 'month', kind: 'money' },
+            { header: 'Not invoiced yet', key: 'unbilled', kind: 'money' }, { header: 'Owed on invoices', key: 'owed', kind: 'money' }, { header: 'Overdue invoices', key: 'overdue', kind: 'int' },
+          ]} rows={shown.map((r) => ({ name: r.c.name, status: r.c.status, week: r.weekTrips, month: r.monthAmount, unbilled: r.unbilledAmount, owed: r.outstanding, overdue: r.overdue }))} />
           {canBill && pendingAll.length > 0 && <button onClick={() => setVerifying(true)} className="btn-primary"><BadgeCheck size={14} /> Verify {pendingAll.length} trip{pendingAll.length === 1 ? '' : 's'}</button>}
           {canBill && <button onClick={() => setCreating(true)} className={pendingAll.length ? 'btn-secondary' : 'btn-primary'}><Plus size={14} /> New company</button>}
         </>} />

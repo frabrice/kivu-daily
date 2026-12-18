@@ -17,8 +17,10 @@ function CallQueuePageWithData() {
   return <CallQueuePageView data={useCallCenterData()} />;
 }
 
-// Driver payments are not the Call Center's business (MD, 8 Oct 2026) -
-// Janviere and Fleet chase them; there is no payment group here.
+// Chasing driver payments is Recovery's job (Fleet, Finance and the payment
+// follow-up), so there is no payment group in this queue. Since 18 Dec 2026
+// the Call Center can SEE a driver's payments, read-only, on "Our drivers"
+// (driver_money_viewer()), to answer a driver who calls about them.
 type Group = 'followup' | 'onboarding' | 'checkin' | 'recent';
 
 const GROUPS: { key: Group; title: string; hint: string; dot: string }[] = [

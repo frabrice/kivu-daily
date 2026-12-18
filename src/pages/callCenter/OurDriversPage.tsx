@@ -1,5 +1,9 @@
 import { ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
-import { Car, CarFront, Phone, RefreshCw, Route, Search, Users, Wifi, WifiOff } from 'lucide-react';
+import { Car, CarFront, Phone, RefreshCw, Route, Search, Users, Wallet, Wifi, WifiOff } from 'lucide-react';
+import { sundayOf, useRecoveryWeek, weekLines } from '../../lib/recovery';
+import { todayStr } from '../../lib/utils';
+import { rwf } from '../../ui/kit';
+import { EntityLink } from '../../os/EntityLink';
 import { supabase } from '../../lib/supabase';
 import { APP_STATUS, DriverState, LogEntry, kigaliDay, onlineMinutes } from '../../lib/onShift';
 import { Trip, loadActivity } from '../../lib/driverPerformance';
@@ -11,9 +15,13 @@ import { EmptyState, Label, PageHeader } from '../../ui/kit';
 
 // Our drivers: every driver under management who has a car (MD, 15 Dec 2026),
 // for the Call Center. The car, when they started, whether they are online in
-// the Kivu Ride app and for how long today, and today's trips. No money: the
-// list comes from call_center_our_drivers(), which hands out no deposits,
-// balances, rates or fines. There are no shifts: every driver has the car alone.
+// the Kivu Ride app and for how long today, and today's trips. The list comes
+// from call_center_our_drivers(). Since 18 Dec 2026 the Call Center also SEES
+// driver payments (driver_money_viewer()), read-only, so a driver calling to
+// check "did you get my payment?" gets an answer: what they owe now, what they
+// paid this week, their next payment date and unpaid fines, from this week's
+// Recovery sheet. Recording a payment stays with Recovery.
+// There are no shifts: every driver has the car alone.
 
 type OurDriver = {
   id: string; name: string; phone: string | null; phone_alt: string | null; gender: string | null; started: string | null;
@@ -52,6 +60,20 @@ export default function OurDriversPage() {
   const [q, setQ] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
   const [others, setOthers] = useState<NonInsider[]>([]);
+  // This week's money per driver (read-only).
+  const recWeek = useRecoveryWeek(sundayOf(todayStr()));
+  const money = useMemo(() => {
+    const m = new Map<string, Money>();
+    if (!recWeek.data) return m;
+    for (const l of weekLines(recWeek.data)) m.set(l.dw.driver_id, { owes: l.money.owesNow, paid: l.money.paid, next: l.dw.next_payment_on ?? null, fines: l.fines.reduce((s, f) => s + f.left, 0) });
+    // Drivers not in this week's sheet: only their unpaid fines.
+    const inWeek = new Set(m.keys());
+    for (const f of recWeek.data.fines) if (f.left > 0 && !inWeek.has(f.driver_id)) {
+      const cur = m.get(f.driver_id) ?? { owes: null, paid: null, next: null, fines: 0 };
+      m.set(f.driver_id, { ...cur, fines: cur.fines + f.left });
+    }
+    return m;
+  }, [recWeek.data]);
 
   const load = useCallback(async () => {
     const [d, s] = await Promise.all([
@@ -148,7 +170,7 @@ export default function OurDriversPage() {
   return (
     <div className="animate-fade-in">
       <PageHeader icon={Users} title="Our drivers"
-        subtitle="Insider drivers, on the cars we manage. Give trips to them first. Each one: the car, when they started, and whether they are online in the Kivu Ride app now."
+        subtitle="Insider drivers, on the cars we manage. Give trips to them first. Each one: the car, when they started, whether they are online in the Kivu Ride app now, and their payments this week (to see only: Recovery records them)."
         actions={<button onClick={refresh} disabled={busy} className="btn-secondary"><RefreshCw size={14} className={busy ? 'animate-spin' : ''} /> {busy ? 'Checking…' : 'Refresh'}</button>} />
       {error && <p className="mb-3 text-caption text-danger bg-danger-muted rounded-md px-3 py-2">{error}</p>}
 
@@ -178,7 +200,7 @@ export default function OurDriversPage() {
         <EmptyState icon={Users} title={term ? `No driver matches "${q.trim()}"` : 'No driver here'} body={term ? 'Try part of the name, the last digits of the phone, or the plate.' : undefined} />
       ) : (
         <div className="card divide-y divide-line-muted">
-          {shown.map((x) => <Row key={x.d.id} x={x} today={today} />)}
+          {shown.map((x) => <Row key={x.d.id} x={x} today={today} money={money.get(x.d.id) ?? null} moneyReady={!!recWeek.data} />)}
         </div>
       )}
 
@@ -216,21 +238,37 @@ function Tile({ label, value, sub, icon: Icon }: { label: string; value: ReactNo
   );
 }
 
-function Row({ x, today }: { x: { d: OurDriver; s: DriverState | null; online: boolean; onlineToday: number; tripsToday: number; sinceMin: number | null }; today: string }) {
+type Money = { owes: number | null; paid: number | null; next: string | null; fines: number };
+
+// Read-only: what the driver owes now, paid this week, the next payment date and unpaid fines.
+function MoneyCell({ m, ready }: { m: Money | null; ready: boolean }) {
+  if (!ready) return <p className="text-caption text-fg-subtle">Payments loading…</p>;
+  if (!m || m.owes == null) return <p className="text-caption text-fg-muted flex items-center gap-1.5"><Wallet size={13} className="text-fg-subtle" />Not in this week's payments{m?.fines ? ` · fines ${rwf(m.fines)}` : ''}</p>;
+  return (
+    <div className="text-small">
+      <p className="flex items-center gap-1.5"><Wallet size={13} className="text-fg-subtle shrink-0" />
+        {m.owes > 0 ? <span className="text-danger font-medium">Owes {rwf(m.owes)}</span> : m.owes < 0 ? <span className="text-success font-medium">Ahead {rwf(-m.owes)}</span> : <span className="text-success font-medium">Paid up</span>}
+      </p>
+      <p className="text-caption text-fg-muted mt-0.5">Paid this week {rwf(m.paid ?? 0)}{m.next ? ` · next ${formatDateLabelSafe(m.next)}` : ''}{m.fines ? <> · <span className="text-attention">fines {rwf(m.fines)}</span></> : ''}</p>
+    </div>
+  );
+}
+
+function Row({ x, today, money, moneyReady }: { x: { d: OurDriver; s: DriverState | null; online: boolean; onlineToday: number; tripsToday: number; sinceMin: number | null }; today: string; money: Money | null; moneyReady: boolean }) {
   const { d, s } = x;
   const state = !s ? { dot: 'bg-line-strong', text: 'Not found in the app' }
     : x.online ? { dot: 'bg-success', text: `${APP_STATUS[s.driver_status ?? 'online'] ?? 'Online'}${x.sinceMin != null ? ` · since ${clock(Date.parse(s.status_since))} (${dur(x.sinceMin)})` : ''}` }
     : { dot: 'bg-danger', text: `Offline${x.sinceMin != null ? ` · ${dur(x.sinceMin)}` : ''}` };
   return (
-    <div className="grid gap-x-4 gap-y-1.5 px-3 py-3 lg:grid-cols-[minmax(220px,1.3fr)_minmax(200px,1.2fr)_minmax(200px,1.1fr)_auto] items-center">
+    <div className="grid gap-x-4 gap-y-1.5 px-3 py-3 lg:grid-cols-[minmax(200px,1.2fr)_minmax(190px,1.1fr)_minmax(190px,1fr)_minmax(180px,1fr)_auto] items-center">
       <div className="flex items-center gap-3 min-w-0">
         <DriverAvatar name={d.name} colourful />
         <div className="min-w-0">
-          <p className="font-medium text-fg truncate">{d.name}</p>
+          <p className="font-medium text-fg truncate"><EntityLink type="driver" id={d.id} label={d.name} /></p>
           <div className="flex flex-wrap gap-1 mt-0.5">
             <Label tone="accent">Insider</Label>
             {d.on_hold && <Label tone="attention">On hold</Label>}
-            {d.not_cleared && <Label tone="danger" title="Ask Recovery why; the amount isn't shown here.">Not cleared to drive</Label>}
+            {d.not_cleared && <Label tone="danger" title="See what they owe beside. Recovery clears them.">Not cleared to drive</Label>}
           </div>
         </div>
       </div>
@@ -242,6 +280,7 @@ function Row({ x, today }: { x: { d: OurDriver; s: DriverState | null; online: b
         <p className="flex items-center gap-1.5"><span className={`w-2 h-2 rounded-full shrink-0 ${state.dot}`} aria-hidden />{state.text}</p>
         <p className="text-caption text-fg-muted mt-0.5">{s ? `Online today ${dur(x.onlineToday)} · ${x.tripsToday} trip${x.tripsToday === 1 ? '' : 's'} today` : 'Ask Fleet to link their app account'}</p>
       </div>
+      <div className="min-w-0"><MoneyCell m={money} ready={moneyReady} /></div>
       <div className="flex flex-wrap gap-1.5 lg:justify-end">
         {d.phone && <a href={`tel:${d.phone}`} className="btn-ghost text-small whitespace-nowrap"><Phone size={13} /> {d.phone}</a>}
         {d.phone_alt && <a href={`tel:${d.phone_alt}`} className="btn-ghost text-small whitespace-nowrap"><Phone size={13} /> {d.phone_alt}</a>}

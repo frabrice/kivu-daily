@@ -6,6 +6,7 @@ import { today } from '../../lib/performance';
 import { Box, EmptyState, Label } from '../../ui/kit';
 import { Constellation } from './visuals';
 import { Action, Hero, HomeLayout, Theme, APP_THEME } from './shell';
+import { CompanyTrend, RiderGrowth } from '../../components/marketing/GrowthNumbers';
 
 const THEME: Theme = APP_THEME;
 
@@ -83,6 +84,8 @@ export default function GrowthHome() {
               </ul>
             ) : <p className="px-4 py-8 text-center text-small text-fg-muted">Nobody is waiting for a call back.</p>}
           </Box>
+          <RiderGrowth />
+          <CompanyTrend />
         </div>
       } />
   );

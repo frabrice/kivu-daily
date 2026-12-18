@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { AlarmClock, Clock, Headphones, Megaphone, PhoneCall, PhoneIncoming, Radio, Siren, Timer, UserCheck, Wifi, WifiOff } from 'lucide-react';
+import { AlarmClock, Clock, Coins, Frown, Headphones, Megaphone, PhoneCall, PhoneIncoming, Radio, Siren, Timer, UserCheck, Wifi, WifiOff } from 'lucide-react';
+import { addDays } from '../../lib/performance';
+import { kigaliTime, shortAddress } from '../../lib/trips';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../lib/auth';
 import { useCallTickets, isOverdue, isResponseOverdue, isUnresolved, CATEGORY_LABEL, STATUS_META } from '../../lib/callTickets';
@@ -19,7 +21,12 @@ const AGE = [
 ];
 
 // The Call Center right now: who's on shift, open cases by age, what's
-// overdue, call-backs due, and today's outreach against the goal.
+// overdue, call-backs due, and today's outreach against the goal. Also
+// (dashboard review, Dec 2026): my numbers today, today's commission calls,
+// and riders who were unhappy with a trip in the last 3 days, to call back.
+
+type CF = { day: string; driver_name: string; outcome: string; promised_date: string | null; amount_paid: number | null; agent_id: string | null; created_at: string };
+type Unhappy = { id: number; requested_at: string | null; rider_name: string | null; rider_phone: string | null; driver_name: string | null; rider_rating: number | null; rider_feedback: string | null; fraud_flag: boolean; pickup_address: string | null; destination_address: string | null };
 export default function CallCenterOverview() {
   const { profile } = useAuth();
   const { tickets, personName, loading } = useCallTickets();
@@ -27,11 +34,16 @@ export default function CallCenterOverview() {
     queryKey: ['cc-live'], refetchInterval: 60_000,
     queryFn: async () => {
       const since = `${today()}T00:00:00+02:00`;
-      const [shifts, calls] = await Promise.all([
+      const threeDays = new Date(Date.parse(`${addDays(today(), -2)}T00:00:00+02:00`)).toISOString();
+      const [shifts, calls, cf, unhappy] = await Promise.all([
         supabase.from('call_center_shifts').select('*').or(`status.eq.open,started_at.gte.${since}`).order('started_at', { ascending: false }),
         supabase.from('platform_outreach_calls').select('*').gte('created_at', since),
+        supabase.from('commission_followups').select('day, driver_name, outcome, promised_date, amount_paid, agent_id, created_at').gte('day', addDays(today(), -14)),
+        // Low rating (1-2 stars), written feedback, or a fraud flag.
+        supabase.from('platform_trips').select('id, requested_at, rider_name, rider_phone, driver_name, rider_rating, rider_feedback, fraud_flag, pickup_address, destination_address')
+          .gte('requested_at', threeDays).or('rider_rating.lte.2,rider_feedback.not.is.null,fraud_flag.is.true').order('requested_at', { ascending: false }).limit(40),
       ]);
-      return { shifts: (shifts.data as CallCenterShift[]) ?? [], calls: (calls.data as OutreachCall[]) ?? [] };
+      return { shifts: (shifts.data as CallCenterShift[]) ?? [], calls: (calls.data as OutreachCall[]) ?? [], cf: (cf.data as CF[]) ?? [], unhappy: ((unhappy.data as Unhappy[]) ?? []).filter((t) => t.fraud_flag || (t.rider_rating != null && t.rider_rating <= 2) || (t.rider_feedback ?? '').trim()) };
     },
   });
   if (loading) return <div className="space-y-3">{[0, 1, 2].map((i) => <div key={i} className="h-28 skeleton rounded-card" />)}</div>;
@@ -52,6 +64,15 @@ export default function CallCenterOverview() {
   const maxAge = Math.max(1, ...ages.map((a) => a.n));
   const isCC = profile?.department?.slug === 'call_center';
   const byAge = [...open].sort((a, b) => a.created_at.localeCompare(b.created_at));
+  const t0 = today();
+  const cf = live.data?.cf ?? [];
+  const cfToday = cf.filter((x) => x.day === t0);
+  // Latest call per driver: promises falling due today (or missed) and not paid since.
+  const lastCf = [...cf].sort((a, b) => b.created_at.localeCompare(a.created_at)).filter((x, i, arr) => arr.findIndex((y) => y.driver_name.trim().toLowerCase() === x.driver_name.trim().toLowerCase()) === i);
+  const promisesDue = lastCf.filter((x) => x.outcome === 'promised' && x.promised_date && x.promised_date <= t0);
+  const unhappy = (live.data?.unhappy ?? []).filter((u) => !tickets.some((t) => (t.trip_reference ?? '').replace(/\D/g, '') === String(u.id)));
+  const me = profile?.id ?? '';
+  const mine = { calls: todayList.filter((t) => t.created_by === me).length, cases: open.filter((t) => t.assignee_id === me).length, commission: cfToday.filter((x) => x.agent_id === me).length };
 
   return (
     <div className="animate-fade-in">
@@ -65,7 +86,60 @@ export default function CallCenterOverview() {
         <StatCard icon={Siren} label="Emergencies to acknowledge" value={emergencies.length} tone={emergencies.length ? 'danger' : undefined} sub="Waiting for Administration" />
       </StatGrid>
 
+      {isCC && (
+        <section className="card px-4 py-3 mb-4 flex flex-wrap items-center gap-x-6 gap-y-1 text-body">
+          <b>My numbers today</b>
+          <span><b className="tabular-nums">{mine.calls}</b> call{mine.calls === 1 ? '' : 's'} logged</span>
+          <Link to="/me/cases" className="link"><b className="tabular-nums">{mine.cases}</b> open case{mine.cases === 1 ? '' : 's'} with me</Link>
+          <Link to="/call-center/commissions" className="link"><b className="tabular-nums">{mine.commission}</b> commission call{mine.commission === 1 ? '' : 's'}</Link>
+        </section>
+      )}
+
       <OursOnShiftCard to={isCC ? '/call-center/on-shift' : '/fleet/under-management?tab=now'} />
+
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 mb-4">
+        <Box title="Commission calls today" icon={Coins} padded={false} right={<Link to="/call-center/commissions" className="text-caption link">Open</Link>}>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-px bg-line-muted border-b border-line-muted">
+            {[
+              { l: 'Drivers called', v: String(cfToday.length) },
+              { l: 'Paid', v: String(cfToday.filter((x) => x.outcome === 'paid').length) },
+              { l: 'Promised', v: String(cfToday.filter((x) => x.outcome === 'promised').length) },
+              { l: 'Collected', v: `${Math.round(cfToday.reduce((s, x) => s + Number(x.amount_paid ?? 0), 0)).toLocaleString('en-US')} RWF` },
+            ].map((x) => <div key={x.l} className="bg-surface px-4 py-2.5"><p className="text-caption text-fg-muted">{x.l}</p><p className="text-h3 font-semibold tabular-nums">{x.v}</p></div>)}
+          </div>
+          {promisesDue.length ? (
+            <ul className="divide-y divide-line-muted">
+              <li className="px-4 py-1.5 text-caption font-medium text-fg-muted">Promises due today</li>
+              {promisesDue.slice(0, 6).map((x) => (
+                <li key={x.driver_name + x.created_at} className="flex items-center gap-2 px-4 py-2 text-body">
+                  <span className="flex-1 truncate">{x.driver_name}</span>
+                  <Label tone={x.promised_date! < t0 ? 'danger' : 'attention'}>{x.promised_date! < t0 ? `Missed ${x.promised_date}` : 'Today'}</Label>
+                </li>
+              ))}
+            </ul>
+          ) : <p className="px-4 py-3 text-body text-fg-muted">No commission promise falls due today.</p>}
+        </Box>
+        <Box title={`Unhappy riders to call back${unhappy.length ? ` · ${unhappy.length}` : ''}`} icon={Frown} padded={false} right={<span className="text-caption text-fg-muted">Last 3 days</span>}>
+          {unhappy.length ? (
+            <ul className="divide-y divide-line-muted max-h-[300px] overflow-y-auto">
+              {unhappy.map((u) => (
+                <li key={u.id} className="px-4 py-2 text-body">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <b className="truncate">{u.rider_name ?? 'Rider'}</b>
+                    {u.rider_phone && <a href={`tel:${u.rider_phone}`} className="link text-caption">{u.rider_phone}</a>}
+                    <span className="ml-auto flex gap-1">
+                      {u.rider_rating != null && u.rider_rating <= 2 && <Label tone="danger">{u.rider_rating}★</Label>}
+                      {u.fraud_flag && <Label tone="danger">Fraud flag</Label>}
+                    </span>
+                  </div>
+                  <p className="text-caption text-fg-muted truncate">Trip #{u.id} · {kigaliTime(u.requested_at)} · {shortAddress(u.pickup_address)} → {shortAddress(u.destination_address)}{u.driver_name ? ` · ${u.driver_name}` : ''}</p>
+                  {u.rider_feedback && <p className="text-caption mt-0.5">"{u.rider_feedback}"</p>}
+                </li>
+              ))}
+            </ul>
+          ) : <p className="px-4 py-3 text-body text-fg-muted">No rider gave a low rating, wrote a complaint or was flagged in the last 3 days.</p>}
+        </Box>
+      </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 mb-4">
         <Box title="On shift now" icon={UserCheck} padded={false}>

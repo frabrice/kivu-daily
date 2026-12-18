@@ -12,7 +12,7 @@ const THEME: Theme = APP_THEME;
 
 const ACTIONS: Action[] = [
   { label: 'Under management', hint: 'Every car, right now', icon: ShieldCheck, to: '/fleet/under-management' },
-  { label: 'Trips', hint: 'What our drivers make', icon: Banknote, to: '/fleet/trips' },
+  { label: 'Trips', hint: 'What our drivers make', icon: Banknote, to: '/trips?ours=1' },
   { label: 'Drivers', hint: 'Contracts and pipeline', icon: Users, to: '/fleet/drivers' },
   { label: 'Cars', hint: 'Plates, licences, owners', icon: Car, to: '/fleet/cars' },
   { label: 'Days off', hint: 'Approve and track', icon: CalendarOff, to: '/fleet/days-off' },

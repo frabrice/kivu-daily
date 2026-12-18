@@ -3,7 +3,8 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, Car, Check, CheckCircle2, Copy, Gavel, Phone, Plus, Search, Trash2, UserCheck, X } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
-import { useAccess } from '../../os/access';
+import { canRecordDriverMoney, useAccess } from '../../os/access';
+import DriverCallLog from '../../components/fleet/DriverCallLog';
 import { useAuth } from '../../lib/auth';
 import { todayStr } from '../../lib/utils';
 import { Box, EmptyState, Label, PageHeader, rwf, StatCard, StatGrid } from '../../ui/kit';
@@ -89,6 +90,8 @@ export default function RecoveryDriversPage() {
   const [q, setQ] = useState('');
   const [opening, setOpening] = useState<string | null>(params.get('driver'));
   const [assigning, setAssigning] = useState(false);
+  // IT sees the drivers but doesn't open them (recovery_staff(), 18 Dec 2026).
+  const canOpen = canRecordDriverMoney(access);
 
   const ownerOfCar = useMemo(() => new Map((dd?.assignments ?? []).map((a) => [a.vehicle_id, a.profile_id])), [dd]);
   const nameOf = useMemo(() => new Map((dd?.people ?? []).map((p) => [p.id, p.full_name])), [dd]);
@@ -129,7 +132,7 @@ export default function RecoveryDriversPage() {
   return (
     <div className="space-y-4 animate-fade-in">
       <PageHeader icon={UserCheck} title="My drivers"
-        subtitle={`Week of ${weekName(week)}. Open each driver with them: confirm what they owe, their last payment, when the next one is due, and their fines. What you confirm is what Kivu Daily carries on from.`}
+        subtitle={`Week of ${weekName(week)}. Open each driver with them: confirm what they owe, their last payment, when the next one is due, and their fines. What you confirm is what Kivu Daily carries on from.${canOpen ? '' : ' You can see them here; Fleet, Finance and Recovery open them.'}`}
         actions={access.isMd ? <button className="btn-primary" onClick={() => setAssigning(true)}><Car size={14} /> Give cars to Recovery</button> : undefined} />
 
       <StatGrid cols={3}>
@@ -173,7 +176,7 @@ export default function RecoveryDriversPage() {
                   const lp = dd.last.get(l.dw.driver_id);
                   const follower = followerOf(l);
                   return (
-                    <tr key={l.dw.id} onClick={() => setOpening(l.dw.driver_id)} className="border-b border-line last:border-0 cursor-pointer hover:bg-hover/40">
+                    <tr key={l.dw.id} onClick={canOpen ? () => setOpening(l.dw.driver_id) : undefined} className={`border-b border-line last:border-0 ${canOpen ? 'cursor-pointer hover:bg-hover/40' : ''}`}>
                       <td className="px-4 py-2">
                         <p className="font-medium">{l.name}</p>
                         <p className="text-caption text-fg-muted">{l.dw.plate ?? 'No car'} · {k(Number(l.dw.daily_rate))}/day{l.fines.length > 0 && <span className="text-danger"> · {l.fines.length} fine{l.fines.length === 1 ? '' : 's'}</span>}</p>
@@ -193,7 +196,7 @@ export default function RecoveryDriversPage() {
         )}
       </Box>
 
-      {line && <OpenDriverModal line={line} week={week} last={dd.last.get(line.dw.driver_id) ?? null} mine={myOpening(line)}
+      {line && canOpen && <OpenDriverModal line={line} week={week} last={dd.last.get(line.dw.driver_id) ?? null} mine={myOpening(line)}
         others={dd.openings.filter((o) => o.driver_id === line.dw.driver_id && o.profile_id !== me)} nameOf={nameOf} onClose={close} />}
       {assigning && <AssignModal lines={lines} assignments={dd.assignments} people={dd.people} cars={wd.cars} onClose={() => setAssigning(false)} />}
     </div>
@@ -352,6 +355,9 @@ function OpenDriverModal({ line, week, last, mine, others, nameOf, onClose }: {
             </div>
           </section>
         ) : <>
+        <section className="rounded-lg border border-line px-3 py-2">
+          <DriverCallLog driverId={line.dw.driver_id} limit={5} title="Last calls to this driver (Recovery and the Call Center)" />
+        </section>
         <Step n={1} title="What the driver owes us now" ok={owesValid}>
           <p className="text-caption text-fg-muted">Kivu Daily: carried in {rwf(Number(line.dw.carried))} + this week up to yesterday {rwf(m.expectedToDate)} − paid {rwf(m.paid)}{m.adjustment ? ` ${m.adjustment > 0 ? '+' : '−'} adjustment ${rwf(Math.abs(m.adjustment))}` : ''} = <b className="text-fg">{rwf(m.owesNow)}</b></p>
           <div className="flex items-center gap-2">

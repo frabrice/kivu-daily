@@ -6,7 +6,7 @@ import { Bell, Briefcase, ClipboardList, Contact, Eye, HandCoins, UserCheck,
   Target, Timer, TrendingUp, Trophy, Truck, UserCog, Users2, Wallet, Building2, BookMarked, ScrollText, CalendarCheck, Gavel, Compass, Coins, Send, SlidersHorizontal,
   MonitorSmartphone, FileWarning, MapPin, Crown, Baby, KeyRound, Layers, Sparkles, Globe2, Clapperboard,
 } from 'lucide-react';
-import { Access } from './access';
+import { Access, canRecordDriverMoney } from './access';
 import { withChunkReload } from '../lib/chunkReload';
 
 // The whole app in one table: every module (rail icon), every page in its
@@ -46,6 +46,21 @@ type StripName = 'DriversStrip' | 'CarsStrip' | 'DepositsStrip' | 'DaysOffStrip'
 const LS = (f: () => Promise<{ default: ComponentType<never> }>, strip: StripName) =>
   lazy(withChunkReload(() => Promise.all([f(), import('./strips')]).then(([page, s]) => ({ default: s.withStrip(page.default as ComponentType, s[strip]) }))));
 
+// Pages merged into one with tabs (see TabbedPage.tsx).
+const T = (f: () => Promise<{ default: ComponentType }>) => lazy(withChunkReload(f));
+const OUR_DRIVERS = L(() => import('../pages/callCenter/OurDriversPage'));
+const ON_SHIFT = L(() => import('../pages/fleet/OnShiftPage'));
+const CC_TEAM = L(() => import('../pages/callCenter/TeamPage'));
+const CC_DIRECTORY = L(() => import('../pages/callCenter/CallDirectoryPage'));
+const driversTabs = (first: string) => T(() => import('./TabbedPage').then((m) => ({ default: m.tabbed([
+  { key: 'drivers', label: 'Our drivers', component: OUR_DRIVERS },
+  { key: 'on-shift', label: 'Who should be driving now', component: ON_SHIFT, can: (a) => a.dept === 'call_center' },
+], first) })));
+const teamTabs = (first: string) => T(() => import('./TabbedPage').then((m) => ({ default: m.tabbed([
+  { key: 'team', label: 'Who is in charge of what', component: CC_TEAM },
+  { key: 'directory', label: 'Phone directory', component: CC_DIRECTORY },
+], first) })));
+
 // ---- adapters for pages that need props from the old app shells
 const A = {
   StaffTasks: L(() => import('./adapters').then((m) => ({ default: m.StaffTasks }))),
@@ -67,6 +82,8 @@ const md = (a: Access) => a.isMd;
 const staff = (a: Access) => !a.isMd;
 // Recovery: Fleet, Finance, IT, and anyone the MD gave it to (e.g. Business Development).
 const rec = (a: Access) => a.in('fleet', 'finance', 'it') || a.grants.has('recovery');
+// Pages that only record driver money: not IT since 18 Dec 2026 (they see it, through the other pages and Mr. Kivu).
+const recEdit = canRecordDriverMoney;
 
 export const MODULES: ModuleDef[] = [
   {
@@ -111,12 +128,12 @@ export const MODULES: ModuleDef[] = [
       { id: 'fleet-applications', path: '/fleet/applications', label: 'Applications', icon: ClipboardList, component: L(() => import('../pages/fleet/ApplicationsPage')), can: (a) => a.in('fleet', 'it', 'call_center', 'finance'), keywords: 'apply application new driver recruit register sign up start working onboarding agreement contract', description: 'Drivers who applied on /apply: review their documents, accept, and start them working with a generated agreement.' },
       { id: 'fleet-drivers', path: '/fleet/drivers', label: 'Drivers', icon: Truck, component: L(() => import('../pages/fleet/FleetPipelinePage')), can: (a) => a.in('fleet', 'it', 'finance'), keywords: 'pipeline' },
       { id: 'fleet-cars', path: '/fleet/cars', label: 'Cars', icon: Car, component: LS(() => import('../pages/fleet/FleetVehiclesPage'), 'CarsStrip'), can: (a) => a.in('fleet', 'it', 'finance'), keywords: 'vehicles' },
-      { id: 'fleet-trips', path: '/fleet/trips', label: 'Trips', icon: Route, component: L(() => import('../pages/os/TripsPage')), can: (a) => a.in('fleet', 'it'), keywords: 'rides trips stats platform', description: 'The trips our drivers make, and their numbers.' },
+      { id: 'fleet-trips', path: '/fleet/trips', label: 'Trips', icon: Route, component: L(() => import('../pages/os/TripsPage')), can: (a) => a.in('fleet', 'it'), keywords: 'rides trips stats platform', description: 'The trips our drivers make, and their numbers.', hidden: true },
       { id: 'fleet-freelancers', path: '/fleet/freelancers', label: 'Freelance drivers', icon: UserCog, component: L(() => import('../pages/fleet/FreelancersPage')), can: (a) => a.in('fleet', 'finance', 'it'), group: 'Money', keywords: 'freelance part-time cover shift 30k pool replacement', description: 'The pool that covers a shift the same day a driver does not pay.' },
       { id: 'fleet-days-off', path: '/fleet/days-off', label: 'Days off', icon: CalendarOff, component: LS(() => import('../pages/fleet/DriverPausesPage'), 'DaysOffStrip'), can: (a) => a.in('fleet', 'it', 'finance'), badge: 'pendingPauses', group: 'Money', keywords: 'pauses sick garage' },
       { id: 'fleet-contracts', path: '/fleet/contracts', label: 'Contracts', icon: FileSignature, component: L(() => import('../pages/os/LegalDocsPage').then((m) => ({ default: m.FleetContractsPage }))), can: (a) => a.in('fleet', 'it', 'finance'), badge: 'missingContracts', keywords: 'contract termination letter amendment signed stamped missing documents', description: 'Signed and stamped driver contracts, amendments and termination letters — and what is missing.' },
       { id: 'fleet-branding', path: '/fleet/branding', label: 'Branding & devices', icon: Paintbrush, component: L(() => import('../pages/fleet/BrandingDevicesPage')), can: (a) => a.in('fleet', 'it'), badge: 'carFollowups', group: 'Partners' },
-      { id: 'non-insider', path: '/non-insider', label: 'Non-Insider', icon: CarFront, component: L(() => import('../pages/nonInsider/NonInsiderPage')), can: (a) => a.in('fleet', 'it'), group: 'Partners', keywords: 'platform drivers cars partners' },
+      { id: 'non-insider', path: '/non-insider', label: 'Non-Insider', icon: CarFront, component: L(() => import('../pages/nonInsider/NonInsiderPage')), can: (a) => a.in('fleet', 'it', 'finance'), group: 'Partners', keywords: 'platform drivers cars partners' },
     ],
   },
   {
@@ -124,11 +141,11 @@ export const MODULES: ModuleDef[] = [
     pages: [
       { id: 'recovery-week', path: '/recovery', label: 'This week', icon: Wallet, component: L(() => import('../pages/recovery/RecoveryWeekPage')), can: rec, keywords: 'deposits payments versement daily week drivers owe', description: 'Every driver of the week, day by day: paid, part paid, not paid.' },
       { id: 'recovery-drivers', path: '/recovery/drivers', label: 'My drivers', icon: UserCheck, component: L(() => import('../pages/recovery/RecoveryDriversPage')), can: rec, keywords: 'open driver confirm handover assign cars follow up calls owes next payment', description: 'The drivers you follow: open each one with them (what they owe, last and next payment, fines).' },
-      { id: 'recovery-weeks', path: '/recovery/weeks', label: 'Open & close weeks', icon: CalendarCheck, component: L(() => import('../pages/recovery/RecoveryWeeksPage')), can: rec, keywords: 'open week close week reconciliation saturday carried balance', description: 'Open the week with every driver, close it on Saturday.' },
+      { id: 'recovery-weeks', path: '/recovery/weeks', label: 'Open & close weeks', icon: CalendarCheck, component: L(() => import('../pages/recovery/RecoveryWeeksPage')), can: recEdit, keywords: 'open week close week reconciliation saturday carried balance', description: 'Open the week with every driver, close it on Saturday.' },
       { id: 'recovery-history', path: '/recovery/history', label: 'Week history', icon: Activity, component: L(() => import('../pages/recovery/RecoveryHistoryPage')), can: rec, keywords: 'performance weekly consistency drivers', description: 'How every driver did, week after week.' },
-      { id: 'recovery-receipts', path: '/recovery/receipts', label: 'Receipts', icon: ReceiptText, component: L(() => import('../pages/recovery/ReceiptsPage')), can: rec, keywords: 'receipt proof of payment deposit first deposit collateral pdf qr', description: 'Make a branded receipt for whoever pays Kivu Ride (first deposits), and keep them all.' },
+      { id: 'recovery-receipts', path: '/recovery/receipts', label: 'Receipts', icon: ReceiptText, component: L(() => import('../pages/recovery/ReceiptsPage')), can: recEdit, keywords: 'receipt proof of payment deposit first deposit collateral pdf qr', description: 'Make a branded receipt for whoever pays Kivu Ride (first deposits), and keep them all.' },
       { id: 'recovery-fines', path: '/recovery/fines', label: 'Fines', icon: Receipt, component: LS(() => import('../pages/fleet/FleetFinesPage'), 'FinesStrip'), can: rec },
-      { id: 'recovery-payments', path: '/recovery/payments', label: 'Payments log', group: 'Records', icon: Wallet, component: L(() => import('../pages/fleet/FleetDepositsPage')), can: rec, badge: 'overdueDeposits' },
+      { id: 'recovery-payments', path: '/recovery/payments', label: 'Payments log', group: 'Records', icon: Wallet, component: L(() => import('../pages/fleet/FleetDepositsPage')), can: recEdit, badge: 'overdueDeposits' },
       { id: 'recovery-cars', path: '/recovery/cars', label: 'Cars: should vs did', group: 'Records', icon: Car, component: L(() => import('../pages/fleet/CarMoneyPage')), can: rec, keywords: 'car by car expected collected lost defaulted replaced freelance every franc', description: 'Every car: what it should have brought, what it did, who defaulted and who replaced them.' },
       { id: 'recovery-leaderboard', path: '/recovery/leaderboard', label: 'Leaderboard', group: 'Records', icon: Trophy, component: L(() => import('../pages/fleet/DepositLeaderboardPage')), can: rec },
     ],
@@ -138,9 +155,9 @@ export const MODULES: ModuleDef[] = [
     pages: [
       { id: 'trips', path: '/trips', label: 'All trips', icon: Route, component: L(() => import('../pages/os/TripsPage')), can: (a) => a.in('call_center', 'fleet', 'finance', 'it'), keywords: 'rides kivuride platform trips status rider driver fare', description: 'Every KivuRide trip and its live status, synced from the platform every 2 minutes.' },
       { id: 'trips-commissions', path: '/trips/commissions', label: 'Commissions', icon: Coins, component: L(() => import('../pages/os/CommissionsPage')), can: (a) => a.in('finance', 'call_center'), keywords: 'commission 10% expected collected owed cash mobile money drivers follow-up daily report', description: '10% of every completed trip: expected, taken by the app, and what drivers still owe from cash trips, day by day and driver by driver.' },
-      { id: 'trips-branding', path: '/trips/branding', label: 'Branding sign-ups', icon: Paintbrush, component: L(() => import('../pages/os/BrandingSignupsPage')), can: (a) => a.in('finance', 'fleet', 'call_center') || a.duties.has('branding_signups'), keywords: 'non-insider branding device meter sign-up paid installed rodrigue', description: 'Non-Insider drivers who agreed to branding or our device on a call after a trip: contact, payment, installation.' },
-      { id: 'trips-companies', path: '/trips/companies', label: 'Companies', icon: Building2, component: L(() => import('../pages/os/CompaniesPage')), can: (a) => a.in('finance', 'call_center', 'marketing_sales_bd') || a.duties.has('company_trips') || a.grants.has('business'), group: 'Business', keywords: 'business clients corporate company cevr billing riders', description: 'Companies whose people ride with Kivu Ride: their trips, weekly analytics, invoices and statement.' },
-      { id: 'trips-invoices', path: '/trips/invoices', label: 'Invoices', icon: Receipt, component: L(() => import('../pages/os/InvoicesPage')), can: (a) => a.in('finance') || a.grants.has('business'), group: 'Business', keywords: 'invoice billing vat payments unpaid overdue statement', description: 'Every company invoice: unpaid and overdue first, payments, and the details printed on invoices.' },
+      { id: 'trips-branding', path: '/trips/branding', label: 'Branding sign-ups', icon: Paintbrush, component: L(() => import('../pages/os/BrandingSignupsPage')), can: (a) => a.in('finance', 'fleet', 'call_center') || a.duties.has('branding_signups'), group: 'More', keywords: 'non-insider branding device meter sign-up paid installed rodrigue', description: 'Non-Insider drivers who agreed to branding or our device on a call after a trip: contact, payment, installation.' },
+      { id: 'trips-companies', path: '/trips/companies', label: 'Companies', icon: Building2, component: L(() => import('../pages/os/CompaniesPage')), can: (a) => a.in('finance', 'call_center', 'marketing_sales_bd') || a.duties.has('company_trips') || a.grants.has('business'), group: 'More', keywords: 'business clients corporate company cevr billing riders', description: 'Companies whose people ride with Kivu Ride: their trips, weekly analytics, invoices and statement.' },
+      { id: 'trips-invoices', path: '/trips/invoices', label: 'Invoices', icon: Receipt, component: L(() => import('../pages/os/InvoicesPage')), can: (a) => a.in('finance') || a.grants.has('business'), group: 'More', keywords: 'invoice billing vat payments unpaid overdue statement', description: 'Every company invoice: unpaid and overdue first, payments, and the details printed on invoices.' },
     ],
   },
   {
@@ -152,7 +169,7 @@ export const MODULES: ModuleDef[] = [
       { id: 'finance-revenue', path: '/finance/revenue', label: 'Revenue', icon: TrendingUp, component: L(() => import('../pages/finance/FinanceRevenuePage')), can: (a) => a.in('finance'), group: 'Income' },
       { id: 'finance-collections', path: '/finance/collections', label: 'Fleet collections', icon: Wallet, component: L(() => import('../pages/finance/FinanceFleetCollectionsPage')), can: (a) => a.in('finance'), group: 'Income' },
       { id: 'finance-owners', path: '/finance/owners', label: 'Vehicle owners', icon: Car, component: L(() => import('../pages/finance/FinanceVehicleOwnersPage')), can: (a) => a.in('finance'), group: 'Owners' },
-      { id: 'finance-receipts', path: '/finance/receipts', label: 'Receipts', icon: ReceiptText, component: L(() => import('../pages/recovery/ReceiptsPage')), can: rec, keywords: 'receipt proof of payment deposit', description: 'Receipts given to whoever pays Kivu Ride.' },
+      { id: 'finance-receipts', path: '/finance/receipts', label: 'Receipts', icon: ReceiptText, component: L(() => import('../pages/recovery/ReceiptsPage')), can: recEdit, keywords: 'receipt proof of payment deposit', description: 'Receipts given to whoever pays Kivu Ride.' },
       { id: 'finance-agreements', path: '/finance/agreements', label: 'Agreements', icon: FileSignature, component: L(() => import('../pages/os/LegalDocsPage').then((m) => ({ default: m.FinanceAgreementsPage }))), can: (a) => a.in('finance'), badge: 'missingAgreements', group: 'Owners', keywords: 'management agreement owner signed stamped missing documents', description: 'Signed and stamped owner management agreements — and which owners are missing one.' },
       { id: 'finance-newsletters', path: '/finance/newsletters', label: 'Newsletters', icon: Mail, component: L(() => import('../pages/finance/NewslettersPage')), can: (a) => a.in('finance'), group: 'Owners' },
       { id: 'finance-staff', path: '/finance/staff', label: 'Staff & contracts', icon: FileSignature, component: L(() => import('../pages/finance/StaffPage')), can: (a) => a.in('finance'), group: 'Payroll', keywords: 'employees salaries contracts probation full-time incentives pay day paid due insurance rssb', description: 'Everyone Kivu Ride pays: their details, employment contract, and each salary as it is paid.' },
@@ -170,20 +187,20 @@ export const MODULES: ModuleDef[] = [
     id: 'calls', label: 'Call Center', icon: PhoneCall, base: '/call-center', shortcut: 'g c',
     pages: [
       { id: 'calls-overview', path: '/call-center', label: 'Live board', icon: Gauge, component: L(() => import('../pages/os/CallCenterOverview')), can: (a) => a.in('call_center', 'finance'), description: 'Who is on shift, open cases by age, call-backs due and today\'s numbers.' },
-      { id: 'calls-our-drivers', path: '/call-center/our-drivers', label: 'Our drivers', icon: Users2, component: L(() => import('../pages/callCenter/OurDriversPage')), can: (a) => a.in('call_center', 'fleet', 'finance', 'it'), keywords: 'drivers cars under management online offline plate phone started non-insider who drives', description: 'Every driver under management who has a car: the car, when they started, and whether they are online now. No money.' },
-      { id: 'calls-on-shift', path: '/call-center/on-shift', label: 'Ours On Shift', icon: Radio, component: L(() => import('../pages/fleet/OnShiftPage')), can: (a) => a.dept === 'call_center', keywords: 'online offline app drivers shift driving now live', description: 'Our drivers who should be driving now: call anyone offline during their shift.' },
+      { id: 'calls-our-drivers', path: '/call-center/our-drivers', label: 'Our drivers', icon: Users2, component: driversTabs('drivers'), can: (a) => a.in('call_center', 'fleet', 'finance', 'it'), keywords: 'drivers cars under management online offline plate phone started non-insider who drives', description: 'Every driver under management who has a car: the car, when they started, whether they are online now, and their payments this week (to see only).' },
+      { id: 'calls-on-shift', path: '/call-center/on-shift', label: 'Ours On Shift', icon: Radio, component: driversTabs('on-shift'), can: (a) => a.dept === 'call_center', hidden: true, keywords: 'online offline app drivers shift driving now live', description: 'Our drivers who should be driving now: call anyone offline during their shift.' },
       { id: 'calls-cases', path: '/call-center/cases', label: 'Calls & cases', icon: PhoneIncoming, component: A.CallCasesStripped, can: (a) => a.in('call_center'), keywords: 'tickets' },
       { id: 'calls-queue', path: '/call-center/queue', label: 'Call queue', icon: PhoneCall, component: L(() => import('../pages/callCenter/CallQueuePage')), can: (a) => a.in('call_center') },
       { id: 'calls-trip-calls', path: '/call-center/trip-calls', label: 'Calls after trips', icon: PhoneCall, component: L(() => import('../pages/callCenter/TripCallsPage')), can: (a) => a.in('call_center') || a.duties.has('branding_signups'), keywords: 'non-insider driver trip completed experience branding device meter priority', description: 'Call each Non-Insider driver after a trip: how is the app, and branding with our device for more passengers.' },
       { id: 'calls-commissions', path: '/call-center/commissions', label: 'Commission follow-up', icon: Coins, component: L(() => import('../pages/callCenter/CommissionFollowupPage')), can: (a) => a.in('call_center', 'finance') || a.plan === 'full', keywords: 'commission unpaid drivers follow-up collect', description: "Call every driver with yesterday's unpaid commission and record the outcome." },
       { id: 'calls-outreach', path: '/call-center/outreach', label: 'Outreach', icon: Megaphone, component: L(() => import('../pages/callCenter/OutreachPage')), can: (a) => a.in('call_center') , keywords: 'non-insider rounds calls log' },
       { id: 'calls-non-insider', path: '/non-insider', label: 'Non-Insider', icon: CarFront, component: L(() => import('../pages/nonInsider/NonInsiderPage')), can: (a) => a.dept === 'call_center', keywords: 'platform drivers cars partners' },
-      { id: 'calls-team', path: '/call-center/team', label: 'Team', icon: Contact, component: L(() => import('../pages/callCenter/TeamPage')), can: (a) => a.in('call_center'), keywords: 'team colleagues who is in charge responsibilities duties hand over escalate contact staff', description: 'Everyone at Kivu Ride and what they are in charge of: who to hand a case to.' },
-      { id: 'calls-directory', path: '/call-center/directory', label: 'Directory', icon: BookMarked, component: L(() => import('../pages/callCenter/CallDirectoryPage')), can: (a) => a.in('call_center') },
+      { id: 'calls-team', path: '/call-center/team', label: 'Team & directory', icon: Contact, component: teamTabs('team'), can: (a) => a.in('call_center'), keywords: 'team colleagues who is in charge responsibilities duties hand over escalate contact staff', description: 'Everyone at Kivu Ride and what they are in charge of: who to hand a case to.' },
+      { id: 'calls-directory', path: '/call-center/directory', label: 'Directory', icon: BookMarked, component: teamTabs('directory'), can: (a) => a.in('call_center'), hidden: true },
       { id: 'calls-reports', path: '/call-center/reports', label: 'Reports', icon: FileText, component: L(() => import('../pages/callCenter/ReportsPage')), can: (a) => a.in('call_center'), keywords: 'daily report shift report end of shift dispatched trips bookings app hotline no car cancelled got a car agents score ranking day range month', description: 'Did every app booking and hotline call get a car? Bookings, shifts, shift reports and agents, for any day or range.' },
       { id: 'calls-daily-report', path: '/call-center/daily-report', label: 'Reports', icon: FileText, component: L(() => import('../pages/callCenter/ReportsPage')), can: (a) => a.in('call_center'), hidden: true },
       { id: 'calls-scripts', path: '/call-center/scripts', label: 'Script Book', icon: BookOpen, component: L(() => import('../pages/callCenter/ScriptBookPage')), can: (a) => a.in('call_center') },
-      { id: 'calls-shifts', path: '/call-center/shifts', label: 'Shifts & agents', icon: Timer, component: L(() => import('../pages/callCenter/ShiftsPerformancePage')), can: md, group: 'Performance' },
+      { id: 'calls-shifts', path: '/call-center/shifts', label: 'Shifts & agents', icon: Timer, component: L(() => import('../pages/callCenter/ShiftsPerformancePage')), can: (a) => a.isMd || a.duties.has('route_call_center'), group: 'Performance' },
       { id: 'calls-analytics', path: '/call-center/analytics', label: 'Call analytics', icon: BarChart3, component: L(() => import('../pages/callCenter/CallAnalyticsPage')), can: (a) => a.in('finance'), group: 'Performance' },
     ],
   },
@@ -193,7 +210,7 @@ export const MODULES: ModuleDef[] = [
       { id: 'growth-campaigns', path: '/growth/campaigns', label: 'Campaigns', icon: Target, component: LS(() => import('../pages/marketing/CampaignsPage'), 'GrowthStrip'), can: (a) => a.in('marketing_sales_bd'), keywords: 'marketing sales crm contacts' },
       { id: 'growth-followups', path: '/growth/follow-ups', label: 'Follow-ups', icon: CalendarClock, component: LS(() => import('../pages/marketing/FollowUpsPage'), 'GrowthStrip'), can: (a) => a.in('marketing_sales_bd') },
       { id: 'growth-posts', path: '/growth/posts', label: 'Posts & post of the week', icon: Clapperboard, component: L(() => import('../pages/growth/PostsPage')), keywords: 'social media video story vote boost post of the week register' },
-      { id: 'growth-content', path: '/growth/content', label: 'Content calendar', icon: ImageIcon, component: L(() => import('../pages/SocialMediaPage')), can: (a) => a.in('social_media'), keywords: 'social media posts' },
+      { id: 'growth-content', path: '/growth/content', label: 'Content calendar', icon: ImageIcon, component: L(() => import('../pages/SocialMediaPage')), can: (a) => a.in('social_media', 'marketing_sales_bd'), keywords: 'social media posts' },
     ],
   },
   {
@@ -274,7 +291,7 @@ export const MODULES: ModuleDef[] = [
       { id: 'md-panel', path: '/admin', label: 'Administration', icon: Shield, component: L(() => import('../pages/MDPanel')), can: md, keywords: 'research charging stations email notifications recurring tasks' },
       { id: 'driver-adjust', path: '/admin/driver-adjust', label: 'Driver Adjust', icon: SlidersHorizontal, component: L(() => import('../pages/admin/DriverAdjustPage')), can: md, badge: 'driverAdjust', keywords: 'driver money confirm payments fines deposit paid until owes behind survey review approve', description: "Confirm every driver's money once, then confirm whatever anyone else records: payments, fines, adjustments." },
       { id: 'missing', path: '/admin/missing', label: 'Missing', icon: FileWarning, component: L(() => import('../pages/admin/MissingPage')), can: md, badge: 'missing', keywords: 'missing papers documents inspection agreement contract termination letter owner phone bank rura licence incomplete to do', description: 'Everything still missing on a car, a car owner or a driver: papers to upload and details to fill in.' },
-      { id: 'mr-kivu-answers', path: '/admin/mr-kivu', label: 'Mr. Kivu answers', icon: Sparkles, component: L(() => import('../pages/admin/MrKivuAnswersPage')), can: md, keywords: 'mr kivu assistant ai helper questions answers wrong not right thumbs down failed cost handbook', description: 'What staff ask Mr. Kivu, his answers, the ones marked “Not right” or that failed, and what he costs.' },
+      { id: 'mr-kivu-answers', path: '/admin/mr-kivu', label: 'Mr. Kivu answers', icon: Sparkles, component: L(() => import('../pages/admin/MrKivuAnswersPage')), can: (a) => a.in('it'), keywords: 'mr kivu assistant ai helper questions answers wrong not right thumbs down failed cost handbook', description: 'What staff ask Mr. Kivu, his answers, the ones marked “Not right” or that failed, and what he costs.' },
       { id: 'dashboards', path: '/admin/dashboards', label: 'Open a dashboard', icon: Eye, component: L(() => import('../pages/admin/DashboardsPage')), can: md, keywords: 'view as see as open dashboard impersonate look at someone else staff screen what they see', description: "See Kivu Daily exactly as someone sees it, and use it; what you do there is recorded as you." },
       { id: 'settings', path: '/settings', label: 'Settings', icon: Settings, component: L(() => import('../pages/SettingsPage')) },
     ],

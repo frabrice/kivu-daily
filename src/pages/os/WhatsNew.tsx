@@ -5,7 +5,7 @@ import { MODULES, visiblePages } from '../../os/registry';
 import { Box, PageHeader } from '../../ui/kit';
 
 export const ITEMS = [
-  { icon: Search, title: 'Search and jump anywhere', body: <>Press <span className="kbd">Ctrl K</span> (or <span className="kbd">/</span>) and type a driver, car, person, case or page. Enter opens it.</> },
+  { icon: Search, title: 'Search and jump anywhere', body: <>Press <span className="kbd">Ctrl K</span> (or <span className="kbd">/</span>) and type a driver, car, person, case, company, trip number or page, or a phone number to find everything with it. Enter opens it.</> },
   { icon: PanelLeft, title: 'Modules on the left', body: <>The thin bar on the left has one icon per area (Fleet, Finance, Call Center…). Hover an icon to slide its menu out; click to open it. A red dot means something there needs attention.</> },
   { icon: AppWindow, title: 'Tabs for what you have open', body: <>Every page and person you open gets a tab under the top bar, like windows on a computer. Pin the ones you use most; middle-click closes a tab.</> },
   { icon: MousePointerClick, title: 'Click any name', body: <>Names of drivers, cars, people, owners and cases are links. Click to open them in a panel on the right without leaving your page, hover for a quick summary, or Ctrl-click to open a full page in a new tab.</> },

@@ -19,6 +19,7 @@ import { TodayMeetingsCard } from '../meetings/TodayMeetingsCard';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '../../lib/supabase';
 import { CompanyOrbit, OrbitNode } from '../home/visuals';
+import { Scorecard, Slipped } from '../../components/admin/Scorecard';
 
 const AssignTaskHost = lazy(() => import('../../os/shell/NewThingModals').then((m) => ({ default: m.AssignTaskHost })));
 const AnnouncementHost = lazy(() => import('../../os/shell/NewThingModals').then((m) => ({ default: m.AnnouncementHost })));
@@ -146,6 +147,9 @@ export default function CommandCenter() {
           </div>
         )}
       </Box>
+
+      <Scorecard pulse={pulse} tickets={data?.tickets ?? []} p0={p0} itOpen={itOpen.length} />
+      <Slipped tickets={data?.tickets ?? []} tasks={allTasks} names={new Map(profiles.map((p) => [p.id, p.full_name]))} vehicles={data?.vehicles ?? []} />
 
       {pulse ? (
         <StatGrid cols={4}>

@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, Check, Coins, PhoneCall, Save, X } from 'lucide-react';
+import { AlertTriangle, Check, Coins, Loader2, PhoneCall, Save, X } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { DriverRow, exemptMap, loadCommissions, summarise } from '../../lib/commissions';
 import { useAuth } from '../../lib/auth';
 import { supabase } from '../../lib/supabase';
 import { addDays } from '../../lib/it';
@@ -9,9 +11,12 @@ import { Box, Label, PageHeader, StatCard, StatGrid } from '../../ui/kit';
 import type { Tone } from '../../ui/kit';
 import { kigaliToday as kTodayFast } from '../../lib/kigali';
 
-// Commission follow-up: the commissions are in the Kivu Ride dashboard;
-// every morning the Call Center calls each driver with yesterday's unpaid
-// commission and records the outcome here (migration 20261026110000).
+// Commission follow-up: every morning the Call Center calls each driver who
+// owes commission and records the outcome here (migration 20261026110000).
+// The morning list comes from the real trips (dashboard review, Dec 2026):
+// the cash trips of the last 14 days up to yesterday, worked out like the
+// Commissions page (lib/commissions summarise, company trips left out), less
+// what calls already recorded as paid. One tap records the outcome.
 
 type Outcome = 'paid' | 'promised' | 'no_answer' | 'refused' | 'wrong_number';
 interface Followup { id: string; day: string; driver_name: string; driver_phone: string | null; amount_owed: number; outcome: Outcome; promised_date: string | null; amount_paid: number | null; note: string | null; agent_id: string | null; created_at: string }
@@ -22,6 +27,7 @@ const OUTCOME: Record<Outcome, { label: string; tone: Tone }> = {
 const today = () => kTodayFast();
 const rwf = (n: number) => `${Math.round(n).toLocaleString('en-US')} RWF`;
 const key = (n: string) => n.trim().toLowerCase();
+const LOOKBACK = 14;
 
 export default function CommissionFollowupPage() {
   usePageTitle('Commission follow-up');
@@ -65,6 +71,33 @@ export default function CommissionFollowupPage() {
   const week = rows.filter((r) => r.day >= addDays(t, -6));
   const collectedWeek = week.reduce((s, r) => s + Number(r.amount_paid ?? 0), 0);
   const owedOpen = latest.filter((r) => r.outcome !== 'paid').reduce((s, r) => s + Number(r.amount_owed), 0);
+  // Who owes, from the trips (not typed by hand).
+  const owing = useQuery({
+    queryKey: ['commission-owing', t], staleTime: 10 * 60_000,
+    queryFn: () => loadCommissions(addDays(t, -LOOKBACK), addDays(t, -1)),
+  });
+  const owes = useMemo(() => {
+    if (!owing.data) return [];
+    const from = addDays(t, -LOOKBACK);
+    const s = summarise(owing.data.trips, rows.filter((r) => r.day >= from), [], exemptMap(owing.data.trips));
+    return s.drivers.filter((d) => d.owed >= 1);
+  }, [owing.data, rows, t]);
+  const calledToday = (d: DriverRow) => rows.find((r) => r.day === t && ((d.phone && (r.driver_phone ?? '').replace(/\D/g, '').slice(-9) === d.phone.replace(/\D/g, '').slice(-9)) || key(r.driver_name) === key(d.name))) ?? null;
+  const toCall = owes.filter((d) => !calledToday(d));
+  const doneToday = owes.filter((d) => calledToday(d));
+  const [saving, setSaving] = useState<string | null>(null);
+  const quick = async (d: DriverRow, outcome: Outcome) => {
+    setSaving(d.key); setError('');
+    const owed = Math.round(d.owed);
+    const { error: err } = await supabase.from('commission_followups').insert({
+      driver_name: d.name, driver_phone: d.phone, amount_owed: owed, outcome,
+      promised_date: outcome === 'promised' ? addDays(t, 1) : null, amount_paid: outcome === 'paid' ? owed : null, note: null, agent_id: profile?.id,
+    });
+    setSaving(null);
+    if (err) { setError(err.message); return; }
+    load();
+  };
+  const other = (d: DriverRow) => { setF({ driver_name: d.name, driver_phone: d.phone ?? '', amount_owed: String(Math.round(d.owed)), outcome: 'paid', promised_date: addDays(t, 1), amount_paid: '', note: '' }); window.scrollTo({ top: 0, behavior: 'smooth' }); };
   const pick = (name: string) => { const d = drivers.find((x) => key(x.name) === key(name)); setF({ ...f, driver_name: name, driver_phone: d?.phone ?? f.driver_phone }); };
   const save = async () => {
     if (!f.driver_name.trim()) { setError('Which driver?'); return; }
@@ -81,15 +114,47 @@ export default function CommissionFollowupPage() {
   const again = (r: Followup) => setF({ driver_name: r.driver_name, driver_phone: r.driver_phone ?? '', amount_owed: String(r.amount_owed), outcome: 'paid', promised_date: addDays(t, 1), amount_paid: '', note: '' });
   return (
     <div className="animate-fade-in">
-      <PageHeader icon={Coins} title="Commission follow-up" subtitle="Every morning: open yesterday's unpaid commissions in the Kivu Ride dashboard, call each driver, and record what they said here. Nobody should owe commission for more than a day." />
+      <PageHeader icon={Coins} title="Commission follow-up" subtitle="Every morning: call each driver on the list below (worked out from their cash trips) and tap what they said. Nobody should owe commission for more than a day." />
       <StatGrid cols={4}>
         <StatCard icon={PhoneCall} label="Followed up today" value={todays.length} sub={`${todays.filter((r) => r.outcome === 'paid').length} paid · ${todays.filter((r) => r.outcome === 'promised').length} promised`} />
         <StatCard label="Collected this week" value={rwf(collectedWeek)} sub="after a call" />
         <StatCard label="Still owed" value={rwf(owedOpen)} sub={`${latest.filter((r) => r.outcome !== 'paid').length} drivers, last call not paid`} tone={owedOpen ? 'attention' : undefined} />
         <StatCard icon={AlertTriangle} label="For Administration" value={escalate.length} sub="2+ days unpaid, or refused" tone={escalate.length ? 'danger' : undefined} />
       </StatGrid>
+      <Box title={`To call today${owing.data ? ` · ${toCall.length} of ${owes.length} owing` : ''}`} icon={PhoneCall} padded={false} className="mb-4"
+        right={<span className="text-caption text-fg-muted">Cash trips, last {LOOKBACK} days to yesterday</span>}>
+        {owing.isLoading ? <p className="p-5 text-small text-fg-muted flex items-center gap-2"><Loader2 size={14} className="animate-spin" /> Working out who owes from the trips…</p>
+          : owing.error ? <p className="p-5 text-small text-danger">Could not read the trips: {(owing.error as Error).message}</p>
+          : !owes.length ? <p className="p-5 text-small text-fg-muted">Nobody owes commission from the last {LOOKBACK} days.</p>
+          : (
+            <ul className="divide-y divide-line-muted">
+              {[...toCall, ...doneToday].map((d) => {
+                const done = calledToday(d);
+                return (
+                  <li key={d.key} className={`flex flex-wrap items-center gap-2 px-4 py-2.5 text-small ${done ? 'opacity-60' : ''}`}>
+                    <span className="flex-1 min-w-[200px]">
+                      <b>{d.name}</b>{d.ours && <> <Label tone="accent">Insider</Label></>}
+                      {d.phone && <a href={`tel:${d.phone}`} className="ml-1 link">{d.phone}</a>}
+                      <span className="block text-caption text-fg-muted">Owes <b className="text-fg">{rwf(d.owed)}</b> · {d.cashTrips} cash trip{d.cashTrips === 1 ? '' : 's'}{d.paid ? ` · ${rwf(d.paid)} already paid` : ''}{d.last ? ` · last call ${d.last.day}: ${OUTCOME[d.last.outcome as Outcome]?.label ?? d.last.outcome}` : ''}</span>
+                    </span>
+                    {done ? <Label tone={OUTCOME[done.outcome].tone}>Called today: {OUTCOME[done.outcome].label}</Label>
+                      : canLog && (
+                        <span className="flex flex-wrap gap-1">
+                          {(['paid', 'promised', 'no_answer', 'refused', 'wrong_number'] as Outcome[]).map((o) => (
+                            <button key={o} disabled={saving === d.key} onClick={() => quick(d, o)} className="btn-secondary h-7 px-2 text-caption"
+                              title={o === 'paid' ? `Paid the full ${rwf(d.owed)}` : o === 'promised' ? 'Promised for tomorrow' : undefined}>{OUTCOME[o].label}</button>
+                          ))}
+                          <button onClick={() => other(d)} className="btn-ghost h-7 px-2 text-caption">Other…</button>
+                        </span>
+                      )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+      </Box>
       {canLog && (
-        <Box title="Record a call" icon={PhoneCall} className="mb-4">
+        <Box title="Record a call by hand" icon={PhoneCall} className="mb-4">
           <div className="grid grid-cols-1 md:grid-cols-6 gap-2 items-end">
             <label className="block md:col-span-2"><span className="text-caption text-fg-muted">Driver *</span><input value={f.driver_name} onChange={(e) => pick(e.target.value)} list="cf-drivers" className="input" placeholder="Name as in the dashboard" /><datalist id="cf-drivers">{drivers.map((d) => <option key={d.name} value={d.name} />)}</datalist></label>
             <label className="block"><span className="text-caption text-fg-muted">Phone</span><input value={f.driver_phone} onChange={(e) => setF({ ...f, driver_phone: e.target.value })} className="input" /></label>
