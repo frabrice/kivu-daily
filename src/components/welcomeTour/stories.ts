@@ -49,7 +49,9 @@ export interface TourContext {
 // never saw it get the full tour with files in it.
 export const FILES_READY = true;
 
-export const TOUR_VERSION = FILES_READY ? 2 : 1;
+// Version 3: the department dashboards review (Dec 2026). Each person gets the
+// steps for what changed in their own work, once.
+export const TOUR_VERSION = FILES_READY ? 3 : 1;
 
 // ------------------------------------------------------------ where things are
 const ORB = ['button[aria-label^="Ask Mr. Kivu"] .mk-orb', 'button[aria-label^="Ask Mr. Kivu"]'];
@@ -85,7 +87,83 @@ export const WHATS_NEW: Record<number, { title: string; steps: (c: TourContext) 
         body: 'Ask me how an Explore booking works: paying, moving the date, refunds, and who to call.' },
     ],
   },
+  3: {
+    title: 'Your dashboards have new parts',
+    steps: (c) => dashboardNews(c.access),
+  },
 } : {};
+
+// What changed on each department's dashboards (dashboard review, Dec 2026).
+// A step whose page the person can't open is skipped by the tour.
+function dashboardNews(a: Access): TourStep[] {
+  const d = a.dept ?? '';
+  const out: TourStep[] = [];
+  const step = (id: string, page: string, title: string, body: string, points?: string[]): TourStep =>
+    ({ id: `n3-${id}`, page, target: link(page), hint: 'New here', title, body, points });
+  if (d === 'call_center') {
+    out.push(
+      step('our-drivers', '/call-center/our-drivers', 'Our drivers: payments and who should be driving',
+        'Each driver now shows what they owe, what they paid this week, their next payment date and unpaid fines. You can see them, Recovery records them. So when a driver asks "did you get my payment?", you can answer.',
+        ['The "Who should be driving now" tab is the old Ours On Shift page', 'Click a driver\'s name to open their page and log a call about money: Recovery sees it too']),
+      step('commissions', '/call-center/commissions', 'Commission calls: the list makes itself',
+        'Every morning, "To call today" lists the drivers who owe commission from their cash trips. No more typing names and amounts: call, then tap what they said.'),
+      step('new-call', '/call-center/cases', 'New call: the caller\'s trips',
+        'Type the caller\'s phone number and their last 5 trips appear with the fare and how they paid. Tap the trip they are calling about: it is saved with the case.'),
+      step('live', '/call-center', 'Live board: your numbers and riders to call back',
+        'At the top, your own numbers today. Below, today\'s commission calls and promises due, and riders who gave a low rating, wrote a complaint or were flagged in the last 3 days.'),
+      step('team', '/call-center/team', 'Team and Directory are one page', 'Who is in charge of what, and the phone directory, now as two tabs.'),
+    );
+  }
+  if (d === 'fleet' || d === 'finance' || a.isMd) {
+    out.push(step('fleet', '/fleet', 'Fleet: papers, each car\'s week, servicing',
+      'The Fleet overview has new boxes.',
+      ['Papers expiring: RURA licence, insurance, registration and driving licences, in one list',
+        'Each car this week: its fares against 360,000 a week, weakest car first',
+        'When riders find no driver: the hours to move a shift or freelance cover to',
+        'Servicing: each car\'s mileage and km to its next service']));
+  }
+  if (d === 'fleet' || d === 'finance' || a.grants.has('recovery') || a.isMd) {
+    out.push(step('recovery', '/recovery', 'Recovery: promises due today',
+      'This week starts with the drivers who promised to pay today and haven\'t yet. When you open a driver in My drivers, you also see the last calls to them, from Recovery and the Call Center.'));
+  }
+  if (d === 'it') {
+    out.push(
+      step('health', '/product/health', 'Health: messages and data sync',
+        'Two new tabs. Messages shows the emails and notifications that didn\'t arrive, and lets you check if one person got theirs. Data sync shows whether the Kivu Ride app syncs are on time, and what differs.'),
+      step('answers', '/admin/mr-kivu', 'Mr. Kivu answers is yours now',
+        'What staff ask me and what I answer. The ones marked "Not right" or that failed are your bug list.'),
+      { id: 'n3-it-money', title: 'Driver money: you see it, Recovery records it',
+        body: 'Since 18 December IT no longer records driver payments. The Payments log, Receipts and Open & close weeks pages left your menu; This week, My drivers and Fines are there to see.' },
+    );
+  }
+  if (d === 'finance') {
+    out.push(
+      { id: 'n3-desk', page: '/', target: mod('Home', '/'), hint: 'Your home', title: 'Your desk: dates due and the month-end pack',
+        body: 'Lower on your home page:',
+        points: ['Dates due this month: PAYE, RSSB and VAT by the 15th, pay day, owner and supplier payments',
+          'Commissions of the last 7 days, and budgets against what was spent',
+          'The month-end pack: last month in one Excel or PDF, one click'] },
+      step('non-insider', '/non-insider', 'Non-Insider: who owes commission',
+        'You can open Non-Insider now. At the top, each driver who owes commission from the last 14 days, and whether the Call Center called them.'),
+    );
+  }
+  if (d === 'marketing_sales_bd') {
+    out.push(
+      step('content', '/growth/content', 'The Content calendar is yours', 'Plan, edit and post the content from here.'),
+      { id: 'n3-growth', page: '/', target: mod('Home', '/'), hint: 'Your home', title: 'Riders and companies, in numbers',
+        body: 'Lower on your home page:',
+        points: ['New riders this week, riders who came back, trips per rider, the busiest hours and top pickup areas',
+          'Each company this month against last month: the ones slowing down say "call them"'] },
+    );
+  }
+  if (a.isMd) {
+    out.push({ id: 'n3-md', page: '/', target: mod('Home', '/'), hint: 'Your home', title: 'Every department against its goal',
+      body: 'Your home now has one line per department with three numbers against a goal, green, amber or red, and "Things that slipped": idle cars, old cases, broken promises, expired papers and late tasks.' });
+  }
+  out.push({ id: 'n3-search', target: SEARCH, hint: 'Click here', title: 'Search a phone number',
+    body: 'Type a phone number and find everything with it: the driver, the cases and their trips. #1234 finds a trip, and a company name finds the company. Trips, Calls & cases and Companies also have an Excel button now.' });
+  return out;
+}
 
 // ------------------------------------------------------------ what each page is
 // The How to use help, for the pages it still describes as they are today.
@@ -113,18 +191,21 @@ const NOTES: Record<string, Note> = {
   '/me/notifications': { tip: 'Each notification says what to do. When the bell at the top shows a number, start here.' },
   // Call Center
   '/call-center': { tip: 'Keep it open during your shift: the oldest cases and the call-backs due are what to do next.' },
-  '/call-center/our-drivers': { tip: 'Use it to answer "where is my driver?" and to see who is online now. Questions about driver money go to Finance or Administration.' },
+  '/call-center/our-drivers': { tip: 'Use it to answer "where is my driver?", to see who is online now, and to tell a driver what they paid and owe. Recovery records payments; you see them. The second tab shows who should be driving now.' },
   '/call-center/on-shift': { what: 'Our Insider drivers who should be driving now. Call anyone who is offline during their shift. Our drivers get trips first.', hint: 'Check this every shift' },
   '/call-center/trip-calls': { what: 'Call Non-Insider drivers after their trips: how is the app, and would they like branding or our device for more passengers.' },
   '/call-center/daily-report': { what: 'The Call Center report for any day: bookings, shifts and what each agent did.' },
   '/call-center/shifts': { what: 'Who worked which Call Center shift, and every agent\'s record.' },
   // Fleet & Recovery
-  '/fleet': { what: 'Your Fleet at a glance: cars, drivers and what needs you today.', tip: 'Start here every morning.' },
+  '/fleet': { what: 'Your Fleet at a glance: cars, drivers, papers expiring, each car\'s week against 360,000, the hours riders find no driver, and servicing.', tip: 'Start here every morning.' },
   '/fleet/drivers': { what: 'Every driver, from applying to active, with their papers, car, shift and history.', tip: 'Keep each driver\'s papers and phone number up to date: the Call Center and Finance use them too.' },
   '/fleet/cars': { what: 'Every car we manage: its owner, its drivers, its papers and its state.' },
   '/fleet/applications': { hint: 'New drivers arrive here' },
   '/fleet/days-off': { what: 'Driver days off and pauses (sick, garage, accident, leave).', tip: 'Enter a day off before it happens: an approved day off costs the driver nothing.' },
-  '/recovery': { hint: 'Every day', tip: 'Look at it every morning: who has not paid for today. Open the week on Monday and close it on Saturday.' },
+  '/recovery': { hint: 'Every day', tip: 'Look at it every morning: promises due today are at the top, then who has not paid for today. Open the week on Monday and close it on Saturday.' },
+  '/call-center/commissions': { tip: 'The list to call is worked out from the cash trips every morning: call, then tap what the driver said.' },
+  '/product/health': { tip: 'When someone says "I never got it", look in the Messages tab first.' },
+  '/admin/mr-kivu': { tip: 'The answers marked "Not right" or that failed are the first things to fix.' },
   '/recovery/fines': { what: 'Every fine and damage charge on a driver, and what is still owed on it.' },
   '/recovery/payments': { what: 'Every driver payment, in order, with who recorded it.' },
   '/recovery/leaderboard': { what: 'Drivers ranked by how well they pay and work.' },
@@ -240,10 +321,10 @@ const STORIES: Record<string, Story> = {
     ask: ['Who is online now?', 'Which of our drivers are offline in their shift?'],
     coach: { id: 'coach', target: ORB,
       title: "I'm here to help and guide you",
-      body: 'I watch the Call Center numbers with you: calls answered, cases closed on time, bookings that got a car. When your numbers go low, I\'ll tell you, and show you how to bring them back up. Questions about driver money go to Finance or Administration.' },
+      body: 'I watch the Call Center numbers with you: calls answered, cases closed on time, bookings that got a car. When your numbers go low, I\'ll tell you, and show you how to bring them back up. You can see a driver\'s payments on Our drivers; Recovery records them.' },
     habits: [
       'Start your shift on time, and end it with the shift report',
-      'Check Ours On Shift at the start and in the middle of every shift',
+      'Check "Who should be driving now" (in Our drivers) at the start and in the middle of every shift',
       'Log every call, even a short one, so nothing gets lost',
       'Hand a case on with a clear note, and follow it until the caller is told',
       'Not sure what to say? The Script Book has it, or ask me',
@@ -417,7 +498,7 @@ export function fullTour(c: TourContext): TourStep[] {
 
   const best = ch(CH.best, [
     { id: 'search', target: SEARCH, hint: 'Click here', title: 'Find anything fast',
-      body: 'Search jumps to any page, driver, car or person. Press Ctrl K (or /) from anywhere.' },
+      body: 'Search jumps to any page, driver, car, person, case, company or trip (#1234). Type a phone number to find everything with it. Press Ctrl K (or /) from anywhere.' },
     { id: 'create', target: CREATE, hint: 'Click here', title: 'Make something new from anywhere',
       body: 'The + button: a task for yourself, a new call or case, a request to IT, and more, depending on your work.' },
     { id: 'bell', target: BELL, hint: 'Click here', title: 'Your notifications',
