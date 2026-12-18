@@ -223,7 +223,7 @@ export default function ApplyPage() {
     const { error: err } = await supabase.rpc('submit_driver_application', { p: { ...v, lang, files: paths } });
     setSending(false);
     if (err) {
-      setError(err.message.includes('already sent') ? t.errors.already : err.message.includes('busy') ? t.errors.busy : t.errors.generic);
+      setError(err.message.includes('already sent') ? t.errors.already : err.message.includes('busy') ? t.errors.busy : /missing|phone/.test(err.message) ? t.required : t.errors.generic);
       return;
     }
     try { localStorage.removeItem(SAVE_KEY); } catch { /* ignore */ }
@@ -268,7 +268,7 @@ export default function ApplyPage() {
                 <label key={f.k} className="block">
                   <span className="mb-1 block text-sm font-medium text-[#3A4A5E]">{t.f[f.k]}{f.req && <span className="text-[#C0392B]"> *</span>}</span>
                   <input className={inputCls} type={f.type ?? (f.mode === 'email' ? 'email' : 'text')} inputMode={f.mode === 'tel' ? 'tel' : f.mode === 'numeric' ? 'numeric' : undefined}
-                    value={v[f.k] ?? ''} onChange={(e) => set(f.k, e.target.value)} autoComplete="off" />
+                    value={v[f.k] ?? ''} onChange={(e) => set(f.k, f.k === 'years_driving' ? e.target.value.replace(/\D/g, '').slice(0, 2) : e.target.value)} autoComplete="off" />
                 </label>
               ))}
 
