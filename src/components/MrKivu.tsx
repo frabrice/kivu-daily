@@ -1,11 +1,12 @@
 import { Fragment, ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ArrowUp, CalendarCheck, Check, Copy, ListTodo, Map as MapIcon, MapPin, Maximize2, Minimize2, Paperclip, Quote, RotateCcw, Sparkles, ThumbsDown, ThumbsUp, Users, X } from 'lucide-react';
+import { ArrowUp, CalendarCheck, Check, Copy, ListTodo, Map as MapIcon, MapPin, Maximize2, MessageCircle, Minimize2, Paperclip, Quote, RotateCcw, Sparkles, ThumbsDown, ThumbsUp, Users, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../lib/auth';
 import MrKivuCard, { cardsForWire, Saved, splitCards } from './MrKivuCard';
 import { openWelcomeTour } from './welcomeTour/events';
 import { ASK_EVENT, AskDetail } from '../lib/mrKivuAsk';
+import MrKivuWhatsApp from './MrKivuWhatsApp';
 import './mrKivu.css';
 
 // Mr. Kivu, everywhere: a living orb on every page (Ctrl/Cmd + J opens it),
@@ -56,6 +57,7 @@ export default function MrKivu({ pageLabel }: { pageLabel?: string }) {
   const { profile } = useAuth();
   const [open, setOpen] = useState(false);
   const [wide, setWide] = useState(false);
+  const [waOpen, setWaOpen] = useState(false);
   const [turns, setTurns] = useState<Turn[]>(() => { try { return JSON.parse(sessionStorage.getItem(STORE) ?? '[]') as Turn[]; } catch { return []; } });
   const [draft, setDraft] = useState('');
   const [quote, setQuote] = useState<string | null>(null);
@@ -268,10 +270,12 @@ export default function MrKivu({ pageLabel }: { pageLabel?: string }) {
               </p>
             </div>
             {turns.length > 0 && <button onClick={() => { setTurns([]); setQuote(null); photos.current.clear(); }} disabled={busy} className="btn-ghost p-2 rounded-full" aria-label="New chat" title="New chat"><RotateCcw size={15} /></button>}
+            <button onClick={() => setWaOpen((w) => !w)} className={`btn-ghost p-2 rounded-full ${waOpen ? "text-accent-fg" : ""}`} aria-label="Mr. Kivu on WhatsApp" aria-pressed={waOpen} title="Mr. Kivu on WhatsApp"><MessageCircle size={15} /></button>
             <button onClick={() => { setOpen(false); setWide(false); openWelcomeTour(); }} className="btn-ghost p-2 rounded-full" aria-label="Take the tour again" title="Take the tour again"><MapIcon size={15} /></button>
             <button onClick={() => setWide((w) => !w)} className="hidden md:inline-flex btn-ghost p-2 rounded-full" aria-label={wide ? 'Smaller' : 'Full screen'} title={wide ? 'Smaller' : 'Full screen'}>{wide ? <Minimize2 size={15} /> : <Maximize2 size={15} />}</button>
             <button onClick={() => setOpen(false)} className="btn-ghost p-2 rounded-full" aria-label="Close" title={`Close (Esc)`}><X size={17} /></button>
           </header>
+          {waOpen && <MrKivuWhatsApp onClose={() => setWaOpen(false)} />}
 
           <div className={`relative flex-1 overflow-y-auto px-4 pb-4 ${wide ? 'md:px-10' : ''}`}>
             {turns.length === 0 && (

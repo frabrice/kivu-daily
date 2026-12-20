@@ -97,7 +97,7 @@ Deno.serve(async (req) => {
   if (!user) return json({ error: "Sign in to ask Mr. Kivu." }, 401);
   const db = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 
-  const body = await req.json().catch(() => ({})) as { messages?: Msg[]; page?: string; pageLabel?: string; attachment?: Attachment };
+  const body = await req.json().catch(() => ({})) as { messages?: Msg[]; page?: string; pageLabel?: string; attachment?: Attachment; channel?: string };
   const history = (Array.isArray(body.messages) ? body.messages : [])
     .filter((m) => (m?.role === "user" || m?.role === "assistant") && typeof m.content === "string" && m.content.trim())
     .slice(-12)
@@ -139,7 +139,9 @@ Deno.serve(async (req) => {
   const asker = [
     `Who is asking: ${me.full_name}, ${isMd ? "Administration (MD), who can open every page" : dept ? `${dept} department` : "no department set"}.`,
     duties?.length ? `Their duties: ${duties.map((d) => d.label).join(", ")}.` : "",
-    page ? `They are on the page ${body.pageLabel ? `"${String(body.pageLabel).slice(0, 80)}" ` : ""}(${page}).` : "",
+    body.channel === "whatsapp"
+      ? "They are writing to you on WhatsApp, not in Kivu Daily: keep answers short and chatty, still link pages as Markdown links (they become web links), use WhatsApp bold (*text*) sparingly and no tables. Files you make are sent to them as a WhatsApp document. Forms (new driver, new car) can only be saved in Kivu Daily: tell them to ask you there for that."
+      : page ? `They are on the page ${body.pageLabel ? `"${String(body.pageLabel).slice(0, 80)}" ` : ""}(${page}).` : "",
     `Today is ${today} (Kigali time).`,
   ].filter(Boolean).join("\n");
 

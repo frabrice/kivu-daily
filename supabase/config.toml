@@ -442,3 +442,6 @@ verify_jwt = false
 
 [functions.mr-kivu-daily]
 verify_jwt = false
+
+[functions.mr-kivu-whatsapp]
+verify_jwt = false
