@@ -11,25 +11,13 @@ html,body{overflow:hidden}
 *{scrollbar-width:none}
 *::-webkit-scrollbar{display:none}
 a{color:inherit;text-decoration:none}a:hover{color:inherit}
-.t{font-weight:600;font-size:14.5px;color:#141B26}
-.s{font-size:12.5px;color:#6B7280;margin-top:2px}
-.chip{font-size:13px;font-weight:600;border-radius:999px;padding:8px 13px;background:#F3F5F8;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;color:#141B26;border:0;font-family:inherit}
-.chip.on{background:#F3F7F2;color:#3E6340;box-shadow:inset 0 0 0 1.5px #517A4F}
-.lab{display:block;font-size:13px;font-weight:600;color:#141B26}
-.hint{display:block;font-size:12.5px;color:#6B7280;margin-top:2px}
-.in{display:flex;align-items:center;gap:10px;border:1.5px solid #E6E8EC;border-radius:12px;height:52px;padding:0 14px;margin-top:8px;box-sizing:border-box;font-size:15.5px;color:#141B26;font-weight:500;background:#fff}
-.in.on{border-color:#517A4F;box-shadow:0 0 0 3px #EDF3EC}
-.in .ph{color:#6B7280;font-weight:400}
-.fg{margin-top:16px}
 .btn{height:52px;border-radius:12px;background:#517A4F;color:#fff;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:600;font-size:16px;border:0;width:100%;font-family:inherit}
-.btn.off{background:#E5E7EB;color:#6B7280}
-.btn2{height:52px;border-radius:12px;border:1.5px solid #E6E8EC;background:#fff;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:600;font-size:15.5px;color:#141B26;width:100%;font-family:inherit}
-.why{text-align:center;font-size:12.5px;color:#6B7280;margin-top:8px}
-.steps{display:flex;gap:6px;margin-top:14px}
-.steps i{flex:1;height:5px;border-radius:3px;background:#2A3D58}
-.steps i.on{background:#7FA67C}
-.up{border:1.5px dashed #D5D9E0;border-radius:14px;padding:14px;display:flex;align-items:center;gap:12px;margin-top:10px}
-.ic{width:40px;height:40px;border-radius:12px;background:#F3F5F8;display:flex;align-items:center;justify-content:center;flex:none}
+.row{display:flex;align-items:center;gap:12px;padding:11px 14px}
+.row+.row{border-top:1px solid #EEF0F3}
+.tile{width:42px;height:42px;border-radius:13px;display:flex;align-items:center;justify-content:center;flex:none}
+.t{font-size:15px;font-weight:700;color:#14233A;display:flex;align-items:center;gap:7px}
+.s{font-size:12.5px;color:#5B6676;margin-top:2px}
+.new{font-size:10.5px;font-weight:700;letter-spacing:.3px;color:#7A5B12;background:#FBF1D9;border-radius:999px;padding:2px 7px}
 </style>
 <style>
 html,body{margin:0;background:#fff;-webkit-tap-highlight-color:transparent}
@@ -42,28 +30,39 @@ a[data-missing]{cursor:default}
 <div id="dc-root"></div>
 <script type="text/x-dc-template" id="dc-tpl"><div style="width: 390px; height: 844px; position: relative; overflow: hidden; font-family: Inter, sans-serif; color: #141B26; background: #fff">
   <div style="padding: 16px 20px 0; display: flex; justify-content: flex-end"><a href="#" style="display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px; border-radius: 999px; border: 1.5px solid #E6E8EC; font-size: 13.5px; font-weight: 600; color: #141B26"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#141B26" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M2 12h20"></path><path d="M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20"></path></svg>English<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6B7280" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg></a></div>
-  <div style="text-align: center; padding: 70px 28px 0">
-    <img src="img/edddb7ddf5546cb74e8dd00c4cb6a5fd.jpg" alt="Kivu Ride logo" style="width: 104px; height: 104px; border-radius: 24px; box-shadow: 0 10px 30px rgba(20,35,58,.12)">
-    <h1 style="margin: 20px 0 0; font-size: 32px; font-weight: 800; letter-spacing: -.5px; color: #14233A">Kivu <span style="color: #517A4F">Ride</span></h1>
-    <div style="font-size: 16px; color: #6B7280; margin-top: 8px; line-height: 1.45">Rwanda's ride platform,<br>built for you.</div>
-    <div style="display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 22px">
-      <span class="chip"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#517A4F" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>Verified drivers</span>
-      <span class="chip"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#517A4F" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>Live GPS</span>
-      <span class="chip"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#517A4F" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7H5a2 2 0 0 1 0-4h13v4"></path><path d="M3 5v14a2 2 0 0 0 2 2h15V7"></path><path d="M16 14h.01"></path></svg>MTN &amp; Airtel</span>
-      <span class="chip"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#517A4F" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"></rect><path d="M2 10h20"></path><path d="M6 15h4"></path></svg>Cards</span>
-    </div>
+  <div style="text-align: center; padding: 22px 24px 0">
+    <img src="img/edddb7ddf5546cb74e8dd00c4cb6a5fd.jpg" alt="Kivu Ride logo" style="width: 84px; height: 84px; border-radius: 22px; box-shadow: 0 10px 30px rgba(20,35,58,.12)">
+    <h1 style="margin: 16px 0 0; font-size: 32px; font-weight: 800; letter-spacing: -.5px; color: #14233A">Kivu <span style="color: #517A4F">Ride</span></h1>
+    <div style="font-size: 15.5px; color: #5B6676; margin-top: 6px">Rwanda's ride platform, built for you.</div>
   </div>
-  <div style="position: absolute; left: 20px; right: 20px; bottom: 34px">
-    <a class="btn" href="FirstPhone.html">Get a ride<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg></a>
-    <div style="text-align: center; margin-top: 14px"><a href="Main.html" style="font-size: 14.5px; font-weight: 600; color: #3E6340; display: inline-block; padding: 12px">Just looking? Browse as a guest</a></div>
-    <a href="FirstLandingDriver.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: 18px; padding-top: 14px; border-top: 1px solid #EEF0F3">
+  <div style="margin: 24px 20px 0">
+    <div style="font-size: 12px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; color: #3E6340; margin: 0 0 8px 4px">One app, three ways to ride</div>
+    <div style="border: 1.5px solid #EEF0F3; border-radius: 18px; overflow: hidden">
+      <div class="row">
+        <span class="tile" style="background: #F3F5F8"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#14233A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h-1a1 1 0 0 1-1-1v-3.5a2 2 0 0 1 .6-1.4L6 8.5 7.6 5.6A2 2 0 0 1 9.3 4.6h5.4a2 2 0 0 1 1.7 1L18 8.5l2.4 2.6a2 2 0 0 1 .6 1.4V16a1 1 0 0 1-1 1h-1"></path><circle cx="7.5" cy="17" r="2"></circle><circle cx="16.5" cy="17" r="2"></circle><path d="M9.5 17h5M6 8.5h12"></path></svg></span>
+        <span><span class="t">Kivu Ride</span><span class="s" style="display: block">A ride now or later, Economy or Comfort</span></span>
+      </div>
+      <div class="row">
+        <span class="tile" style="background: #14233A"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#D9B45A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12l4 6-10 12L2 9z"></path><path d="M2 9h20"></path><path d="M12 21 8.5 9 12 3l3.5 6z"></path></svg></span>
+        <span><span class="t">Kivu Prestige <span class="new">NEW</span></span><span class="s" style="display: block">One balance for your family or team</span></span>
+      </div>
+      <div class="row">
+        <span class="tile" style="background: #EAF2E9"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#3E6340" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v9a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"></path><path d="M9 6V4.5A1.5 1.5 0 0 1 10.5 3h3A1.5 1.5 0 0 1 15 4.5V6"></path><path d="M9 21v-4.5a1.5 1.5 0 0 1 1.5-1.5h3a1.5 1.5 0 0 1 1.5 1.5V21"></path><path d="M9 11h6"></path></svg></span>
+        <span><span class="t">Kivu Kids <span class="new">NEW</span></span><span class="s" style="display: block">School runs you can follow live</span></span>
+      </div>
+    </div>
+    <div style="text-align: center; font-size: 12.5px; color: #5B6676; margin-top: 14px">Verified drivers · Live GPS · MTN, Airtel or card</div>
+  </div>
+  <div style="position: absolute; left: 20px; right: 20px; bottom: 30px">
+    <a class="btn" href="#" data-missing="FirstPhone">Get started<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg></a>
+    <div style="text-align: center; margin-top: 8px"><a href="Main.html" style="font-size: 14.5px; font-weight: 600; color: #3E6340; display: inline-block; padding: 12px">Just looking? Browse as a guest</a></div>
+    <a href="#" data-missing="FirstLandingDriver" style="display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: 10px; padding-top: 12px; border-top: 1px solid #EEF0F3">
       <span style="width: 40px; height: 40px; border-radius: 50%; background: #14233A; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"></path></svg></span>
       <span style="font-size: 14px; font-weight: 700; color: #14233A">Are you a driver? Swipe up</span>
     </a>
   </div>
-
 </div></script>
-<script src="player.js?v=2026-12-16T15:39Z"></script>
+<script src="player.js?v=2026-12-21T13:29Z"></script>
 <script>
 
 class Component extends DCLogic {
