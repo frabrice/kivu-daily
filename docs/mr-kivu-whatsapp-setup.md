@@ -1,6 +1,6 @@
 # Mr. Kivu on WhatsApp: setup
 
-Mr. Kivu answers Kivu Ride staff on WhatsApp, with the same access each person has in Kivu Daily. Riders, drivers and unknown numbers get a polite "team only" reply that points them to the Call Center (6023).
+Mr. Kivu answers Kivu Ride staff on WhatsApp, with the same access each person has in Kivu Daily. Anyone else (riders, drivers, unknown numbers) gets one friendly, cheeky hello a day: no clearance for staff things, the Call Center will reply right here, or call 6023 / use the app. After that the chat is left to the Call Center agents, who share the number. Setting `WHATSAPP_REPLY_UNKNOWN` to `0` turns the hello off.
 
 ## How it works
 
@@ -14,7 +14,7 @@ Mr. Kivu answers Kivu Ride staff on WhatsApp, with the same access each person h
 ## What Administration sets up (once)
 
 1. **Meta Business account.** Kivu Ride Ltd already has one. Make sure it is *verified* (Business settings → Security centre).
-2. **A phone number for Mr. Kivu.** It must not already be on a normal WhatsApp or WhatsApp Business app, or it must be removed from that app first. A new SIM is easiest.
+2. **A phone number for Mr. Kivu.** For now this is the Call Center's WhatsApp Business number (0799 526 171). When you add it, choose to connect the existing **WhatsApp Business app** number ("coexistence"), so the agents keep using the app on their phone and chats stay as they are. Don't move the number fully to the Cloud API, or the app on the phone stops working. To try things first without touching that number, use the free **test number** on the API Setup page and add your own phone as a recipient.
 3. **The WhatsApp app at developers.facebook.com.** My Apps → Create app → "Business" → add **WhatsApp**. Then:
    - In WhatsApp → API Setup, add the phone number and verify it by SMS.
    - Note the **Phone number ID**.

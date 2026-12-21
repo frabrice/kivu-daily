@@ -66,3 +66,9 @@ test("session id is read from the access token", () => {
   assert.equal(sessionIdOf(`${b64({ alg: "HS256" })}.${b64({ sub: "u", session_id: "abc-123" })}.sig`), "abc-123");
   assert.equal(sessionIdOf("nonsense"), null);
 });
+
+test("guests get a cheeky hello that points to the Call Center", async () => {
+  const { GUEST_HELLOS, guestHello } = await import("./wa.ts");
+  for (const h of GUEST_HELLOS) { assert.match(h, /6023/); assert.match(h, /clearance|locked/); assert.ok(h.includes("\n\n")); }
+  assert.equal(guestHello(-7), GUEST_HELLOS[1]);
+});

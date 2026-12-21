@@ -1,5 +1,5 @@
 import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { chunks, digits, forWhatsApp, incoming, type InMsg, linkCode, sessionIdOf, sha256, signatureOk, TEAM_ONLY } from "./wa.ts";
+import { chunks, digits, forWhatsApp, incoming, type InMsg, linkCode, sessionIdOf, guestHello, sha256, signatureOk } from "./wa.ts";
 
 // Mr. Kivu on WhatsApp, for staff (20 Dec 2026).
 //
@@ -16,7 +16,9 @@ import { chunks, digits, forWhatsApp, incoming, type InMsg, linkCode, sessionIdO
 //
 // Secrets: WHATSAPP_TOKEN, WHATSAPP_PHONE_NUMBER_ID, WHATSAPP_APP_SECRET,
 // WHATSAPP_VERIFY_TOKEN, WHATSAPP_NUMBER (shown to staff, e.g. 250788000000).
-// Optional: WHATSAPP_GRAPH_VERSION (default v23.0), KIVU_DAILY_URL
+// Optional: WHATSAPP_REPLY_UNKNOWN=0 (say nothing to unlinked numbers; by default
+// they get one cheeky hello a day and the chat is left to the Call Center),
+// WHATSAPP_GRAPH_VERSION (default v23.0), KIVU_DAILY_URL
 // (default https://kivu-daily.vercel.app). Off (503) until the first four are set.
 
 const SECRET = (k: string) => Deno.env.get(k) || null;
@@ -113,7 +115,15 @@ async function handle(m: InMsg) {
   }
 
   const { data: link } = await admin.from("mr_kivu_whatsapp").select("profile_id").eq("wa_phone", to).maybeSingle();
-  if (!link) return void await sendText(to, TEAM_ONLY);
+  // Not linked staff: the number is shared with the Call Center, so a rider or
+  // driver gets one cheeky hello per Kigali day and the agents take it from there.
+  if (!link) {
+    if (SECRET("WHATSAPP_REPLY_UNKNOWN") === "0") return;
+    const day = new Date(Date.now() + 2 * 3600_000).toISOString().slice(0, 10);
+    const once = await admin.from("mr_kivu_whatsapp_seen").insert({ message_id: `hello:${to}:${day}` });
+    if (!once.error) await sendText(to, guestHello(Number(to.slice(-4)) + Number(day.slice(-2))));
+    return;
+  }
   const { data: p } = await admin.from("profiles").select("id, email, is_active").eq("id", link.profile_id).maybeSingle();
   if (!p?.email || p.is_active === false) return void await sendText(to, "This account can't use Mr. Kivu right now. Please ask Administration.");
   await admin.from("mr_kivu_whatsapp").update({ last_message_at: new Date().toISOString() }).eq("profile_id", p.id);
