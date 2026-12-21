@@ -198,9 +198,19 @@ export function DayMenu({ line, cell, week, closed, onClose, onSaved }: { line: 
 
 // ------------------------------------------------------------ adding anyone to a week
 
-interface Person { key: string; kind: 'driver' | 'application'; id: string; name: string; phone: string; note: string; driver?: DriverLite & { license_number?: string | null } }
+type Found = DriverLite & { license_number: string | null; license_expiry: string | null; shift: string | null; start_date: string | null };
+interface Person { key: string; kind: 'driver' | 'application'; id: string; name: string; phone: string; note: string; driver?: Found }
 
-/** Any driver ever in Kivu Daily, an application, or a new name; with their car, rate and first day. */
+// How a driver works and pays (table driver_models).
+const MODELS = [
+  { key: 'solo_car', label: 'Solo car', rate: 45000, whole: true },
+  { key: 'one_shift', label: 'One shift', rate: 30000, whole: false },
+  { key: 'both_shifts', label: 'Both shifts', rate: 60000, whole: true },
+] as const;
+
+/** Any driver ever in Kivu Daily, an application, or a new name: fill in what
+ *  their file is missing, put them on a car, set the day they started, and
+ *  add them to the week, in one go (Administration, 21 Dec 2026). */
 export function AddToWeekModal({ week, data, closed, onClose, onSaved }: { week: string; data: RecoveryData; closed: boolean; onClose: () => void; onSaved: () => void }) {
   const qc = useQueryClient();
   const today = todayStr();
@@ -209,11 +219,11 @@ export function AddToWeekModal({ week, data, closed, onClose, onSaved }: { week:
     queryKey: ['recovery-everyone'],
     queryFn: async () => {
       const [ds, apps] = await Promise.all([
-        supabase.from('drivers').select('id, full_name, phone, phone_alt, stage, contract_status, vehicle_id, model, rate_history, license_number').order('full_name'),
+        supabase.from('drivers').select('id, full_name, phone, phone_alt, stage, contract_status, vehicle_id, model, rate_history, license_number, license_expiry, shift, start_date').order('full_name'),
         supabase.from('driver_applications').select('id, full_name, phone, status, submitted_at, driver_id').is('driver_id', null).order('submitted_at', { ascending: false }),
       ]);
       if (ds.error) throw ds.error;
-      return { drivers: (ds.data ?? []) as (DriverLite & { license_number: string | null })[], apps: (apps.data ?? []) as { id: string; full_name: string; phone: string; status: string; submitted_at: string }[] };
+      return { drivers: (ds.data ?? []) as Found[], apps: (apps.data ?? []) as { id: string; full_name: string; phone: string; status: string; submitted_at: string }[] };
     },
   });
   const inWeek = new Set(data.rows.map((r) => r.driver_id));
@@ -221,7 +231,7 @@ export function AddToWeekModal({ week, data, closed, onClose, onSaved }: { week:
   const all: Person[] = useMemo(() => [
     ...(people.data?.drivers ?? []).filter((d) => !inWeek.has(d.id)).map((d) => ({
       key: `d:${d.id}`, kind: 'driver' as const, id: d.id, name: d.full_name, phone: d.phone ?? '', driver: d,
-      note: d.contract_status === 'ended' ? 'Contract ended' : d.vehicle_id ? `On ${plateOf(d.vehicle_id) ?? 'a car'}` : d.stage === 'applying' || d.stage === 'raw' ? 'Not started' : 'No car',
+      note: d.contract_status === 'ended' ? 'Contract ended' : d.vehicle_id ? `On ${plateOf(d.vehicle_id) ?? 'a car'}` : d.start_date ? 'No car' : 'Never started',
     })),
     ...(people.data?.apps ?? []).map((a) => ({ key: `a:${a.id}`, kind: 'application' as const, id: a.id, name: a.full_name, phone: a.phone ?? '', note: `Application · ${a.status}` })),
   ], [people.data, data.rows]);
@@ -229,53 +239,102 @@ export function AddToWeekModal({ week, data, closed, onClose, onSaved }: { week:
   const [q, setQ] = useState('');
   const [pick, setPick] = useState<Person | 'new' | null>(null);
   const [newName, setNewName] = useState('');
-  const [newPhone, setNewPhone] = useState('');
+  const [phone, setPhone] = useState('');
+  const [licence, setLicence] = useState('');
+  const [licenceExpiry, setLicenceExpiry] = useState('');
   const [carId, setCarId] = useState('');
+  const [model, setModel] = useState<string>('solo_car');
+  const [seat, setSeat] = useState<'day' | 'night' | ''>('');
   const [rate, setRate] = useState('45000');
   const [from, setFrom] = useState(week);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+  // A driver made here (new name or application), kept so a retry doesn't make a second one.
+  const [madeId, setMadeId] = useState<string | null>(null);
   const [added, setAdded] = useState<{ id: string; name: string; missing: string[] } | null>(null);
   const found = useMemo(() => {
     const s = q.trim().toLowerCase();
     if (!s) return all.slice(0, 30);
     return all.filter((p) => p.name.toLowerCase().includes(s) || p.phone.replace(/\s/g, '').includes(s.replace(/\s/g, ''))).slice(0, 30);
   }, [q, all]);
+
+  const d = pick && pick !== 'new' ? pick.driver : undefined;
+  const ended = d?.contract_status === 'ended';
+  // Never started: no start date yet (new names and applications too). Their model and start day are set here.
+  const fresh = !d || !d.start_date;
+  const hasCar = !!d?.vehicle_id && !ended;
+  // Putting them on a car for good: they have none, and a car is chosen.
+  const assigning = !hasCar && !ended && !!carId;
+  const m = MODELS.find((x) => x.key === model) ?? MODELS[0];
+  const oneShift = assigning && (fresh ? !m.whole : d?.model === 'one_shift');
+
   const choose = (p: Person) => {
-    setPick(p); setErr('');
-    if (p.driver) { setCarId(p.driver.vehicle_id ?? ''); setRate(String(rateOfDriver(p.driver))); }
+    setPick(p); setErr(''); setMadeId(null); setSeat('');
+    setPhone(''); setLicence(''); setLicenceExpiry('');
+    const dr = p.driver;
+    setCarId(dr && dr.contract_status !== 'ended' ? dr.vehicle_id ?? '' : '');
+    const mk = dr?.model && MODELS.some((x) => x.key === dr.model) && dr.start_date ? dr.model : 'solo_car';
+    setModel(mk);
+    setRate(String(dr?.start_date ? rateOfDriver(dr) : MODELS.find((x) => x.key === mk)!.rate));
   };
+  const pickModel = (k: string) => { setModel(k); setSeat(''); setRate(String(MODELS.find((x) => x.key === k)!.rate)); };
+
+  // Seats on the chosen car: who already drives it.
+  const onCar = (people.data?.drivers ?? []).filter((x) => x.vehicle_id === carId && x.contract_status !== 'ended' && x.id !== d?.id);
+  const taken = (sh: 'day' | 'night') => onCar.find((x) => x.shift === sh || x.shift === 'full' || !x.shift) ?? null;
+  const wholeBlocked = assigning && !oneShift && onCar.length > 0;
+  const seatNow: 'day' | 'night' | '' = oneShift ? (seat || (!taken('day') ? 'day' : !taken('night') ? 'night' : '')) : '';
+
   const days = Array.from({ length: 7 }, (_, i) => shiftDay(week, i));
+  // Starting or going on a car can't be in the future.
+  const futureBlocked = (assigning || (fresh && !ended)) && from > today;
   // Only drivers with a car are in an open week (MD, 15 Dec 2026). Past, closed weeks can still be filled in.
-  const needsCar = !closed && !!pick && !(pick !== 'new' && pick.driver?.vehicle_id && pick.driver.contract_status !== 'ended');
+  const needsCar = !closed && !!pick && (ended || !carId);
+  // What their file is missing, asked here.
+  const missingPhone = pick === 'new' || !(pick && pick.phone);
+  const missingLicence = !d?.license_number;
+  const missingExpiry = !d?.license_expiry;
 
   const save = async () => {
-    if (!pick || needsCar) return;
+    if (!pick || needsCar || futureBlocked || wholeBlocked || (oneShift && !seatNow)) return;
     setBusy(true); setErr('');
-    let driverId = pick !== 'new' && pick.kind === 'driver' ? pick.id : '';
-    let name = pick === 'new' ? newName.trim() : pick.name;
+    const fail = (m: string) => { setBusy(false); setErr(m); };
+    let driverId = madeId ?? (pick !== 'new' && pick.kind === 'driver' ? pick.id : '');
+    const name = pick === 'new' ? newName.trim() : pick.name;
     if (!driverId) {
-      const r = await supabase.rpc('recovery_new_driver', pick === 'new' ? { p_name: newName.trim(), p_phone: newPhone.trim() || null, p_application: null } : { p_name: null, p_phone: null, p_application: pick.id });
-      if (r.error) { setBusy(false); setErr(r.error.message); return; }
+      const r = await supabase.rpc('recovery_new_driver', pick === 'new' ? { p_name: newName.trim(), p_phone: phone.trim() || null, p_application: null } : { p_name: null, p_phone: null, p_application: pick.id });
+      if (r.error) return fail(r.error.message);
       driverId = r.data as string;
+      setMadeId(driverId);
+    }
+    if (!ended && (fresh || phone.trim() || licence.trim() || licenceExpiry)) {
+      // Their missing details, and for someone who never started: how they work and the day they started.
+      const r = await supabase.rpc('recovery_driver_details', {
+        p_driver: driverId, p_phone: phone.trim() || null, p_phone_alt: null, p_licence: licence.trim() || null, p_licence_expiry: licenceExpiry || null,
+        p_model: fresh ? model : null, p_start: fresh ? from : null,
+      });
+      if (r.error) return fail(r.error.message);
+    }
+    if (assigning) {
+      const r = await supabase.rpc('put_driver_on_car', { p_driver: driverId, p_vehicle: carId, p_from: from, p_shift: seatNow || null });
+      if (r.error) return fail(r.error.message);
     }
     const { error } = await supabase.rpc('recovery_add_to_week', { p_week: week, p_row: { driver_id: driverId, vehicle_id: carId || null, daily_rate: Number(rate), joined_on: from } });
     setBusy(false);
     if (error) { setErr(error.message); return; }
     qc.invalidateQueries({ queryKey: ['recovery-everyone'] });
+    qc.invalidateQueries({ queryKey: ['fleet-car-cards'] });
     onSaved();
     // This week: say what their file still needs (past weeks don't matter).
     if (current) {
-      const d = pick !== 'new' ? pick.driver : undefined;
       const { data: ag } = await supabase.from('driver_agreements').select('status').eq('driver_id', driverId).neq('status', 'replaced');
       const missing = [
-        !(d?.phone ?? (pick === 'new' ? newPhone : pick.phone)) && 'phone',
-        !d?.license_number && 'licence number',
+        !(phone.trim() || (pick !== 'new' && pick.phone)) && 'phone',
+        !(licence.trim() || d?.license_number) && 'licence number',
         !(ag ?? []).some((a: { status: string }) => a.status === 'signed') && ((ag ?? []).length ? 'the signed agreement' : 'an agreement (ID, address, emergency contact are filled in there)'),
       ].filter(Boolean) as string[];
       if (missing.length) { setAdded({ id: driverId, name, missing }); return; }
     }
-    name = '';
     onClose();
   };
 
@@ -294,10 +353,11 @@ export function AddToWeekModal({ week, data, closed, onClose, onSaved }: { week:
     );
   }
 
+  const label = 'text-caption text-fg-muted';
   return (
     <Modal open onClose={onClose} maxWidth="max-w-lg" title={`Add a driver to the week of ${weekName(week)}`}
       subtitle="Anyone who was ever in Kivu Daily: drivers, past drivers, applications. Not there? Write their name.">
-      <div className="space-y-3">
+      <div className="space-y-4">
         {closed && <p className="rounded-lg border border-attention/40 bg-attention/5 px-3 py-2 text-caption">This week is closed. Adding a driver is kept in the week's log, and its closing is worked out again.</p>}
         {!pick ? <>
           <div className="relative">
@@ -312,46 +372,101 @@ export function AddToWeekModal({ week, data, closed, onClose, onSaved }: { week:
               </button>
             ))}
             {q.trim().length >= 3 && (
-              <button onClick={() => { setPick('new'); setNewName(q.trim()); }} className="w-full flex items-center gap-2 px-3 py-2 text-left hover:bg-hover text-accent-fg">
+              <button onClick={() => { setPick('new'); setNewName(q.trim()); setCarId(''); pickModel('solo_car'); setPhone(''); setLicence(''); setLicenceExpiry(''); setMadeId(null); }} className="w-full flex items-center gap-2 px-3 py-2 text-left hover:bg-hover text-accent-fg">
                 <UserPlus size={14} /> Not in Kivu Daily: add “{q.trim()}” as a new driver
               </button>
             )}
             {!people.isLoading && !found.length && q.trim().length < 3 && <p className="p-3 text-caption text-fg-subtle">Nobody matches.</p>}
           </div>
         </> : <>
+          {/* Who */}
           <div className="flex items-center justify-between gap-2 rounded-lg bg-inset px-3 py-2">
             {pick === 'new'
-              ? <div className="grid sm:grid-cols-2 gap-2 flex-1">
-                  <label className="block"><span className="text-caption text-fg-muted">Full name</span><input className="input h-9 mt-1" value={newName} onChange={(e) => setNewName(e.target.value)} /></label>
-                  <label className="block"><span className="text-caption text-fg-muted">Phone (if known)</span><input className="input h-9 mt-1" inputMode="tel" value={newPhone} onChange={(e) => setNewPhone(e.target.value)} /></label>
-                </div>
+              ? <label className="block flex-1"><span className={label}>Full name</span><input className="input h-9 mt-1" value={newName} onChange={(e) => setNewName(e.target.value)} /></label>
               : <div className="min-w-0"><p className="font-medium truncate">{pick.name}</p><p className="text-caption text-fg-muted">{pick.note}{pick.phone ? ` · ${pick.phone}` : ''}</p></div>}
             <button className="btn-ghost px-1.5 h-7 self-start" aria-label="Choose someone else" onClick={() => setPick(null)}><X size={14} /></button>
           </div>
-          {needsCar && <p className="rounded-lg border border-attention/40 bg-attention/5 px-3 py-2 text-caption">Only drivers with a car are in this week. {pick !== 'new' && pick.driver?.contract_status === 'ended' ? 'Their contract ended: renew it first, on a car.' : <>Put them on a car first, in <Link className="link" to="/fleet/cars">Fleet → Cars</Link>, then add them here.</>}</p>}
-          {pick !== 'new' && pick.driver?.vehicle_id && carId && carId !== pick.driver.vehicle_id && <p className="text-caption text-fg-muted">For this week only: their car on the Cars page doesn't change.</p>}
-          <div className="grid sm:grid-cols-2 gap-3">
-            <label className="block"><span className="text-caption text-fg-muted">Car they drove</span>
-              <select className="input h-9 mt-1" value={carId} onChange={(e) => setCarId(e.target.value)}>
-                <option value="">No car</option>
-                {data.cars.map((c) => <option key={c.id} value={c.id}>{c.plate_number}</option>)}
-              </select></label>
-            <label className="block"><span className="text-caption text-fg-muted">What they pay a day</span>
-              <input className="input h-9 mt-1 text-right tabular-nums" inputMode="numeric" value={rate} onChange={(e) => setRate(e.target.value.replace(/\D/g, ''))} /></label>
-          </div>
-          <div>
-            <span className="text-caption text-fg-muted">First day in this week</span>
-            <div className="mt-1 flex gap-1">
-              {days.map((d) => <button key={d} onClick={() => setFrom(d)} className={`flex-1 rounded-lg border h-10 text-caption leading-tight ${from === d ? 'border-accent bg-accent/10 font-semibold' : 'border-line hover:bg-hover'}`}>{dayShort(d)}<br />{dayNum(d)}</button>)}
+
+          {ended ? (
+            <div className="rounded-lg border border-attention/40 bg-attention/5 px-3 py-2 text-caption space-y-1.5">
+              <p>{pick !== 'new' && pick.name}'s contract ended. To drive again they need a new contract (signed copy, start date, first payment): start it on their page, with the car. Then add them here.</p>
+              {pick !== 'new' && <Link className="link font-medium" to={`/fleet/drivers/${pick.id}`}>Open {pick.name.split(' ')[0]}'s page</Link>}
             </div>
-          </div>
-          <p className="text-caption text-fg-muted">Then click each day in the week to record what they paid.</p>
+          ) : <>
+            {/* What their file is missing */}
+            {(missingPhone || missingLicence || missingExpiry) && (
+              <fieldset className="space-y-2">
+                <legend className="text-small font-semibold mb-1">Missing from their file <span className="font-normal text-fg-muted">· fill in what you know</span></legend>
+                <div className="grid sm:grid-cols-3 gap-2">
+                  {missingPhone && <label className="block"><span className={label}>Phone</span><input className="input h-9 mt-1" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="07…" /></label>}
+                  {missingLicence && <label className="block"><span className={label}>Licence number</span><input className="input h-9 mt-1" value={licence} onChange={(e) => setLicence(e.target.value)} /></label>}
+                  {missingExpiry && <label className="block"><span className={label}>Licence expires</span><input type="date" className="input h-9 mt-1" value={licenceExpiry} onChange={(e) => setLicenceExpiry(e.target.value)} /></label>}
+                </div>
+              </fieldset>
+            )}
+
+            {/* How they work: only for someone who never started */}
+            {fresh && (
+              <div>
+                <p className="text-small font-semibold mb-1.5">How they work</p>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {MODELS.map((x) => (
+                    <button key={x.key} type="button" onClick={() => pickModel(x.key)} className={`rounded-lg border px-2 py-2 text-left ${model === x.key ? 'border-accent bg-accent/10' : 'border-line hover:bg-hover'}`}>
+                      <span className="block text-body font-semibold">{x.label}</span><span className="block text-caption text-fg-muted tabular-nums">{rwf(x.rate)} a day</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* The car */}
+            <div className="grid sm:grid-cols-2 gap-3">
+              <label className="block"><span className={label}>{hasCar ? 'Car they drove' : 'Put them on a car'}</span>
+                <select className="input h-9 mt-1" value={carId} onChange={(e) => { setCarId(e.target.value); setSeat(''); }}>
+                  <option value="">{hasCar ? 'No car' : 'Choose a car…'}</option>
+                  {data.cars.map((c) => <option key={c.id} value={c.id}>{c.plate_number}</option>)}
+                </select></label>
+              <label className="block"><span className={label}>What they pay a day</span>
+                <input className="input h-9 mt-1 text-right tabular-nums" inputMode="numeric" value={rate} onChange={(e) => setRate(e.target.value.replace(/\D/g, ''))} /></label>
+            </div>
+            {hasCar && carId && carId !== d?.vehicle_id && <p className="text-caption text-fg-muted">For this week only: their car on the Cars page stays {plateOf(d!.vehicle_id)}.</p>}
+            {assigning && !oneShift && !wholeBlocked && <p className="text-caption text-fg-muted">{plateOf(carId)} becomes their car from the first day below.</p>}
+            {oneShift && (
+              <div>
+                <p className={`${label} mb-1`}>One shift on {plateOf(carId)}: which one?</p>
+                <div className="flex gap-1.5">
+                  {(['day', 'night'] as const).map((sh) => {
+                    const t = taken(sh);
+                    return (
+                      <button key={sh} type="button" disabled={!!t} onClick={() => setSeat(sh)} title={t ? `Taken by ${t.full_name}` : undefined}
+                        className={`rounded-lg border px-3 h-9 text-body ${seatNow === sh ? 'border-accent bg-accent/10 font-semibold' : 'border-line hover:bg-hover'} disabled:opacity-40 disabled:cursor-not-allowed`}>
+                        {sh === 'day' ? 'Day shift' : 'Night shift'}{t ? ` · ${t.full_name.split(' ')[0]}` : ''}
+                      </button>
+                    );
+                  })}
+                </div>
+                {!seatNow && <p className="text-caption text-danger mt-1">Both shifts on {plateOf(carId)} are taken: choose another car.</p>}
+              </div>
+            )}
+            {wholeBlocked && <p className="rounded-lg border border-danger/40 bg-danger/5 px-3 py-2 text-caption">{onCar.map((x) => x.full_name).join(' and ')} already {onCar.length === 1 ? 'drives' : 'drive'} {plateOf(carId)}. Choose another car, or take them off it first in Fleet → Cars.</p>}
+            {needsCar && !carId && <p className="text-caption text-fg-muted">Only drivers with a car are in this week: choose their car.</p>}
+
+            {/* The first day */}
+            <div>
+              <span className={label}>{fresh ? 'The day they started driving' : 'First day in this week'}</span>
+              <div className="mt-1 flex gap-1">
+                {days.map((x) => <button key={x} onClick={() => setFrom(x)} className={`flex-1 rounded-lg border h-10 text-caption leading-tight ${from === x ? 'border-accent bg-accent/10 font-semibold' : 'border-line hover:bg-hover'}`}>{dayShort(x)}<br />{dayNum(x)}</button>)}
+              </div>
+              {futureBlocked && <p className="text-caption text-danger mt-1">That day hasn't come yet: pick today or a day before.</p>}
+            </div>
+            <p className="text-caption text-fg-muted">Then click each day in the week to record what they paid.</p>
+          </>}
         </>}
         {err && <p className="text-caption text-danger">{err}</p>}
         <div className="flex justify-end gap-2">
           <button className="btn-secondary" onClick={onClose}>Cancel</button>
-          <button className="btn-primary" disabled={!pick || busy || needsCar || !(Number(rate) >= 0) || rate === '' || (pick === 'new' && newName.trim().length < 3)} onClick={save}>
-            <UserPlus size={14} /> {busy ? 'Adding…' : 'Add to the week'}
+          <button className="btn-primary" disabled={!pick || busy || needsCar || futureBlocked || wholeBlocked || (oneShift && !seatNow) || !(Number(rate) >= 0) || rate === '' || (pick === 'new' && newName.trim().length < 3)} onClick={save}>
+            <UserPlus size={14} /> {busy ? 'Adding…' : assigning ? 'Put on the car and add to the week' : 'Add to the week'}
           </button>
         </div>
       </div>

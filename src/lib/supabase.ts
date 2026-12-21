@@ -193,6 +193,9 @@ export interface Vehicle {
   // For the owner's management agreement (migration 20261215090000).
   year?: number | null;
   chassis_number?: string | null;
+  // One front-view photo in the vehicle-photos bucket (migration 20261224100000).
+  photo_path?: string | null;
+  photo_updated_at?: string | null;
 }
 
 // Days a driver is off (sick, car in the garage...): they cost nothing

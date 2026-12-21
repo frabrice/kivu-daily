@@ -625,7 +625,7 @@ function CarStateModal({ car, hasDriver, company, onCompany, onClose, onDone }: 
   );
 }
 
-function AssignDriverModal({ car, drivers, vehicles, onClose, onDone, onRenew }: { car: Vehicle; drivers: Driver[]; vehicles: Vehicle[]; onClose: () => void; onDone: () => void; onRenew: (d: Driver) => void }) {
+export function AssignDriverModal({ car, drivers, vehicles, onClose, onDone, onRenew }: { car: Vehicle; drivers: Driver[]; vehicles: Vehicle[]; onClose: () => void; onDone: () => void; onRenew: (d: Driver) => void }) {
   const [q, setQ] = useState('');
   const [pick, setPick] = useState<string | null>(null);
   const [from, setFrom] = useState(todayStr());
@@ -724,7 +724,7 @@ const REMOVE_REASONS: { key: string; label: string }[] = [
 ];
 
 /** Take a driver off a car: the last day they had it and why. History keeps it; the car waits for a driver. */
-function RemoveDriverModal({ driver, car, since, showMoney, onClose, onDone }: { driver: Driver; car: Vehicle; since: string | null; showMoney: boolean; onClose: () => void; onDone: () => void }) {
+export function RemoveDriverModal({ driver, car, since, showMoney, onClose, onDone }: { driver: Driver; car: Vehicle; since: string | null; showMoney: boolean; onClose: () => void; onDone: () => void }) {
   const [last, setLast] = useState(todayStr());
   const [reason, setReason] = useState('');
   const [note, setNote] = useState('');

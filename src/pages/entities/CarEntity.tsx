@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Banknote, Calendar, Car, CircleSlash, FileSignature, FileWarning, Gauge, History, LayoutGrid, Pencil, Truck, Users2, Wallet, Wrench } from 'lucide-react';
+import { Banknote, Calendar, Camera, Car, CircleSlash, FileSignature, FileWarning, Gauge, History, LayoutGrid, Pencil, Truck, Users2, Wallet, Wrench } from 'lucide-react';
 import { EntityViewProps } from '../../os/peek';
 import { EntityLink, useEntityMeta } from '../../os/EntityLink';
 import { useAuth } from '../../lib/auth';
@@ -13,6 +13,9 @@ import VehicleDrawer from '../../components/fleet/VehicleDrawer';
 import CarDriverHistory from '../../components/fleet/CarDriverHistory';
 import { AddLegalDocModal, LegalDocsBox } from '../../components/legal/LegalDocFields';
 import { CAR_PAPERS, LEGAL_KIND, LegalKind, missingCarPapers, useLegalDocs } from '../../lib/legalDocs';
+import { uploadCarPhoto, useCarPhoto } from '../../lib/carCards';
+import { CarPhoto } from '../../components/fleet/CarCard';
+import { useQueryClient } from '@tanstack/react-query';
 
 type Tab = 'overview' | 'money';
 const COLOR: Record<CarDayState | 'none', string> = { working: '#2a78d6', unpaid: '#eb6834', paused: '#1baf7a', rest: 'rgb(var(--c-line-strong))', no_driver: '#a3a3a3', none: 'rgb(var(--c-line-muted))' };
@@ -34,6 +37,18 @@ export default function CarEntity({ id, mode }: EntityViewProps) {
   const legal = useLegalDocs();
   const [addingPaper, setAddingPaper] = useState<LegalKind | null>(null);
   useEntityMeta('car', id, mode, car?.plate_number, [car?.make, car?.model].filter(Boolean).join(' '));
+  const photo = useCarPhoto(car?.photo_path);
+  const qc = useQueryClient();
+  const [uploading, setUploading] = useState(false);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  // One front-view photo per car (Administration, 21 Dec 2026): Fleet, IT and Administration put it.
+  const onPhoto = async (file: File | undefined) => {
+    if (!file || !car) return;
+    setUploading(true); setPhotoError(null);
+    try { await uploadCarPhoto(car.id, file, car.photo_path ?? null); reload(); qc.invalidateQueries({ queryKey: ['fleet-car-cards'] }); }
+    catch (e) { setPhotoError((e as Error).message); }
+    finally { setUploading(false); }
+  };
 
   const money = useQuery({
     queryKey: ['car-money', id], enabled: isMoneyPerson,
@@ -84,7 +99,7 @@ export default function CarEntity({ id, mode }: EntityViewProps) {
 
   const header = (
     <PageHeader
-      avatar={<span className="w-11 h-11 rounded-lg bg-surface-2 border border-line flex items-center justify-center shrink-0"><Car size={20} className="text-fg-muted" /></span>}
+      avatar={photo.data ? <img src={photo.data} alt="" className="w-11 h-11 rounded-lg border border-line object-cover shrink-0" /> : <span className="w-11 h-11 rounded-lg bg-surface-2 border border-line flex items-center justify-center shrink-0"><Car size={20} className="text-fg-muted" /></span>}
       title={<span className="font-mono">{car.plate_number}</span>} labels={<>{status}{expired && <Label tone="danger" icon={FileWarning}>Licence expired</Label>}{expiresSoon && <Label tone="attention" icon={FileWarning}>Licence expires soon</Label>}{missingPapers.map((m) => <Label key={m.kind} tone="danger" icon={FileSignature}>{m.expired ? `${LEGAL_KIND[m.kind].label} expired` : LEGAL_KIND[m.kind].missing}</Label>)}</>}
       meta={<>
         <span>{[car.make, car.model, car.color].filter(Boolean).join(' · ') || 'No make/model'}</span>
@@ -131,6 +146,23 @@ export default function CarEntity({ id, mode }: EntityViewProps) {
     </Box>
   );
 
+  const photoBox = (
+    <Box title="Photo" icon={Camera} padded={false}>
+      <CarPhoto url={photo.data ?? null} color={car.color} plate={car.plate_number} className="h-[220px]" />
+      {(canEdit || photoError) && (
+        <div className="px-4 py-3 flex flex-wrap items-center gap-2">
+          {canEdit && (
+            <label className={`btn-secondary cursor-pointer ${uploading ? 'opacity-60 pointer-events-none' : ''}`}>
+              <Camera size={14} /> {uploading ? 'Uploading…' : car.photo_path ? 'Change photo' : 'Add photo'}
+              <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => { onPhoto(e.target.files?.[0]); e.target.value = ''; }} />
+            </label>
+          )}
+          <span className="text-caption text-fg-muted">{photoError ? <span className="text-danger">{photoError}</span> : 'One photo, from the front.'}</span>
+        </div>
+      )}
+    </Box>
+  );
+
   const side = (
     <Box title="Details">
       <Details items={[
@@ -164,7 +196,7 @@ export default function CarEntity({ id, mode }: EntityViewProps) {
 
   const drawer = editing && <VehicleDrawer vehicle={car} startEditing canEdit={canEdit} onClose={() => setEditing(false)} onSaved={reload} onCreated={() => undefined} />;
 
-  if (mode === 'peek') return <div className="p-4 space-y-4">{header}{stats}{driversBox}{history}{calendar}{side}{inspection}{drawer}{inspectionModal}</div>;
+  if (mode === 'peek') return <div className="p-4 space-y-4">{header}{photoBox}{stats}{driversBox}{history}{calendar}{side}{inspection}{drawer}{inspectionModal}</div>;
 
   const ownerIn = tx.filter((x) => x.type === 'vehicle_owner_payment');
   return (
@@ -174,7 +206,7 @@ export default function CarEntity({ id, mode }: EntityViewProps) {
         { key: 'overview', label: 'Overview', icon: LayoutGrid },
         ...(isMoneyPerson ? [{ key: 'money' as const, label: 'Money', icon: Banknote, count: tx.length }] : []),
       ]} />
-      {tab === 'overview' && <ObjectLayout side={<div className="space-y-4">{side}{inspection}</div>} main={<>{stats}{driversBox}{history}{calendar}<Box title="Activity" icon={History}><Timeline items={timeline} /></Box></>} />}
+      {tab === 'overview' && <ObjectLayout side={<div className="space-y-4">{photoBox}{side}{inspection}</div>} main={<>{stats}{driversBox}{history}{calendar}<Box title="Activity" icon={History}><Timeline items={timeline} /></Box></>} />}
       {tab === 'money' && (
         <div className="space-y-4">
           <StatGrid cols={3}>
