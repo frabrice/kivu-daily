@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase, DriverDeposit } from './supabase';
 import { kigaliDay } from './kigali';
+import { soon } from './soon';
 
 // Calls to drivers about money, their promises, and cars taken back
 // (MD, 26 Nov 2026 - table driver_payment_calls). One row per call; taking
@@ -46,7 +47,7 @@ export function usePaymentCalls() {
   }, []);
   useEffect(() => {
     load();
-    const ch = supabase.channel(`payment-calls-${++seq}`).on('postgres_changes', { event: '*', schema: 'public', table: 'driver_payment_calls' }, () => load()).subscribe();
+    const ch = supabase.channel(`payment-calls-${++seq}`).on('postgres_changes', { event: '*', schema: 'public', table: 'driver_payment_calls' }, () => soon(load)).subscribe();
     return () => { supabase.removeChannel(ch); };
   }, [load]);
   return { calls, loading, reload: load };

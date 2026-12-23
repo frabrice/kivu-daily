@@ -11,7 +11,7 @@ import { StartShiftScreen, ShiftChip, EndShiftDrawer } from '../../components/ca
 import NotificationBell from '../../components/NotificationBell';
 import Avatar from '../../components/Avatar';
 import { Access } from '../access';
-import { BadgeKey, ModuleDef, moduleOfPath, PageDef, pageOfPath, visibleModules, visiblePages } from '../registry';
+import { BadgeKey, ModuleDef, moduleOfPath, PageDef, pageOfPath, visibleModules, visiblePages, warmUp } from '../registry';
 import { useBadges } from '../badges';
 import { useWorkspace } from '../workspace';
 import { PeekPanel, usePeek } from '../peek';
@@ -109,7 +109,7 @@ export default function Shell({ access, children }: { access: Access; children: 
             const active = current?.id === m.id;
             const n = moduleBadge(m, access, badges);
             const btn = (
-              <button key={m.id} onClick={() => { setPinned(true); setFlyout(null); nav(visiblePages(m, access)[0].path); }} onMouseEnter={() => (!railOpen && (!showSidebar || !active) ? openFly(m.id) : undefined)}
+              <button key={m.id} onClick={() => { setPinned(true); setFlyout(null); nav(visiblePages(m, access)[0].path); }} onPointerEnter={() => warmUp(visiblePages(m, access)[0])} onMouseEnter={() => (!railOpen && (!showSidebar || !active) ? openFly(m.id) : undefined)}
                 aria-label={m.label} aria-current={active ? 'page' : undefined}
                 className={`relative h-9 rounded-lg flex items-center gap-2.5 transition-colors ${railOpen ? 'w-full px-2.5' : 'w-9 justify-center'} ${active ? 'bg-accent/15 text-accent-fg' : 'text-fg-subtle hover:text-fg hover:bg-hover'}`}>
                 {active && <span className="absolute -left-1.5 top-2 bottom-2 w-[3px] rounded-r bg-accent" />}
@@ -234,7 +234,7 @@ function TopBar({ access, current, onPalette, onMenu, onNew, onShortcuts, signOu
     <header className="fixed top-0 inset-x-0 z-50 h-12 flex items-center gap-2 px-2 md:px-3 bg-surface border-b border-line-muted">
       <button onClick={onMenu} className="md:hidden btn-ghost p-2" aria-label="Open menu"><Menu size={18} /></button>
       <Link to="/" className="flex items-center gap-2 shrink-0 rounded-md px-1 py-1 hover:bg-hover" aria-label="Kivu Daily home">
-        <span className="w-7 h-7 rounded-md bg-white border border-line flex items-center justify-center overflow-hidden"><img src="/kivu-ride-logo.png" alt="" className="w-5 h-5 object-contain" /></span>
+        <span className="w-7 h-7 rounded-md bg-white border border-line flex items-center justify-center overflow-hidden"><img src="/logo-192.png" alt="" className="w-5 h-5 object-contain" /></span>
         <span className="hidden lg:block text-ui font-semibold">Kivu Daily</span>
       </Link>
       <nav aria-label="Breadcrumb" className="hidden sm:flex items-center gap-1 min-w-0 text-body">
@@ -319,7 +319,7 @@ function ModuleSidebar({ module, access, badges, onPin, onHide }: { module: Modu
               {g.pages.map((p) => {
                 const n = badgeOf(p, badges);
                 return (
-                  <NavLink key={p.id} to={p.path} end className={({ isActive }) => `nav-item text-body ${isActive ? 'nav-item-active' : ''}`}>
+                  <NavLink key={p.id} to={p.path} end onPointerEnter={() => warmUp(p)} onFocus={() => warmUp(p)} className={({ isActive }) => `nav-item text-body ${isActive ? 'nav-item-active' : ''}`}>
                     {({ isActive }) => (
                       <>
                         <p.icon size={15} className={isActive ? 'text-accent-fg' : ''} />
@@ -403,7 +403,7 @@ function MobilePages({ module, access, badges }: { module: ModuleDef; access: Ac
       {pages.map((p) => {
         const n = badgeOf(p, badges);
         return (
-          <NavLink key={p.id} to={p.path} end className={({ isActive }) => `shrink-0 inline-flex items-center gap-1.5 h-8 px-3 rounded-full border text-small ${isActive ? 'border-accent bg-accent/10 text-accent-fg font-medium' : 'border-line text-fg-muted'}`}>
+          <NavLink key={p.id} to={p.path} end onPointerEnter={() => warmUp(p)} onFocus={() => warmUp(p)} className={({ isActive }) => `shrink-0 inline-flex items-center gap-1.5 h-8 px-3 rounded-full border text-small ${isActive ? 'border-accent bg-accent/10 text-accent-fg font-medium' : 'border-line text-fg-muted'}`}>
             <p.icon size={14} />{p.label}{n > 0 && <span className="counter">{n}</span>}
           </NavLink>
         );
@@ -425,7 +425,7 @@ function MobileBar({ access, badges, onMenu, onSearch }: { access: Access; badge
         const active = moduleOfPath(loc.pathname, access)?.id === m.id;
         const n = moduleBadge(m, access, badges);
         return (
-          <Link key={m.id} to={visiblePages(m, access)[0].path} className={`relative flex flex-col items-center justify-center gap-0.5 text-micro ${active ? 'text-accent-fg' : 'text-fg-muted'}`}>
+          <Link key={m.id} to={visiblePages(m, access)[0].path} onPointerDown={() => warmUp(visiblePages(m, access)[0])} className={`relative flex flex-col items-center justify-center gap-0.5 text-micro ${active ? 'text-accent-fg' : 'text-fg-muted'}`}>
             <m.icon size={19} />{m.label}
             {n > 0 && <span className="absolute top-1.5 right-[30%] w-2 h-2 rounded-full bg-danger" />}
           </Link>
@@ -451,7 +451,7 @@ function MobileMenu({ access, badges, onClose, signOut }: { access: Access; badg
               {visiblePages(m, access).filter((p, i, arr) => arr.findIndex((x) => x.path === p.path) === i).map((p) => {
                 const n = badgeOf(p, badges);
                 return (
-                  <NavLink key={p.id} to={p.path} end onClick={onClose} className={({ isActive }) => `nav-item text-body ${isActive ? 'nav-item-active' : ''}`}>
+                  <NavLink key={p.id} to={p.path} end onPointerEnter={() => warmUp(p)} onFocus={() => warmUp(p)} onClick={onClose} className={({ isActive }) => `nav-item text-body ${isActive ? 'nav-item-active' : ''}`}>
                     <p.icon size={16} /><span className="flex-1">{p.label}</span>{n > 0 && <span className="counter">{n}</span>}
                   </NavLink>
                 );

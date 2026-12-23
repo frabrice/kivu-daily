@@ -8,6 +8,7 @@ import Modal from '../../components/Modal';
 import { EmptyState, Label, PageHeader, StatCard, StatGrid, UnderlineTabs, rwf } from '../../ui/kit';
 import { kigaliToday } from '../../lib/kigali';
 import { ACTION_LABEL, BrandingSignup, SIGNUP_STATUS, SignupStatus, wantsLabel } from '../../lib/tripCalls';
+import { soon } from '../../lib/soon';
 
 // Trips > Branding sign-ups (Rodrigue, duty 'branding_signups'): Non-Insider
 // drivers who said yes on a call after a trip. Agreed -> Contacted -> Paid
@@ -40,7 +41,7 @@ export default function BrandingSignupsPage() {
   }, []);
   useEffect(() => {
     load();
-    const ch = supabase.channel(`branding-signups-${Math.random().toString(36).slice(2)}`).on('postgres_changes', { event: '*', schema: 'public', table: 'branding_signups' }, () => load()).subscribe();
+    const ch = supabase.channel(`branding-signups-${Math.random().toString(36).slice(2)}`).on('postgres_changes', { event: '*', schema: 'public', table: 'branding_signups' }, () => soon(load)).subscribe();
     return () => { supabase.removeChannel(ch); };
   }, [load]);
 

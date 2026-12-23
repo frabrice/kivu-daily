@@ -6,6 +6,7 @@ import { formatDateLabelSafe } from '../../lib/fleet';
 import Avatar from '../../components/Avatar';
 import { CreateUserModal, EditUserModal } from '../../components/EmployeeAdminModals';
 import TerminateEmployeeModal from '../../components/TerminateEmployeeModal';
+import { soon } from '../../lib/soon';
 
 // Finance's own employee-management page - the same add/edit/terminate
 // rights the MD has from the Departments view, minus the task-
@@ -49,7 +50,7 @@ export default function FinanceTeamPage() {
     load();
     const channel = supabase
       .channel(`finance-team-feed-${Math.random().toString(36).slice(2)}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, () => load())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, () => soon(load))
       .subscribe();
     return () => { supabase.removeChannel(channel); };
   }, [load]);

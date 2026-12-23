@@ -5,6 +5,7 @@ import {
 } from './supabase';
 import { fetchAll } from './fetchAll';
 import { todayStr } from './utils';
+import { soon } from './soon';
 
 // Every dedicated Finance page (Revenue, Fleet Collections, Vehicle-Owner
 // Payments, Payroll, Suppliers, Transfers, Expense Claims, Accounts,
@@ -88,15 +89,15 @@ export function useFinanceData() {
     load();
     const channel = supabase
       .channel(`finance-feed-${Math.random().toString(36).slice(2)}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'finance_transactions' }, () => load())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'finance_reconciliations' }, () => load())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'payroll_runs' }, () => load())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'payroll_lines' }, () => load())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'payroll_employees' }, () => load())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'payroll_settings' }, () => load())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'vehicle_owners' }, () => load())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'driver_deposits' }, () => load())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'finance_adjustments' }, () => load())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'finance_transactions' }, () => soon(load))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'finance_reconciliations' }, () => soon(load))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'payroll_runs' }, () => soon(load))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'payroll_lines' }, () => soon(load))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'payroll_employees' }, () => soon(load))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'payroll_settings' }, () => soon(load))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'vehicle_owners' }, () => soon(load))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'driver_deposits' }, () => soon(load))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'finance_adjustments' }, () => soon(load))
       .subscribe();
     return () => { supabase.removeChannel(channel); };
   }, [load]);

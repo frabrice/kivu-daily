@@ -22,7 +22,7 @@ export default function ReceiptCheckPage({ number }: { number: string }) {
     <div className="min-h-screen bg-[#F4F6F3] text-[#17263A]">
       <div className="bg-[#17263A] border-b-4 border-[#4F7B3E]">
         <div className="mx-auto max-w-md px-5 py-5 flex items-center gap-3">
-          <img src="/kivu-ride-logo.png" alt="" className="h-11 w-11 rounded-xl bg-white p-1" />
+          <img src="/logo-192.png" alt="" className="h-11 w-11 rounded-xl bg-white p-1" />
           <div><p className="font-semibold text-white">Kivu Ride</p><p className="text-sm text-[#B9C7B1]">Receipt check · Isuzuma ry'inyemezabwishyu</p></div>
         </div>
       </div>

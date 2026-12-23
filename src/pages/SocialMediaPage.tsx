@@ -9,6 +9,7 @@ import DateInput from '../components/DateInput';
 import ViewToggle, { ViewMode } from '../components/ViewToggle';
 import DataTable from '../components/DataTable';
 import EntryActions from '../components/EntryActions';
+import { soon } from '../lib/soon';
 
 type CalendarMode = 'week' | 'list';
 
@@ -46,7 +47,7 @@ export default function SocialMediaPage() {
     load();
     const channel = supabase
       .channel(`content-calendar-feed-${Math.random().toString(36).slice(2)}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'content_calendar' }, () => load())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'content_calendar' }, () => soon(load))
       .subscribe();
     return () => { supabase.removeChannel(channel); };
   }, [load]);

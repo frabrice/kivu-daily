@@ -8,6 +8,7 @@ import { usePageTitle } from '../../os/workspace';
 import { Box, Label, PageHeader, StatCard, StatGrid } from '../../ui/kit';
 import type { Tone } from '../../ui/kit';
 import { kigaliToday as kTodayFast } from '../../lib/kigali';
+import { soon } from '../../lib/soon';
 
 // Commission follow-up: the commissions are in the Kivu Ride dashboard;
 // every morning the Call Center calls each driver with yesterday's unpaid
@@ -50,7 +51,7 @@ export default function CommissionFollowupPage() {
   }, [t]);
   useEffect(() => {
     load();
-    const ch = supabase.channel('commission-followups').on('postgres_changes', { event: '*', schema: 'public', table: 'commission_followups' }, () => load()).subscribe();
+    const ch = supabase.channel('commission-followups').on('postgres_changes', { event: '*', schema: 'public', table: 'commission_followups' }, () => soon(load)).subscribe();
     return () => { supabase.removeChannel(ch); };
   }, [load]);
   // The latest outcome per driver tells who still owes.

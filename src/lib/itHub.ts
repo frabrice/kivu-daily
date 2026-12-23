@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback, useMemo } from 'react';
 import { supabase, Product, Milestone, Feature, UserStory, Profile } from './supabase';
+import { soon } from './soon';
 
 export function useITHubData() {
   const [products, setProducts] = useState<Product[]>([]);
@@ -29,10 +30,10 @@ export function useITHubData() {
     load();
     const channel = supabase
       .channel(`it-hub-feed-${Math.random().toString(36).slice(2)}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'products' }, () => load())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'milestones' }, () => load())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'features' }, () => load())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'user_stories' }, () => load())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'products' }, () => soon(load))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'milestones' }, () => soon(load))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'features' }, () => soon(load))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'user_stories' }, () => soon(load))
       .subscribe();
     return () => { supabase.removeChannel(channel); };
   }, [load]);

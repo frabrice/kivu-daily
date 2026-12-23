@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { supabase, Driver, CallLog, CallReason, CallOutcome, CallScript } from './supabase';
 import { fetchAll } from './fetchAll';
+import { soon } from './soon';
 
 interface DirectoryRow { id: string; full_name: string; phone: string; stage: string; contract_status: string; plate_number: string | null; created_at: string }
 
@@ -35,9 +36,9 @@ export function useCallCenterData() {
     load();
     const channel = supabase
       .channel(`call-center-feed-${Math.random().toString(36).slice(2)}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'call_logs' }, () => load())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'drivers' }, () => load())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'call_scripts' }, () => load())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'call_logs' }, () => soon(load))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'drivers' }, () => soon(load))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'call_scripts' }, () => soon(load))
       .subscribe();
     return () => { supabase.removeChannel(channel); };
   }, [load]);

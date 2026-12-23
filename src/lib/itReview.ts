@@ -4,6 +4,7 @@ import { ACTIVE, ItCheckin, ItData, ItIssue, ItMilestone, MilestoneStats, addDay
 import { ItInitiative, ItSpend } from './itPlan';
 import type { Tone } from '../ui/kit';
 import { kigaliDay as kDayFast } from './kigali';
+import { soon } from './soon';
 
 // IT & Product phase 3 (migration 20261019100000): releases, the decisions
 // log and the weekly review (Monday-Sunday, Kigali time).
@@ -159,8 +160,8 @@ export function useShipData() {
   useEffect(() => {
     load();
     const ch = supabase.channel(`it-ship-${++seq}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'it_releases' }, () => load())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'it_weekly_reviews' }, () => load())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'it_releases' }, () => soon(load))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'it_weekly_reviews' }, () => soon(load))
       .subscribe();
     return () => { supabase.removeChannel(ch); };
   }, [load]);

@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { supabase, Task, Profile } from './supabase';
 import { todayStr, dateStr, addDays } from './utils';
+import { soon } from './soon';
 
 export function useTasks(userId: string | undefined) {
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -26,7 +27,7 @@ export function useTasks(userId: string | undefined) {
     if (!userId) return;
     const channel = supabase
       .channel(`tasks-${userId}-${Math.random().toString(36).slice(2)}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'tasks', filter: `user_id=eq.${userId}` }, () => load())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'tasks', filter: `user_id=eq.${userId}` }, () => soon(load))
       .subscribe();
     return () => { supabase.removeChannel(channel); };
   }, [userId, load]);

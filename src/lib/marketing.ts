@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import { supabase, Campaign, Contact, ContactStage } from './supabase';
+import { soon } from './soon';
 
 export function useMarketingData() {
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
@@ -20,8 +21,8 @@ export function useMarketingData() {
     load();
     const channel = supabase
       .channel(`crm-feed-${Math.random().toString(36).slice(2)}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'campaigns' }, () => load())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'contacts' }, () => load())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'campaigns' }, () => soon(load))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'contacts' }, () => soon(load))
       .subscribe();
     return () => { supabase.removeChannel(channel); };
   }, [load]);

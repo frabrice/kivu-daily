@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from './supabase';
 import type { Tone } from '../ui/kit';
+import { soon } from './soon';
 
 // Company plan, phase 4 (migration 20261025100000): the monthly partners'
 // review and the company decisions log.
@@ -82,7 +83,7 @@ export function useReview(month: string) {
   }, [month]);
   useEffect(() => {
     setLoading(true); load();
-    const ch = supabase.channel(`company-review-${++seq}`).on('postgres_changes', { event: '*', schema: 'public', table: 'company_monthly_reviews' }, () => load()).subscribe();
+    const ch = supabase.channel(`company-review-${++seq}`).on('postgres_changes', { event: '*', schema: 'public', table: 'company_monthly_reviews' }, () => soon(load)).subscribe();
     return () => { supabase.removeChannel(ch); };
   }, [load]);
   return { review, reviews, facts, prev, decisions, loading, reload: load };

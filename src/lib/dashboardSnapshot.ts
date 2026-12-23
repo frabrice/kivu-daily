@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { supabase, DriverStage, DriverContractStatus, DriverRestDay } from './supabase';
 import { computeDepositStanding, effectiveStage } from './fleet';
 import { todayStr } from './utils';
+import { soon } from './soon';
 
 export interface CompanySnapshot {
   fleet: { totalDrivers: number; activeDrivers: number; totalVehicles: number; overdueDeposits: number };
@@ -99,15 +100,15 @@ export function useCompanySnapshot() {
     load();
     const channel = supabase
       .channel(`dashboard-snapshot-feed-${Math.random().toString(36).slice(2)}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'drivers' }, () => load())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'vehicles' }, () => load())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'driver_deposits' }, () => load())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'finance_transactions' }, () => load())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'call_logs' }, () => load())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'campaigns' }, () => load())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'contacts' }, () => load())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'products' }, () => load())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'user_stories' }, () => load())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'drivers' }, () => soon(load))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'vehicles' }, () => soon(load))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'driver_deposits' }, () => soon(load))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'finance_transactions' }, () => soon(load))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'call_logs' }, () => soon(load))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'campaigns' }, () => soon(load))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'contacts' }, () => soon(load))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'products' }, () => soon(load))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'user_stories' }, () => soon(load))
       .subscribe();
     return () => { supabase.removeChannel(channel); };
   }, [load]);

@@ -238,7 +238,7 @@ export default function ApplyPage() {
       <div className="mx-auto max-w-lg px-4 pb-16">
         <header className="flex items-center justify-between py-4">
           <div className="flex items-center gap-2.5">
-            <img src="/kivu-ride-logo.png" alt="" className="h-10 w-10 rounded-lg" />
+            <img src="/logo-192.png" alt="" className="h-10 w-10 rounded-lg" />
             <span className="font-semibold">Kivu Ride</span>
           </div>
           <div className="flex rounded-full bg-white p-0.5 shadow-sm">

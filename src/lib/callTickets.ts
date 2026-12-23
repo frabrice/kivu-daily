@@ -3,6 +3,8 @@ import {
   supabase, CallTicket, CallTicketCallerType, CallTicketCategory, CallTicketChannel, CallTicketStatus, CallTicketUpdate, Profile, ScriptCard,
 } from './supabase';
 import { fetchAll } from './fetchAll';
+import { soon } from './soon';
+import { useShared } from './shared';
 
 // Call Center tickets: shared labels, the overdue rule, and the data hook
 // used by both the Call Center's "Calls & Tickets" page and everyone's
@@ -148,8 +150,8 @@ export function useCallTickets() {
   useEffect(() => {
     const channel = supabase
       .channel(channelName.current)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'call_tickets' }, () => load())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'call_ticket_updates' }, () => load())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'call_tickets' }, () => soon(load))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'call_ticket_updates' }, () => soon(load))
       .subscribe();
     return () => { supabase.removeChannel(channel); };
   }, [load]);
@@ -177,7 +179,7 @@ export function useMyOpenTicketCount(profileId: string | undefined): number {
   useEffect(() => {
     const channel = supabase
       .channel(channelName.current)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'call_tickets' }, () => load())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'call_tickets' }, () => soon(load))
       .subscribe();
     return () => { supabase.removeChannel(channel); };
   }, [load]);
@@ -220,16 +222,14 @@ export function useScriptCards() {
 
 // Department duties (route_it, fleet_manager...) -> who currently holds them,
 // so picking a Script Book situation pre-selects the right person.
-export function useDuties() {
-  const [duties, setDuties] = useState<Record<string, { label: string; profile_id: string | null }>>({});
-  useEffect(() => {
-    supabase.from('responsibilities').select('key, label, profile_id').then(({ data }) => {
-      const map: Record<string, { label: string; profile_id: string | null }> = {};
-      for (const r of (data as { key: string; label: string; profile_id: string | null }[]) ?? []) map[r.key] = { label: r.label, profile_id: r.profile_id };
-      setDuties(map);
-    });
-  }, []);
-  return duties;
+type Duties = Record<string, { label: string; profile_id: string | null }>;
+const NO_DUTIES: Duties = {};
+export function useDuties(): Duties {
+  return useShared<Duties>('duties', async () => {
+    const { data, error } = await supabase.from('responsibilities').select('key, label, profile_id');
+    if (error) return null;
+    return Object.fromEntries((data as { key: string; label: string; profile_id: string | null }[]).map((r) => [r.key, { label: r.label, profile_id: r.profile_id }]));
+  }, NO_DUTIES);
 }
 
 export const SATISFACTION: { key: 'happy' | 'neutral' | 'unhappy'; label: string }[] = [

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase, PlatformDriver } from './supabase';
 import { fetchAll } from './fetchAll';
+import { soon } from './soon';
 
 // Non-Insider outreach, in rounds. The Call Center calls every Non-Insider
 // driver one by one and records three answers: will they come to our office
@@ -174,9 +175,9 @@ export function useOutreach() {
   // Live: who is calling whom on the other computer.
   useEffect(() => {
     const ch = supabase.channel(channelName.current)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'platform_outreach_status' }, () => loadStatuses())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'platform_outreach_status' }, () => soon(loadStatuses))
       .subscribe();
-    const t = setInterval(loadStatuses, 30000);
+    const t = setInterval(() => soon(loadStatuses), 30000);
     return () => { supabase.removeChannel(ch); clearInterval(t); };
   }, [loadStatuses]);
 

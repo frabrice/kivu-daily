@@ -3,6 +3,7 @@ import { supabase, Driver, DriverDeposit, DriverFine, DriverFinePayment, DriverC
 import { computeDepositStanding, isoWeekday, shiftDay } from './fleet';
 import type { Tone } from '../ui/kit';
 import { kigaliToday as kTodayFast, kFormat } from './kigali';
+import { soon } from './soon';
 
 // Meetings (migration 20261026100000): regular meetings preset from a
 // series, run with attendance, one note-taker, numbers, decisions and
@@ -131,8 +132,8 @@ export function useMeetings(days: string[]) {
   useEffect(() => {
     load();
     const ch = supabase.channel(`meetings-${++seq}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'meeting_occurrences' }, () => load())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'meeting_slots' }, () => load())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'meeting_occurrences' }, () => soon(load))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'meeting_slots' }, () => soon(load))
       .subscribe();
     return () => { supabase.removeChannel(ch); };
   }, [load]);
@@ -159,9 +160,9 @@ export function useMeetingRoom(id: string | null) {
     if (!id) return;
     setLoading(true); load();
     const ch = supabase.channel(`meeting-room-${++seq}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'meeting_occurrences', filter: `id=eq.${id}` }, () => load())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'meeting_attendance', filter: `occurrence_id=eq.${id}` }, () => load())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'meeting_items', filter: `occurrence_id=eq.${id}` }, () => load())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'meeting_occurrences', filter: `id=eq.${id}` }, () => soon(load))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'meeting_attendance', filter: `occurrence_id=eq.${id}` }, () => soon(load))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'meeting_items', filter: `occurrence_id=eq.${id}` }, () => soon(load))
       .subscribe();
     return () => { supabase.removeChannel(ch); };
   }, [id, load]);

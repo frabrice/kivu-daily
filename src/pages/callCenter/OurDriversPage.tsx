@@ -8,6 +8,7 @@ import { kFormat } from '../../lib/kigali';
 import { DriverAvatar } from '../../components/fleet/driverUi';
 import { usePageTitle } from '../../os/workspace';
 import { EmptyState, Label, PageHeader } from '../../ui/kit';
+import { soon } from '../../lib/soon';
 
 // Our drivers: every driver under management who has a car (MD, 15 Dec 2026),
 // for the Call Center. The car, when they started, whether they are online in
@@ -78,7 +79,7 @@ export default function OurDriversPage() {
   useEffect(() => {
     load();
     const ch = supabase.channel(`our-drivers-${Math.random().toString(36).slice(2)}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'platform_driver_status' }, () => load())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'platform_driver_status' }, () => soon(load))
       .subscribe();
     const t = window.setInterval(() => setNow(Date.now()), 30000);
     return () => { supabase.removeChannel(ch); window.clearInterval(t); };

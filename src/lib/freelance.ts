@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from './supabase';
 import type { Tone } from '../ui/kit';
+import { soon } from './soon';
 
 // Freelance drivers (migration 20261027120000): a pool of part-time drivers
 // who cover a shift when a car's driver didn't pay or left - they rent the
@@ -39,7 +40,7 @@ export function useFreelance(days = 120) {
   }, [days]);
   useEffect(() => {
     load();
-    const ch = supabase.channel(`freelance-${++seq}`).on('postgres_changes', { event: '*', schema: 'public', table: 'freelance_shifts' }, () => load()).subscribe();
+    const ch = supabase.channel(`freelance-${++seq}`).on('postgres_changes', { event: '*', schema: 'public', table: 'freelance_shifts' }, () => soon(load)).subscribe();
     return () => { supabase.removeChannel(ch); };
   }, [load]);
   return { freelancers, shifts, loading, reload: load };

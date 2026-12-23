@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase, Driver, Vehicle } from './supabase';
+import { soon } from './soon';
 
 // Contract documents (MD, 15 Oct 2026): every driver on a car has their
 // signed and stamped contract, every ended contract its termination
@@ -97,7 +98,7 @@ export function useLegalDocs() {
   }, []);
   useEffect(() => {
     load();
-    const ch = supabase.channel(`legal-docs-${++seq}`).on('postgres_changes', { event: '*', schema: 'public', table: 'contract_documents' }, () => load()).subscribe();
+    const ch = supabase.channel(`legal-docs-${++seq}`).on('postgres_changes', { event: '*', schema: 'public', table: 'contract_documents' }, () => soon(load)).subscribe();
     return () => { supabase.removeChannel(ch); };
   }, [load]);
   return { docs, loading, reload: load };

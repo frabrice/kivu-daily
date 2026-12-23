@@ -9,7 +9,7 @@ export default function AuthCard({ icon: Icon, title, subtitle, children, footer
       <div className="w-full max-w-[400px] rounded-[20px] overflow-hidden bg-surface-2 border border-line" style={{ boxShadow: '0 10px 26px rgba(20,35,58,.14)' }}>
         <div className="relative px-6 pt-6 pb-7 text-white" style={{ background: 'linear-gradient(150deg,#14233A 0%,#1B2D47 100%)' }}>
           <div className="flex items-center gap-2.5">
-            <span className="w-9 h-9 rounded-[11px] bg-white flex items-center justify-center overflow-hidden"><img src="/kivu-ride-logo.png" alt="" className="w-7 h-7 object-contain" /></span>
+            <span className="w-9 h-9 rounded-[11px] bg-white flex items-center justify-center overflow-hidden"><img src="/logo-192.png" alt="" className="w-7 h-7 object-contain" /></span>
             <span className="leading-tight"><span className="block text-ui font-semibold">Kivu Daily</span><span className="block text-caption text-[#9FB0C5]">Kivu Ride Ltd</span></span>
           </div>
           <span className="absolute -bottom-6 left-6 w-12 h-12 rounded-[14px] bg-accent text-white flex items-center justify-center" style={{ boxShadow: '0 0 0 4px rgb(var(--c-surface-2))' }}><Icon size={20} /></span>

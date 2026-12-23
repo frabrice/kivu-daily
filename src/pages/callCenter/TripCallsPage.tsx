@@ -8,6 +8,7 @@ import Modal from '../../components/Modal';
 import { Box, EmptyState, Label, PageHeader, StatCard, StatGrid, UnderlineTabs, rwf } from '../../ui/kit';
 import { kigaliHour, kigaliToday } from '../../lib/kigali';
 import { ANSWER, CallAnswer, DISPATCH, PITCH, REASON, TripCall, isYes } from '../../lib/tripCalls';
+import { soon } from '../../lib/soon';
 
 // Call Center > Calls after trips: every Non-Insider driver who completed a
 // trip and is due a call (the rules are in migration 20261101170000).
@@ -38,7 +39,7 @@ export default function TripCallsPage() {
   }, [today]);
   useEffect(() => {
     load();
-    const ch = supabase.channel(`trip-calls-${Math.random().toString(36).slice(2)}`).on('postgres_changes', { event: '*', schema: 'public', table: 'trip_calls' }, () => load()).subscribe();
+    const ch = supabase.channel(`trip-calls-${Math.random().toString(36).slice(2)}`).on('postgres_changes', { event: '*', schema: 'public', table: 'trip_calls' }, () => soon(load)).subscribe();
     return () => { supabase.removeChannel(ch); };
   }, [load]);
 

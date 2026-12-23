@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { useAuth } from '../lib/auth';
 import { supabase } from '../lib/supabase';
 import { useDuties } from '../lib/callTickets';
 import { Profile } from '../lib/supabase';
+import { useShared } from '../lib/shared';
 
 // Who is looking: role, department and the named duties they hold. Every
 // module and page in the registry decides visibility from this alone.
@@ -32,22 +33,20 @@ export function makeAccess(profile: Profile | null, duties: Record<string, { pro
   };
 }
 
+const NO_PLAN: { member: PlanMembership | null } = { member: null };
 function usePlanMembership(profileId: string | undefined) {
-  const [m, setM] = useState<PlanMembership | null>(null);
-  useEffect(() => {
-    if (!profileId) { setM(null); return; }
-    supabase.from('company_plan_members').select('access, department_slug').eq('profile_id', profileId).maybeSingle().then(({ data }) => setM((data as PlanMembership | null) ?? null));
-  }, [profileId]);
-  return m;
+  return useShared(profileId ? `plan:${profileId}` : null, async () => {
+    const { data, error } = await supabase.from('company_plan_members').select('access, department_slug').eq('profile_id', profileId!).maybeSingle();
+    return error ? null : { member: (data as PlanMembership | null) ?? null };
+  }, NO_PLAN).member;
 }
 
+const NO_GRANTS: string[] = [];
 function useGrants(profileId: string | undefined) {
-  const [g, setG] = useState<string[]>([]);
-  useEffect(() => {
-    if (!profileId) { setG([]); return; }
-    supabase.from('access_grants').select('area').eq('profile_id', profileId).then(({ data }) => setG(((data ?? []) as { area: string }[]).map((x) => x.area)));
-  }, [profileId]);
-  return g;
+  return useShared(profileId ? `grants:${profileId}` : null, async () => {
+    const { data, error } = await supabase.from('access_grants').select('area').eq('profile_id', profileId!);
+    return error ? null : ((data ?? []) as { area: string }[]).map((x) => x.area);
+  }, NO_GRANTS);
 }
 
 export function useAccess(): Access {

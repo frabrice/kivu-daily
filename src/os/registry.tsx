@@ -41,11 +41,21 @@ export interface ModuleDef {
 
 // Every page loads through withChunkReload: right after a deploy, a stale
 // page file reloads the app with the new version instead of an error.
-const L = (f: () => Promise<{ default: ComponentType<never> }>) => lazy(withChunkReload(f as () => Promise<{ default: ComponentType }>));
+const early = new WeakMap<object, () => Promise<unknown>>();
+const L = (f: () => Promise<{ default: ComponentType<never> }>) => {
+  const page = lazy(withChunkReload(f as () => Promise<{ default: ComponentType }>));
+  early.set(page, f);
+  return page;
+};
+/** Starts downloading a page when the mouse or finger reaches its link, so it opens at once. */
+export const warmUp = (page: PageDef) => { early.get(page.component)?.().catch(() => undefined); };
 // A list page with its number strip on top (see strips.tsx).
 type StripName = 'DriversStrip' | 'CarsStrip' | 'DepositsStrip' | 'DaysOffStrip' | 'FinesStrip' | 'CasesStrip' | 'GrowthStrip' | 'ProductStrip' | 'PeopleStrip';
-const LS = (f: () => Promise<{ default: ComponentType<never> }>, strip: StripName) =>
-  lazy(withChunkReload(() => Promise.all([f(), import('./strips')]).then(([page, s]) => ({ default: s.withStrip(page.default as ComponentType, s[strip]) }))));
+const LS = (f: () => Promise<{ default: ComponentType<never> }>, strip: StripName) => {
+  const page = lazy(withChunkReload(() => Promise.all([f(), import('./strips')]).then(([p, s]) => ({ default: s.withStrip(p.default as ComponentType, s[strip]) }))));
+  early.set(page, () => Promise.all([f(), import('./strips')]));
+  return page;
+};
 
 // ---- adapters for pages that need props from the old app shells
 const A = {

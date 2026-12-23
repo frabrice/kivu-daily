@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from './supabase';
+import { soon } from './soon';
 
 // Money received from someone not (yet) in Kivu Daily as a driver on a car
 // (MD, 27 Nov 2026 - table other_money_received). Recorded from the Deposits
@@ -62,7 +63,7 @@ export function useOtherMoney() {
   }, []);
   useEffect(() => {
     load();
-    const ch = supabase.channel(`other-money-${++seq}`).on('postgres_changes', { event: '*', schema: 'public', table: 'other_money_received' }, () => load()).subscribe();
+    const ch = supabase.channel(`other-money-${++seq}`).on('postgres_changes', { event: '*', schema: 'public', table: 'other_money_received' }, () => soon(load)).subscribe();
     return () => { supabase.removeChannel(ch); };
   }, [load]);
   return { items, loading, reload: load };

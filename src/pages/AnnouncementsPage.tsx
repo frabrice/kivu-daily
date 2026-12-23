@@ -8,6 +8,7 @@ import Avatar from '../components/Avatar';
 import CreateAnnouncementModal from '../components/CreateAnnouncementModal';
 import ViewToggle, { ViewMode } from '../components/ViewToggle';
 import DataTable from '../components/DataTable';
+import { soon } from '../lib/soon';
 
 export default function AnnouncementsPage() {
   const { profile } = useAuth();
@@ -30,7 +31,7 @@ export default function AnnouncementsPage() {
     load();
     const channel = supabase
       .channel(`announcements-feed-${Math.random().toString(36).slice(2)}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'announcements' }, () => load())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'announcements' }, () => soon(load))
       .subscribe();
     return () => { supabase.removeChannel(channel); };
   }, [load]);

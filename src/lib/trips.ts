@@ -91,7 +91,12 @@ export function useTrips(fromDay: string | null) {
         timer.current = setTimeout(load, 1500); // a sync writes many rows at once
       })
       .subscribe();
-    const poll = setInterval(load, 60_000); // keeps the "last synced" line fresh
+    // Keeps the "last synced" line fresh: only that line. Changed trips arrive by themselves above.
+    const poll = setInterval(async () => {
+      if (document.visibilityState !== 'visible') return;
+      const { data } = await supabase.from('platform_sync_state').select('*').eq('key', 'trips').maybeSingle();
+      if (data) setSync(data as SyncState);
+    }, 60_000);
     return () => { supabase.removeChannel(ch); clearInterval(poll); if (timer.current) clearTimeout(timer.current); };
   }, [load]);
 

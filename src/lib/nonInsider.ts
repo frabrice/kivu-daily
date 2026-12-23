@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { supabase, PlatformDriver, PlatformCar } from './supabase';
 import { fetchAll } from './fetchAll';
+import { soon } from './soon';
 
 // Non-insider drivers: live on the passenger app but their car isn't part
 // of Kivu Ride's managed fleet. Kept in their own tables (not reusing
@@ -28,8 +29,8 @@ export function useNonInsiderData() {
     load();
     const channel = supabase
       .channel(channelName.current)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'platform_drivers' }, () => load())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'platform_cars' }, () => load())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'platform_drivers' }, () => soon(load))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'platform_cars' }, () => soon(load))
       .subscribe();
     return () => { supabase.removeChannel(channel); };
   }, [load]);
@@ -71,7 +72,7 @@ export function useCarFollowupCount(enabled: boolean): number {
     load();
     if (!enabled) return;
     const channel = supabase.channel(channelName.current)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'platform_cars' }, () => load())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'platform_cars' }, () => soon(load))
       .subscribe();
     return () => { supabase.removeChannel(channel); };
   }, [load, enabled]);

@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import { supabase, ActivityLogEntry } from './supabase';
+import { soon } from './soon';
 
 export function useActivityFeed(limit = 20) {
   const [entries, setEntries] = useState<ActivityLogEntry[]>([]);
@@ -22,7 +23,7 @@ export function useActivityFeed(limit = 20) {
   useEffect(() => {
     const channel = supabase
       .channel(`activity-log-feed-${Math.random().toString(36).slice(2)}`)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'activity_log' }, () => load())
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'activity_log' }, () => soon(load))
       .subscribe();
     return () => { supabase.removeChannel(channel); };
   }, [load]);
@@ -81,7 +82,7 @@ export function useActivityLog(pageSize = 30) {
   useEffect(() => {
     const channel = supabase
       .channel(`activity-log-full-${Math.random().toString(36).slice(2)}`)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'activity_log' }, () => reload())
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'activity_log' }, () => soon(reload))
       .subscribe();
     return () => { supabase.removeChannel(channel); };
     // eslint-disable-next-line react-hooks/exhaustive-deps

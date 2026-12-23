@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from './supabase';
 import type { Tone } from '../ui/kit';
+import { soon } from './soon';
 
 // Company plan, phase 2 (migration 20261023100000): cash and runway, the
 // funding pipeline, sources & uses and scenarios. Full plan access only.
@@ -115,7 +116,7 @@ export function useMoney() {
   }, []);
   useEffect(() => {
     load();
-    const ch = supabase.channel(`company-money-${++seq}`).on('postgres_changes', { event: '*', schema: 'public', table: 'company_funding' }, () => load()).subscribe();
+    const ch = supabase.channel(`company-money-${++seq}`).on('postgres_changes', { event: '*', schema: 'public', table: 'company_funding' }, () => soon(load)).subscribe();
     return () => { supabase.removeChannel(ch); };
   }, [load]);
   return { settings, checks, funding, uses, scenarios, live, accounts, loading, reload: load };

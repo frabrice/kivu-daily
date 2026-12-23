@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { supabase, Profile, Task, Department } from './supabase';
 import { fetchAll } from './fetchAll';
 import { todayStr, dateStr } from './utils';
+import { soon } from './soon';
 
 export interface EmployeeWithStats extends Profile {
   todayTasks: Task[];
@@ -36,8 +37,8 @@ export function useCompanyData() {
   useEffect(() => {
     const channel = supabase
       .channel(`company-tasks-${Math.random().toString(36).slice(2)}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'tasks' }, () => load())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, () => load())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'tasks' }, () => soon(load))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, () => soon(load))
       .subscribe();
     return () => { supabase.removeChannel(channel); };
   }, [load]);

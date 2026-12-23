@@ -10,6 +10,7 @@ import CreateMeetingModal from '../components/CreateMeetingModal';
 import ViewToggle, { ViewMode } from '../components/ViewToggle';
 import DataTable from '../components/DataTable';
 import EntryActions from '../components/EntryActions';
+import { soon } from '../lib/soon';
 
 const VISIBILITY_META: Record<MeetingVisibility, { label: string; icon: typeof Lock }> = {
   private: { label: 'Only me', icon: Lock },
@@ -41,7 +42,7 @@ export default function MeetingsPage() {
     load();
     const channel = supabase
       .channel(`meetings-feed-${Math.random().toString(36).slice(2)}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'meetings' }, () => load())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'meetings' }, () => soon(load))
       .subscribe();
     return () => { supabase.removeChannel(channel); };
   }, [load]);

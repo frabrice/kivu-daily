@@ -5,6 +5,7 @@ import { computeMissing, loadMissingData, MissingData, MissingRow, MissingSubjec
 import { EntityLink } from '../../os/EntityLink';
 import { AddLegalDocModal } from '../../components/legal/LegalDocFields';
 import { Label, PageHeader, StatCard, StatGrid, UnderlineTabs } from '../../ui/kit';
+import { soon } from '../../lib/soon';
 
 // Admin -> Missing (MD, 23 Nov 2026): papers and details still missing on
 // every car, car owner and driver. Papers are optional when something is
@@ -29,10 +30,10 @@ export default function MissingPage() {
     load();
     // Anything added anywhere (a paper, a car's owner, a driver's car) updates the list.
     const ch = supabase.channel('admin-missing')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'contract_documents' }, () => load())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'vehicles' }, () => load())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'vehicle_owners' }, () => load())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'drivers' }, () => load())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'contract_documents' }, () => soon(load))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'vehicles' }, () => soon(load))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'vehicle_owners' }, () => soon(load))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'drivers' }, () => soon(load))
       .subscribe();
     return () => { supabase.removeChannel(ch); };
   }, [load]);

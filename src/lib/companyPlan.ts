@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { supabase } from './supabase';
 import { addDays, kigaliToday } from './it';
 import type { Tone } from '../ui/kit';
+import { soon } from './soon';
 
 // The company plan (migration 20261022100000): vision and North Star,
 // company objectives, the priorities board and budgets.
@@ -222,8 +223,8 @@ export function usePlan() {
   useEffect(() => {
     load();
     const ch = supabase.channel(`company-plan-${++seq}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'company_budgets' }, () => load())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'company_priorities' }, () => load())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'company_budgets' }, () => soon(load))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'company_priorities' }, () => soon(load))
       .subscribe();
     return () => { supabase.removeChannel(ch); };
   }, [load]);

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from './supabase';
 import { DEFAULT_HOURS, DriverState, Expected, LogEntry, ShiftHours, ShiftKey } from '../../supabase/functions/_shared/onShift';
+import { soon } from './soon';
 
 export * from '../../supabase/functions/_shared/onShift';
 
@@ -68,9 +69,9 @@ export function useOnShift() {
   useEffect(() => {
     load();
     const ch = supabase.channel(`on-shift-${++seq}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'platform_driver_status' }, () => load())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'driver_shift_roster' }, () => load())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'driver_offline_reasons' }, () => load())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'platform_driver_status' }, () => soon(load))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'driver_shift_roster' }, () => soon(load))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'driver_offline_reasons' }, () => soon(load))
       .subscribe();
     // "Offline for 12 min" keeps counting between syncs.
     const t = window.setInterval(() => setNow(Date.now()), 30000);

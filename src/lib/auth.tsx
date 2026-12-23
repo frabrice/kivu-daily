@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, ReactNode } from 'react';
 import { Session, User } from '@supabase/supabase-js';
 import { supabase, Profile } from './supabase';
 import { getViewAs, setViewAs, ViewAs } from './viewAsStore';
@@ -28,6 +28,12 @@ interface AuthContextValue {
   recoveryDone: () => void;
 }
 
+/** Which sign-in a token belongs to; it stays the same when the token is renewed. */
+function signInId(s: Session | null): string | null {
+  try { return s ? JSON.parse(atob(s.access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).session_id ?? null : null; } catch { return null; }
+}
+const RECHECK = 5 * 60_000;
+
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -51,13 +57,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return ok;
   };
 
-  const loadProfile = async (uid: string) => {
+  const readProfile = async (uid: string) => {
     const { data } = await supabase
       .from('profiles')
       .select('*, department:departments(*)')
       .eq('id', uid)
       .maybeSingle();
-    const me = data as Profile | null;
+    return data as Profile | null;
+  };
+  const loadProfile = async (uid: string, ready?: Profile | null) => {
+    const me = ready === undefined ? await readProfile(uid) : ready;
     setProfile(me);
     // Only the MD can be in someone's dashboard.
     const v = getViewAs();
@@ -74,11 +83,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setViewing(null);
   };
 
+  // Opening the app: the code check and the profile are asked together. The
+  // server gives no profile without the code, so nothing is shown too early.
+  const known = useRef<{ id: string | null; at: number }>({ id: null, at: 0 });
+  const entering = useRef<{ token: string; done: Promise<boolean> } | null>(null);
+  const enter = (sess: Session): Promise<boolean> => {
+    // The same sign-in is reported from two places when the app opens: ask once.
+    if (entering.current?.token === sess.access_token) return entering.current.done;
+    const done = (async () => {
+      const [ok, me] = await Promise.all([checkCode(), readProfile(sess.user.id)]);
+      if (ok) { await loadProfile(sess.user.id, me); known.current = { id: signInId(sess), at: Date.now() }; }
+      return ok;
+    })().finally(() => { if (entering.current?.done === done) entering.current = null; });
+    entering.current = { token: sess.access_token, done };
+    return done;
+  };
+
   useEffect(() => {
     supabase.auth.getSession().then(async ({ data }) => {
       setSession(data.session);
       if (data.session?.user) {
-        if (await checkCode()) await loadProfile(data.session.user.id);
+        await enter(data.session);
       }
       setLoading(false);
     });
@@ -87,12 +112,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (event === 'PASSWORD_RECOVERY') setRecovery(true);
       // A refreshed token keeps the same sign-in, so nothing to check again.
       if (event === 'TOKEN_REFRESHED' || event === 'INITIAL_SESSION') { setSession(sess); return; }
+      // Coming back to the tab reports the same sign-in again: keep the page as
+      // it is, and only make sure (at most every 5 minutes) that it is still valid.
+      if (event === 'SIGNED_IN' && sess && known.current.id && signInId(sess) === known.current.id) {
+        if (Date.now() - known.current.at > RECHECK) {
+          known.current.at = Date.now();
+          setTimeout(() => void supabase.rpc('login_ok').then(({ data: ok, error }) => { if (!error && ok === false) { known.current.id = null; setCodeOk(false); } }), 0);
+        }
+        return;
+      }
       (async () => {
         setSession(sess);
         if (sess?.user) {
-          if (await checkCode()) await loadProfile(sess.user.id);
-          else setProfile(null);
+          if (!(await enter(sess))) setProfile(null);
         } else {
+          known.current = { id: null, at: 0 };
           setProfile(null);
           setCodeOk(null);
         }

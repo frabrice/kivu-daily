@@ -9,6 +9,7 @@ import DataTable from '../components/DataTable';
 import EntryActions from '../components/EntryActions';
 import { LegalDocsBoard } from './os/LegalDocsPage';
 import { Pager, usePaged } from '../ui/Pager';
+import { soon } from '../lib/soon';
 
 interface ScopeOption { id: string; label: string }
 
@@ -90,8 +91,8 @@ function CompanyFiles() {
     load();
     const channel = supabase
       .channel(`documents-feed-${Math.random().toString(36).slice(2)}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'documents' }, () => load())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'document_categories' }, () => load())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'documents' }, () => soon(load))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'document_categories' }, () => soon(load))
       .subscribe();
     return () => { supabase.removeChannel(channel); };
   }, [load]);

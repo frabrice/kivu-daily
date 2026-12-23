@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from './supabase';
 import type { Tone } from '../ui/kit';
+import { soon } from './soon';
 
 // Company plan, phase 3 (migration 20261024100000): expansion stages with
 // gates and needs, and the marketing plan grouped by what we need.
@@ -93,8 +94,8 @@ export function useGrowth() {
   useEffect(() => {
     load();
     const ch = supabase.channel(`company-growth-${++seq}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'company_expansion_stages' }, () => load())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'company_marketing_activities' }, () => load())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'company_expansion_stages' }, () => soon(load))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'company_marketing_activities' }, () => soon(load))
       .subscribe();
     return () => { supabase.removeChannel(ch); };
   }, [load]);

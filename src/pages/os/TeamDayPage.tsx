@@ -7,6 +7,7 @@ import { EntityLink } from '../../os/EntityLink';
 import { Label, PageHeader, StatCard, StatGrid } from '../../ui/kit';
 import MrKivuDrafts from '../../components/MrKivuDrafts';
 import { kFormat, kigaliToday } from '../../lib/kigali';
+import { soon } from '../../lib/soon';
 
 // People > Today (MD, 31 Oct 2026): everyone's tasks for a day - what
 // they're on, how far, what's late. The MD sees everyone; a head of
@@ -64,7 +65,7 @@ export default function TeamDayPage() {
   }, [day]);
   useEffect(() => {
     setData(null); load();
-    const ch = supabase.channel(`team-day-${Math.random().toString(36).slice(2)}`).on('postgres_changes', { event: '*', schema: 'public', table: 'tasks' }, () => load()).subscribe();
+    const ch = supabase.channel(`team-day-${Math.random().toString(36).slice(2)}`).on('postgres_changes', { event: '*', schema: 'public', table: 'tasks' }, () => soon(load)).subscribe();
     const t = setInterval(() => tick((n) => n + 1), 60_000);
     return () => { supabase.removeChannel(ch); clearInterval(t); };
   }, [load]);

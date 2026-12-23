@@ -102,7 +102,7 @@ export default function EntryPage() {
 
       {/* Top: who we are, the time in Kigali, light/dark */}
       <header className="relative z-10 flex items-center gap-3 px-5 sm:px-8 h-16">
-        <span className="w-9 h-9 rounded-lg bg-white border border-line flex items-center justify-center overflow-hidden shrink-0"><img src="/kivu-ride-logo.png" alt="" className="w-7 h-7 object-contain" /></span>
+        <span className="w-9 h-9 rounded-lg bg-white border border-line flex items-center justify-center overflow-hidden shrink-0"><img src="/logo-192.png" alt="" className="w-7 h-7 object-contain" /></span>
         <div className="leading-tight">
           <p className="text-ui font-semibold">Kivu Daily</p>
           <p className="text-caption opacity-60">Kivu Ride Ltd</p>
@@ -212,7 +212,7 @@ export default function EntryPage() {
               {/* The door itself */}
               <button type="button" onClick={() => openDoor()} className={`door-panel ${open ? 'is-open' : ''}`} aria-label="Open the door to sign in" aria-expanded={open} tabIndex={open ? -1 : 0}>
                 <span className="absolute left-1/2 -translate-x-1/2 top-9 w-24 h-24 rounded-full border border-white/10 bg-white/[0.06] flex items-center justify-center shadow-[inset_0_0_30px_rgba(255,255,255,0.06)]">
-                  <span className="w-14 h-14 rounded-2xl bg-white flex items-center justify-center overflow-hidden"><img src="/kivu-ride-logo.png" alt="" className="w-11 h-11 object-contain" /></span>
+                  <span className="w-14 h-14 rounded-2xl bg-white flex items-center justify-center overflow-hidden"><img src="/logo-192.png" alt="" className="w-11 h-11 object-contain" /></span>
                 </span>
                 <span className="absolute inset-x-8 top-[44%] h-px bg-white/10" />
                 <span className="absolute inset-x-8 bottom-24 h-px bg-white/10" />

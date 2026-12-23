@@ -8,6 +8,7 @@ import { Box, Label } from '../../ui/kit';
 import Modal from '../../components/Modal';
 import { ScheduleModal, ScheduledMeetings } from './ScheduleWithAnyone';
 import { kigaliDay as kDayFast, kFormat } from '../../lib/kigali';
+import { soon } from '../../lib/soon';
 
 // Booking meetings with the MD (migration 20261028100000): staff see what
 // they can book and pick a free time; the MD answers requests, sees who has
@@ -48,7 +49,7 @@ export function useBookings() {
   }, []);
   useEffect(() => {
     load();
-    const ch = supabase.channel('bookings-tab').on('postgres_changes', { event: '*', schema: 'public', table: 'bookings' }, () => load()).subscribe();
+    const ch = supabase.channel('bookings-tab').on('postgres_changes', { event: '*', schema: 'public', table: 'bookings' }, () => soon(load)).subscribe();
     return () => { supabase.removeChannel(ch); };
   }, [load]);
   return { types, bookings, avail, blocked, doneOcc, reload: load };

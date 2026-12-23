@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from './supabase';
 import { kigaliHour } from './kigali';
+import { soon } from './soon';
 
 // Call Center shifts: three a day, teams of two, two shared computers.
 // An agent starts a shift on sign-in and must end it (with a shift
@@ -113,7 +114,7 @@ export function useMyOpenShift(profileId: string | undefined, enabled: boolean) 
   useEffect(() => {
     if (!enabled || !profileId) return;
     const ch = supabase.channel(channelName.current)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'call_center_shifts', filter: `agent_id=eq.${profileId}` }, () => load())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'call_center_shifts', filter: `agent_id=eq.${profileId}` }, () => soon(load))
       .subscribe();
     return () => { supabase.removeChannel(ch); };
   }, [load, enabled, profileId]);

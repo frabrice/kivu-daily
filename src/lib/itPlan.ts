@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { supabase } from './supabase';
 import { ItIssue, ItMilestone, kigaliToday, pointsOf } from './it';
 import type { Tone } from '../ui/kit';
+import { soon } from './soon';
 
 // IT & Product phase 2 (migration 20261018100000): objectives with key
 // results, initiatives (big projects) with budgets, and the roadmap.
@@ -106,7 +107,7 @@ export function usePlanData() {
   useEffect(() => {
     load();
     const ch = supabase.channel(`it-plan-${++seq}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'it_initiatives' }, () => load())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'it_initiatives' }, () => soon(load))
       .subscribe();
     return () => { supabase.removeChannel(ch); };
   }, [load]);
