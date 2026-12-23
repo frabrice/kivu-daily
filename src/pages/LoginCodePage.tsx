@@ -1,21 +1,25 @@
 import { ClipboardEvent, KeyboardEvent, useEffect, useRef, useState } from 'react';
-import { Laptop, Loader2, MailCheck, RotateCw, Users } from 'lucide-react';
+import { Laptop, Loader2, MailCheck, MessageSquareText, RotateCw, Users } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../lib/auth';
 import AuthCard from '../components/AuthCard';
 import { Device, getDevice, setDevice } from '../lib/idle';
 
-// Step two of every sign-in: the 6-digit code emailed to the person.
+// Step two of every sign-in: the 6-digit code, by SMS to the person's
+// confirmed phone, or by email (no phone yet, the SMS failed, or they asked).
 const SENT_KEY = 'kivu-code-sent';
 const mask = (e: string) => e.replace(/^(.{2})[^@]*(@.*)$/, (_, a, b) => `${a}•••${b}`);
 
-async function call(action: 'send' | 'verify', code?: string, device?: Device): Promise<{ ok?: boolean; error?: string }> {
-  const { data, error } = await supabase.functions.invoke('login-code', { body: { action, code, device } });
+interface Reply { ok?: boolean; error?: string; channel?: 'sms' | 'email'; to?: string; smsFailed?: boolean }
+type Sent = Pick<Reply, 'channel' | 'to'>;
+
+async function call(action: 'send' | 'verify', more: { code?: string; device?: Device; via?: 'email' } = {}): Promise<Reply> {
+  const { data, error } = await supabase.functions.invoke('login-code', { body: { action, ...more } });
   if (error) {
     try { const body = await (error as { context?: Response }).context?.json(); if (body?.error) return { error: body.error }; } catch { /* not json */ }
     return { error: 'Kivu Daily could not be reached. Check your internet and try again.' };
   }
-  return data as { ok?: boolean; error?: string };
+  return data as Reply;
 }
 
 export default function LoginCodePage() {
@@ -26,18 +30,20 @@ export default function LoginCodePage() {
   const [error, setError] = useState('');
   const [note, setNote] = useState('');
   const [wait, setWait] = useState(0);
-  // Own device: signed in for 30 days. Shared computer: out after 1 hour unused.
+  const [sent, setSent] = useState<Sent | null>(null);
+  // Own device: signed in while they keep using it (30 days from the last visit). Shared computer: out after 1 hour unused.
   const [device, pickDevice] = useState<Device>(() => getDevice() ?? 'own');
   const boxes = useRef<(HTMLInputElement | null)[]>([]);
   const sid = session?.access_token.slice(-24) ?? '';
 
-  const send = async (auto = false) => {
+  const send = async (auto = false, via?: 'email') => {
     setSending(true); setError(''); setNote('');
-    const r = await call('send');
+    const r = await call('send', { via });
     setSending(false);
     if (r.error) { setError(r.error); return; }
-    try { sessionStorage.setItem(SENT_KEY, JSON.stringify({ sid, at: Date.now() })); } catch { /* private mode */ }
-    setNote(auto ? '' : 'A new code is on its way. Only the newest code works.');
+    try { sessionStorage.setItem(SENT_KEY, JSON.stringify({ sid, at: Date.now(), channel: r.channel, to: r.to })); } catch { /* private mode */ }
+    setSent({ channel: r.channel, to: r.to });
+    setNote(r.smsFailed ? 'The SMS could not be sent, so we emailed the code instead.' : auto ? '' : 'A new code is on its way. Only the newest code works.');
     setWait(60);
     setDigits(['', '', '', '', '', '']);
     boxes.current[0]?.focus();
@@ -45,17 +51,17 @@ export default function LoginCodePage() {
 
   // Send a code once when this sign-in arrives here (not again on reload, while the last one still works).
   useEffect(() => {
-    let last: { sid: string; at: number } | null = null;
+    let last: ({ sid: string; at: number } & Sent) | null = null;
     try { last = JSON.parse(sessionStorage.getItem(SENT_KEY) ?? 'null'); } catch { /* ignore */ }
     if (!last || last.sid !== sid || Date.now() - last.at > 9 * 60_000) send(true);
-    else setWait(Math.max(0, 60 - Math.round((Date.now() - last.at) / 1000)));
+    else { setSent(last); setWait(Math.max(0, 60 - Math.round((Date.now() - last.at) / 1000))); }
     boxes.current[0]?.focus();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (wait <= 0) return; const t = setTimeout(() => setWait((w) => w - 1), 1000); return () => clearTimeout(t); }, [wait]);
 
   const verify = async (code: string) => {
     setBusy(true); setError('');
-    const r = await call('verify', code, device);
+    const r = await call('verify', { code, device });
     if (r.ok) { setDevice(device); try { sessionStorage.removeItem(SENT_KEY); } catch { /* ignore */ } await codeEntered(); return; }
     setBusy(false);
     setError(r.error ?? 'That code did not work.');
@@ -80,9 +86,10 @@ export default function LoginCodePage() {
   };
   const onPaste = (e: ClipboardEvent<HTMLInputElement>) => { e.preventDefault(); put(0, e.clipboardData.getData('text').slice(0, 6)); };
 
+  const bySms = sent?.channel === 'sms';
   return (
-    <AuthCard icon={MailCheck} title="Check your email"
-      subtitle={<>We sent a 6-digit code to <b className="text-fg">{mask(user?.email ?? 'your email')}</b>. Type it to enter Kivu Daily.</>}
+    <AuthCard icon={bySms ? MessageSquareText : MailCheck} title={!sent ? 'Your code is on its way' : bySms ? 'Check your phone' : 'Check your email'}
+      subtitle={!sent ? 'Type the 6-digit code to enter Kivu Daily.' : <>We sent a 6-digit code {bySms ? 'by SMS to your phone ending' : 'to'} <b className="text-fg">{bySms ? sent.to?.replace(/\D/g, '') : mask(user?.email ?? 'your email')}</b>. Type it to enter Kivu Daily.</>}
       footer={<button onClick={signOut} className="link">Not you? Use another account</button>}>
       <div className="flex justify-between gap-2" role="group" aria-label="6-digit code">
         {digits.map((d, i) => (
@@ -95,7 +102,7 @@ export default function LoginCodePage() {
       {error && <p role="alert" className="mt-3 text-small text-danger">{error}</p>}
       <fieldset className="mt-4 grid grid-cols-2 gap-2" disabled={busy}>
         <legend className="sr-only">This computer or phone</legend>
-        {([['own', Laptop, 'My own device', 'Stay signed in for 30 days'], ['shared', Users, 'Shared computer', 'Sign out after 1 hour unused']] as const).map(([k, Icon, title, sub]) => (
+        {([['own', Laptop, 'My own device', 'Stay signed in while you use it'], ['shared', Users, 'Shared computer', 'Sign out after 1 hour unused']] as const).map(([k, Icon, title, sub]) => (
           <label key={k} className={`cursor-pointer rounded-[12px] border px-3 py-2.5 transition-colors ${device === k ? 'border-accent bg-accent-muted' : 'border-line hover:bg-hover'}`}>
             <input type="radio" name="device" className="sr-only" checked={device === k} onChange={() => pickDevice(k)} />
             <span className="flex items-center gap-1.5 text-small font-semibold"><Icon size={14} className="text-accent-fg" /> {title}</span>
@@ -113,6 +120,7 @@ export default function LoginCodePage() {
           {sending ? <Loader2 size={13} className="animate-spin" /> : <RotateCw size={13} />} {wait > 0 ? `Send again in ${wait}s` : 'Send a new code'}
         </button>
       </div>
+      {bySms && <button className="link text-small mt-2 disabled:opacity-50 disabled:no-underline" disabled={wait > 30 || sending} onClick={() => send(false, 'email')}>No SMS? Email me the code instead</button>}
     </AuthCard>
   );
 }

@@ -92,6 +92,7 @@ export default function Shell({ access, children }: { access: Access; children: 
   const closeFly = () => { window.clearTimeout(flyTimer.current); flyTimer.current = window.setTimeout(() => setFlyout(null), 220); };
   const flyModule = flyout ? mods.find((m) => m.id === flyout) ?? null : null;
   const showSidebar = pinned && current && current.id !== 'home' && visiblePages(current, access).length > 1;
+  const full = !!pageOfPath(loc.pathname, access)?.full && !needsShift;
   const railW = railOpen ? '13rem' : '3rem';
   const offset = `calc(${railW} + ${showSidebar ? '14rem' : '0rem'})`;
 
@@ -142,10 +143,10 @@ export default function Shell({ access, children }: { access: Access; children: 
           </aside>
         )}
 
-        <main style={{ ['--os-offset' as string]: offset }} className="flex-1 min-w-0 md:ml-[var(--os-offset)] transition-[margin] duration-200 pb-16 md:pb-0">
+        <main style={{ ['--os-offset' as string]: offset }} className={`flex-1 min-w-0 md:ml-[var(--os-offset)] transition-[margin] duration-200 ${full ? 'flex flex-col h-[calc(100dvh-3rem-3.5rem)] md:h-[calc(100dvh-3rem)] overflow-clip' : 'pb-16 md:pb-0'}`}>
           <WorkspaceTabs access={access} />
-          <div className="flex">
-            <div className="flex-1 min-w-0 px-4 md:px-6 py-4 md:py-5 max-w-[1500px] mx-auto w-full">
+          <div className={full ? 'flex flex-1 min-h-0' : 'flex'}>
+            <div className={full ? 'flex-1 min-w-0 flex flex-col' : 'flex-1 min-w-0 px-4 md:px-6 py-4 md:py-5 max-w-[1500px] mx-auto w-full'}>
               {ending && shift && (
                 <EndShiftDrawer shift={shift} onClose={() => setEnding(null)}
                   onEnded={() => { const thenSignOut = ending === 'signout'; setEnding(null); if (thenSignOut) plainSignOut(); else reloadShift(); }} />

@@ -56,6 +56,8 @@ async function viewAsFetch(input: RequestInfo | URL, init?: RequestInit): Promis
 // then the same call is sent again; if it is closed, the error goes back.
 let freshCodeAsker: (() => Promise<boolean>) | null = null;
 export const setFreshCodeAsker = (f: (() => Promise<boolean>) | null) => { freshCodeAsker = f; };
+/** Opens the "Confirm it's you" window; true once a code was typed. For server functions, which appFetch does not retry. */
+export const askFreshCode = async () => (freshCodeAsker ? freshCodeAsker() : false);
 async function appFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   const res = await viewAsFetch(input, init);
   if (res.status !== 400 || !freshCodeAsker) return res;

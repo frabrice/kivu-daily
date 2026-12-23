@@ -3,7 +3,7 @@ import { supabase } from './supabase';
 
 // On a shared computer, signed out after 1 hour without using Kivu Daily.
 // On the person's own device there is no idle sign-out: the sign-in lasts 30
-// days from the email code (server rule, login_sessions.expires_at), and
+// days from the last visit (server rule, login_touch), and
 // sensitive actions ask for a fresh code (17 Dec 2026; before: 3 hours idle
 // for everyone).
 // Activity in any open tab counts; the last moment is shared through

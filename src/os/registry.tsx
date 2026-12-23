@@ -26,6 +26,7 @@ export interface PageDef {
   group?: string;          // sidebar section heading
   keywords?: string;       // extra words for the command palette
   description?: string;    // shown in How to Use and the palette
+  full?: boolean;          // fills the window edge to edge and scrolls inside (Mail)
   hidden?: boolean;        // has an address but no menu entry (old pages folded into others)
 }
 
@@ -87,6 +88,12 @@ export const MODULES: ModuleDef[] = [
       { id: 'my-cases', path: '/me/cases', label: 'Cases for me', icon: Headphones, component: A.MyCases, badge: 'myCases', keywords: 'from call center tickets', description: 'Callers the Call Center handed to you.' },
       { id: 'my-analytics', path: '/me/analytics', label: 'My analytics', icon: TrendingUp, component: A.StaffAnalytics, can: staff },
       { id: 'md-comments', path: '/me/comments', label: 'Comments', icon: MessageSquare, component: L(() => import('../pages/MDCommentsPage')), can: md, badge: 'unreadComments' },
+    ],
+  },
+  {
+    id: 'mail', label: 'Mail', icon: Mail, base: '/mail', shortcut: 'g l',
+    pages: [
+      { id: 'mail', path: '/mail', label: 'Mail', icon: Mail, component: L(() => import('../pages/mail/MailPage')), full: true, keywords: 'email inbox outlook purelymail send write signature drafts', description: 'Your company email: read, write and send without leaving Kivu Daily.' },
     ],
   },
   {

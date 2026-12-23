@@ -205,7 +205,7 @@ export default function EntryPage() {
                   </button>
                 </form>
                 )}
-                <p className="mt-auto pt-3 text-center text-caption text-fg-subtle flex items-center justify-center gap-1"><Lock size={11} /> A code is emailed to you at every sign-in</p>
+                <p className="mt-auto pt-3 text-center text-caption text-fg-subtle flex items-center justify-center gap-1"><Lock size={11} /> A code is sent to you at every sign-in</p>
                 <button onClick={() => setOpen(false)} className="absolute top-4 right-4 p-1.5 rounded-md text-fg-subtle hover:text-fg hover:bg-hover" aria-label="Close the door" tabIndex={open ? 0 : -1}><X size={15} /></button>
               </div>
 

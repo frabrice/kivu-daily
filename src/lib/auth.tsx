@@ -20,7 +20,7 @@ interface AuthContextValue {
   // Ends every sign-in of this person, on every device.
   signOutEverywhere: () => Promise<void>;
   refreshProfile: () => Promise<void>;
-  // Has this sign-in entered its 6-digit email code? null while checking.
+  // Has this sign-in entered its 6-digit code? null while checking.
   codeOk: boolean | null;
   codeEntered: () => Promise<void>;
   // Opened from a "choose a new password" email link.
@@ -41,11 +41,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [recovery, setRecovery] = useState(() => /type=recovery/.test(window.location.hash));
 
   // A password alone does not open Kivu Daily: the sign-in must also have
-  // entered the 6-digit code emailed to the person (server rule: login_ok).
+  // entered the 6-digit code sent to the person (server rule: login_ok).
   const checkCode = async () => {
     const { data, error } = await supabase.rpc('login_ok');
     const ok = !error && data === true;
     setCodeOk(ok);
+    // On an own device each visit starts the 30 days again (server rule: login_touch).
+    if (ok) void supabase.rpc('login_touch').then(() => undefined);
     return ok;
   };
 

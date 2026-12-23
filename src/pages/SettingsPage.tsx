@@ -3,6 +3,7 @@ import { useAuth } from '../lib/auth';
 import { useTheme } from '../lib/theme';
 import { LINKEDIN_HINT, linkedinUrl } from '../lib/linkedin';
 import { supabase } from '../lib/supabase';
+import LoginPhoneCard from '../components/LoginPhoneCard';
 import { Moon, Sun, User, Lock, Bell, Mail, Clock, MessageSquare } from 'lucide-react';
 
 interface EmailPreferences {
@@ -144,6 +145,8 @@ export default function SettingsPage() {
           {saved && <span className="text-sm text-green-600">Saved!</span>}
         </div>
       </div>
+
+      <LoginPhoneCard />
 
       {/* Password */}
       <div className="card p-6">

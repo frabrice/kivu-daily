@@ -9,7 +9,8 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.app.json",
-    "test:mr-kivu": "node --test supabase/functions/mr-kivu/files.test.ts supabase/functions/mr-kivu/explore.test.ts supabase/functions/mr-kivu/brand.test.ts supabase/functions/mr-kivu/commissions.test.ts supabase/functions/mr-kivu-whatsapp/wa.test.ts"
+    "test:mr-kivu": "node --test supabase/functions/mr-kivu/files.test.ts supabase/functions/mr-kivu/explore.test.ts supabase/functions/mr-kivu/brand.test.ts supabase/functions/mr-kivu/commissions.test.ts supabase/functions/mr-kivu-whatsapp/wa.test.ts",
+    "test:mail": "node --test supabase/functions/mail/lib.test.ts"
   },
   "dependencies": {
     "@floating-ui/react": "0.26.25",

@@ -1,0 +1,20 @@
+/* Mail: the navy column and the lake, both drawn from the Kivu Ride mark. */
+.ml-side { background: linear-gradient(180deg, #17263a 0%, #132033 55%, #0f1926 100%); }
+.dark .ml-side { background: linear-gradient(180deg, #14233a 0%, #0f1b2d 100%); }
+.ml-item { color: #b9c6d4; }
+.ml-item:hover { background: rgb(255 255 255 / 0.07); color: #fff; }
+.ml-item[aria-current='page'] { background: rgb(255 255 255 / 0.12); color: #fff; font-weight: 600; }
+.ml-side :focus-visible { outline-color: #9dcb99; }
+.ml-lake path { animation: ml-drift 14s ease-in-out infinite alternate; }
+.ml-lake path:nth-child(2) { animation-duration: 18s; animation-direction: alternate-reverse; }
+.ml-lake path:nth-child(3) { animation-duration: 23s; }
+@keyframes ml-drift { from { transform: translateX(-60px); } to { transform: translateX(60px); } }
+.ml-in { animation: ml-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes ml-in { from { opacity: 0; transform: translateY(10px); } }
+.ml-write { min-height: 100%; outline: none; }
+.ml-write:empty::before { content: attr(data-placeholder); color: rgb(var(--c-fg-subtle)); pointer-events: none; }
+.ml-write ul { list-style: disc; padding-left: 1.4em; }
+.ml-write ol { list-style: decimal; padding-left: 1.4em; }
+.ml-write a { color: rgb(var(--c-link)); text-decoration: underline; }
+.ml-write blockquote { border-left: 2px solid rgb(var(--c-line-strong)); padding-left: 12px; color: rgb(var(--c-fg-muted)); }
+@media (prefers-reduced-motion: reduce) { .ml-lake path { animation: none; } }
