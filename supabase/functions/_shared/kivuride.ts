@@ -83,18 +83,20 @@ export async function places(db: SupabaseClient, q: string): Promise<Place[]> {
 
 export async function reverse(lat: number, lng: number): Promise<string> {
   try {
-    const r = await fetch(`https://photon.komoot.io/reverse?lat=${lat}&lon=${lng}&limit=1&lang=en`, { headers: { "User-Agent": UA } });
+    const r = await fetch(`https://photon.komoot.io/reverse?lat=${lat}&lon=${lng}&limit=1&lang=en`, { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(6000) });
+    if (!r.ok) throw new Error(`photon ${r.status}`);
     const p = (await r.json())?.features?.[0]?.properties;
     const parts = [p?.name ?? [p?.housenumber, p?.street].filter(Boolean).join(" "), p?.name ? p?.street : null, p?.locality ?? p?.district, p?.city].filter((x, i, arr) => x && arr.indexOf(x) === i);
     if (parts.length) return parts.join(", ");
-  } catch { /* try the next one */ }
+  } catch (e) { console.warn("reverse", String(e)); /* try the next one */ }
   try {
-    const r = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=jsonv2&zoom=18&accept-language=en`, { headers: { "User-Agent": UA } });
+    const r = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=jsonv2&zoom=18&accept-language=en`, { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(6000) });
+    if (!r.ok) throw new Error(`nominatim ${r.status}`);
     const d = await r.json();
     const a = d?.address ?? {};
     const parts = [d?.name || null, a.road, a.neighbourhood ?? a.suburb, a.city ?? a.town ?? a.county].filter((x, i, arr) => x && arr.indexOf(x) === i);
     if (parts.length) return parts.join(", ");
-  } catch { /* fall through */ }
+  } catch (e) { console.warn("reverse", String(e)); /* fall through */ }
   return `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
 }
 

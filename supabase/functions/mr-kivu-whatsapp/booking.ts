@@ -150,7 +150,9 @@ export async function stepBooking(who: Who, flow: Flow, ev: Event, d: Deps): Pro
   const asLoc = async (e: Extract<Event, { kind: "location" }>): Promise<Loc | null> => {
     if (!inRwanda(e.lat, e.lng)) return null;
     const label = [e.name, e.address].filter(Boolean).join(", ");
-    return { address: label || await d.reverse(e.lat, e.lng).catch(() => `${e.lat.toFixed(5)}, ${e.lng.toFixed(5)}`), lat: e.lat, lng: e.lng };
+    const found = label || await d.reverse(e.lat, e.lng).catch(() => "");
+    // No name for the spot: say it's the shared pin (the driver gets the exact point anyway).
+    return { address: !found || /^-?[\d.]+,\s*-?[\d.]+$/.test(found) ? `Shared pin (${e.lat.toFixed(5)}, ${e.lng.toFixed(5)})` : found, lat: e.lat, lng: e.lng };
   };
   const outside: Result = { flow: f, out: [{ type: "text", body: "That pin is outside Rwanda 🌍 We only drive in Rwanda for now. Send another one?" }], handled: true };
 
@@ -204,7 +206,7 @@ export async function stepBooking(who: Who, flow: Flow, ev: Event, d: Deps): Pro
         const type = flow.types?.find((o) => o.slug === flow.type);
         if (!type || !flow.pickup || !flow.dest || !flow.callPhone) return { flow: null, out: [{ type: "text", body: "Something got mixed up on my side 😅 Say \"ride\" and we'll start again." }], handled: true };
         const r = await d.book({ name: who.name, phone: who.phone, callPhone: flow.callPhone, pickup: flow.pickup, dest: flow.dest, type }).catch((e): { ok: boolean; error?: string; dispatchId?: string } => ({ ok: false, error: String(e?.message ?? e) }));
-        if (!r.ok) return { flow: null, out: [{ type: "text", body: `I couldn't book it 😔 ${r.error ? `The app said: ${cut(r.error, 160)}. ` : ""}Please call the Call Center on ${CALL_CENTER} and they'll sort you out.` }], handled: true };
+        if (!r.ok) return { flow: null, out: [{ type: "text", body: `I couldn't book it 😔 ${r.error ? `${cut(r.error, 160).replace(/[.\s]+$/, "")}. ` : ""}Please call the Call Center on ${CALL_CENTER} and they'll sort you out.` }], handled: true };
         return {
           flow: null,
           out: [{ type: "buttons", body: "I got you 🙌 Looking for a driver near you right now. The moment someone accepts, I'll send you their name, phone and plate.", buttons: [{ id: `cancel:${r.dispatchId}`, title: "Cancel the ride" }] }],

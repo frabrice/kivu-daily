@@ -195,10 +195,10 @@ function deps(who: Who): Deps {
 // Kivu), sent to the app exactly like the Dispatch page does.
 async function bookRide(who: Who, b: BookInput): Promise<{ ok: boolean; error?: string; dispatchId?: string }> {
   const sandbox = sandboxFor(who.phone);
-  if (sandbox && !sandboxReady) return { ok: false, error: "test bookings are off (no sandbox key)" };
-  if (!sandbox && !liveKey) return { ok: false, error: "bookings are off right now" };
+  if (sandbox && !sandboxReady) return { ok: false, error: "Test bookings are off (no sandbox key)" };
+  if (!sandbox && !liveKey) return { ok: false, error: "Bookings are off right now" };
   const { count } = await admin.from("dispatches").select("id", { count: "exact", head: true }).eq("wa_phone", who.phone).not("status", "in", "(completed,cancelled,failed)").gte("created_at", new Date(Date.now() - 6 * 3600_000).toISOString());
-  if ((count ?? 0) >= 2) return { ok: false, error: "you already have 2 rides on the way" };
+  if ((count ?? 0) >= 2) return { ok: false, error: "You already have 2 rides on the way" };
   const id = crypto.randomUUID();
   const ref = `KD-${id.slice(0, 8).toUpperCase()}`;
   const row = {
@@ -227,7 +227,9 @@ async function bookRide(who: Who, b: BookInput): Promise<{ ok: boolean; error?: 
     return { ok: true, dispatchId: id };
   }
   await admin.from("dispatches").update({ status: "failed", error: said(r), wa_told: "failed", updated_at: new Date().toISOString() }).eq("id", id);
-  return { ok: false, error: said(r) };
+  // A rider never sees our own trouble (a refused key, no permission); staff see it in Dispatch.
+  if (r.status === 401 || r.status === 403) { console.error("mr-kivu-whatsapp book", r.status, sandbox ? "test key" : "live key", said(r)); return { ok: false, error: "Our booking system is having a moment" }; }
+  return { ok: false, error: `The app said: ${said(r)}` };
 }
 
 async function cancelRide(phone: string, id?: string): Promise<string> {

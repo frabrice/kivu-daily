@@ -185,3 +185,14 @@ test("linked staff: ride messages go to booking, everything else to the team ass
   assert.ok(staffWantsRide({ location: { lat: -1.9, lng: 30 } }, null));
   assert.ok(!staffWantsRide({ mediaId: "1", text: "take me to" }, "dest_text"));
 });
+
+test("a pin with no place name, and a failed booking, read well", async () => {
+  const bad: Deps = { ...d, reverse: async () => "-1.94407, 30.09017", book: async () => ({ ok: false, error: "The app said: No cars there." }) };
+  const base: Flow = { step: "pickup", at: "2026-12-21T20:00:00Z", dest: HEIGHTS };
+  let r = await stepBooking(who, base, { kind: "location", lat: -1.94407, lng: 30.09017 }, bad);
+  assert.equal(r.flow?.pickup?.address, "Shared pin (-1.94407, 30.09017)");
+  r = await stepBooking(who, { ...r.flow!, step: "confirm", type: "eco", callPhone: who.phone }, { kind: "reply", id: "book:yes" }, bad);
+  const body = (r.out[0] as { body: string }).body;
+  assert.match(body, /No cars there\. Please call/);
+  assert.doesNotMatch(body, /\.\./);
+});
