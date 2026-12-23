@@ -1,6 +1,15 @@
 # Mr. Kivu on WhatsApp: setup
 
-Mr. Kivu answers Kivu Ride staff on WhatsApp, with the same access each person has in Kivu Daily. Anyone else (riders, drivers, unknown numbers) gets one friendly, cheeky hello a day: no clearance for staff things, the Call Center will reply right here, or call 6023 / use the app. After that the chat is left to the Call Center agents, who share the number. Setting `WHATSAPP_REPLY_UNKNOWN` to `0` turns the hello off.
+Mr. Kivu answers everyone on WhatsApp, and who you are comes from your number:
+
+- **Staff** who linked their number: the same access they have in Kivu Daily (Administration sees everything), and they can book rides from the same chat.
+- **Our drivers** (their phone on their driver record): their own balance, this week's payments, unpaid fines and their trips.
+- **Car owners** (their phone on the owner record): their own cars and payouts.
+- **Everyone else is a customer**: book a ride by chat, their trips (parents also see their Kivu Kids rides), the ride now, Home, and what Kivu Ride, Kivu Kids and Kivu Prestige are. Anything else goes to the Call Center (6023).
+
+Nobody but linked staff ever reaches staff tools, and each person only ever sees their own data.
+
+**Until rider booking is switched on** (`WHATSAPP_RIDERS`, below), only linked staff and the test numbers get this. Everyone else gets one friendly, cheeky hello a day, then the chat is left to the Call Center agents, who share the number. Setting `WHATSAPP_REPLY_UNKNOWN` to `0` turns the hello off.
 
 ## How it works
 
@@ -32,6 +41,18 @@ Mr. Kivu answers Kivu Ride staff on WhatsApp, with the same access each person h
    - Then subscribe to the **messages** field.
 7. **Go live.** Switch the app from Development to Live mode, and add a display name and profile photo (the Kivu Ride logo) for the number.
 
+## Riders booking by chat
+
+1. "Mr. Kivu, I gotta get home" -> he answers like a friend and the booking runs on buttons: where to (saved Home, a place name, or a pin), the pickup (one tap to share the location), the car type with the fare estimate, which number the driver calls, then "Book it".
+2. The booking is a normal Dispatch row ("WhatsApp", booked by "Mr. Kivu (WhatsApp)"), so the Call Center sees it on the Dispatch page and can cancel it.
+3. Every minute (job `mr-kivu-whatsapp-tick`) he checks WhatsApp bookings and tells the rider: driver found (name, phone, car, plate, trip code), driver outside, trip done with the fare and a 1-5 star rating (2 stars or less asks what went wrong). After the first finished trip only, he asks them to get the app and mentions Kivu Kids and Kivu Prestige.
+4. At most 2 rides on the way per number. Payment is cash or MoMo to the driver.
+
+**Switching it on (secrets):**
+- `WHATSAPP_RIDERS`: `test` (default) or `live`. In `test`, only the numbers in `WHATSAPP_TEST_NUMBERS` (digits, comma-separated, e.g. `250788123456`) can book, and their bookings go to the sandbox: a test driver plays the trip, nobody is sent. Everyone else keeps the once-a-day hello.
+- `MR_KIVU_PUBLIC_MODEL` (default `claude-haiku-5-5`), `MR_KIVU_PUBLIC_DAILY_LIMIT` (messages per number per day, default 40).
+- Uses the existing `KIVURIDE_LIVE_API_KEY` / `KIVURIDE_API_KEY` (sandbox) and `NOTIFICATIONS_CRON_SECRET`.
+
 ## Costs and rules
 
 - Replies to staff who write first are free: these are service conversations within 24 hours.
@@ -41,4 +62,5 @@ Mr. Kivu answers Kivu Ride staff on WhatsApp, with the same access each person h
 ## Not yet
 
 - Voice notes. He asks people to type instead.
-- Riders and drivers. This version is for the team only; booking for riders would be a separate project.
+- Booking Kivu Kids or Prestige rides here, and one-time codes for account changes: the Kivu Ride app has no route for a partner to do these yet.
+- Receipts as PDF, live "2 minutes away" updates, MoMo payment links.

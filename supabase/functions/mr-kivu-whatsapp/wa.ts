@@ -4,7 +4,11 @@
 // deno-lint-ignore no-explicit-any
 type Json = Record<string, any>;
 
-export type InMsg = { id: string; from: string; name?: string; type: string; text?: string; mediaId?: string; mime?: string; caption?: string };
+export type InMsg = {
+  id: string; from: string; name?: string; type: string; text?: string; mediaId?: string; mime?: string; caption?: string;
+  reply?: { id: string; title: string };                                  // a tapped button or list row
+  location?: { lat: number; lng: number; name?: string; address?: string }; // a shared location
+};
 
 // Meta signs every webhook with the app secret: X-Hub-Signature-256: sha256=<hex>.
 export async function signatureOk(raw: string, header: string | null, secret: string): Promise<boolean> {
@@ -41,7 +45,12 @@ export function incoming(payload: Json): InMsg[] {
         if (m.type === "text") out.push({ ...base, text: String(m.text?.body ?? "") });
         else if (m.type === "image") out.push({ ...base, mediaId: m.image?.id, mime: m.image?.mime_type, caption: m.image?.caption });
         else if (m.type === "document") out.push({ ...base, mediaId: m.document?.id, mime: m.document?.mime_type, caption: m.document?.caption });
-        else if (m.type === "interactive") out.push({ ...base, type: "text", text: String(m.interactive?.button_reply?.title ?? m.interactive?.list_reply?.title ?? "") });
+        else if (m.type === "interactive") {
+          const r = m.interactive?.button_reply ?? m.interactive?.list_reply ?? null;
+          out.push({ ...base, type: "text", text: String(r?.title ?? ""), ...(r?.id ? { reply: { id: String(r.id), title: String(r.title ?? "") } } : {}) });
+        } else if (m.type === "location" && Number.isFinite(Number(m.location?.latitude)) && Number.isFinite(Number(m.location?.longitude))) {
+          out.push({ ...base, location: { lat: Number(m.location.latitude), lng: Number(m.location.longitude), name: m.location.name || undefined, address: m.location.address || undefined } });
+        }
         else if (m.type === "button") out.push({ ...base, type: "text", text: String(m.button?.text ?? "") });
         else out.push(base);
       }
@@ -119,3 +128,21 @@ export const GUEST_HELLOS = [
   "Hello! 👋 I'm Mr. Kivu. Officially I only talk shop with the Kivu Ride team, so no clearance for you today 🕶️\n\nUnofficially: our Call Center will reply right here very soon. Need a car fast? Call *6023* or book in the Kivu Ride app. Booking by chat with me is coming soon 😉🚗",
 ];
 export const guestHello = (n: number) => GUEST_HELLOS[Math.abs(n) % GUEST_HELLOS.length];
+
+// One of Mr. Kivu's messages (booking.ts Out) -> the WhatsApp Cloud API body.
+// Limits: body 1024, button title 20, list button 20, row title 24, row description 72, 10 rows.
+export type OutMsg =
+  | { type: "text"; body: string }
+  | { type: "buttons"; body: string; buttons: { id: string; title: string }[] }
+  | { type: "list"; body: string; button: string; rows: { id: string; title: string; description?: string }[] }
+  | { type: "location_request"; body: string };
+const cap = (s: string, n: number) => (s.length <= n ? s : `${s.slice(0, n - 1)}…`);
+export function waBody(to: string, m: OutMsg): Json {
+  if (m.type === "text") return { to, type: "text", text: { body: cap(m.body, 4000), preview_url: false } };
+  if (m.type === "buttons") return { to, type: "interactive", interactive: { type: "button", body: { text: cap(m.body, 1024) }, action: { buttons: m.buttons.slice(0, 3).map((b) => ({ type: "reply", reply: { id: b.id.slice(0, 256), title: cap(b.title, 20) } })) } } };
+  if (m.type === "list") return { to, type: "interactive", interactive: { type: "list", body: { text: cap(m.body, 1024) }, action: { button: cap(m.button, 20), sections: [{ title: "Choose", rows: m.rows.slice(0, 10).map((r) => ({ id: r.id.slice(0, 200), title: cap(r.title, 24), ...(r.description ? { description: cap(r.description, 72) } : {}) })) }] } } };
+  return { to, type: "interactive", interactive: { type: "location_request_message", body: { text: cap(m.body, 1024) }, action: { name: "send_location" } } };
+}
+
+// The last 9 digits: how phones are compared everywhere in Kivu Daily.
+export const phoneKey = (p: unknown) => digits(p).slice(-9);

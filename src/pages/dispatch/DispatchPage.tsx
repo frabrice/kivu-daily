@@ -314,7 +314,7 @@ function DispatchList({ seesAll, me, onOpen }: { seesAll: boolean; me: string | 
                       <td className="px-2 py-2 whitespace-nowrap"><Label tone={st.tone}>{st.label}</Label>{r.sandbox && <span className="ml-1"><Label tone="info">Test</Label></span>}</td>
                       <td className="px-2 py-2">{r.driver_name ?? '—'}{r.vehicle_plate && <p className="text-caption text-fg-muted">{r.vehicle_plate}</p>}</td>
                       <td className="px-2 py-2 tabular-nums whitespace-nowrap">{fmtRwf(r.fare ?? r.estimated_fare)}</td>
-                      {scope === 'all' && <td className="px-2 py-2 text-fg-muted">{names[r.created_by] ?? '—'}</td>}
+                      {scope === 'all' && <td className="px-2 py-2 text-fg-muted">{r.created_by ? names[r.created_by] ?? '—' : 'Mr. Kivu (WhatsApp)'}</td>}
                     </tr>
                   );
                 })}
