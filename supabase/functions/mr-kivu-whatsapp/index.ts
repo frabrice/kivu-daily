@@ -4,6 +4,7 @@ import { api, FINAL, findByReference, fromTrip, liveKey, places, quote, refreshO
 import { appPhone } from "../_shared/appMatch.ts";
 import { bookAgain, type BookInput, CALL_CENTER, type Deps, type Event, expired, type Flow, type Loc, type Out, reprompt, startBooking, staffWantsRide, startFromPickup, stepBooking, tripNews, type Who } from "./booking.ts";
 import { answer, identify } from "./people.ts";
+import { sayWhen } from "./when.ts";
 
 // Mr. Kivu on WhatsApp, for staff (20 Dec 2026).
 //
@@ -197,8 +198,12 @@ async function bookRide(who: Who, b: BookInput): Promise<{ ok: boolean; error?: 
   const sandbox = sandboxFor(who.phone);
   if (sandbox && !sandboxReady) return { ok: false, error: "Test bookings are off (no sandbox key)" };
   if (!sandbox && !liveKey) return { ok: false, error: "Bookings are off right now" };
-  const { count } = await admin.from("dispatches").select("id", { count: "exact", head: true }).eq("wa_phone", who.phone).not("status", "in", "(completed,cancelled,failed)").gte("created_at", new Date(Date.now() - 6 * 3600_000).toISOString());
-  if ((count ?? 0) >= 2) return { ok: false, error: "You already have 2 rides on the way" };
+  const { count } = await admin.from("dispatches").select("id", { count: "exact", head: true }).eq("wa_phone", who.phone).not("status", "in", "(completed,cancelled,failed)").is("scheduled_pickup_time", null).gte("created_at", new Date(Date.now() - 6 * 3600_000).toISOString());
+  if (!b.when && (count ?? 0) >= 2) return { ok: false, error: "You already have 2 rides on the way" };
+  if (b.when) {
+    const { count: later } = await admin.from("dispatches").select("id", { count: "exact", head: true }).eq("wa_phone", who.phone).not("status", "in", "(completed,cancelled,failed)").gt("scheduled_pickup_time", new Date().toISOString());
+    if ((later ?? 0) >= 5) return { ok: false, error: "You already have 5 rides planned" };
+  }
   const id = crypto.randomUUID();
   const ref = `KD-${id.slice(0, 8).toUpperCase()}`;
   const row = {
@@ -206,7 +211,7 @@ async function bookRide(who: Who, b: BookInput): Promise<{ ok: boolean; error?: 
     client_name: (who.name || "WhatsApp rider").slice(0, 80), client_phone: appPhone(b.callPhone),
     pickup_address: b.pickup.address.slice(0, 300), pickup_lat: b.pickup.lat, pickup_lng: b.pickup.lng,
     destination_address: b.dest.address.slice(0, 300), destination_lat: b.dest.lat, destination_lng: b.dest.lng,
-    vehicle_type: b.type.slug, payment_method: "cash",
+    vehicle_type: b.type.slug, payment_method: "cash", scheduled_pickup_time: b.when ?? null,
     estimated_fare: b.type.fare, estimated_distance_km: b.type.km, estimated_duration_minutes: b.type.minutes,
     note: b.callPhone !== who.phone ? `Booked on WhatsApp by ${who.phone}` : "Booked on WhatsApp",
     partner_reference: ref, sandbox, status: "booking",
@@ -218,6 +223,7 @@ async function bookRide(who: Who, b: BookInput): Promise<{ ok: boolean; error?: 
     destination_address: row.destination_address, destination_lat: row.destination_lat, destination_lng: row.destination_lng,
     vehicle_type: row.vehicle_type, client_name: row.client_name, client_phone: row.client_phone, payment_method: "cash", partner_reference: ref,
   };
+  if (b.when) payload.scheduled_pickup_time = b.when;
   if (sandbox) payload.sandbox_autoplay = true;
   const r = await api("POST", "/v2/partner/trips", { body: payload, sandbox, timeout: 40_000 });
   if (r.ok) { await admin.from("dispatches").update({ ...fromTrip(r.body?.data ?? r.body), wa_told: "requested" }).eq("id", id); return { ok: true, dispatchId: id }; }
@@ -233,9 +239,10 @@ async function bookRide(who: Who, b: BookInput): Promise<{ ok: boolean; error?: 
 }
 
 async function cancelRide(phone: string, id?: string): Promise<string> {
-  let q = admin.from("dispatches").select("*").eq("wa_phone", phone).not("status", "in", "(completed,cancelled,failed)").order("created_at", { ascending: false }).limit(1);
+  let q = admin.from("dispatches").select("*").eq("wa_phone", phone).not("status", "in", "(completed,cancelled,failed)").order("created_at", { ascending: false }).limit(6);
   if (id) q = admin.from("dispatches").select("*").eq("wa_phone", phone).eq("id", id).limit(1);
   const { data: rows } = await q;
+  if (!id && (rows?.length ?? 0) > 1) return `You have ${rows!.length} rides booked:\n${rows!.map((x) => `• ${x.scheduled_pickup_time ? sayWhen(x.scheduled_pickup_time, new Date()) : "now"}, to ${x.destination_address}`).join("\n")}\nTo cancel one, tap "Cancel the ride" under its booking message above.`;
   const row = rows?.[0];
   if (!row) return "There's no WhatsApp ride to cancel.";
   if (["cancelled", "failed", "completed"].includes(row.status)) return "That ride is already over or cancelled 👍";
@@ -344,12 +351,15 @@ const bookingSoon = () => `Booking rides right here on WhatsApp is coming very s
 
 // Every minute (pg_cron): check WhatsApp bookings and tell riders what changed.
 async function tick(): Promise<number> {
-  const { data } = await admin.from("dispatches").select("*").not("wa_phone", "is", null).gte("created_at", new Date(Date.now() - 12 * 3600_000).toISOString());
+  const ago = new Date(Date.now() - 12 * 3600_000).toISOString();
+  const { data } = await admin.from("dispatches").select("*").not("wa_phone", "is", null).or(`created_at.gte.${ago},scheduled_pickup_time.gte.${ago}`);
   let sent = 0;
   for (const row0 of (data ?? [])) {
     if (FINAL.includes(row0.status) && row0.wa_told === row0.status) continue;
     let row = row0;
-    if (!FINAL.includes(row.status) && (!row.last_checked_at || Date.now() - Date.parse(row.last_checked_at) > 20_000)) row = (await refreshOne(admin, row).catch(() => row)) ?? row;
+    // A ride for later needs no minute-by-minute check until close to its time.
+    const every = row.scheduled_pickup_time && Date.parse(row.scheduled_pickup_time) - Date.now() > 45 * 60_000 ? 30 * 60_000 : 20_000;
+    if (!FINAL.includes(row.status) && (!row.last_checked_at || Date.now() - Date.parse(row.last_checked_at) > every)) row = (await refreshOne(admin, row).catch(() => row)) ?? row;
     const { data: ct } = await admin.from("mr_kivu_wa_contacts").select("nudged_at").eq("wa_phone", row.wa_phone).maybeSingle();
     const news = tripNews(row, !!ct?.nudged_at);
     if (!news) continue;

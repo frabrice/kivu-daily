@@ -1,3 +1,4 @@
+import { sayWhen } from "./when.ts";
 import Anthropic from "npm:@anthropic-ai/sdk";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { kigaliToday, runLookup } from "../mr-kivu/lookups.ts";
@@ -40,9 +41,10 @@ const CUSTOMER_TOOLS = [
   T("book_ride", "Start booking a ride for this person. Use it as soon as they want a ride (\"I need a ride\", \"take me home\", \"I gotta get to Remera\"). The booking itself happens with buttons that are sent right after your reply: pickup location, car type with the fare, which number the driver calls, confirm. Pass the destination if they said one.", {
     destination: { type: "string", description: "Where they want to go, as they said it (e.g. \"Kigali Heights\", \"Kimironko market\"). Leave out if not said." },
     use_home: { type: "boolean", description: "true if they want to go home and have a saved Home." },
+    when: { type: "string", description: "Only if they want the ride later: the pickup day and time in Kigali time, written as \"24 Dec 07:30\" (day, short month, 24-hour time). If they gave a day but no time, leave it out; they'll be asked. Leave out for a ride now." },
   }),
   T("my_trips", "This person's recent Kivu Ride trips (as rider, or booked with their number: Kivu Kids rides for their children show here too), newest first: date, from, to, status, driver, plate, fare."),
-  T("current_ride", "This person's ride happening now (booked here or in the app): status, driver name and phone, car and plate, trip code."),
+  T("current_ride", "This person's ride happening now, and rides booked for later (booked here or in the app): pickup time, status, driver name and phone, car and plate, trip code."),
   T("cancel_ride", "Cancel this person's ride that was booked here on WhatsApp, if the driver has not picked them up yet. Ask them to confirm first."),
   T("save_home", "Save this person's Home, from their last WhatsApp booking.", { from: { type: "string", enum: ["last_pickup", "last_destination"], description: "Which place of the last booking is home." } }),
 ];
@@ -63,7 +65,7 @@ const tripLine = (t: Json) => ({
 
 export type ToolCtx = {
   db: SupabaseClient; person: Person;
-  startBooking: (input: { destination?: string; use_home?: boolean }) => Promise<string>;
+  startBooking: (input: { destination?: string; use_home?: boolean; when?: string }) => Promise<string>;
   cancelRide: () => Promise<string>;
 };
 
@@ -72,7 +74,7 @@ async function runTool(name: string, input: Json, c: ToolCtx): Promise<Json> {
   const k = phoneKey(person.phone);
   const is = (kind: Kind) => person.kinds.includes(kind);
   switch (name) {
-    case "book_ride": return { ok: true, note: await c.startBooking({ destination: typeof input.destination === "string" ? input.destination.slice(0, 120) : undefined, use_home: input.use_home === true }) };
+    case "book_ride": return { ok: true, note: await c.startBooking({ destination: typeof input.destination === "string" ? input.destination.slice(0, 120) : undefined, use_home: input.use_home === true, when: typeof input.when === "string" ? input.when.slice(0, 60) : undefined }) };
     case "my_trips": {
       const { data } = await db.from("platform_trips").select("id, requested_at, created_at, pickup_address, destination_address, status, rider_name, driver_name, vehicle_plate, total_fare").ilike("rider_phone", `%${k}`).order("created_at", { ascending: false }).limit(10);
       const { data: wa } = await db.from("dispatches").select("created_at, pickup_address, destination_address, status, driver_name, vehicle_plate, fare, platform_trip_id").eq("wa_phone", person.phone).order("created_at", { ascending: false }).limit(5);
@@ -83,8 +85,9 @@ async function runTool(name: string, input: Json, c: ToolCtx): Promise<Json> {
       return { trips, whatsapp_bookings: recentWa.length ? recentWa : undefined };
     }
     case "current_ride": {
-      const { data: d } = await db.from("dispatches").select("status, driver_name, driver_phone, vehicle_plate, vehicle_label, trip_code, pickup_address, destination_address, estimated_fare").eq("wa_phone", person.phone).in("status", ACTIVE).order("created_at", { ascending: false }).limit(1).maybeSingle();
-      if (d) return { ride: { ...d, driver_phone: d.driver_phone ? localNumber(d.driver_phone) : undefined, estimated_fare: rwf(d.estimated_fare), booked: "here on WhatsApp" } };
+      const { data: ds } = await db.from("dispatches").select("status, driver_name, driver_phone, vehicle_plate, vehicle_label, trip_code, pickup_address, destination_address, estimated_fare, scheduled_pickup_time").eq("wa_phone", person.phone).in("status", ACTIVE).order("created_at", { ascending: false }).limit(6);
+      const line = (d: Json) => ({ ...d, scheduled_pickup_time: undefined, pickup: d.scheduled_pickup_time ? sayWhen(d.scheduled_pickup_time, new Date()) : "now", driver_phone: d.driver_phone ? localNumber(d.driver_phone) : undefined, estimated_fare: rwf(d.estimated_fare), booked: "here on WhatsApp" });
+      if (ds?.length) return { rides: ds.map(line) };
       const { data: t } = await db.from("platform_trips").select("status, rider_name, driver_name, driver_phone, vehicle_plate, vehicle_label, pickup_address, destination_address, scheduled_pickup_time").ilike("rider_phone", `%${k}`).in("status", ACTIVE).order("created_at", { ascending: false }).limit(1).maybeSingle();
       if (t) return { ride: { ...tripLine(t), driver_phone: t.driver_phone ? localNumber(t.driver_phone) : undefined, car: t.vehicle_label ?? undefined, pickup_at: t.scheduled_pickup_time ?? undefined, note: "From the app; it can be up to 2 minutes behind." } };
       return { ride: null, note: "No ride in progress for this number." };
@@ -142,7 +145,7 @@ How you talk:
 - Emergency or danger: tell them to call 112 (police) or 912 (ambulance) right away, and the Call Center on ${CALL_CENTER}.
 
 What you do:
-- Book rides: the moment someone wants a ride, call book_ride (with the destination if they said it). Then reply with ONE short, friendly line ("I got you! Let's get you a ride 🚗"); the buttons follow your message by themselves. Never invent a fare, a driver or a time: the booking steps give them.
+- Book rides: the moment someone wants a ride, call book_ride (with the destination if they said it). Then reply with ONE short, friendly line ("I got you! Let's get you a ride 🚗"); the buttons follow your message by themselves. Rides can be for now or for later, up to 14 days ahead ("tomorrow at 7", "Friday 6am"): pass the time in book_ride. Never invent a fare, a driver or a time: the booking steps give them.
 - Their trips, the ride happening now, cancelling a WhatsApp booking, saving Home: use the tools. Give what the tools return; never guess.
 - Questions about Kivu Ride: answer what you know below. For anything else (lost items, complaints, refunds, a fare that looks wrong, corporate accounts, account problems), say kindly that the Call Center sorts it out: ${CALL_CENTER} (they can also call it, or keep chatting here for rides).
 - You can't hear voice notes or see photos yet.

@@ -64,3 +64,7 @@ Nobody but linked staff ever reaches staff tools, and each person only ever sees
 - Voice notes. He asks people to type instead.
 - Booking Kivu Kids or Prestige rides here, and one-time codes for account changes: the Kivu Ride app has no route for a partner to do these yet.
 - Receipts as PDF, live "2 minutes away" updates, MoMo payment links.
+
+### Rides for later
+
+Riders can say when ("tomorrow at 7") or tap **For later** before confirming: 10 minutes to 14 days ahead, up to 5 planned rides per number. The app looks for a driver 15 minutes before pickup. WhatsApp only lets us write within 24 hours of the rider's last message, so for rides further ahead Mr. Kivu asks them to send "hi" that day. In test mode a ride for later is booked and can be cancelled, but no test driver is ever assigned.

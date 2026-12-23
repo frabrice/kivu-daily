@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { type Deps, type Flow, rwPhone, startBooking, startFromPickup, stepBooking, tripNews, type Trip, type Who, expired, NUDGE, staffWantsRide } from "./booking.ts";
 import { incoming, waBody } from "./wa.ts";
+import { parseWhen, sayWhen } from "./when.ts";
 
 const HEIGHTS = { address: "Kigali Heights, KG 7 Ave, Kimihurura", lat: -1.9535, lng: 30.0925 };
 const REMERA = { address: "Remera, Gasabo", lat: -1.958, lng: 30.11 };
@@ -195,4 +196,54 @@ test("a pin with no place name, and a failed booking, read well", async () => {
   const body = (r.out[0] as { body: string }).body;
   assert.match(body, /No cars there\. Please call/);
   assert.doesNotMatch(body, /\.\./);
+});
+
+// Wednesday 23 Dec 2026, 22:00 in Kigali.
+const NOW = new Date("2026-12-23T20:00:00Z");
+const said = (t: string, now = NOW) => { const w = parseWhen(t, now); return w && "at" in w ? sayWhen(w.at, now) : w && "problem" in w ? w.problem : null; };
+
+test("pickup times as people type them, in Kigali time", () => {
+  for (const [t, want] of [
+    ["tomorrow 7:30", "tomorrow (Thu 24 Dec) at 07:30"], ["Tomorrow at 7am", "tomorrow (Thu 24 Dec) at 07:00"], ["ejo 7h30", "tomorrow (Thu 24 Dec) at 07:30"],
+    ["Friday 6am", "Fri 25 Dec at 06:00"], ["saturday at 6 pm", "Sat 26 Dec at 18:00"], ["24 Dec 07:30", "tomorrow (Thu 24 Dec) at 07:30"], ["Dec 26 14:00", "Sat 26 Dec at 14:00"],
+    ["2 January 9:00", "Sat 2 Jan at 09:00"], ["27/12 08:15", "Sun 27 Dec at 08:15"], ["tomorrow evening at 7", "tomorrow (Thu 24 Dec) at 19:00"], ["tomorrow noon", "tomorrow (Thu 24 Dec) at 12:00"],
+    ["in 2 hours", "tomorrow (Thu 24 Dec) at 00:00"], ["in 30 min", "today at 22:30"], ["today 23:15", "today at 23:15"], ["tonight 11pm", "today at 23:00"], ["7:30", "tomorrow (Thu 24 Dec) at 07:30"], ["12 am tomorrow", "tomorrow (Thu 24 Dec) at 00:00"],
+    ["demain 8h", "tomorrow (Thu 24 Dec) at 08:00"], ["today 18:00", "too_soon"], ["in 5 minutes", "too_soon"], ["20 Jan 10:00", "too_far"], ["tomorrow", "no_time"], ["Friday", "no_time"], ["hello", null], ["how much is it?", null], ["tomorrow 25:00", null],
+  ] as [string, string | null][]) assert.equal(said(t), want, t);
+});
+
+test("a ride for later: button, time, confirm, booked with the time", async () => {
+  const got: { when?: string }[] = [];
+  const e: Deps = { ...d, now: () => NOW, book: async (b) => { got.push(b); return { ok: true, dispatchId: "11111111-2222-3333-4444-555555555555" }; } };
+  let r = await startBooking(who, { use_home: true }, e);
+  r = await stepBooking(who, r.flow!, { kind: "location", lat: REMERA.lat, lng: REMERA.lng }, e);
+  r = await stepBooking(who, r.flow!, { kind: "reply", id: "type:eco" }, e);
+  r = await stepBooking(who, r.flow!, { kind: "reply", id: "phone:me" }, e);
+  const btns = (r.out[0] as { buttons: { id: string; title: string }[] }).buttons;
+  assert.deepEqual(btns.map((b) => b.id), ["book:yes", "book:later", "book:no"]);
+  for (const b of btns) assert.ok(b.title.length <= 20, b.title);
+  r = await stepBooking(who, r.flow!, { kind: "reply", id: "book:later" }, e);
+  assert.equal(r.flow?.step, "when_text");
+  r = await stepBooking(who, r.flow!, { kind: "text", text: "tomorrow" }, e);
+  assert.equal(r.flow?.step, "when_text");
+  r = await stepBooking(who, r.flow!, { kind: "text", text: "tomorrow 23:30" }, e);
+  assert.equal(r.flow?.step, "confirm");
+  assert.match((r.out[0] as { body: string }).body, /tomorrow \(Thu 24 Dec\) at 23:30/);
+  const late = await stepBooking(who, r.flow!, { kind: "reply", id: "book:yes" }, { ...e, now: () => new Date("2026-12-24T21:25:00Z") });
+  assert.equal(late.flow?.step, "when_text", "the time has come too close");
+  r = await stepBooking(who, r.flow!, { kind: "reply", id: "book:yes" }, e);
+  assert.equal(got.length, 1);
+  assert.equal(got[0].when, "2026-12-24T21:30:00.000Z");
+  assert.match((r.out[0] as { body: string }).body, /Booked for \*tomorrow .*hi/s);
+});
+
+test("a time given at the start is kept to the end; staff can schedule too", async () => {
+  const e: Deps = { ...d, now: () => NOW };
+  let r = await startBooking(who, { destination: "Kigali Heights", when: "24 Dec 07:30" }, e);
+  r = await stepBooking(who, r.flow!, { kind: "reply", id: "dest:0" }, e);
+  r = await stepBooking(who, r.flow!, { kind: "location", lat: REMERA.lat, lng: REMERA.lng }, e);
+  assert.equal(r.flow?.when, "2026-12-24T05:30:00.000Z");
+  assert.ok(staffWantsRide({ text: "Schedule a ride for tomorrow 7am" }, null));
+  assert.ok(staffWantsRide({ text: "tomorrow 7:30" }, "when_text"));
+  assert.ok(!staffWantsRide({ text: "who is on shift tomorrow" }, "when_text"));
 });
