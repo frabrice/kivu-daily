@@ -10,6 +10,10 @@ export function legacyPath(search: string, dept: string | null): string | null {
   const q = (k: string, name = k) => (p.get(k) ? `?${name}=${encodeURIComponent(p.get(k)!)}` : '');
   if (!ticket && !page) return null;
   switch (page) {
+    case 'call_center_meeting': return `/call-center/meetings${q('m')}`;
+    case 'driver_follow_up': return '/call-center/driver-follow-up';
+    case 'call_center_rota': return `/call-center/rota`;
+    case 'recovery_fines': return '/recovery/fines';
     case 'fleet_branding': return '/fleet/branding';
     case 'whats_new': return '/docs/whats-new';
     case 'it_checkin': return '/product/team?checkin=1';

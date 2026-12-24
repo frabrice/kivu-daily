@@ -45,7 +45,9 @@ Home is the first page after sign-in. To come back, click the Kivu Ride logo at 
 
 - **Fleet, Finance, Call Center, IT & Product and Growth (Marketing/Sales/BD)** each have their own department home: the team's numbers, "You today", quick links, and the day's tasks.
 - **Other staff** see a general home: "Today" (tasks done), "Done (30 days)", "Streak", "Cases for me", and "What needs you today".
-- **Administration** sees the Command Center: "Waiting on you" (things to approve or confirm), the company's numbers, "Team today", "Departments", "Live activity" and "Finished tasks to review". Administration can also look at any department's home the way its team sees it.
+- **Administration** sees "Needs you" (things to approve, confirm or review), what was collected this week, and one line per department. Everyone's tasks are in People > Team today, and the activity log is in People > Activity log.
+- **The Call Center head** sees "Needs you", who is on shift now and next, each agent's work today and score with a "Remind" button, the score of the week, drivers to decide on, and what they asked Administration for. Buttons at the top: "Give a task", "Plan shifts", "Start a meeting". "Remind" sends the agent an email and a notification with their open tasks; the same person can be reminded again after two hours.
+- **The menu of Administration and of the Call Center head is short**: the places they use every day, with everything else under "More". Search (Ctrl K) finds every page. Administration can also look at any department's home the way its team sees it.
 
 Click "All tasks" on Home to open your full task list.
 

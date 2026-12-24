@@ -1,12 +1,28 @@
+import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { BookOpen, Clapperboard, ClipboardList, Headphones, ListOrdered, PhoneIncoming, Radio, UserCheck } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { isResponseOverdue, isUnresolved, useCallTickets } from '../../lib/callTickets';
 import { CallCenterShift } from '../../lib/shifts';
 import { today } from '../../lib/performance';
+import AgentToday from '../../components/callCenter/AgentToday';
+import MyShifts from '../../components/callCenter/MyShifts';
+import { useAccess } from '../../os/access';
+import HeadHome from './HeadHome';
 import CallCenterOverview from '../os/CallCenterOverview';
 import { SoundWave } from './visuals';
 import { Action, Hero, HomeLayout, Theme, APP_THEME } from './shell';
+
+// The head (and Administration looking in) gets the head's page; agents get theirs.
+export default function CallCenterHome() {
+  const a = useAccess();
+  // Duties arrive just after sign-in: wait for them a moment, so the page does not change under the reader.
+  const [waited, setWaited] = useState(false);
+  useEffect(() => { const t = window.setTimeout(() => setWaited(true), 3000); return () => window.clearTimeout(t); }, []);
+  if (a.isMd || a.duties.has('route_call_center')) return <HeadHome />;
+  if (!a.loaded && !waited) return <div className="h-72 skeleton rounded-[26px]" />;
+  return <AgentHome />;
+}
 
 const THEME: Theme = APP_THEME;
 const kigaliHour = (iso: string) => new Date(Date.parse(iso) + 2 * 3600_000).getUTCHours();
@@ -23,7 +39,7 @@ const ACTIONS: Action[] = [
 
 // Call Center: every call is a rider or driver we keep. The hero's wave is
 // today's calls hour by hour.
-export default function CallCenterHome() {
+function AgentHome() {
   const { tickets, personName, loading } = useCallTickets();
   const t = today();
   const shifts = useQuery({
@@ -51,6 +67,7 @@ export default function CallCenterHome() {
           { label: 'On shift', value: onShift.length, sub: onShift.length ? onShift.map((s) => personName(s.agent_id).split(' ')[0]).filter((n) => n && n !== '—').join(', ') || 'Signed in' : 'Nobody signed in', to: '/call-center/shifts' },
         ]}
         visual={<SoundWave hours={hours} nowHour={new Date(now + 2 * 3600_000).getUTCHours()} accent={THEME.accent} />} />}
+      mine={<><AgentToday /><MyShifts /></>}
       overview={<CallCenterOverview />} />
   );
 }

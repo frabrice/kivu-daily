@@ -1,4 +1,4 @@
-import { Block, Built, cached, Ctx, esc, personName, RuleDef, rows } from "./core.ts";
+import { Block, Built, cached, Ctx, day, esc, personName, RuleDef, rows } from "./core.ts";
 
 // Call Center shifts: the report an agent files when ending a shift, and
 // the alert when a shift was left open.
@@ -72,6 +72,45 @@ export const shiftRules: Record<string, RuleDef> = {
         intro: `${kigaliDate(s.started_at)}, ${SLOT_LABEL[s.slot] ?? s.slot}.`,
         blocks,
         inApp: `Shift report: ${who}, ${n(r.calls_received)} calls in`,
+      };
+    },
+  },
+
+  // The head changed the plan: what changed for this person, then their week.
+  rota_changed: {
+    kind: "event",
+    sample: async (ctx) => {
+      const [r] = await rows<{ agent_id: string; week_start: string; day: string; slot: string }>(ctx.db.from("call_center_rota").select("agent_id, week_start, day, slot").order("day", { ascending: false }).limit(1));
+      return r ? { recipient_id: r.agent_id, week: r.week_start, added: [{ day: r.day, slot: r.slot }], removed: [] } : null;
+    },
+    build: async (p, ctx): Promise<Built | null> => {
+      type S = { day: string; slot: string };
+      const id = String(p.recipient_id ?? "");
+      const added = (p.added ?? []) as S[], removed = (p.removed ?? []) as S[];
+      if (!id || (!added.length && !removed.length)) return null;
+      const all = await rows<S & { agent_id: string }>(ctx.db.from("call_center_rota").select("day, slot, agent_id").eq("week_start", p.week as string));
+      const order = ["morning", "afternoon", "night"];
+      const sort = (a: S, b: S) => a.day.localeCompare(b.day) || order.indexOf(a.slot) - order.indexOf(b.slot);
+      const mine = all.filter((x) => x.agent_id === id).sort(sort);
+      const line = (s: S) => `${day(s.day)}, ${SLOT_LABEL[s.slot] ?? s.slot}`;
+      const isNew = (s: S) => added.some((a) => a.day === s.day && a.slot === s.slot);
+      const blocks: Block[] = [];
+      if (removed.length) blocks.push({ heading: "You no longer work", text: [...removed].sort(sort).map(line).join("<br>") });
+      return {
+        subject: `Your shifts, week of ${day(String(p.week))}`,
+        heading: "Your shifts changed",
+        intro: mine.length ? "This is your plan for the week now. New shifts are marked." : "You have no shift planned this week now.",
+        table: mine.length ? {
+          head: ["Day", "Shift", "With", ""],
+          rows: mine.map((s) => [day(s.day), SLOT_LABEL[s.slot] ?? s.slot,
+            all.filter((x) => x.day === s.day && x.slot === s.slot && x.agent_id !== id).map((x) => esc(personName(ctx, x.agent_id))).join(", ") || "On your own",
+            isNew(s) ? "<b>New</b>" : ""]),
+        } : undefined,
+        blocks,
+        footnote: "If you cannot work one of these shifts, tell the Call Center head now.",
+        inApp: `Your shifts changed: ${added.length} new, ${removed.length} removed`,
+        recipients: [id],
+        cta: { label: "See the shift plan", query: "page=call_center_rota" },
       };
     },
   },

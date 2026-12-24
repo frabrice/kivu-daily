@@ -1,14 +1,19 @@
 import { useEffect, useState } from 'react';
-import { Clock, Coins, LogOut, Monitor, PlayCircle, Plus, Users2 } from 'lucide-react';
+import { Briefcase, Clock, Coins, LogOut, Monitor, PlayCircle, Plus, Users2 } from 'lucide-react';
 import { supabase, CallTicket, Profile } from '../../lib/supabase';
 import { useAuth } from '../../lib/auth';
 import { CallCenterShift, CallCountKey, durationLabel, INCOMING_TYPES, OUTGOING_TYPES, ShiftReport, ShiftStats, SLOT_LABEL, SLOTS, STATIONS, suggestSlot } from '../../lib/shifts';
 import { STATUS_META } from '../../lib/callTickets';
+import { shiftEnds, shortName, useMyRota } from '../../lib/rota';
+import { kigaliDay, kigaliToday } from '../../lib/kigali';
 import Modal from '../Modal';
 
-// Shown instead of the app until a Call Center agent starts their shift.
-export function StartShiftScreen({ onStarted }: { onStarted: () => void }) {
+// Shown instead of the app until a Call Center agent says why they are here:
+// to work a shift, or only for the role they hold on top of it.
+export function StartShiftScreen({ onStarted, onRoleWork }: { onStarted: () => void; onRoleWork: () => void }) {
   const { profile, signOut } = useAuth();
+  const planned = useMyRota(profile?.id, kigaliDay(Date.now() - 86400_000), 3);
+  const nextShift = planned.data?.find((e) => shiftEnds(e) > Date.now());
   const [station, setStation] = useState(STATIONS[0]);
   // Set from the time it starts (the server decides; this shows the same rule).
   const [slot, setSlot] = useState(suggestSlot());
@@ -39,8 +44,9 @@ export function StartShiftScreen({ onStarted }: { onStarted: () => void }) {
     <div className="min-h-[70vh] flex items-center justify-center p-4">
       <div className="card p-6 w-full max-w-md space-y-5">
         <div>
-          <p className="text-title font-semibold flex items-center gap-2"><PlayCircle size={18} className="text-brand-600 dark:text-brand-300" /> Start your shift</p>
-          <p className="text-small text-fg-muted mt-1">Hi {profile?.full_name.trim().split(/\s+/)[0]} — your shift time starts now. Before you sign out you'll end it with a short shift report.</p>
+          <p className="text-title font-semibold flex items-center gap-2"><PlayCircle size={18} className="text-brand-600 dark:text-brand-300" /> Are you here to work a shift?</p>
+          <p className="text-small text-fg-muted mt-1">Hi {shortName(profile?.full_name ?? '')} — starting a shift counts your time from now, and you end it with a short report.</p>
+          {nextShift && <p className="text-small mt-2">Planned for you: <b>{nextShift.day < kigaliToday() ? 'since last night' : nextShift.day === kigaliToday() ? 'today' : 'tomorrow'}, {SLOT_LABEL[nextShift.slot]}</b></p>}
         </div>
         <div>
           <p className="text-caption font-medium text-fg-muted mb-1.5 flex items-center gap-1"><Clock size={12} /> Shift</p>
@@ -61,10 +67,23 @@ export function StartShiftScreen({ onStarted }: { onStarted: () => void }) {
           </select>
         </div>
         {error && <p className="text-caption text-red-600">{error}</p>}
-        <button onClick={start} disabled={busy} className="btn-primary w-full disabled:opacity-50">{busy ? 'Starting…' : 'Start shift'}</button>
+        <button onClick={start} disabled={busy} className="btn-primary w-full disabled:opacity-50">{busy ? 'Starting…' : 'Start my shift'}</button>
+        <div className="pt-4 border-t border-line-muted space-y-1.5">
+          <button onClick={onRoleWork} disabled={busy} className="btn-secondary w-full justify-center"><Briefcase size={14} /> Work on my role, not on shift</button>
+          <p className="text-micro text-fg-subtle text-center">For work outside your shift, from anywhere. It is not counted as a shift.</p>
+        </div>
         <button onClick={signOut} className="text-caption text-fg-subtle hover:underline w-full">Not you? Sign out</button>
       </div>
     </div>
+  );
+}
+
+// Header chip while working off shift: one click back to the question.
+export function RoleWorkChip({ onStartShift }: { onStartShift: () => void }) {
+  return (
+    <button onClick={onStartShift} className="flex items-center gap-1.5 text-caption font-medium px-2.5 py-1.5 rounded-lg bg-inset text-fg-muted hover:bg-hover" title="Start a shift">
+      <Briefcase size={12} /> <span className="hidden sm:inline">Not on shift</span> <span className="underline">Start shift</span>
+    </button>
   );
 }
 

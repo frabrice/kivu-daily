@@ -209,6 +209,44 @@ Only the person in charge of sign-ups, Finance, Fleet and Administration can mov
 
 The nearest drivers get the offer; the first to accept takes it. The page follows the trip live and shows the **trip code** for the client ("Copy", "WhatsApp", "SMS"). If nobody takes it, press **"Book again"**. To cancel: **"Cancel trip"** (only the booker, the Call Center or Administration; not after pickup). A later pickup must be 10 minutes to 14 days ahead.
 
+## How do Call Center meetings work?
+
+**Where:** Call Center → **Team meetings**. Every meeting has a form, filled in during the meeting.
+
+- **Daily meeting**: Administration and the head, about 10 minutes. The head fills in the form.
+- **Weekly meeting with an agent**: Administration, the head and one agent, 15 to 30 minutes, so each agent is met once a week. The agent fills in the form.
+- **Weekly review** and **Monthly review**: Administration and the head.
+- **Private one-on-one**: Administration and one agent, about once a month. Only the two of them can read it. The head cannot.
+
+1. Administration or the head presses **"Start"** (only Administration starts a private one). The person who fills in the form sees **"Open the form"** on their home.
+2. Kivu Daily has already counted the numbers. Explain every number marked "Below the goal". If your own count is different, write it too.
+3. Answer the questions. The form saves by itself.
+4. Write one to three promises, each with a date. Each promise becomes a task (not in a private meeting) and comes back at the next meeting.
+5. Press **"Finish the meeting"**.
+
+## How is my Call Center score counted?
+
+**Where:** Call Center → **Results**. An agent sees only their own. The head and Administration see everyone's.
+
+Kivu Daily counts it from the work itself, out of 100, each week from Sunday to Saturday. Nobody can change it by hand. 80 or more is good, 60 to 79 is to improve. A part with nothing to count that week is left out. In the first weeks ("Learning weeks") the numbers show but do not count.
+
+## How does the head get help from Administration?
+
+On the head's or an agent's home, write in **"What I need from Administration"** and press **"Send"**. The answer comes as a notification and shows in the same place.
+
+## What is Driver follow-up?
+
+**Where:** Call Center → **Driver follow-up**.
+
+Half of a driver's daily deposit should come from trips in the app: 22,500 RWF for a deposit of 45,000 RWF. The page shows what each driver made in the app each day. Days in the garage and approved days off are not counted. Administration chooses the first day of this rule. Until then nobody is asked or flagged for it.
+
+1. **Ask**: after a day under the amount, an agent calls the driver, asks why and saves the reason. It is a friendly call, not a warning, and not about deposits.
+2. **Help**: after three days under in a week, the driver is flagged. The person in charge of driver success agrees a plan with a date.
+3. **Check**: if it does not get better, the head sends the driver to Placide or gives more time.
+4. **Decide**: Placide decides: the driver continues, last warning, or the car is taken. To take a car for this reason, Placide first asks Administration.
+
+Anyone in the Call Center or Fleet can press **"Flag a driver"** for a complaint, an accident, or a driver or car that cannot be found. An accident, or a driver who cannot be found, goes straight to Placide. Call Placide too. Agents never talk to drivers about deposits, debts or taking a car: Placide does.
+
 ## Other Call Center pages
 
 **Live board** shows who is on shift, open cases by age, call-backs due and emergencies waiting for Administration. **Reports** shows whether every booking got a car, plus shifts and shift reports. **Call queue** lists our drivers to call ("Log Call"). **Script Book** says what to say; only Administration edits it.

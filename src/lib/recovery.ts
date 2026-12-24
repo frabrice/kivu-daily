@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from './supabase';
 import { shiftDay } from './fleet';
 import { todayStr } from './utils';
+import { kigaliDay } from './kigali';
 
 // Recovery: the driver money week by week (migration 20261207120000).
 // A week runs Sunday to Saturday; each driver of the week has a car, a daily
@@ -116,12 +117,19 @@ export const DAY_KINDS: { key: DayKind; label: string; charged: boolean }[] = [
 export const DAY_KIND_LABEL: Record<DayKind, string> = { garage: 'Garage', battery: 'Battery', off: 'Day off', sick: 'Sick', accident: 'Accident', police: 'Police', counted: 'Paid in last sheet', other: 'Other', no_car: 'No car' };
 
 export interface Payment { id: string; driver_id: string; amount: number; paid_date: string; payment_method: string | null; bank_name: string | null; status: string; covers: 'days' | 'balance'; created_at: string }
-export interface Fine { id: string; driver_id: string; amount: number; fine_date: string; reason: string | null; kind: string | null; paid: number; left: number; due: string; overdue: boolean }
+export interface Fine { id: string; driver_id: string; amount: number; fine_date: string; created_at: string; reason: string | null; kind: string | null; paid: number; left: number; due: string; overdue: boolean }
 export interface DriverLite { id: string; full_name: string; phone: string | null; phone_alt?: string | null; stage: string; contract_status: string; vehicle_id: string | null; model: string | null; rate_history: { daily?: number }[] | null }
 export interface CarLite { id: string; plate_number: string }
 
 /** The first week in Kivu Daily: nothing is recorded before it. */
 export const FIRST_RECOVERY_WEEK = '2026-11-29';
+/** Last day to pay a fine: the day after the driver got it (MD, 24 Dec 2026).
+ *  One found late counts from the day it was recorded. Same rule as fine_due_on(). */
+export const fineDue = (f: { fine_date: string; created_at: string }) => {
+  const recorded = kigaliDay(f.created_at);
+  return shiftDay(recorded > f.fine_date ? recorded : f.fine_date, 1);
+};
+
 export const weekEnd = (w: string) => shiftDay(w, 6);
 export const weekDays = (w: string) => Array.from({ length: 7 }, (_, i) => shiftDay(w, i));
 /** The Sunday that starts the week holding `day`. */
@@ -229,7 +237,7 @@ export function useRecoveryWeek(week: string | null) {
         supabase.from('vehicles').select('id, plate_number').order('plate_number'),
         supabase.from('driver_deposits').select('id, driver_id, amount, paid_date, payment_method, bank_name, status, covers, created_at').gte('paid_date', week!).lte('paid_date', we),
         supabase.from('recovery_day_notes').select('driver_id, day, kind, reason, charged').gte('day', week!).lte('day', we),
-        supabase.from('driver_fines').select('id, driver_id, amount, fine_date, reason, kind').not('driver_id', 'is', null),
+        supabase.from('driver_fines').select('id, driver_id, amount, fine_date, created_at, reason, kind').not('driver_id', 'is', null),
         supabase.from('driver_fine_payments').select('fine_id, amount'),
         supabase.from('finance_transactions').select('amount, status').eq('type', 'vehicle_owner_payment').eq('system_generated', true).gte('transaction_date', week!).lte('transaction_date', we),
         supabase.from('recovery_adjustments').select('*').eq('week_start', week!).order('requested_at', { ascending: false }),
@@ -242,7 +250,7 @@ export function useRecoveryWeek(week: string | null) {
       const allFines: Fine[] = ((fines.data ?? []) as Omit<Fine, 'paid' | 'left' | 'due' | 'overdue'>[]).map((f) => {
         const paid = paidOf.get(f.id) ?? 0;
         const left = Math.max(Number(f.amount) - paid, 0);
-        const due = shiftDay(f.fine_date, 2);
+        const due = fineDue(f);
         return { ...f, amount: Number(f.amount), paid, left, due, overdue: left > 0 && today > due };
       });
       return {

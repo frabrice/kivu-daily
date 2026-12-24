@@ -144,7 +144,7 @@ function texts(d: ContractData) {
         [`Igikoresho kigaragaza aho imodoka iri (tracker) kigomba guhora gikora. Kukizimya, kugipfuka cyangwa kucyangiza ni ikosa rikomeye.`],
       ]],
       ["Amande n'amakosa yo mu muhanda", [
-        [`Umushoferi yishyura amande yose yo mu muhanda, ayo guparika n'ibindi bihano byatanzwe imodoka iri mu maboko ye, akimara kuyahabwa kandi bitarenze iminsi 7, akereka Fleet icyemezo cy'ubwishyu. Amande Kivu Ride yishyuye mu cyimbo cye yongerwa ku mwenda we. Amande atishyuwe ashobora gukurwa mu ngwate.`],
+        [`Umushoferi yishyura amande yose yo mu muhanda, ayo guparika n'ibindi bihano byatanzwe imodoka iri mu maboko ye, ku munsi ayaherewe, kandi bitarenze umunsi ukurikiyeho, akereka Fleet icyemezo cy'ubwishyu. Iyo atishyuye muri icyo gihe, Kivu Ride ishobora gufata imodoka kugeza yishyuye. Amande Kivu Ride yishyuye mu cyimbo cye yongerwa ku mwenda we. Amande atishyuwe ashobora gukurwa mu ngwate.`],
       ]],
       ["Kwita ku modoka", [
         [`Umushoferi agira imodoka isukuye imbere n'inyuma, isharijwe kandi imeze neza; agenzura amapine, amatara n'ibimenyetso by'ibibazo buri munsi; azana imodoka mu igaraje rya Kivu Ride ku isuzuma ryose riteganyijwe n'igihe cyose habonetse ikibazo; kandi ntayikoreshereza ahandi atabiherewe uruhushya na Fleet.`],
@@ -197,7 +197,7 @@ function texts(d: ContractData) {
         [`Le traceur GPS du véhicule doit rester allumé et connecté. L'éteindre, le couvrir ou le manipuler est une faute grave.`],
       ]],
       ['Amendes et infractions', [
-        [`Le Chauffeur paie toute amende de circulation, de stationnement ou pénalité encourue pendant que le véhicule est sous sa garde, dès qu'elle est émise et au plus tard sous 7 jours, et en présente la preuve à Fleet. Une amende payée par Kivu Ride pour le Chauffeur s'ajoute à sa dette. Les amendes impayées peuvent être retenues sur la caution.`],
+        [`Le Chauffeur paie toute amende de circulation, de stationnement ou pénalité encourue pendant que le véhicule est sous sa garde, le jour même où il la reçoit et au plus tard le lendemain, et en présente la preuve à Fleet. À défaut, Kivu Ride peut reprendre le véhicule jusqu'au paiement. Une amende payée par Kivu Ride pour le Chauffeur s'ajoute à sa dette. Les amendes impayées peuvent être retenues sur la caution.`],
       ]],
       ['Entretien du véhicule', [
         [`Le Chauffeur garde le véhicule propre à l'intérieur et à l'extérieur, chargé et en bon état ; vérifie chaque jour les pneus, les feux et les voyants ; amène le véhicule à l'atelier de Kivu Ride pour chaque entretien prévu et dès qu'une panne apparaît ; et ne le fait jamais réparer ailleurs sans l'accord de Fleet.`],
@@ -250,7 +250,7 @@ function texts(d: ContractData) {
         [`The vehicle's tracker must stay on and connected. Switching it off, covering it or interfering with it is a serious breach.`],
       ]],
       ['Fines and traffic offences', [
-        [`The Driver pays every traffic fine, parking fine or penalty incurred while the vehicle is in their care, as soon as it is issued and in any case within 7 days, and shows Fleet the proof. A fine Kivu Ride pays for the Driver is added to what the Driver owes. Unpaid fines may be taken from the collateral.`],
+        [`The Driver pays every traffic fine, parking fine or penalty incurred while the vehicle is in their care, on the day they receive it and in any case by the next day, and shows Fleet the proof. If it is not paid by then, Kivu Ride may take the vehicle back until it is paid. A fine Kivu Ride pays for the Driver is added to what the Driver owes. Unpaid fines may be taken from the collateral.`],
       ]],
       ['Taking care of the vehicle', [
         [`The Driver keeps the vehicle clean inside and out, charged, and in good order; checks tyres, lights and warning lights every day; brings the vehicle to Kivu Ride's workshop for every scheduled service and as soon as a fault appears; and never has it repaired elsewhere without Fleet's approval.`],

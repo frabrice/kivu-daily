@@ -18,6 +18,11 @@ import { ago, CAR_STATE, CarState, LiveCar, useLiveCars } from '../../lib/liveMa
 import { localPhone } from '../../lib/dispatch';
 import LiveMap, { KIGALI } from '../../components/map/LiveMap';
 import TaskReviewModal from '../../components/TaskReviewModal';
+import { turnToday, useAsks, useCheckIns, useScores } from '../../lib/checkIns';
+import { useCallCenterPeople } from '../../lib/callCenterPeople';
+import { useFlags } from '../../lib/driverFlags';
+import { thisWeek, useRotaDays } from '../../lib/rota';
+import { shiftDay } from '../../lib/fleet';
 import { useTodayMeetings } from '../meetings/TodayMeetingsCard';
 
 const s = (n: number) => (n === 1 ? '' : 's');
@@ -60,11 +65,28 @@ export default function CommandCenter() {
   });
   const urgent = (it.data ?? []).filter((x) => x.priority === 'p0').length;
 
+  // The Call Center: today's meetings, what the head asks for, cars to take, the score.
+  const cc = useCallCenterPeople();
+  const checkIns = useCheckIns(shiftDay(today(), -35), 60_000);
+  const ccWeek = useRotaDays(thisWeek(), shiftDay(thisWeek(), 6));
+  const ccScore = useScores(null, 1).data?.[0];
+  const asks = (useAsks().data ?? []).filter((x) => !x.answered_at);
+  const flags = useFlags().data ?? [];
+  const toApprove = flags.filter((f) => f.step === 'approve');
+  const todays = (checkIns.data ?? []).filter((c) => c.day === today());
+  const turn = checkIns.data && ccWeek.data && !todays.some((c) => c.kind === 'agent' && c.status === 'done')
+    ? todays.find((c) => c.kind === 'agent')?.agent_id ?? turnToday(cc.agents.map((p) => p.id), ccWeek.data, checkIns.data) : null;
+  const meetHead = !!checkIns.data && !!cc.headName && !todays.some((c) => c.kind === 'daily' && c.status === 'done') && new Date(`${today()}T12:00:00Z`).getUTCDay() !== 0;
+  const toMeet = [meetHead ? cc.headName : '', turn ? cc.name(turn) : ''].filter(Boolean);
+
   const w = data?.waiting;
   const newest = reviews[0];
   const newestBy = newest && profiles.find((p) => p.id === newest.user_id);
   const needs: Need[] = w ? [
     w.emergencies > 0 && { id: 'emergency', title: `${w.emergencies} emergenc${w.emergencies === 1 ? 'y' : 'ies'} to acknowledge`, note: 'Reported by the Call Center', button: 'Open', to: '/me/cases' },
+    toApprove.length > 0 && { id: 'cars', title: `Say yes or no: take ${toApprove.length === 1 ? 'a car' : `${toApprove.length} cars`} back`, note: `Placide asks about ${toApprove.map((f) => f.driver?.full_name.trim()).join(', ')}`, button: 'Decide', to: '/call-center/driver-follow-up' },
+    asks.length > 0 && { id: 'asks', title: `Answer ${asks.length} request${s(asks.length)} from the Call Center`, note: asks[asks.length - 1].text, button: 'Answer', to: '/?as=call_center' },
+    toMeet.length > 0 && { id: 'meet', title: `Meet ${toMeet.join(' and ')} today`, note: 'Call Center. The forms are ready', button: 'Start', to: '/call-center/meetings' },
     w.deposits > 0 && { id: 'deposits', title: `Confirm ${w.deposits} deposit${s(w.deposits)}`, note: 'Money drivers say they paid', button: 'Check', to: '/finance/confirmations' },
     w.finance > 0 && { id: 'finance', title: `Approve ${w.finance} finance entr${w.finance === 1 ? 'y' : 'ies'}`, note: `${rwf(w.financeAmount)} in all`, button: 'Check', to: '/finance/ledger' },
     w.pauses > 0 && { id: 'pauses', title: `${w.pauses} driver${s(w.pauses)} ask${w.pauses === 1 ? 's' : ''} for days off`, note: 'The car rests while they are away', button: 'Answer', to: '/fleet/days-off' },
@@ -81,7 +103,7 @@ export default function CommandCenter() {
   const departments: { name: string; to: string; line: string; ok?: boolean }[] = pulse && w ? [
     { name: 'Fleet', to: '/?as=fleet', line: pulse.notPaid ? `${pulse.notPaid} driver${s(pulse.notPaid)} not paid up, ${rwf(pulse.owed)} owed` : 'Every driver is paid up', ok: !pulse.notPaid },
     { name: 'Money', to: '/?as=finance', line: w.finance ? `${w.finance} entr${w.finance === 1 ? 'y waits' : 'ies wait'} for approval` : 'Nothing waits for approval', ok: !w.finance },
-    { name: 'Call Center', to: '/?as=call_center', line: `${pulse.onShift} on shift, ${pulse.openCases} open case${s(pulse.openCases)}${pulse.unanswered ? `, ${pulse.unanswered} with no reply after 2 hours` : ''}`, ok: !pulse.unanswered && pulse.onShift > 0 },
+    { name: 'Call Center', to: '/?as=call_center', line: `${ccScore?.score != null ? `${ccScore.score} of 100${ccScore.learning ? ' (learning)' : ''}, ` : ''}${pulse.onShift} on shift, ${pulse.openCases} open case${s(pulse.openCases)}${pulse.unanswered ? `, ${pulse.unanswered} with no reply after 2 hours` : ''}`, ok: !pulse.unanswered && pulse.onShift > 0 },
     { name: 'Growth', to: '/?as=marketing_sales_bd', line: `${pulse.outreach} outreach call${s(pulse.outreach)} today` },
     { name: 'IT & Product', to: '/?as=it', line: it.data ? `${it.data.length} open, ${urgent || 'none'} urgent` : 'Loading', ok: it.data ? !urgent : undefined },
   ] : [];

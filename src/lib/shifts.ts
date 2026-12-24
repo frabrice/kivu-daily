@@ -121,6 +121,24 @@ export function useMyOpenShift(profileId: string | undefined, enabled: boolean) 
   return { shift, loading, reload: load };
 }
 
+// "Work on my role": the agent said they are not here for a shift. Kept on
+// this device for this person until they sign out, start a shift, or 10 hours pass.
+const ROLE_KEY = 'kivu.role-work';
+const ROLE_HOURS = 10;
+export function readRoleWork(profileId: string | undefined): boolean {
+  if (!profileId) return false;
+  try {
+    const v = JSON.parse(localStorage.getItem(ROLE_KEY) ?? 'null') as { id: string; until: number } | null;
+    return !!v && v.id === profileId && v.until > Date.now();
+  } catch { return false; }
+}
+export function setRoleWork(profileId: string | null) {
+  try {
+    if (profileId) localStorage.setItem(ROLE_KEY, JSON.stringify({ id: profileId, until: Date.now() + ROLE_HOURS * 3600_000 }));
+    else localStorage.removeItem(ROLE_KEY);
+  } catch { /* blocked: the question is simply asked again */ }
+}
+
 export function durationLabel(minutes: number): string {
   const h = Math.floor(minutes / 60);
   const m = Math.round(minutes % 60);

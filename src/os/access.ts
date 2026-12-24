@@ -12,6 +12,7 @@ export interface Access {
   isMd: boolean;
   dept: string | null;
   duties: Set<string>;
+  loaded: boolean; // the duties have arrived (they come a moment after the profile)
   in: (...depts: string[]) => boolean;
   // Company plan: 'full' (MD, owners) or 'department' (a department head).
   plan: 'full' | 'department' | null;
@@ -27,7 +28,7 @@ export function makeAccess(profile: Profile | null, duties: Record<string, { pro
   const dept = profile?.department?.slug ?? null;
   const mine = new Set(Object.entries(duties).filter(([, d]) => d.profile_id && d.profile_id === profile?.id).map(([k]) => k));
   return {
-    profile, isMd, dept, duties: mine, in: (...depts) => isMd || (!!dept && depts.includes(dept)),
+    profile, isMd, dept, duties: mine, loaded: Object.keys(duties).length > 0, in: (...depts) => isMd || (!!dept && depts.includes(dept)),
     plan: isMd ? 'full' : plan?.access ?? null, planDept: isMd ? null : plan?.department_slug ?? null,
     grants: new Set(grants),
   };

@@ -10,6 +10,8 @@ import { workspaceRules } from "./workspace.ts";
 import { companyRules } from "./company.ts";
 import { ticketRules } from "./tickets.ts";
 import { shiftRules } from "./shifts.ts";
+import { fineRules } from "./fines.ts";
+import { reminderRules } from "./reminders.ts";
 import { moneyRules } from "./money.ts";
 import { outreachRules } from "./outreach.ts";
 import { announceRules } from "./announce.ts";
@@ -36,7 +38,7 @@ const COMPOSED: Record<string, ScheduledRule> = {
   your_day: { kind: "scheduled", days: ALL_DAYS, at: hm(7), build: async () => [] },
   urgent_nudge: { kind: "scheduled", days: ALL_DAYS, at: hm(16), build: async () => [] },
 };
-const RULES: Record<string, RuleDef> = { ...driverRules, ...financeRules, ...companyRules, ...operationsRules, ...workspaceRules, ...ticketRules, ...shiftRules, ...moneyRules, ...outreachRules, ...announceRules, ...launchRules, ...itRules, ...planRules, ...meetingRules, ...teamDayRules, ...COMPOSED };
+const RULES: Record<string, RuleDef> = { ...driverRules, ...financeRules, ...companyRules, ...operationsRules, ...workspaceRules, ...ticketRules, ...shiftRules, ...fineRules, ...reminderRules, ...moneyRules, ...outreachRules, ...announceRules, ...launchRules, ...itRules, ...planRules, ...meetingRules, ...teamDayRules, ...COMPOSED };
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -366,6 +368,16 @@ Deno.serve(async (req: Request) => {
     // ---- Driver payment promises: due in 30 minutes / broken (MD, 26 Nov 2026) ----
     const { error: promiseError } = await db.rpc("flag_payment_promises");
     if (promiseError) summary.errors.push(`flag_payment_promises: ${promiseError.message}`);
+
+    // ---- Fines not paid by the day after (MD, 24 Dec 2026) ----
+    const { error: fineError } = await db.rpc("flag_unpaid_fines");
+    if (fineError) summary.errors.push(`flag_unpaid_fines: ${fineError.message}`);
+
+    // ---- Late shifts, and drivers with too little app money (MD, 24 Dec 2026) ----
+    const { error: lateError } = await db.rpc("flag_late_shifts");
+    if (lateError) summary.errors.push(`flag_late_shifts: ${lateError.message}`);
+    const { error: appError } = await db.rpc("open_app_money_flags");
+    if (appError) summary.errors.push(`open_app_money_flags: ${appError.message}`);
 
     // ---- Two-hour response check (Script Book standard) ----
     const { error: overdueError } = await db.rpc("flag_response_overdue");

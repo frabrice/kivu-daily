@@ -6,8 +6,8 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../lib/auth';
 import { useTheme } from '../../lib/theme';
-import { useMyOpenShift } from '../../lib/shifts';
-import { StartShiftScreen, ShiftChip, EndShiftDrawer } from '../../components/callTickets/ShiftControls';
+import { readRoleWork, setRoleWork, useMyOpenShift } from '../../lib/shifts';
+import { StartShiftScreen, ShiftChip, EndShiftDrawer, RoleWorkChip } from '../../components/callTickets/ShiftControls';
 import NotificationBell from '../../components/NotificationBell';
 import Avatar from '../../components/Avatar';
 import { Access } from '../access';
@@ -65,12 +65,17 @@ export default function Shell({ access, children }: { access: Access; children: 
   const flyTimer = useRef<number>();
   const { stack: peekStack } = usePeek();
 
-  // Call Center: a shift must be started to work, and ended to sign out.
+  // Call Center: on sign-in an agent starts a shift, or says they are only here
+  // for their role. A started shift must be ended to sign out.
   const isCallCenter = access.dept === 'call_center';
   const { shift, loading: shiftLoading, reload: reloadShift } = useMyOpenShift(profile?.id, isCallCenter);
   const [ending, setEnding] = useState<null | 'end' | 'signout'>(null);
   // In someone's dashboard the MD sees their pages even when they are not on shift.
-  const needsShift = isCallCenter && !shiftLoading && !shift && !viewing;
+  const [roleWork, setRoleWorkState] = useState(false);
+  useEffect(() => { setRoleWorkState(readRoleWork(profile?.id)); }, [profile?.id]);
+  const chooseRoleWork = (on: boolean) => { setRoleWork(on && profile ? profile.id : null); setRoleWorkState(on); };
+  const offShift = isCallCenter && !shiftLoading && !shift && !viewing;
+  const needsShift = offShift && !roleWork;
   const signOut = isCallCenter && shift && !viewing ? () => setEnding('signout') : plainSignOut;
 
   useEffect(() => { setMobileMenu(false); setFlyout(null); }, [loc.pathname]);
@@ -112,7 +117,7 @@ export default function Shell({ access, children }: { access: Access; children: 
     <div className="os-root min-h-screen bg-canvas text-fg">
       <TopBar access={access} current={current} floating={map ? <FloatingMenu menu={menu} access={access} badges={badges} /> : null} onPalette={() => setPalette(true)} onMenu={() => setMobileMenu(true)}
         onNew={setNewModal} onShortcuts={() => setShortcuts(true)} signOut={signOut}
-        shiftChip={shift ? <ShiftChip shift={shift} onEnd={() => setEnding('end')} /> : null} />
+        shiftChip={shift ? <ShiftChip shift={shift} onEnd={() => setEnding('end')} /> : offShift && roleWork ? <RoleWorkChip onStartShift={() => chooseRoleWork(false)} /> : null} />
 
       <div className={map ? 'flex' : 'flex pt-12'}>
         {/* Rail: icons, or icons with names when expanded */}
@@ -177,7 +182,7 @@ export default function Shell({ access, children }: { access: Access; children: 
               )}
               <PageBoundary resetKey={loc.pathname}>
                 <Suspense fallback={<PageSkeleton />}>
-                  {needsShift ? <StartShiftScreen onStarted={reloadShift} /> : children}
+                  {needsShift ? <StartShiftScreen onStarted={() => { chooseRoleWork(false); reloadShift(); }} onRoleWork={() => chooseRoleWork(true)} /> : children}
                 </Suspense>
               </PageBoundary>
               {viewing && <div className="h-14" aria-hidden />}
@@ -191,7 +196,7 @@ export default function Shell({ access, children }: { access: Access; children: 
       {viewing && (
         <div role="status" className="fixed z-[60] left-1/2 -translate-x-1/2 bottom-20 md:bottom-4 max-w-[calc(100vw-2rem)] flex items-center gap-2 pl-3 pr-1.5 py-1.5 rounded-full bg-amber-500 text-black shadow-overlay text-small">
           <Eye size={15} className="shrink-0" />
-          <span className="min-w-0 truncate"><b>{viewing.name}'s dashboard</b><span className="hidden sm:inline"> · what you do here is recorded as you{isCallCenter && !shiftLoading && !shift ? ' · not on shift (they would see Start shift first)' : ''}</span></span>
+          <span className="min-w-0 truncate"><b>{viewing.name}'s dashboard</b><span className="hidden sm:inline"> · what you do here is recorded as you{isCallCenter && !shiftLoading && !shift ? ' · not on shift (they choose shift or role work first)' : ''}</span></span>
           <button onClick={() => void closeDashboard()} className="shrink-0 h-7 px-3 rounded-full bg-black/85 text-white font-medium hover:bg-black">Exit</button>
         </div>
       )}

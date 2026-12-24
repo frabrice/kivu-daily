@@ -37,7 +37,7 @@ const T = {
     agree: [
       'Wishyura Kivu Ride buri munsi (cyangwa buri cyumweru) ku giciro twumvikanye, kuri MoMo cyangwa banki za Kivu Ride gusa.',
       'Iminsi itatu ikurikirana utishyura, Kivu Ride ishobora kugusubiza imodoka ako kanya; umwenda ugakomeza kwishyurwa.',
-      'Wishyura amande yose wahawe imodoka iri mu maboko yawe mu minsi 7.',
+      'Wishyura amande yose wahawe imodoka iri mu maboko yawe ku munsi uyaherewe, cyangwa bukeye bwaho bitarenze.',
       "Wita ku modoka, ntuyiha undi muntu, kandi ntuzimya igikoresho kigaragaza aho iri.",
       "Imodoka iguma i Kigali keretse wahawe uruhushya rwo kujya hanze.",
       'Witwara neza imbere y\'abagenzi, ntutwara wasinze.',
@@ -65,7 +65,7 @@ const T = {
     agree: [
       "You pay Kivu Ride every day (or every week) at the agreed rate, only by MoMo or to Kivu Ride's bank accounts.",
       '3 unpaid days in a row and Kivu Ride can take the car back at once; what you owe stays due.',
-      'You pay every fine given while the car is with you within 7 days.',
+      'You pay every fine given while the car is with you the day you get it, or the next day at the latest.',
       "You take care of the car, never let anyone else drive it, and never switch off its tracker.",
       'The car stays in Kigali unless you are given permission to leave.',
       'You behave professionally with passengers and never drive after drinking.',
@@ -93,7 +93,7 @@ const T = {
     agree: [
       'Vous versez à Kivu Ride chaque jour (ou chaque semaine) le montant convenu, uniquement par MoMo ou sur les comptes bancaires de Kivu Ride.',
       '3 jours impayés de suite et Kivu Ride peut reprendre le véhicule immédiatement ; la dette reste due.',
-      'Vous payez toute amende reçue pendant que le véhicule est sous votre garde, sous 7 jours.',
+      'Vous payez toute amende reçue pendant que le véhicule est sous votre garde le jour même, ou le lendemain au plus tard.',
       "Vous prenez soin du véhicule, ne le confiez à personne d'autre et n'éteignez jamais son traceur.",
       'Le véhicule reste à Kigali sauf autorisation de sortie.',
       "Vous êtes professionnel avec les passagers et ne conduisez jamais après avoir bu.",

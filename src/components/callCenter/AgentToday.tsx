@@ -1,0 +1,64 @@
+import { Link } from 'react-router-dom';
+import { ClipboardList, Flag as FlagIcon } from 'lucide-react';
+import { useAuth } from '../../lib/auth';
+import { useAccess } from '../../os/access';
+import { kigaliToday } from '../../lib/kigali';
+import { shiftDay } from '../../lib/fleet';
+import { useCallCenterPeople } from '../../lib/callCenterPeople';
+import { KIND, promiseState, turnToday, useAsks, useCheckIns, usePromises, useScores } from '../../lib/checkIns';
+import { FlagStep, under, useAppDays, useCcSettings, useFlags } from '../../lib/driverFlags';
+import { thisWeek, useRotaDays } from '../../lib/rota';
+import { Box } from '../../ui/kit';
+import { ScorePill } from '../../pages/callCenter/ResultsPage';
+import { AskBox } from './AskBox';
+
+const row = 'flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3 min-h-[44px]';
+
+/** An agent's own part: the meeting that is open, promises, results, and drivers to ask. */
+export default function AgentToday() {
+  const { profile } = useAuth();
+  const today = kigaliToday();
+  const yesterday = shiftDay(today, -1);
+  const people = useCallCenterPeople();
+  const meetings = useCheckIns(shiftDay(today, -14), 15_000);
+  const promises = usePromises(shiftDay(today, -7));
+  const score = useScores(profile?.id ?? null, 1, !!profile).data?.[0];
+  const rota = useRotaDays(thisWeek(), shiftDay(thisWeek(), 6));
+  // Nobody asks drivers about app money before the rule starts.
+  const from = useCcSettings().data?.app_money_from;
+  const started = !!from && from <= yesterday;
+  const low = (useAppDays(yesterday, yesterday, started).data ?? []).filter((x) => under(x) && !x.call_reason);
+  const asks = useAsks();
+  const open = (meetings.data ?? []).filter((c) => c.status === 'open' && c.recorder_id === profile?.id && c.day === today);
+  const mine = (promises.data ?? []).filter((p) => p.owner_id === profile?.id && ['open', 'broken'].includes(promiseState(p)));
+  // Agents only see their own meetings, so they can tell only whether they were met this week.
+  const myTurn = !!profile && !!meetings.data && !!rota.data && !open.length && turnToday([profile.id], rota.data, meetings.data) === profile.id;
+  return (
+    <>
+      <Box title="You and your team" icon={ClipboardList} padded={false} right={<Link to="/call-center/results" className="text-caption link inline-flex items-center gap-2">My results <ScorePill s={score} /></Link>}>
+        <ul className="divide-y divide-line-muted text-body">
+          {open.map((c) => <li key={c.id} className={`${row} bg-accent-muted`}><span><b>{KIND[c.kind].title} is open.</b> You fill in the form.</span><Link to={`/call-center/meetings?m=${c.id}`} className="btn-primary">Open the form</Link></li>)}
+          {myTurn && <li className={row}><span>You have not had your meeting with Administration and {people.headName || 'your head'} this week. It may be today at 15:00.</span><Link to="/call-center/meetings" className="link">Your meetings</Link></li>}
+          {low.length > 0 && <li className={row}><span><b>{low.length} driver{low.length === 1 ? '' : 's'} to ask:</b> little money through the app yesterday.</span><Link to="/call-center/driver-follow-up" className="link">Call them</Link></li>}
+          {mine.map((p) => <li key={p.id} className={row}><span>You promised: {p.text}</span><Link to="/call-center/meetings" className="link">{promiseState(p) === 'broken' ? 'Late' : 'Open'}</Link></li>)}
+          {!open.length && !myTurn && !low.length && !mine.length && <li className={`${row} text-fg-muted`}>No meeting, promise or driver call is waiting.</li>}
+        </ul>
+      </Box>
+      <FlagsForMe />
+      <div className="card p-4"><AskBox asks={asks.data ?? []} name={people.name} /></div>
+    </>
+  );
+}
+
+/** Flagged drivers waiting for this person: driver success, or Placide. */
+export function FlagsForMe() {
+  const a = useAccess();
+  const step: FlagStep | null = a.duties.has('car_recovery') ? 'placide' : a.duties.has('driver_success') ? 'help' : null;
+  const list = (useFlags(!!step).data ?? []).filter((f) => f.step === step);
+  if (!step || !list.length) return null;
+  return (
+    <Box title={step === 'placide' ? 'Drivers waiting for your decision' : 'Drivers to help'} icon={FlagIcon} padded={false} right={<Link to="/call-center/driver-follow-up" className="text-caption link">Open</Link>}>
+      <ul className="divide-y divide-line-muted text-body">{list.slice(0, 6).map((f) => <li key={f.id} className={row}><span className="font-medium">{f.driver?.full_name.trim()} <span className="font-normal text-fg-muted">{f.vehicle?.plate_number}</span></span><span className="text-fg-muted">{[...f.log].sort((x, y) => y.at.localeCompare(x.at))[0]?.note ?? ''}</span></li>)}</ul>
+    </Box>
+  );
+}

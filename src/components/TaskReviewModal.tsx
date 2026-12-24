@@ -3,6 +3,7 @@ import Modal from './Modal';
 import { Task, ReviewStatus, supabase } from '../lib/supabase';
 import { CheckCircle2, Clock, XCircle, AlertCircle, Loader2, History, ChevronDown, ChevronUp } from 'lucide-react';
 import { formatDateLabel, dateStr, addDays } from '../lib/utils';
+import { useAuth } from '../lib/auth';
 import TaskLinkButton from './TaskLinkButton';
 
 interface TaskReviewModalProps {
@@ -13,6 +14,7 @@ interface TaskReviewModalProps {
 }
 
 export default function TaskReviewModal({ open, onClose, task, onReviewed }: TaskReviewModalProps) {
+  const { user } = useAuth();
   const [status, setStatus] = useState<ReviewStatus | null>(task.review_status);
   const [note, setNote] = useState(task.review_note || '');
   const [showNoteInput, setShowNoteInput] = useState(!!task.review_note);
@@ -99,6 +101,7 @@ export default function TaskReviewModal({ open, onClose, task, onReviewed }: Tas
           title: task.title,
           description: task.description,
           date: tomorrowDate,
+          assigned_by: task.assigned_by ?? user?.id ?? null, // without it the database refuses the new task
           is_carried_over: true,
           original_date: task.date,
           parent_task_id: task.id,

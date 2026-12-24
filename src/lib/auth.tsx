@@ -143,6 +143,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await supabase.auth.signOut();
     // Mr. Kivu's chat stays with the person, not the computer (shared Call Center desks).
     try { sessionStorage.removeItem('mrkivu.chat'); } catch { /* blocked */ }
+    // The next sign-in asks again: a shift, or role work?
+    try { localStorage.removeItem('kivu.role-work'); } catch { /* blocked */ }
     setProfile(null);
     setViewed(null);
     setViewing(null);

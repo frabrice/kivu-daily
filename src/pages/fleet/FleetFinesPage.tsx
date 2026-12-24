@@ -12,6 +12,7 @@ import EntryActions from '../../components/EntryActions';
 import FineDrawer from '../../components/fleet/FineDrawer';
 import LogFinePaymentDrawer from '../../components/fleet/LogFinePaymentDrawer';
 import { EntityLink } from '../../os/EntityLink';
+import FineFollowUp from '../../components/fleet/FineFollowUp';
 import ExportButton from '../../components/fleet/ExportButton';
 
 interface FineDrawerState { fine: DriverFine | null; startEditing: boolean }
@@ -32,7 +33,7 @@ function FleetFinesPageView({ data }: { data: ReturnType<typeof useFleetData> })
   // Fines are recorded by Recovery: Fleet, Finance, IT, anyone the MD gave
   // Recovery to, and the MD (MD, 14 Dec 2026). The database allows the same.
   const access = useAccess();
-  const canEdit = canEditFleet(profile) || access.in('finance') || access.grants.has('recovery');
+  const canEdit = canEditFleet(profile) || access.in('finance') || access.grants.has('recovery') || access.duties.has('fines_tracker');
   const [view, setView] = useState<ViewMode>('cards');
   const [search, setSearch] = useState('');
   const [fineDrawer, setFineDrawer] = useState<FineDrawerState | null>(null);
@@ -75,6 +76,8 @@ function FleetFinesPageView({ data }: { data: ReturnType<typeof useFleetData> })
           )}
         </div>
       </div>
+
+      <FineFollowUp fines={filteredFines} payments={finePayments} />
 
       {view === 'cards' && (
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">

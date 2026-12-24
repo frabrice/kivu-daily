@@ -8,25 +8,13 @@ import { Label, PageHeader, StatCard, StatGrid } from '../../ui/kit';
 import MrKivuDrafts from '../../components/MrKivuDrafts';
 import { kFormat, kigaliToday } from '../../lib/kigali';
 import { soon } from '../../lib/soon';
+import { DayTask, doneUnits, isLate, TeamDay, units } from '../../lib/teamDay';
 
 // People > Today (MD, 31 Oct 2026): everyone's tasks for a day - what
 // they're on, how far, what's late. The MD sees everyone; a head of
 // department (route_finance / route_operations / route_it / route_call_center) sees their own
 // department. Data: team_day() (migration 20261101190000).
 
-interface DayTask {
-  id: string; user_id: string; title: string; completed: boolean; completed_at: string | null; due_time: string | null; priority: string | null;
-  smart_key: string | null; smart_total: number | null; smart_done: number | null; recurring: boolean; assigned_by: string | null;
-  review_status: string | null; carried: boolean; auto_completed: boolean | null; created_at: string; meeting: boolean;
-}
-interface TeamDay {
-  scope: 'all' | string[];
-  people: { id: string; full_name: string; responsibility_label: string | null; dept: string | null; dept_name: string | null }[];
-  tasks: DayTask[];
-  shifts: { agent_id: string; started_at: string; ended_at: string | null; status: string; slot: string }[];
-  working_on: { profile_id: string; issue_id: number; title: string; at: string }[];
-  last_seen: { actor_id: string; at: string }[];
-}
 type Filter = 'all' | 'behind' | 'late' | 'none';
 const ORDER = ['finance', 'fleet', 'it', 'call_center'];
 const SLOT: Record<string, string> = { morning: 'Morning', afternoon: 'Afternoon', night: 'Night' };
@@ -34,18 +22,8 @@ const time = (iso: string) => kFormat(iso, 'en-GB', { hour: '2-digit', minute: '
 const addDays = (d: string, n: number) => { const x = new Date(`${d}T12:00:00Z`); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
 const longDay = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
 
-// A list task (e.g. "Call 7 drivers") counts each of its items.
-const units = (t: DayTask) => (t.smart_total && t.smart_total > 0 ? t.smart_total : 1);
-const doneUnits = (t: DayTask) => (t.completed ? units(t) : Math.min(units(t), t.smart_total ? t.smart_done ?? 0 : 0));
 // Given by someone (the MD), finished, not reviewed yet - as on Home.
 const toReview = (t: DayTask) => t.completed && !t.review_status && !!t.assigned_by && t.assigned_by !== t.user_id;
-// Late: still open after its due time (any open task of a past day).
-function isLate(t: DayTask, day: string, today: string, nowHm: string) {
-  if (t.completed) return false;
-  if (day < today) return true;
-  return day === today && !!t.due_time && t.due_time.slice(0, 5) < nowHm;
-}
-
 export default function TeamDayPage() {
   usePageTitle('Team today');
   const a = useAccess();

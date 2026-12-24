@@ -1,10 +1,11 @@
 import { useMemo } from 'react';
-import { Banknote, CalendarOff, Car, Gavel, ShieldCheck, Truck, Users } from 'lucide-react';
+import { Banknote, CalendarOff, Car, Flag, Gavel, ShieldCheck, Truck, Users } from 'lucide-react';
 import { useAuth } from '../../lib/auth';
 import { canSeeDriverPayments, computeDepositStanding, useFleetData } from '../../lib/fleet';
 import { PerfData, fleetDays, today } from '../../lib/performance';
 import { rwf } from '../../ui/kit';
 import FleetOverview from '../os/FleetOverview';
+import { FlagsForMe } from '../../components/callCenter/AgentToday';
 import { Road } from './visuals';
 import { Action, Hero, HomeLayout, Theme, APP_THEME } from './shell';
 
@@ -17,6 +18,7 @@ const ACTIONS: Action[] = [
   { label: 'Cars', hint: 'Plates, licences, owners', icon: Car, to: '/fleet/cars' },
   { label: 'Days off', hint: 'Approve and track', icon: CalendarOff, to: '/fleet/days-off' },
   { label: 'Recovery', hint: 'This week, day by day', icon: Gavel, to: '/recovery' },
+  { label: 'Flagged drivers', hint: 'Who needs your decision', icon: Flag, to: '/call-center/driver-follow-up' },
 ];
 
 // Fleet: every car on the road, every driver paid up. The hero's road carries
@@ -46,6 +48,7 @@ export default function FleetHome() {
           { label: 'Not paid up', value: owing.length, sub: showMoney ? (owed ? `${rwf(owed)} owed` : 'Nobody owes') : 'drivers', to: '/recovery' },
         ]}
         visual={<Road working={working} total={vehicles.length} accent={THEME.accent} />} />}
+      mine={<FlagsForMe />}
       overview={<FleetOverview />} />
   );
 }

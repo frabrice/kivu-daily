@@ -229,7 +229,8 @@ What happens: the contract ends, the driver comes off the car and leaves My driv
 - A payment fills unpaid days in order from Sunday.
 - If a driver carries an old balance, you must choose whether a payment clears the balance or pays this week's days.
 - Garage, battery, agreed day off and accident days are not charged. Police, sick and other days are still owed.
-- A fine is due within 2 days of its date and must never cross into a new week.
+- A fine is paid the day the driver gets it, with one more day at most, and must never cross into a new week. A fine found late counts from the day it was recorded.
+- If it is still not paid after that day, Placide is alerted the next morning at 08:00 to take the car back. The fines tracker can send the alert earlier from the Fines page. Placide then records "Car taken back" or "Agreement made".
 - A fine on the company never counts in a driver's money.
 - Money recorded by anyone other than Administration is "Not confirmed" / "Awaiting Administration" until Administration confirms it in Driver Adjust. It counts already.
 - Adjustments need Administration's approval; only one can wait per driver per week.

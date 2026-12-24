@@ -14,7 +14,13 @@ import { EmptyState, Label, PageHeader } from '../../ui/kit';
 interface Person { id: string; full_name: string; role: string; responsibility_label: string | null; email: string | null; department: { slug: string; name: string } | null }
 
 const DUTY: Record<string, { title: string; topics: string[] }> = {
-  route_call_center: { title: 'Call Center team lead', topics: ["Agents' shifts, tasks and who covers whom", "A case an agent can't solve: ask the team lead first", 'Leads the Call Center day to day'] },
+  social_media: { title: 'Social media', topics: ['Posts, photos and videos for our pages', 'Comments and messages on social media'] },
+  internal_transport: { title: 'Internal transport', topics: ['A ride for staff: the team car or a moto', 'Who picks up and drops off each shift'] },
+  communications: { title: 'Communications', topics: ['Administration email and WhatsApp', 'Alerts to drivers and news to car owners'] },
+  fines_tracker: { title: 'Fines & documentation', topics: ['A traffic fine on one of our cars', 'Finding or filing a company document'] },
+  driver_success: { title: 'Driver success & quality', topics: ['Drivers who are offline or not where clients are', 'Drivers who want to join or carry our brand'] },
+  car_recovery: { title: 'Taking cars back', topics: ['A driver who has not paid a fine in time'] },
+  route_call_center: { title: 'Call Center head', topics: ["Agents' shifts, tasks and who covers whom", "A case an agent can't solve: ask the head first", 'Leads the Call Center day to day'] },
   route_md: { title: 'Administration', topics: ['Approves payments, payroll and driver pauses', 'Emergencies: every emergency case goes to Administration', 'Anything nobody else can decide'] },
   route_bizdev: { title: 'Business development', topics: ['New partners, investors and car owners', 'Marketing and brand partners'] },
   route_corporate: { title: 'Company clients', topics: ['Companies that ride with us: agreements and prices'] },

@@ -11,11 +11,12 @@ interface AssignTaskModalProps {
   onClose: () => void;
   employees: Profile[];
   onAssigned?: () => void;
+  defaultUserId?: string;
 }
 
-export default function AssignTaskModal({ open, onClose, employees, onAssigned }: AssignTaskModalProps) {
+export default function AssignTaskModal({ open, onClose, employees, onAssigned, defaultUserId = '' }: AssignTaskModalProps) {
   const { profile } = useAuth();
-  const [userId, setUserId] = useState('');
+  const [userId, setUserId] = useState(defaultUserId);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [date, setDate] = useState(todayStr());
@@ -24,7 +25,7 @@ export default function AssignTaskModal({ open, onClose, employees, onAssigned }
   const [error, setError] = useState('');
 
   const reset = () => {
-    setUserId('');
+    setUserId(defaultUserId);
     setTitle('');
     setDescription('');
     setDate(todayStr());

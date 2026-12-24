@@ -1,4 +1,4 @@
-import { Wallet } from 'lucide-react';
+import { CalendarCheck, Contact, Users2, Wallet } from 'lucide-react';
 import { Access } from './access';
 import { ModuleDef, moduleOfPath, PageDef, visibleModules, visiblePages } from './registry';
 
@@ -17,18 +17,25 @@ interface Item {
 const MD_MENU: Item[] = [
   { id: 'home' },
   { id: 'me', label: 'Tasks' },
-  { id: 'mail' },
   { id: 'fleet', with: ['dispatch', 'trips'] },
   { id: 'finance', label: 'Money', icon: Wallet, with: ['recovery'] },
   { id: 'calls' },
   { id: 'people' },
+];
+const HEAD_MENU: Item[] = [
+  { id: 'home', label: 'My role' },
+  { id: 'shift-plan', label: 'Shift plan', icon: CalendarCheck, pages: ['calls-rota'] },
+  { id: 'calls', label: 'Calls & cases', first: 'calls-cases' },
+  { id: 'our-drivers', label: 'Our drivers', icon: Users2, pages: ['calls-driver-follow-up', 'calls-our-drivers', 'calls-on-shift'] },
+  { id: 'my-team', label: 'My team', icon: Contact, pages: ['calls-results', 'calls-meetings'] },
+  { id: 'me', label: 'Tasks' },
 ];
 
 export interface Menu { main: ModuleDef[]; more: ModuleDef[] }
 
 export function menuFor(a: Access): Menu {
   const mods = visibleModules(a);
-  const items = a.isMd ? MD_MENU : null;
+  const items = a.isMd ? MD_MENU : a.dept === 'call_center' && a.duties.has('route_call_center') ? HEAD_MENU : null;
   if (!items) return { main: mods, more: [] };
   const taken = new Set(items.flatMap((i) => i.pages ?? []));
   const used = new Set<string>();

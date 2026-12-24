@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Trash2, Pencil, Banknote } from 'lucide-react';
 import { supabase, DriverFine, Driver, Vehicle, DriverFinePayment, DriverFineKind } from '../../lib/supabase';
 import { useAuth } from '../../lib/auth';
+import { useAccess } from '../../os/access';
 import { timeAgo, todayStr } from '../../lib/utils';
 import { fineAmountPaid, fineStatus, FINE_STATUS_STYLE, fineStatusLabel, formatDateLabelSafe, FINE_KINDS, fineKindLabel, AWAITING_MD } from '../../lib/fleet';
 import Modal from '../Modal';
@@ -28,6 +29,9 @@ export default function FineDrawer({
   onSaved: () => void;
 }) {
   const { profile } = useAuth();
+  // The fines tracker records fines but cannot delete them; Recovery can.
+  const access = useAccess();
+  const canRemove = access.in('fleet', 'finance') || access.grants.has('recovery');
   const [editing, setEditing] = useState(startEditing && canEdit);
   const [driverId, setDriverId] = useState(fine?.driver_id ?? '');
   // Who pays: a driver, or Kivu Ride itself (not counted in any driver's money).
@@ -174,7 +178,7 @@ export default function FineDrawer({
 
         {editing ? (
           <div className="flex justify-between gap-2 pt-3 border-t border-line-muted ">
-            {fine ? (
+            {fine && canRemove ? (
               <button onClick={remove} disabled={saving} className="btn-ghost text-red-500 flex items-center gap-1.5">
                 <Trash2 size={13} /> Remove
               </button>

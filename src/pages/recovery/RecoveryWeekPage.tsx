@@ -247,7 +247,7 @@ function WeekGrid({ week, meta }: { week: string; meta: RecoveryWeek }) {
       <StatGrid cols={4}>
         <StatCard label="Owed now" value={rwf(owedActive)} tone={owedActive ? 'danger' : 'success'} sub={`${behind.length} of ${active.length} drivers behind${owedStopped ? ` · +${rwf(owedStopped)} from stopped` : ''}`} onClick={() => setFilter('behind')} />
         <StatCard label="Old balances left" value={rwf(carriedLeft)} sub="Carried in from weeks before, not paid yet" tone={carriedLeft ? 'attention' : 'success'} />
-        <StatCard label="Fines not paid" value={rwf(fineLeft)} tone={overdueFines ? 'danger' : fineLeft ? 'attention' : 'success'} sub={overdueFines ? `${overdueFines} past their 2 days` : `${withFines.length} drivers`} onClick={() => setFilter('fines')} />
+        <StatCard label="Fines not paid" value={rwf(fineLeft)} tone={overdueFines ? 'danger' : fineLeft ? 'attention' : 'success'} sub={overdueFines ? `${overdueFines} past their last day` : `${withFines.length} drivers`} onClick={() => setFilter('fines')} />
         <StatCard label="After owners' payouts" value={rwf(margin)} tone={margin >= 0 ? 'success' : 'danger'} sub={`Owners this week: ${rwf(data.ownerPayouts)}`} />
       </StatGrid>
 
@@ -465,7 +465,7 @@ function DriverPanel({ line, week, editable, recordable, isMd, people, onClose, 
                 </li>
               ))}
             </ul>
-            <p className="text-caption text-fg-muted mt-1">A fine is paid within 2 days, and never crosses into a new week. <Link className="link" to="/recovery/fines">Fines</Link></p>
+            <p className="text-caption text-fg-muted mt-1">A fine is paid the day the driver gets it, one more day at most, and never crosses into a new week. <Link className="link" to="/recovery/fines">Fines</Link></p>
           </div>
         )}
 
