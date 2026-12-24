@@ -11,8 +11,9 @@ import '../mrKivu.css';
 import './tour.css';
 
 // Mr. Kivu's welcome tour. Shown once per person per tour version (table
-// mr_kivu_tour_seen): the full tour if they never saw one, the short
-// "what's new" one if they saw an older version. Always skippable; opened
+// mr_kivu_tour_seen): the full tour to a new colleague, the short "what's
+// new" one if they saw an older version. It is written down as seen BEFORE it
+// opens, so a reload never brings it back; if that fails, it stays closed. Always skippable; opened
 // again from Mr. Kivu's panel (the map button fires 'mrkivu:tour').
 // Ctrl/Cmd + J and the orb stay where they are; the tour points at the real
 // buttons and menus, opening the page a step talks about.
@@ -23,6 +24,11 @@ type Rect = { top: number; left: number; width: number; height: number };
 type Run = { steps: TourStep[]; auto: boolean };
 
 const PAD = 6;
+// Accounts from before this day met Mr. Kivu already (what they saw was never saved).
+const MET_BEFORE = '2026-12-25';
+// A query is only sent once it is awaited.
+const markSeen = async (row: { profile_id: string; version: number; outcome: 'finished' | 'skipped'; step_reached: number; steps: number }) =>
+  !(await supabase.from('mr_kivu_tour_seen').upsert({ ...row, seen_at: new Date().toISOString() })).error;
 const firstName = (name?: string | null) => {
   const parts = (name ?? '').trim().split(/\s+/).filter(Boolean);
   const first = parts.find((p) => p !== p.toUpperCase()) ?? parts[0];
@@ -98,16 +104,14 @@ export default function WelcomeTour({ access }: { access: Access }) {
       if (error) return;
       const seen = Math.max(0, ...((data ?? []) as { version: number }[]).map((r) => r.version));
       if (seen >= TOUR_VERSION) return;
-      if (seen === 0) begin(fullTour(ctxRef.current), true);
-      else {
-        const steps = whatsNewTour(ctxRef.current, seen);
-        if (steps.length) begin(steps, true);
-        else void supabase.from('mr_kivu_tour_seen').upsert({ profile_id: me, version: TOUR_VERSION, outcome: 'finished', step_reached: 0, steps: 0 });
-      }
+      const isNew = seen === 0 && (realProfile?.created_at ?? '') >= MET_BEFORE;
+      const steps = seen === 0 ? (isNew ? fullTour(ctxRef.current) : []) : whatsNewTour(ctxRef.current, seen);
+      const saved = await markSeen({ profile_id: me, version: TOUR_VERSION, outcome: steps.length ? 'skipped' : 'finished', step_reached: steps.length ? 1 : 0, steps: steps.length });
+      if (saved && steps.length && !cancelled) begin(steps, true);
     }, 1200);
     // Stopped before it answered (someone else's dashboard opened, signed out): check again next time.
     return () => { cancelled = true; window.clearTimeout(t); if (!done) checked.current = null; };
-  }, [realProfile?.id, viewing, hasProfile, begin]);
+  }, [realProfile?.id, realProfile?.created_at, viewing, hasProfile, begin]);
 
   // From Mr. Kivu's panel, or ?tour=1 (?tour=new for the short one) in the address.
   useEffect(() => {
@@ -153,7 +157,7 @@ export default function WelcomeTour({ access }: { access: Access }) {
     const me = realProfile?.id;
     // Replays are recorded only when finished, so a skipped replay never undoes a finished tour.
     if (me && !viewing && (run.auto || outcome === 'finished')) {
-      void supabase.from('mr_kivu_tour_seen').upsert({ profile_id: me, version: TOUR_VERSION, outcome, step_reached: i + 1, steps: run.steps.length, seen_at: new Date().toISOString() });
+      void markSeen({ profile_id: me, version: TOUR_VERSION, outcome, step_reached: i + 1, steps: run.steps.length });
     }
     setRun(null); setRect(null);
     const back = startPath.current;
