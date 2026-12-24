@@ -448,3 +448,6 @@ verify_jwt = false
 
 [functions.mail]
 verify_jwt = false
+
+[functions.live-map]
+verify_jwt = false

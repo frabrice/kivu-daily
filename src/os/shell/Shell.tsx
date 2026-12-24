@@ -101,19 +101,21 @@ export default function Shell({ access, children }: { access: Access; children: 
   const closeFly = () => { window.clearTimeout(flyTimer.current); flyTimer.current = window.setTimeout(() => setFlyout(null), 220); };
   const flyModule = flyout ? items.find((m) => m.id === flyout) ?? null : null;
   const showSidebar = pinned && current && current.id !== 'home' && visiblePages(current, access).length > 1;
-  const full = !!pageOfPath(loc.pathname, access)?.full && !needsShift;
+  // Administration's home is a map over the whole window: the menu floats on it.
+  const map = access.isMd && loc.pathname === '/' && !new URLSearchParams(loc.search).has('as');
+  const full = map || (!!pageOfPath(loc.pathname, access)?.full && !needsShift);
   const railW = railOpen ? '13rem' : '3rem';
-  const offset = `calc(${railW} + ${showSidebar ? '14rem' : '0rem'})`;
+  const offset = map ? '0rem' : `calc(${railW} + ${showSidebar ? '14rem' : '0rem'})`;
 
   return (
     <div className="os-root min-h-screen bg-canvas text-fg">
-      <TopBar access={access} current={current} onPalette={() => setPalette(true)} onMenu={() => setMobileMenu(true)}
+      <TopBar access={access} current={current} floating={map ? <FloatingMenu menu={menu} access={access} badges={badges} /> : null} onPalette={() => setPalette(true)} onMenu={() => setMobileMenu(true)}
         onNew={setNewModal} onShortcuts={() => setShortcuts(true)} signOut={signOut}
         shiftChip={shift ? <ShiftChip shift={shift} onEnd={() => setEnding('end')} /> : null} />
 
-      <div className="flex pt-12">
+      <div className={map ? 'flex' : 'flex pt-12'}>
         {/* Rail: icons, or icons with names when expanded */}
-        <nav aria-label="Modules" style={{ width: railW }} className="hidden md:flex fixed left-0 top-12 bottom-0 z-30 flex-col gap-1 py-2 px-1.5 overflow-y-auto overflow-x-hidden bg-surface border-r border-line-muted transition-[width] duration-200" onMouseLeave={closeFly}>
+        {!map && <nav aria-label="Modules" style={{ width: railW }} className="hidden md:flex fixed left-0 top-12 bottom-0 z-30 flex-col gap-1 py-2 px-1.5 overflow-y-auto overflow-x-hidden bg-surface border-r border-line-muted transition-[width] duration-200" onMouseLeave={closeFly}>
           {(showMore ? items : menu.main).map((m, i) => {
             const active = current?.id === m.id;
             const n = moduleBadge(m, access, badges);
@@ -138,7 +140,7 @@ export default function Shell({ access, children }: { access: Access; children: 
             <RailButton open={railOpen} onClick={toggleTheme} icon={theme === 'dark' ? Sun : Moon} label={theme === 'dark' ? 'Light mode' : 'Dark mode'} />
             <RailButton open={railOpen} onClick={toggleRail} icon={railOpen ? PanelLeftClose : PanelLeftOpen} label={railOpen ? 'Collapse menu' : 'Expand menu'} />
           </div>
-        </nav>
+        </nav>}
 
 
 
@@ -157,8 +159,8 @@ export default function Shell({ access, children }: { access: Access; children: 
           </aside>
         )}
 
-        <main style={{ ['--os-offset' as string]: offset }} className={`flex-1 min-w-0 md:ml-[var(--os-offset)] transition-[margin] duration-200 ${full ? 'flex flex-col h-[calc(100dvh-3rem-3.5rem)] md:h-[calc(100dvh-3rem)] overflow-clip' : 'pb-16 md:pb-0'}`}>
-          <WorkspaceTabs access={access} />
+        <main style={{ ['--os-offset' as string]: offset }} className={`flex-1 min-w-0 md:ml-[var(--os-offset)] transition-[margin] duration-200 ${map ? 'flex flex-col h-dvh overflow-clip' : full ? 'flex flex-col h-[calc(100dvh-3rem-3.5rem)] md:h-[calc(100dvh-3rem)] overflow-clip' : 'pb-16 md:pb-0'}`}>
+          {!map && <WorkspaceTabs access={access} />}
           <div className={full ? 'flex flex-1 min-h-0' : 'flex'}>
             <div className={full ? 'flex-1 min-w-0 flex flex-col' : 'flex-1 min-w-0 px-4 md:px-6 py-4 md:py-5 max-w-[1500px] mx-auto w-full'}>
               {ending && shift && (
@@ -194,7 +196,7 @@ export default function Shell({ access, children }: { access: Access; children: 
       )}
       <MrKivu pageLabel={pageOfPath(loc.pathname, access)?.label} />
       <WelcomeTour access={access} />
-      <MobileBar access={access} badges={badges} onMenu={() => setMobileMenu(true)} onSearch={() => setPalette(true)} />
+      {!map && <MobileBar access={access} badges={badges} onMenu={() => setMobileMenu(true)} onSearch={() => setPalette(true)} />}
       {mobileMenu && <MobileMenu access={access} badges={badges} onClose={() => setMobileMenu(false)} signOut={signOut} />}
       <CommandPalette open={palette} onClose={() => setPalette(false)} access={access} onSignOut={signOut} onShortcuts={() => setShortcuts(true)} />
       {shortcuts && <ShortcutsDialog mods={mods} onClose={() => setShortcuts(false)} />}
@@ -228,9 +230,53 @@ export function PageSkeleton() {
   );
 }
 
+// ---------------------------------------------------------------- the menu on the map
+// One button with the logo: it opens the places as a card, over the map.
+function FloatingMenu({ menu, access, badges }: { menu: { main: ModuleDef[]; more: ModuleDef[] }; access: Access; badges: Badges }) {
+  const [open, setOpen] = useState(false);
+  const [more, setMore] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { setOpen(false); box.current?.querySelector('button')?.focus(); } };
+    window.addEventListener('pointerdown', away); window.addEventListener('keydown', key);
+    return () => { window.removeEventListener('pointerdown', away); window.removeEventListener('keydown', key); };
+  }, [open]);
+  const places = [...menu.main, ...menu.more];
+  const waiting = places.reduce((n, m) => n + moduleBadge(m, access, badges), 0);
+  const row = (m: ModuleDef) => {
+    const n = moduleBadge(m, access, badges);
+    const first = visiblePages(m, access)[0];
+    return (
+      <Link key={m.id} to={first.path} onClick={() => setOpen(false)} onPointerEnter={() => warmUp(first)} aria-current={m.id === 'home' ? 'page' : undefined}
+        className={`relative flex flex-col items-center justify-center gap-1.5 h-[76px] rounded-[14px] text-[13px] font-medium ${m.id === 'home' ? 'bg-accent/15 text-accent-fg' : 'hover:bg-hover'}`}>
+        <m.icon size={21} />{m.label}
+        {n > 0 && <span className="absolute top-2 right-2 counter !bg-danger-muted !text-danger">{n}</span>}
+      </Link>
+    );
+  };
+  return (
+    <div ref={box} className="relative">
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label={open ? 'Close the menu' : 'Open the menu'} className="relative h-12 pl-2 pr-4 rounded-[16px] bg-[#2B4A2F] text-white shadow-overlay inline-flex items-center gap-2.5 text-[15px] font-semibold hover:bg-[#345939]">
+        <span className="w-8 h-8 rounded-[10px] bg-white grid place-items-center overflow-hidden">{open ? <X size={18} className="text-[#2B4A2F]" /> : <img src="/logo-192.png" alt="" className="w-6 h-6 object-contain" />}</span>
+        Menu
+        {!open && waiting > 0 && <span className="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-danger ring-2 ring-surface" />}
+      </button>
+      {open && (
+        <nav aria-label="Menu" className="absolute left-0 top-14 w-[min(340px,calc(100vw-1.5rem))] max-h-[calc(100dvh-5rem)] overflow-y-auto rounded-[20px] bg-surface shadow-overlay p-2.5 animate-fade-in">
+          <div className="grid grid-cols-3 gap-1.5">{menu.main.map(row)}</div>
+          {menu.more.length > 0 && <button type="button" onClick={() => setMore((o) => !o)} aria-expanded={more} className="mt-1.5 w-full h-11 rounded-[14px] inline-flex items-center justify-center gap-2 text-[14px] text-fg-muted hover:bg-hover">{more ? 'Less' : 'More places'}<ChevronDown size={15} className={more ? 'rotate-180' : ''} /></button>}
+          {more && <div className="mt-1.5 grid grid-cols-3 gap-1.5">{menu.more.map(row)}</div>}
+        </nav>
+      )}
+    </div>
+  );
+}
+
 // ---------------------------------------------------------------- top bar
-function TopBar({ access, current, onPalette, onMenu, onNew, onShortcuts, signOut, shiftChip }: {
-  access: Access; current: ModuleDef | undefined; onPalette: () => void; onMenu: () => void;
+function TopBar({ access, current, floating, onPalette, onMenu, onNew, onShortcuts, signOut, shiftChip }: {
+  access: Access; current: ModuleDef | undefined; floating: ReactNode; onPalette: () => void; onMenu: () => void;
   onNew: (k: 'task' | 'announcement' | 'meeting' | 'it_request') => void; onShortcuts: () => void; signOut: () => void; shiftChip: ReactNode;
 }) {
   const { profile, viewing, signOutEverywhere } = useAuth();
@@ -246,7 +292,8 @@ function TopBar({ access, current, onPalette, onMenu, onNew, onShortcuts, signOu
   if (!page && tabTitle) crumbs.push({ label: tabTitle });
 
   return (
-    <header className="fixed top-0 inset-x-0 z-50 h-12 flex items-center gap-2 px-2 md:px-3 bg-surface border-b border-line-muted">
+    <header className={floating ? 'fixed top-3 inset-x-3 z-50 flex items-center gap-2 pointer-events-none [&>*]:pointer-events-auto' : 'fixed top-0 inset-x-0 z-50 h-12 flex items-center gap-2 px-2 md:px-3 bg-surface border-b border-line-muted'}>
+      {floating ?? <>
       <button onClick={onMenu} className="md:hidden btn-ghost p-2" aria-label="Open menu"><Menu size={18} /></button>
       <Link to="/" className="flex items-center gap-2 shrink-0 rounded-md px-1 py-1 hover:bg-hover" aria-label="Kivu Daily home">
         <span className="w-7 h-7 rounded-md bg-white border border-line flex items-center justify-center overflow-hidden"><img src="/logo-192.png" alt="" className="w-5 h-5 object-contain" /></span>
@@ -259,8 +306,9 @@ function TopBar({ access, current, onPalette, onMenu, onNew, onShortcuts, signOu
             {c.to && i < crumbs.length - 1 ? <Link to={c.to} className="text-fg-muted hover:text-fg truncate">{c.label}</Link> : <span className="font-semibold text-fg truncate">{c.label}</span>}
           </span>
         ))}
-      </nav>
-      <div className="flex-1" />
+      </nav></>}
+      <div className="flex-1 !pointer-events-none" />
+      <div className={floating ? 'h-12 px-1.5 md:px-2 flex items-center gap-1 md:gap-2 rounded-[16px] bg-surface shadow-overlay' : 'contents'}>
       <button onClick={onPalette} className="hidden md:flex items-center gap-2 h-8 w-64 lg:w-80 px-2.5 rounded-md border border-line bg-inset text-body text-fg-subtle hover:border-line-strong" aria-label="Search">
         <Search size={14} /> <span className="truncate">Search or jump to…</span> <span className="ml-auto kbd">Ctrl K</span>
       </button>
@@ -303,6 +351,7 @@ function TopBar({ access, current, onPalette, onMenu, onNew, onShortcuts, signOu
           </div>
         )}
       </Popover>
+      </div>
     </header>
   );
 }

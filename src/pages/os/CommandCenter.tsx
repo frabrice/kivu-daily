@@ -1,25 +1,29 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { ChevronDown, LocateFixed, X } from 'lucide-react';
 import { useAuth } from '../../lib/auth';
 import { useCompanyData } from '../../lib/company';
 import { useUnreadComments } from '../../lib/hooks';
 import { kFormat, kigaliHour } from '../../lib/kigali';
 import { hhmm } from '../../lib/meetings';
-import { usePerformanceData, collected, driverRows, fleetDays, kDay, periodOf, today, addDays } from '../../lib/performance';
+import { usePerformanceData, collected, driverRows, kDay, periodOf, today } from '../../lib/performance';
 import { sundayOf } from '../../lib/recovery';
 import { shortName } from '../../lib/names';
 import { supabase, Task } from '../../lib/supabase';
 import { rwf, rwfShort } from '../../ui/kit';
-import { GreenPanel, Need, NeedsYou, PanelRow, sentence, SimplePage, SimpleSection, SimpleTop } from '../../ui/simple';
+import { Need, sentence } from '../../ui/simple';
+import { ago, CAR_STATE, CarState, LiveCar, useLiveCars } from '../../lib/liveMap';
+import { localPhone } from '../../lib/dispatch';
+import LiveMap, { KIGALI } from '../../components/map/LiveMap';
 import TaskReviewModal from '../../components/TaskReviewModal';
 import { useTodayMeetings } from '../meetings/TodayMeetingsCard';
 
 const s = (n: number) => (n === 1 ? '' : 's');
 
-// The MD's home (simple design, 24 Dec 2026): what needs a decision, the
-// week's money, and one line per department. Everyone's tasks are in People,
-// unpaid drivers in Recovery, and the activity log in People.
+// The MD's home (24 Dec 2026): a live map of Kigali with every driver of the
+// app, and on it one card with what needs a decision, the week's money and one
+// line per department. The Shell gives this page the whole window (`map`).
 export default function CommandCenter() {
   const { profile } = useAuth();
   const { data } = usePerformanceData();
@@ -34,15 +38,12 @@ export default function CommandCenter() {
 
   const pulse = useMemo(() => {
     if (!data) return null;
-    const now = fleetDays(data, addDays(t, -1), t).slice(-1)[0];
     const drivers = driverRows(data, periodOf(7)).filter((r) => !r.end && r.driver.vehicle_id);
     const notPaid = drivers.filter((r) => !r.standing.isCleared && !r.standing.pausedToday);
     const openCases = data.tickets.filter((x) => ['open', 'in_progress', 'waiting_on_caller'].includes(x.status));
     // Money a driver says they paid counts here at once; what is not confirmed yet is said beside it.
-    const days: { day: string; amount: number }[] = [];
-    for (let d = week; d <= t; d = addDays(d, 1)) days.push({ day: d, amount: collected(data, d, d) });
     return {
-      working: now?.working ?? 0, cars: data.vehicles.length, days, week: collected(data, week, t),
+      week: collected(data, week, t),
       unconfirmed: data.deposits.filter((x) => x.status === 'pending' && x.paid_date >= week && x.paid_date <= t).reduce((a, x) => a + Number(x.amount), 0),
       drivers: drivers.length, notPaid: notPaid.length, owed: notPaid.reduce((a, r) => a + r.standing.owes, 0),
       onShift: data.shifts.filter((x) => x.status === 'open').length, openCases: openCases.length,
@@ -75,7 +76,6 @@ export default function CommandCenter() {
     ? <Link to={`/meetings?m=${next.id}`} className="link">{next.status === 'running' ? `${next.title} is running now` : `Next meeting: ${next.title}, ${hhmm(next.scheduled_start)}`}</Link>
     : meetings.error ? 'Your meetings could not be loaded.' : meetings.list ? <Link to="/meetings" className="link">No more meetings today</Link> : null}</>;
 
-  const top = Math.max(1, ...(pulse?.days ?? []).map((d) => d.amount));
   const departments: { name: string; to: string; line: string; ok?: boolean }[] = pulse && w ? [
     { name: 'Fleet', to: '/?as=fleet', line: pulse.notPaid ? `${pulse.notPaid} driver${s(pulse.notPaid)} not paid up, ${rwf(pulse.owed)} owed` : 'Every driver is paid up', ok: !pulse.notPaid },
     { name: 'Money', to: '/?as=finance', line: w.finance ? `${w.finance} entr${w.finance === 1 ? 'y waits' : 'ies wait'} for approval` : 'Nothing waits for approval', ok: !w.finance },
@@ -84,46 +84,116 @@ export default function CommandCenter() {
     { name: 'IT & Product', to: '/?as=it', line: it.data ? `${it.data.length} open, ${urgent || 'none'} urgent` : 'Loading', ok: it.data ? !urgent : undefined },
   ] : [];
 
-  return (
-    <>
-      <SimplePage over={over} title={sentence(kigaliHour(Date.now()), shortName(profile?.full_name ?? ''), w ? needs.length : null)}>
-        <SimpleTop>
-          <NeedsYou items={needs} loading={!w} />
-          <GreenPanel label="Collected this week" value={pulse ? `${rwfShort(pulse.week)} RWF` : '…'}>
-            {pulse && (
-              <div role="img" aria-label={`Collected each day: ${pulse.days.map((d) => `${kFormat(`${d.day}T12:00:00Z`, 'en-GB', { weekday: 'long' })} ${rwf(d.amount)}`).join(', ')}`} className="flex items-end gap-2 my-6">
-                {pulse.days.map((d) => (
-                  <div key={d.day} title={rwf(d.amount)} className="flex-1 min-w-0 max-w-[56px] flex flex-col items-center gap-1 text-[13px] text-[#D5E4D3]">
-                    <span>{d.amount ? rwfShort(d.amount) : '0'}</span>
-                    <span className="w-full rounded-[6px]" style={{ height: Math.max(3, Math.round((d.amount / top) * 84)), background: d.day === t ? '#fff' : '#7FA77C' }} />
-                    <span>{d.day === t ? 'Today' : kFormat(`${d.day}T12:00:00Z`, 'en-GB', { weekday: 'short' })}</span>
-                  </div>
-                ))}
-              </div>
-            )}
-            {!!pulse?.unconfirmed && <PanelRow label="Not confirmed yet" value={`${rwfShort(pulse.unconfirmed)} RWF`} to="/finance/confirmations" />}
-            <PanelRow label="Drivers paid up" value={pulse ? `${pulse.drivers - pulse.notPaid} of ${pulse.drivers}` : '…'} to="/recovery" />
-            <PanelRow label="Cars working now" value={pulse ? `${pulse.working} of ${pulse.cars}` : '…'} to="/fleet" />
-          </GreenPanel>
-        </SimpleTop>
+  const live = useLiveCars();
+  const [shown, setShown] = useState<Set<CarState>>(() => new Set(['trip', 'online', 'offline']));
+  const [chosen, setChosen] = useState<number | null>(null);
+  const [home, setHome] = useState(0);
+  const [find, setFind] = useState<number | null>(null);
+  // The card starts open on a computer and small on a phone, where the map comes first.
+  const [open, setOpen] = useState(() => window.matchMedia('(min-width: 768px)').matches);
+  const [q, setQ] = useState('');
+  const cars = useMemo(() => live.data?.cars ?? [], [live.data]);
+  const car = cars.find((c) => c.id === chosen) ?? null;
+  const count = (st: CarState) => cars.filter((c) => c.state === st).length;
+  const noPlace = cars.filter((c) => c.lat === null).length;
+  const away = cars.filter((c) => c.lat !== null && !KIGALI.contains([c.lat, c.lng!])).length;
+  const text = q.trim().toLowerCase();
+  const found = text ? cars.filter((c) => `${c.name} ${c.plate ?? ''} ${(c.plate ?? '').replace(/\s/g, '')} ${c.phone ?? ''}`.toLowerCase().includes(text)).slice(0, 5) : [];
+  const goTo = (c: LiveCar) => { setQ(''); setShown((x) => new Set(x).add(c.state)); setChosen(c.id); setFind(null); window.setTimeout(() => setFind(c.id), 60); };
+  const toggle = (st: CarState) => setShown((x) => { const n = new Set(x); if (n.has(st)) n.delete(st); else n.add(st); return n; });
+  const title = sentence(kigaliHour(Date.now()), shortName(profile?.full_name ?? ''), w ? needs.length : null);
 
-        <SimpleSection title="Your departments">
-          {!pulse ? <div className="space-y-3 pt-2">{[0, 1, 2, 3, 4].map((i) => <div key={i} className="h-12 skeleton rounded-[10px]" />)}</div> : (
-            <ul className="divide-y divide-line border-b border-line">
+  return (
+    <div className="relative flex-1 min-h-0 overflow-hidden text-[15px]">
+      <LiveMap cars={cars} shown={shown} chosen={chosen} onChoose={setChosen} home={home} find={find} />
+
+      {/* What needs you, floating on the map */}
+      <section aria-label="Your day" className="absolute z-[45] md:z-10 left-3 right-3 bottom-3 md:right-auto md:bottom-auto md:top-[72px] md:w-[372px] max-h-[72dvh] md:max-h-[calc(100dvh-88px)] flex flex-col rounded-[20px] bg-surface shadow-overlay overflow-hidden animate-fade-in">
+        <h1 className="sr-only">{title}</h1>
+        <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="shrink-0 w-full text-left flex items-start gap-3 px-5 pt-4 pb-3 hover:bg-hover">
+          <span className="flex-1 min-w-0">
+            <span className="block text-[20px] leading-[1.25] font-semibold tracking-[-0.01em]">{title}</span>
+          </span>
+          <ChevronDown size={20} className={`mt-0.5 shrink-0 text-fg-muted transition-transform ${open ? 'rotate-180 md:rotate-0' : 'md:-rotate-90'}`} />
+        </button>
+        {open && (
+          <div className="overflow-y-auto px-5 pb-5">
+            <p className="text-[14px] text-fg-muted">{over}</p>
+            {!w ? <div className="space-y-2 pt-3">{[0, 1, 2].map((i) => <div key={i} className="h-12 skeleton rounded-[10px]" />)}</div> : (
+              <ul className="mt-2 divide-y divide-line">
+                {needs.map((n) => {
+                  const inner = <><span className="flex-1 min-w-0"><span className="block font-medium">{n.title}</span>{n.note && <span className="block truncate text-[13px] text-fg-muted">{n.note}</span>}</span><span className="shrink-0 text-[14px] font-semibold text-accent-fg">{n.button}</span></>;
+                  const cls = 'w-full flex items-center gap-3 py-3 text-left hover:bg-hover rounded-[10px]';
+                  return <li key={n.id}>{n.to ? <Link to={n.to} className={cls}>{inner}</Link> : <button type="button" onClick={n.onClick} className={cls}>{inner}</button>}</li>;
+                })}
+              </ul>
+            )}
+            <Link to="/recovery" className="mt-3 block rounded-[14px] bg-[#2B4A2F] text-white px-4 py-3">
+              <span className="flex items-baseline justify-between gap-3"><span className="text-[14px] text-[#D5E4D3]">Collected this week</span><span className="text-[20px] font-semibold">{pulse ? `${rwfShort(pulse.week)} RWF` : '…'}</span></span>
+              {pulse && <span className="mt-1 block text-[13px] text-[#D5E4D3]">{pulse.unconfirmed ? `${rwfShort(pulse.unconfirmed)} not confirmed yet. ` : ''}{pulse.drivers - pulse.notPaid} of {pulse.drivers} drivers paid up.</span>}
+            </Link>
+            <h2 className="mt-5 text-[14px] font-semibold text-fg-muted">Departments</h2>
+            <ul>
               {departments.map((d) => (
-                <li key={d.name}>
-                  <Link to={d.to} className="grid grid-cols-1 md:grid-cols-[168px_minmax(0,1fr)_116px] gap-x-6 gap-y-0.5 py-[18px] md:items-center hover:bg-hover md:-mx-3 md:px-3 md:rounded-[10px]">
-                    <span className="font-semibold">{d.name}</span>
-                    <span className="text-fg-muted">{d.line}</span>
-                    {d.ok !== undefined && <span className={`flex items-center gap-2 text-[14px] font-semibold ${d.ok ? 'text-accent-fg' : 'text-attention'}`}><span aria-hidden className={`w-2 h-2 ${d.ok ? 'rounded-full bg-accent' : 'rounded-[1px] bg-attention'}`} />{d.ok ? 'Going well' : 'Have a look'}</span>}
-                  </Link>
-                </li>
+                <li key={d.name}><Link to={d.to} className="flex items-start gap-2.5 py-2 -mx-2 px-2 rounded-[10px] hover:bg-hover">
+                  <span aria-hidden className={`mt-[7px] w-2 h-2 shrink-0 ${d.ok === false ? 'rounded-[1px] bg-attention' : d.ok ? 'rounded-full bg-accent' : 'rounded-full bg-line-strong'}`} />
+                  <span className="min-w-0"><span className="block font-medium leading-snug">{d.name}{d.ok === false && <span className="sr-only">, have a look</span>}</span><span className="block text-[13px] text-fg-muted">{d.line}</span></span>
+                </Link></li>
               ))}
             </ul>
-          )}
-        </SimpleSection>
-      </SimplePage>
+          </div>
+        )}
+      </section>
+
+      {/* Colours: what they mean, how many, and a tap hides or shows them */}
+      <div className="absolute z-10 top-[68px] md:top-auto md:bottom-4 left-3 right-3 md:left-[400px] md:right-24 flex flex-col md:items-center gap-2 pointer-events-none">
+        {car && <CarCard car={car} onClose={() => setChosen(null)} onGo={() => goTo(car)} />}
+        <div className="pointer-events-auto max-w-full self-start md:self-auto rounded-[16px] bg-surface shadow-overlay p-1.5 flex flex-wrap items-center gap-0.5 md:gap-1">
+          {(['trip', 'online', 'offline'] as CarState[]).map((st) => (
+            <button key={st} type="button" onClick={() => toggle(st)} aria-pressed={shown.has(st)} className={`h-9 px-1.5 md:px-2.5 rounded-[11px] inline-flex items-center gap-1.5 md:gap-2 text-[13px] md:text-[14px] whitespace-nowrap hover:bg-hover ${shown.has(st) ? '' : 'opacity-45 line-through'}`}>
+              <span aria-hidden className="w-2.5 h-[18px] rounded-[4px]" style={{ background: CAR_STATE[st].color }} /><b className="tabular-nums">{live.data ? count(st) : '…'}</b> {CAR_STATE[st].label}
+            </button>
+          ))}
+          <button type="button" onClick={() => setHome((n) => n + 1)} aria-label="Back to Kigali" className="h-9 px-1.5 md:px-2.5 rounded-[11px] inline-flex items-center gap-1.5 text-[14px] font-medium text-accent-fg hover:bg-hover"><LocateFixed size={15} /><span className="hidden md:inline">Kigali</span></button>
+          <label className="relative hidden md:block">
+            <span className="sr-only">Find a driver or plate</span>
+            <input value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && found[0]) goTo(found[0]); if (e.key === 'Escape') setQ(''); }} placeholder="Find a driver or plate" className="h-9 w-44 px-3 rounded-[11px] bg-inset text-[14px] outline-none focus:ring-2 focus:ring-accent" />
+            {text && (
+              <span className="absolute bottom-11 left-0 w-64 rounded-[14px] bg-surface shadow-overlay p-1.5 flex flex-col">
+                {found.map((c) => <button key={c.id} type="button" onClick={() => goTo(c)} className="text-left px-2.5 py-1.5 rounded-[10px] hover:bg-hover"><span className="block font-medium truncate">{c.name}</span><span className="block text-[13px] text-fg-muted">{c.plate ?? 'No plate'}, {CAR_STATE[c.state].label.toLowerCase()}{c.lat === null ? ', no place yet' : ''}</span></button>)}
+                {!found.length && <span className="px-2.5 py-2 text-[14px] text-fg-muted">Nobody by that name or plate.</span>}
+              </span>
+            )}
+          </label>
+        </div>
+        {(live.isError || noPlace > 0 || away > 0) && (
+          <p role="status" className="pointer-events-auto self-start md:self-auto rounded-full bg-surface/95 shadow-overlay px-3 py-1 text-[13px] text-fg-muted">
+            {live.isError ? `The cars could not be loaded: ${(live.error as Error).message}` : [away && `${away} outside Kigali`, noPlace && `${noPlace} with no place sent yet`].filter(Boolean).join(', ')}
+          </p>
+        )}
+      </div>
+
       {review && <TaskReviewModal open task={review} onClose={() => setReview(null)} onReviewed={() => { reload(); setReview(null); }} />}
-    </>
+    </div>
+  );
+}
+
+function CarCard({ car, onClose, onGo }: { car: LiveCar; onClose: () => void; onGo: () => void }) {
+  return (
+    <div role="dialog" aria-label={car.name} className="pointer-events-auto w-full max-w-[340px] rounded-[16px] bg-surface shadow-overlay p-4 animate-fade-in">
+      <div className="flex items-start gap-3">
+        <span aria-hidden className="mt-0.5 w-3 h-6 rounded-[5px]" style={{ background: CAR_STATE[car.state].color }} />
+        <div className="flex-1 min-w-0">
+          <p className="font-semibold truncate">{car.name}</p>
+          <p className="text-[14px] text-fg-muted">{car.plate ?? 'No plate'}. {CAR_STATE[car.state].label}, {car.lat === null ? 'no place sent yet' : `here ${ago(car.at)}`}.</p>
+        </div>
+        <button type="button" onClick={onClose} aria-label="Close" className="btn-ghost p-1.5"><X size={16} /></button>
+      </div>
+      <div className="mt-3 flex flex-wrap gap-4 text-[14px] font-semibold text-accent-fg">
+        {car.phone && <a href={`tel:${car.phone.replace(/[^\d+]/g, '')}`} className="hover:underline underline-offset-4">Call {localPhone(car.phone)}</a>}
+        {car.lat !== null && <button type="button" onClick={onGo} className="hover:underline underline-offset-4">Go closer</button>}
+        {car.driver && <Link to={`/fleet/drivers/${car.driver}`} className="hover:underline underline-offset-4">Driver page</Link>}
+      </div>
+    </div>
   );
 }
