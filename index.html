@@ -12,7 +12,7 @@
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" /></noscript>
     <link rel="preconnect" href="https://nwpsfsxuiugtgpgjffnt.supabase.co" crossorigin />
     <title>Kivu Daily</title>
-    <script>try{if(localStorage.getItem('kivu-theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
+    <script>try{var m=location.pathname==='/'&&localStorage.getItem('kivu-map-theme');if((m||localStorage.getItem('kivu-theme'))==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
   </head>
   <body>
     <div id="root"></div>

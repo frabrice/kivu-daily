@@ -1,6 +1,9 @@
 import { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import '@maplibre/maplibre-gl-leaflet';
+import 'maplibre-gl/dist/maplibre-gl.css';
+import { mapStyle } from './mapStyle';
 import { CAR_STATE, CarState, LiveCar } from '../../lib/liveMap';
 
 // Kigali and its cars, seen from above. The cars turn the way they drive and
@@ -24,13 +27,36 @@ const room = (m: L.Map): L.FitBoundsOptions => (m.getSize().x >= 768 ? { padding
 /** The way from one place to another, in degrees from north. */
 const wayOf = (a: L.LatLng, b: L.LatLng) => (Math.atan2((b.lng - a.lng) * Math.cos((a.lat * Math.PI) / 180), b.lat - a.lat) * 180) / Math.PI;
 
-export default function LiveMap({ cars, shown, chosen, onChoose, home, find }: {
-  cars: LiveCar[]; shown: Set<CarState>; chosen: number | null; onChoose: (id: number | null) => void;
+/** Our own map; if it can't be drawn (old computer, the map service is down), the plain OpenStreetMap pictures. */
+function ground(m: L.Map, dark: boolean): L.MaplibreGL | null {
+  let own: L.MaplibreGL | null = null;
+  const plain = () => {
+    own?.remove();
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, className: 'live-tiles', attribution: '&copy; OpenStreetMap' }).addTo(m);
+  };
+  try {
+    own = L.maplibreGL({ style: mapStyle(dark), attributionControl: { customAttribution: 'OpenFreeMap &copy; OpenMapTiles, data from &copy; OpenStreetMap' } }).addTo(m);
+    let ready = false, missed = 0, gone = false;
+    const gl = own.getMaplibreMap();
+    gl.once('load', () => { ready = missed < 4; });
+    gl.on('error', (e) => {
+      const at = e as unknown as { sourceId?: string; tile?: unknown };
+      if (ready || gone || !at.sourceId) return;
+      if (!at.tile || ++missed >= 4) { gone = true; window.setTimeout(plain); }
+    });
+  } catch { own = null; plain(); }
+  return own;
+}
+
+export default function LiveMap({ cars, dark, shown, chosen, onChoose, home, find }: {
+  cars: LiveCar[]; dark: boolean; shown: Set<CarState>; chosen: number | null; onChoose: (id: number | null) => void;
   home: number; // changes when the person asks for Kigali again
   find: number | null; // a car to go to
 }) {
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
+  const own = useRef<L.MaplibreGL | null>(null);
+  const look = useRef(dark);
   const marks = useRef(new Map<number, { m: L.Marker; turn: number; key: string }>());
   const choose = useRef(onChoose);
   choose.current = onChoose;
@@ -38,15 +64,15 @@ export default function LiveMap({ cars, shown, chosen, onChoose, home, find }: {
   useEffect(() => {
     if (!box.current || map.current) return;
     const known = marks.current;
-    const m = L.map(box.current, { zoomControl: false, maxBounds: RWANDA, maxBoundsViscosity: 0.8, minZoom: 9, zoomSnap: 0.25 }).fitBounds(VIEW);
+    const m = L.map(box.current, { zoomControl: false, maxBounds: RWANDA, maxBoundsViscosity: 0.8, minZoom: 9, maxZoom: 19, zoomSnap: 0.25 }).fitBounds(VIEW);
     m.fitBounds(VIEW, { ...room(m), animate: false });
     L.control.zoom({ position: 'bottomright' }).addTo(m);
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, className: 'live-tiles', attribution: '&copy; OpenStreetMap' }).addTo(m);
+    own.current = ground(m, look.current);
     m.on('click', () => choose.current(null));
     map.current = m;
     const ro = new ResizeObserver(() => m.invalidateSize());
     ro.observe(box.current);
-    return () => { ro.disconnect(); m.remove(); map.current = null; known.clear(); };
+    return () => { ro.disconnect(); m.remove(); map.current = null; own.current = null; known.clear(); };
   }, []);
 
   useEffect(() => {
@@ -81,6 +107,12 @@ export default function LiveMap({ cars, shown, chosen, onChoose, home, find }: {
     return () => window.clearTimeout(t);
   }, [cars, shown, chosen]);
 
+  // The sun or moon button: the same map in its other look.
+  useEffect(() => {
+    if (look.current === dark) return;
+    look.current = dark;
+    if (own.current && map.current?.hasLayer(own.current)) own.current.getMaplibreMap().setStyle(mapStyle(dark));
+  }, [dark]);
   useEffect(() => { if (home && map.current) map.current.flyToBounds(VIEW, { ...room(map.current), duration: 0.8 }); }, [home]);
   useEffect(() => {
     const at = find === null ? null : marks.current.get(find)?.m.getLatLng();

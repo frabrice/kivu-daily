@@ -1,4 +1,4 @@
-import { Fragment, lazy, ReactNode, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, lazy, ReactNode, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   CalendarPlus, ChevronDown, Eye, Keyboard, LogOut, MonitorOff, Megaphone, Menu, Moon, PanelLeftClose, PanelLeftOpen, Pin, PinOff,
@@ -56,7 +56,7 @@ export default function Shell({ access, children }: { access: Access; children: 
   const [railPref, setRailPref] = useState<boolean | null>(() => { try { const s = localStorage.getItem('kivu-os-rail-expanded'); return s === null ? null : s === '1'; } catch { return null; } });
   const railOpen = railPref ?? menu.more.length > 0;
   const toggleRail = () => { setRailPref(!railOpen); try { localStorage.setItem('kivu-os-rail-expanded', railOpen ? '0' : '1'); } catch { /* ignore */ } };
-  const { theme, toggle: toggleTheme } = useTheme();
+  const { theme, toggle: toggleTheme, setOnMap } = useTheme();
   const [flyout, setFlyout] = useState<string | null>(null);
   const [palette, setPalette] = useState(false);
   const [shortcuts, setShortcuts] = useState(false);
@@ -103,6 +103,7 @@ export default function Shell({ access, children }: { access: Access; children: 
   const showSidebar = pinned && current && current.id !== 'home' && visiblePages(current, access).length > 1;
   // Administration's home is a map over the whole window: the menu floats on it.
   const map = access.isMd && loc.pathname === '/' && !new URLSearchParams(loc.search).has('as');
+  useLayoutEffect(() => { setOnMap(map); return () => setOnMap(false); }, [map, setOnMap]);
   const full = map || (!!pageOfPath(loc.pathname, access)?.full && !needsShift);
   const railW = railOpen ? '13rem' : '3rem';
   const offset = map ? '0rem' : `calc(${railW} + ${showSidebar ? '14rem' : '0rem'})`;

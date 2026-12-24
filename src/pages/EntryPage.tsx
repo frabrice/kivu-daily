@@ -38,7 +38,8 @@ const friendly = (msg: string) =>
 
 export default function EntryPage() {
   const { refreshProfile } = useAuth();
-  const { theme, toggle } = useTheme();
+  const { theme, toggle, setOnMap } = useTheme();
+  useEffect(() => setOnMap(false), [setOnMap]); // signed out: the everyday look
   const clock = useKigaliClock();
   const [open, setOpen] = useState(false);
   const [room, setRoom] = useState<(typeof ROOMS)[number] | null>(null);

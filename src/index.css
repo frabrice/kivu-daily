@@ -396,3 +396,12 @@
 /* Cars glide to their new place at a refresh, never while the map itself moves. */
 .cars-moving:not(.leaflet-zoom-anim) .live-car { transition: transform 1s linear; }
 @media (prefers-reduced-motion: reduce) { .cars-moving .live-car, .live-car-body { transition: none !important; } }
+/* The map's own small parts in both looks. */
+.cars-map .leaflet-control-zoom { border: 0; border-radius: 12px; overflow: hidden; box-shadow: var(--shadow-overlay, 0 8px 24px rgb(20 35 58 / 0.18)); }
+.cars-map .leaflet-control-zoom a { background: rgb(var(--c-surface-2)); color: rgb(var(--c-fg)); border-color: rgb(var(--c-line-muted)); }
+.cars-map .leaflet-control-zoom a:hover { background: rgb(var(--c-hover)); }
+.cars-map .leaflet-control-attribution { background: rgb(var(--c-surface-2) / 0.7); color: rgb(var(--c-fg-subtle)); font-size: 10px; }
+.cars-map .leaflet-control-attribution a { color: inherit; }
+.cars-map .leaflet-attribution-flag { display: none !important; }
+.dark .live-car-body.is-off:not(.is-chosen) { opacity: 0.5; }
+@media (max-width: 767px) { .cars-map .leaflet-control-attribution { margin: 0 12px 92px; border-radius: 6px; } }

@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useTheme } from '../../lib/theme';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronDown, LocateFixed, X } from 'lucide-react';
@@ -25,6 +26,7 @@ const s = (n: number) => (n === 1 ? '' : 's');
 // app, and on it one card with what needs a decision, the week's money and one
 // line per department. The Shell gives this page the whole window (`map`).
 export default function CommandCenter() {
+  const { theme } = useTheme();
   const { profile } = useAuth();
   const { data } = usePerformanceData();
   const { profiles, allTasks, reload } = useCompanyData();
@@ -105,7 +107,7 @@ export default function CommandCenter() {
 
   return (
     <div className="relative flex-1 min-h-0 overflow-hidden text-[15px]">
-      <LiveMap cars={cars} shown={shown} chosen={chosen} onChoose={setChosen} home={home} find={find} />
+      <LiveMap cars={cars} dark={theme === 'dark'} shown={shown} chosen={chosen} onChoose={setChosen} home={home} find={find} />
 
       {/* What needs you, floating on the map */}
       <section aria-label="Your day" className="absolute z-[45] md:z-10 left-3 right-3 bottom-3 md:right-auto md:bottom-auto md:top-[72px] md:w-[372px] max-h-[72dvh] md:max-h-[calc(100dvh-88px)] flex flex-col rounded-[20px] bg-surface shadow-overlay overflow-hidden animate-fade-in">
