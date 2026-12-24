@@ -20,7 +20,7 @@ export const DEFAULT_BRAND: Brand = {
   callCenter: "6023",
   phone: "+250 799 526 171",
   email: "administration@kivuride.com",
-  address: "Kimihurura, Gasabo, Kigali, Rwanda",
+  address: "Norrsken Kigali House, Kiyovu, Nyarugenge, Kigali, Rwanda",
   website: "www.kivuride.com",
 };
 

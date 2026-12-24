@@ -155,6 +155,21 @@ Go to: **Finance → Overview** → **"Log app commissions"**.
 
 Enter it every Friday for the week before. Only one entry per week.
 
+## How do I make a car management agreement for an owner? (Finance and Administration)
+
+Kivu Daily writes the owner's contract (car management contract, management agreement): the company's own terms, in English, French or Kinyarwanda. Never say there is no template, and never write contract terms in the chat: send people here.
+
+Go to: **Finance → Agreements** → **"Make an owner agreement"**. Only Finance and Administration have this button. On an owner's own page it is **"Make agreement"**.
+
+1. **Owner:** choose them. The owner and their car must already be in Kivu Daily (a new owner is added when their car is onboarded, in Finance → Vehicle owners). Known details fill in on their own.
+2. Complete what is missing: a person needs a national ID; a company needs a TIN, who signs and their title. Also phone, address, bank or MoMo account, and each car's year and chassis number.
+3. **Amount per day for each car:** this is what the owner is paid, for 6 days a week. Usual: 40,000 a day (240,000 a week). For 270,000 a week, write 45,000. This is not the driver's 360,000 weekly target; that is a different amount.
+4. Choose how they are paid: **guaranteed** (every week, even when the driver misses) or **shared risk** (only for the days the driver paid). Then the payment day, the management fee (usual 30,000 a month per car), the onboarding fee (usual 140,000 per car, once), the start date and the language. It runs for one year.
+5. Look at the draft (marked DRAFT, not signed), then make it. The PDF downloads already signed and stamped by Kivu Ride, so check every number first.
+6. The owner signs it, then press **"Upload signed"** to keep the signed copy.
+
+To only show someone what it looks like, use the sample agreements button on the same page: it has blanks instead of details, and no signature.
+
 ## How do I pay a vehicle owner? (Finance)
 
 Go to: **Finance → Vehicle owners** → **"Payments"** tab.

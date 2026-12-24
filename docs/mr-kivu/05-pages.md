@@ -63,7 +63,7 @@ Use these paths when you link a page, like [This week](/recovery). Pages are gro
 - [Fleet collections](/finance/collections) (under Income)
 - [Vehicle owners](/finance/owners) (under Owners)
 - [Receipts](/finance/receipts): Receipts given to whoever pays Kivu Ride.
-- [Agreements](/finance/agreements) (under Owners): Signed and stamped owner management agreements — and which owners are missing one.
+- [Agreements](/finance/agreements) (under Owners): Make an owner management agreement (car management contract), keep the signed copy, and see which owners are missing one.
 - [Newsletters](/finance/newsletters) (under Owners)
 - [Staff & contracts](/finance/staff) (under Payroll): Everyone Kivu Ride pays: their details, employment contract, and each salary as it is paid.
 - [Payroll runs](/finance/payroll) (under Payroll)
