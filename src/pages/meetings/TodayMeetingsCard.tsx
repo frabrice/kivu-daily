@@ -13,7 +13,8 @@ const STATUS_LABEL = { scheduled: 'Not started', running: 'In progress', done: '
 // ------------------------------------------------------------ today's meetings on Home
 // Always shown, so nobody misses the daily meetings: today's meetings with
 // a button to open (or start) each, or a clear "none today".
-export function TodayMeetingsCard() {
+/** Today's meetings this person is part of, and the ones they still have to book. */
+export function useTodayMeetings() {
   const { profile } = useAuth();
   const today = kigaliToday();
   const [list, setList] = useState<Occurrence[] | null>(null);
@@ -39,6 +40,12 @@ export function TodayMeetingsCard() {
         .map((t) => ({ name: t.name, deadline: t.deadline, weekly: t.kind === 'weekly' })));
     })();
   }, [profile, today]);
+  return { list, toBook, error };
+}
+
+export function TodayMeetingsCard() {
+  const { profile } = useAuth();
+  const { list, toBook, error } = useTodayMeetings();
   if (!profile) return null;
   return (
     <section className="card p-4 border-accent/40">

@@ -87,6 +87,11 @@
     font-variant-numeric: tabular-nums;
   }
 
+  /* The simple pages (ui/simple.tsx) sit on plain white, or the card navy in the dark. */
+  .os-root:has([data-simple-page]) {
+    background-color: rgb(var(--c-surface-1));
+  }
+
   :focus-visible {
     outline: 2px solid rgb(var(--c-accent));
     outline-offset: 2px;

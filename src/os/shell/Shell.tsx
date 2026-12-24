@@ -1,8 +1,8 @@
-import { lazy, ReactNode, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, lazy, ReactNode, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   CalendarPlus, ChevronDown, Eye, Keyboard, LogOut, MonitorOff, Megaphone, Menu, Moon, PanelLeftClose, PanelLeftOpen, Pin, PinOff,
-  PhoneIncoming, Plus, Rocket, Search, Settings, Sun, X, ListTodo, CalendarOff, Briefcase,
+  MoreHorizontal, PhoneIncoming, Plus, Rocket, Search, Settings, Sun, X, ListTodo, CalendarOff, Briefcase,
 } from 'lucide-react';
 import { useAuth } from '../../lib/auth';
 import { useTheme } from '../../lib/theme';
@@ -11,6 +11,7 @@ import { StartShiftScreen, ShiftChip, EndShiftDrawer } from '../../components/ca
 import NotificationBell from '../../components/NotificationBell';
 import Avatar from '../../components/Avatar';
 import { Access } from '../access';
+import { menuFor, menuItemOf } from '../menu';
 import { BadgeKey, ModuleDef, moduleOfPath, PageDef, pageOfPath, visibleModules, visiblePages, warmUp } from '../registry';
 import { useBadges } from '../badges';
 import { useWorkspace } from '../workspace';
@@ -44,9 +45,17 @@ export default function Shell({ access, children }: { access: Access; children: 
   const nav = useNavigate();
   const badges = useBadges(access);
   const mods = useMemo(() => visibleModules(access), [access]);
-  const current = moduleOfPath(loc.pathname, access) ?? mods[0];
+  const menu = useMemo(() => menuFor(access), [access]);
+  const items = useMemo(() => [...menu.main, ...menu.more], [menu]);
+  const current = menuItemOf(loc.pathname, menu, access) ?? items[0];
+  const [moreOpen, setMoreOpen] = useLocalBool('kivu-os-menu-more', false);
+  const inMore = menu.more.some((m) => m.id === current?.id);
+  const showMore = moreOpen || inMore;
   const [pinned, setPinned] = useLocalBool('kivu-os-sidebar-shown', true);
-  const [railOpen, setRailOpen] = useLocalBool('kivu-os-rail-expanded', false);
+  // The short menu shows its names until the person collapses it.
+  const [railPref, setRailPref] = useState<boolean | null>(() => { try { const s = localStorage.getItem('kivu-os-rail-expanded'); return s === null ? null : s === '1'; } catch { return null; } });
+  const railOpen = railPref ?? menu.more.length > 0;
+  const toggleRail = () => { setRailPref(!railOpen); try { localStorage.setItem('kivu-os-rail-expanded', railOpen ? '0' : '1'); } catch { /* ignore */ } };
   const { theme, toggle: toggleTheme } = useTheme();
   const [flyout, setFlyout] = useState<string | null>(null);
   const [palette, setPalette] = useState(false);
@@ -90,39 +99,44 @@ export default function Shell({ access, children }: { access: Access; children: 
 
   const openFly = (id: string) => { window.clearTimeout(flyTimer.current); flyTimer.current = window.setTimeout(() => setFlyout(id), 120); };
   const closeFly = () => { window.clearTimeout(flyTimer.current); flyTimer.current = window.setTimeout(() => setFlyout(null), 220); };
-  const flyModule = flyout ? mods.find((m) => m.id === flyout) ?? null : null;
+  const flyModule = flyout ? items.find((m) => m.id === flyout) ?? null : null;
   const showSidebar = pinned && current && current.id !== 'home' && visiblePages(current, access).length > 1;
   const full = !!pageOfPath(loc.pathname, access)?.full && !needsShift;
   const railW = railOpen ? '13rem' : '3rem';
   const offset = `calc(${railW} + ${showSidebar ? '14rem' : '0rem'})`;
 
   return (
-    <div className="min-h-screen bg-canvas text-fg">
+    <div className="os-root min-h-screen bg-canvas text-fg">
       <TopBar access={access} current={current} onPalette={() => setPalette(true)} onMenu={() => setMobileMenu(true)}
         onNew={setNewModal} onShortcuts={() => setShortcuts(true)} signOut={signOut}
         shiftChip={shift ? <ShiftChip shift={shift} onEnd={() => setEnding('end')} /> : null} />
 
       <div className="flex pt-12">
         {/* Rail: icons, or icons with names when expanded */}
-        <nav aria-label="Modules" style={{ width: railW }} className="hidden md:flex fixed left-0 top-12 bottom-0 z-30 flex-col gap-1 py-2 px-1.5 bg-surface border-r border-line-muted transition-[width] duration-200" onMouseLeave={closeFly}>
-          {mods.map((m) => {
+        <nav aria-label="Modules" style={{ width: railW }} className="hidden md:flex fixed left-0 top-12 bottom-0 z-30 flex-col gap-1 py-2 px-1.5 overflow-y-auto overflow-x-hidden bg-surface border-r border-line-muted transition-[width] duration-200" onMouseLeave={closeFly}>
+          {(showMore ? items : menu.main).map((m, i) => {
             const active = current?.id === m.id;
             const n = moduleBadge(m, access, badges);
             const btn = (
               <button key={m.id} onClick={() => { setPinned(true); setFlyout(null); nav(visiblePages(m, access)[0].path); }} onPointerEnter={() => warmUp(visiblePages(m, access)[0])} onMouseEnter={() => (!railOpen && (!showSidebar || !active) ? openFly(m.id) : undefined)}
                 aria-label={m.label} aria-current={active ? 'page' : undefined}
-                className={`relative h-9 rounded-lg flex items-center gap-2.5 transition-colors ${railOpen ? 'w-full px-2.5' : 'w-9 justify-center'} ${active ? 'bg-accent/15 text-accent-fg' : 'text-fg-subtle hover:text-fg hover:bg-hover'}`}>
+                className={`relative shrink-0 h-9 rounded-lg flex items-center gap-2.5 transition-colors ${railOpen ? 'w-full px-2.5' : 'w-9 justify-center'} ${active ? 'bg-accent/15 text-accent-fg' : 'text-fg-subtle hover:text-fg hover:bg-hover'}`}>
                 {active && <span className="absolute -left-1.5 top-2 bottom-2 w-[3px] rounded-r bg-accent" />}
                 <m.icon size={18} className="shrink-0" />
                 {railOpen && <span className={`flex-1 text-left text-body truncate ${active ? 'font-semibold' : 'text-fg-muted'}`}>{m.label}</span>}
                 {n > 0 && (railOpen ? <span className="counter !bg-danger-muted !text-danger">{n}</span> : <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-danger ring-2 ring-surface" />)}
               </button>
             );
-            return railOpen ? btn : <Tooltip key={m.id} label={<span>{m.label}{m.shortcut && <span className="ml-2 opacity-70">{m.shortcut}</span>}</span>} placement="right">{btn}</Tooltip>;
+            const entry = railOpen ? btn : <Tooltip label={<span>{m.label}{m.shortcut && <span className="ml-2 opacity-70">{m.shortcut}</span>}</span>} placement="right">{btn}</Tooltip>;
+            return <Fragment key={m.id}>{i === menu.main.length && <div className="mx-2 my-1 border-t border-line-muted" />}{entry}</Fragment>;
           })}
+          {menu.more.length > 0 && !inMore && (
+            <RailButton open={railOpen} onClick={() => setMoreOpen((o) => !o)} icon={MoreHorizontal} label={showMore ? 'Less' : 'More'} expanded={showMore}
+              dot={!showMore && menu.more.some((m) => moduleBadge(m, access, badges) > 0)} />
+          )}
           <div className={`mt-auto flex flex-col gap-1 ${railOpen ? '' : 'items-center'}`}>
             <RailButton open={railOpen} onClick={toggleTheme} icon={theme === 'dark' ? Sun : Moon} label={theme === 'dark' ? 'Light mode' : 'Dark mode'} />
-            <RailButton open={railOpen} onClick={() => setRailOpen((o) => !o)} icon={railOpen ? PanelLeftClose : PanelLeftOpen} label={railOpen ? 'Collapse menu' : 'Expand menu'} />
+            <RailButton open={railOpen} onClick={toggleRail} icon={railOpen ? PanelLeftClose : PanelLeftOpen} label={railOpen ? 'Collapse menu' : 'Expand menu'} />
           </div>
         </nav>
 
@@ -194,10 +208,11 @@ export default function Shell({ access, children }: { access: Access; children: 
   );
 }
 
-function RailButton({ open, onClick, icon: Icon, label }: { open: boolean; onClick: () => void; icon: typeof Sun; label: string }) {
+function RailButton({ open, onClick, icon: Icon, label, expanded, dot }: { open: boolean; onClick: () => void; icon: typeof Sun; label: string; expanded?: boolean; dot?: boolean }) {
   const btn = (
-    <button onClick={onClick} aria-label={label} className={`h-9 rounded-lg flex items-center gap-2.5 text-fg-subtle hover:text-fg hover:bg-hover ${open ? 'w-full px-2.5' : 'w-9 justify-center'}`}>
+    <button onClick={onClick} aria-label={dot ? `${label} (something new)` : label} aria-expanded={expanded} className={`relative shrink-0 h-9 rounded-lg flex items-center gap-2.5 text-fg-subtle hover:text-fg hover:bg-hover ${open ? 'w-full px-2.5' : 'w-9 justify-center'}`}>
       <Icon size={17} className="shrink-0" />{open && <span className="text-body text-fg-muted">{label}</span>}
+      {dot && <span className={`w-2 h-2 rounded-full bg-danger ${open ? 'ml-auto' : 'absolute top-1 right-1'}`} />}
     </button>
   );
   return open ? btn : <Tooltip label={label} placement="right">{btn}</Tooltip>;
@@ -413,7 +428,8 @@ function MobilePages({ module, access, badges }: { module: ModuleDef; access: Ac
 }
 
 function MobileBar({ access, badges, onMenu, onSearch }: { access: Access; badges: Badges; onMenu: () => void; onSearch: () => void }) {
-  const mods = visibleModules(access);
+  const menu = menuFor(access);
+  const mods = [...menu.main, ...menu.more];
   // The third button is the person's own department (Fleet for Fleet, Call Center for agents...).
   const own = ({ fleet: 'fleet', call_center: 'calls', finance: 'finance', it: 'product', marketing_sales_bd: 'growth', social_media: 'growth' } as Record<string, string>)[access.dept ?? ''];
   const work = mods.find((m) => m.id === own) ?? mods.find((m) => !['home', 'me', 'meetings', 'people', 'insights', 'docs', 'admin'].includes(m.id));
@@ -422,7 +438,7 @@ function MobileBar({ access, badges, onMenu, onSearch }: { access: Access; badge
   return (
     <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 h-14 bg-surface border-t border-line-muted grid grid-cols-5" aria-label="Main">
       {items.map((m) => {
-        const active = moduleOfPath(loc.pathname, access)?.id === m.id;
+        const active = menuItemOf(loc.pathname, menu, access)?.id === m.id;
         const n = moduleBadge(m, access, badges);
         return (
           <Link key={m.id} to={visiblePages(m, access)[0].path} onPointerDown={() => warmUp(visiblePages(m, access)[0])} className={`relative flex flex-col items-center justify-center gap-0.5 text-micro ${active ? 'text-accent-fg' : 'text-fg-muted'}`}>
@@ -445,7 +461,7 @@ function MobileMenu({ access, badges, onClose, signOut }: { access: Access; badg
       <div className="absolute left-0 top-0 bottom-0 w-[85%] max-w-sm bg-surface overflow-y-auto animate-slide-in-left" onClick={(e) => e.stopPropagation()}>
         <div className="h-12 px-3 flex items-center border-b border-line-muted"><p className="text-ui font-semibold flex-1">Kivu Daily</p><button onClick={onClose} className="btn-ghost p-2" aria-label="Close menu"><X size={18} /></button></div>
         <div className="p-2 space-y-3">
-          {visibleModules(access).map((m) => (
+          {[...menuFor(access).main, ...menuFor(access).more].map((m) => (
             <div key={m.id}>
               <p className="px-2 pb-1 text-micro font-semibold uppercase tracking-wide text-fg-subtle flex items-center gap-1.5"><m.icon size={12} /> {m.label}</p>
               {visiblePages(m, access).filter((p, i, arr) => arr.findIndex((x) => x.path === p.path) === i).map((p) => {
