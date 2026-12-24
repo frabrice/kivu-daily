@@ -385,10 +385,11 @@
 .live-tiles { filter: saturate(0.45) brightness(1.05) contrast(0.94); }
 .dark .live-tiles { filter: invert(1) hue-rotate(180deg) saturate(0.35) brightness(0.92) contrast(0.88); }
 .live-car { background: none; border: 0; }
-.live-car-body { width: 30px; height: 30px; display: grid; place-items: center; filter: drop-shadow(0 1px 2px rgb(20 35 58 / 0.45)); transition: transform 0.6s ease; }
+.live-car-body { width: 38px; height: 38px; display: grid; place-items: center; filter: drop-shadow(0 1px 2px rgb(20 35 58 / 0.45)); transition: transform 0.6s ease; }
 .live-car-body.is-off { opacity: 0.72; }
 .live-car-body.is-chosen { opacity: 1; filter: drop-shadow(0 0 0 #fff) drop-shadow(0 0 7px rgb(20 35 58 / 0.9)); }
-.live-car-body.is-chosen svg { scale: 1.5; }
+.live-car-body svg { scale: var(--car, 1); transition: scale 0.2s ease; }
+.live-car-body.is-chosen svg { scale: calc(var(--car, 1) * 1.3); }
 .live-car:focus-visible { outline: 2px solid rgb(var(--c-accent)); border-radius: 8px; }
 /* Phones pinch; on a computer the zoom buttons stay above the Mr. Kivu button. */
 .cars-map .leaflet-control-zoom { margin-bottom: 104px; margin-right: 24px; }
@@ -405,3 +406,5 @@
 .cars-map .leaflet-attribution-flag { display: none !important; }
 .dark .live-car-body.is-off:not(.is-chosen) { opacity: 0.5; }
 @media (max-width: 767px) { .cars-map .leaflet-control-attribution { margin: 0 12px 92px; border-radius: 6px; } }
+.cars-map.leaflet-container { background: #fff; }
+.dark .cars-map.leaflet-container { background: #0a101a; }
