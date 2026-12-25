@@ -7,7 +7,7 @@
 // location) -> car type with the fare -> which number the driver calls ->
 // confirm -> booked in Dispatch. The rider can type "cancel" at any time.
 
-import { fitsWindow, parseWhen, sayWhen } from "./when.ts";
+import { clockNow, fitsWindow, parseWhen, sayWhen, shortWhen, suggestTimes, typeExamples, type When } from "./when.ts";
 
 export type Loc = { address: string; lat: number; lng: number };
 export type Option = { slug: string; name: string; fare: number | null; minutes: number | null; km: number | null; error?: string | null };
@@ -15,6 +15,7 @@ export type Flow = {
   step: "dest_text" | "dest_pick" | "pickup" | "pickup_pick" | "type" | "phone" | "phone_text" | "confirm" | "when_text" | "feedback";
   dest?: Loc; pickup?: Loc; options?: Loc[]; types?: Option[]; type?: string; callPhone?: string; dispatchId?: string; at: string;
   when?: string; // pickup time (ISO) for a ride booked for later; empty = now
+  later?: boolean; // they want it later but the time isn't settled: ask, never book it for now
 };
 export type Out =
   | { type: "text"; body: string }
@@ -58,15 +59,22 @@ export function expired(flow: Flow | null, d: Deps): boolean {
 }
 
 // ------------------------------------------------------------------ start
-export async function startBooking(who: Who, input: { destination?: string; use_home?: boolean; when?: string }, d: Deps): Promise<Result> {
+export async function startBooking(who: Who, input: { destination?: string; use_home?: boolean; when?: string; later?: boolean }, d: Deps, current?: Flow | null): Promise<Result> {
   const at = nowIso(d);
   const w = input.when ? parseWhen(input.when, clock(d)) : null;
-  const base: Partial<Flow> = w && "at" in w ? { when: w.at } : {};
+  // A time we can't use, or "later" without one: the ride is never booked for now by itself.
+  const base: Partial<Flow> = w && "at" in w ? { when: w.at } : input.later || input.when ? { later: true } : {};
   const q = (input.destination ?? "").trim();
+  // Only the time is new, in a booking that already has everything else: keep it.
+  if (current && (current.step === "confirm" || current.step === "when_text") && current.dest && !input.use_home && sameDest(q, current.dest.address) && (input.when || input.later)) {
+    return withTime({ ...current, at }, w, d) ?? askWhen({ ...current, at }, d);
+  }
   if ((input.use_home || /^(my )?(home|house|murugo|mu rugo)$/i.test(q)) && who.home) return askPickup({ ...base, step: "pickup", dest: who.home, at }, d);
   if (!q) return askWhereTo(who, at, "", base);
   return searchDest(who, q, at, d, base);
 }
+
+const sameDest = (q: string, address: string) => !q || address.toLowerCase().includes(q.toLowerCase()) || q.toLowerCase().includes(address.split(",")[0].trim().toLowerCase());
 
 function askWhereTo(who: Who, at: string, prefix = "", base: Partial<Flow> = {}): Result {
   const body = `${prefix}Where are we going? 📍 Type the place (like "Kigali Heights" or "Kimironko market"), or send a pin: 📎 → Location.`;
@@ -146,6 +154,7 @@ const confirmButtons = (flow: Flow) => [
   { id: "book:no", title: "❌ Cancel" },
 ];
 function askConfirm(flow: Flow, d: Deps): Result {
+  if (flow.later && !flow.when) return askWhen(flow, d);
   return {
     flow: { ...flow, step: "confirm" },
     out: [{ type: "buttons", body: `All good? 👇\n\n${summary(flow, clock(d))}`, buttons: confirmButtons(flow) }],
@@ -154,13 +163,32 @@ function askConfirm(flow: Flow, d: Deps): Result {
 }
 
 // ------------------------------------------------------------------ each answer
-function askWhen(flow: Flow, prefix = ""): Result {
+const timeButtons = (times: string[], now: Date) => times.map((x) => ({ id: `when:${x}`, title: shortWhen(x, now) }));
+function askWhen(flow: Flow, d: Deps, prefix = ""): Result {
+  const now = clock(d);
   return {
-    flow: { ...flow, step: "when_text" },
-    out: [{ type: "text", body: `${prefix}When should the driver pick you up? 🕒 Type the day and time, like *tomorrow 7:30*, *Friday 6am* or *today 18:00*. (Up to 14 days ahead.)` }],
+    flow: { ...flow, step: "when_text", later: true, when: undefined },
+    out: [{ type: "buttons", body: `${prefix}When should the driver pick you up? 🕒 It's ${clockNow(now)} in Kigali now.\n\nTap a time, or type your own, like ${typeExamples(now)}. (Up to 14 days ahead.)`, buttons: timeButtons(suggestTimes(now), now) }],
     handled: true,
   };
 }
+
+// What to do with a time they gave. null: it wasn't a time.
+function withTime(flow: Flow, w: When, d: Deps): Result | null {
+  const now = clock(d);
+  if (!w) return null;
+  if ("at" in w) return askConfirm({ ...flow, when: w.at, later: undefined }, d);
+  if ("choose" in w) return { flow: { ...flow, step: "when_text", later: true, when: undefined }, out: [{ type: "buttons", body: "Just to be sure, which one? 🕒", buttons: timeButtons(w.choose, now) }], handled: true };
+  const why = { no_time: "Got the day 👍 What time exactly? ", past: "That time has already passed 😅 ", too_soon: "That's less than 10 minutes away 😅 Type *now* for a ride right away, or pick a later time. ", too_far: "That's more than 14 days away 🔭 " };
+  return askWhen(flow, d, why[w.problem]);
+}
+
+// A time button. An old one, tapped when its time has gone, asks again.
+const tappedTime = (f: Flow, id: string, d: Deps): Result => {
+  const iso = id.slice(5);
+  return Number.isNaN(Date.parse(iso)) ? askWhen(f, d) : withTime(f, fitsWindow(iso, clock(d)), d)!;
+};
+const YES = /^\s*(yes|yeah|yep|ok|okay|sure|book( it)?( now)?|confirm|yego|oui|d'accord)\s*(please)?\s*[.!]*\s*$/i;
 
 export async function stepBooking(who: Who, flow: Flow, ev: Event, d: Deps): Promise<Result> {
   if (ev.kind === "text" && CANCEL.test(ev.text) && flow.step !== "feedback") return { flow: null, out: [{ type: "text", body: "No problem, booking cancelled 👍 I'm here whenever you need a ride." }], handled: true };
@@ -222,25 +250,26 @@ export async function stepBooking(who: Who, flow: Flow, ev: Event, d: Deps): Pro
       return { flow: f, out: [], handled: false };
     }
     case "when_text": {
-      if (ev.kind === "reply" && ev.id === "book:yes") return { flow: f, out: askWhen(f).out, handled: true };
+      if (ev.kind === "reply" && ev.id === "book:yes") return askWhen(f, d);
+      if (ev.kind === "reply" && ev.id === "book:later") return askWhen(f, d);
+      if (ev.kind === "reply" && ev.id.startsWith("when:")) return tappedTime(f, ev.id, d);
       if (ev.kind !== "text") return { flow: f, out: [], handled: false };
-      if (/^\s*(now|right now|asap|nonaha|maintenant)\s*[.!]*\s*$/i.test(ev.text)) return askConfirm({ ...f, when: undefined }, d);
-      const w = parseWhen(ev.text, clock(d));
-      if (w && "at" in w) return askConfirm({ ...f, when: w.at }, d);
-      if (w?.problem === "no_time") return askWhen(f, "Got the day 👍 What time? ");
-      if (w?.problem === "too_soon") return askWhen(f, "That's too soon to plan ahead 😅 Give me at least 10 minutes from now, or type *now*. ");
-      if (w?.problem === "too_far") return askWhen(f, "That's a bit far away for me 🔭 ");
-      return /\d/.test(ev.text) ? askWhen(f, "I didn't get that time 🤔 ") : { flow: f, out: [], handled: false };
+      if (/^\s*(now|right now|asap|nonaha|maintenant)\s*[.!]*\s*$/i.test(ev.text)) return askConfirm({ ...f, when: undefined, later: undefined }, d);
+      const r = ASKS.test(ev.text) ? null : withTime(f, parseWhen(ev.text, clock(d)), d);
+      if (r) return r;
+      return /\d/.test(ev.text) && !ASKS.test(ev.text) ? askWhen(f, d, "I didn't get that time 🤔 ") : { flow: f, out: [], handled: false };
     }
     case "confirm": {
-      if (ev.kind === "reply" && ev.id === "book:later") return askWhen(f);
+      if (ev.kind === "reply" && ev.id === "book:later") return askWhen(f, d);
+      if (ev.kind === "reply" && ev.id.startsWith("when:")) return tappedTime(f, ev.id, d);
       if (ev.kind === "text") { // "tomorrow 7am" typed instead of the button
-        const w = parseWhen(ev.text, clock(d));
-        if (w && "at" in w) return askConfirm({ ...f, when: w.at }, d);
+        const r = ASKS.test(ev.text) ? null : withTime(f, parseWhen(ev.text, clock(d)), d);
+        if (r) return r;
+        if (YES.test(ev.text)) return { flow: f, out: [{ type: "buttons", body: `Tap the button to book it 👇\n\n${summary(f, clock(d))}`, buttons: confirmButtons(f) }], handled: true };
       }
       if (ev.kind === "reply" && ev.id === "book:yes") {
         const still = flow.when ? fitsWindow(flow.when, clock(d)) : null;
-        if (still && "problem" in still) return askWhen({ ...f, when: undefined }, "That pickup time has come too close ⏱️ ");
+        if (still && "problem" in still) return askWhen(f, d, "That pickup time has come too close ⏱️ ");
         const type = flow.types?.find((o) => o.slug === flow.type);
         if (!type || !flow.pickup || !flow.dest || !flow.callPhone) return { flow: null, out: [{ type: "text", body: "Something got mixed up on my side 😅 Say \"ride\" and we'll start again." }], handled: true };
         const r = await d.book({ name: who.name, phone: who.phone, callPhone: flow.callPhone, pickup: flow.pickup, dest: flow.dest, type, when: flow.when }).catch((e): { ok: boolean; error?: string; dispatchId?: string } => ({ ok: false, error: String(e?.message ?? e) }));
@@ -266,12 +295,12 @@ export function laterBooked(when: string, now: Date): string {
 }
 
 // The step's question again, when the rider wandered off and the AI answered.
-export function reprompt(flow: Flow): Out[] {
+export function reprompt(flow: Flow, d: Deps = {} as Deps): Out[] {
   switch (flow.step) {
     case "type": return [{ type: "list", body: "Whenever you're ready, pick your ride 👇", button: "Choose a car", rows: (flow.types ?? []).map((o) => ({ id: `type:${o.slug}`, title: cut(o.name, 24), description: `≈ ${rwf(o.fare)}` })) }];
     case "phone": return [{ type: "buttons", body: "Should the driver call you on this number?", buttons: [{ id: "phone:me", title: "📞 Yes, this one" }, { id: "phone:other", title: "Another number" }] }];
     case "confirm": return [{ type: "buttons", body: `Shall I book it?\n\n${summary(flow)}`, buttons: confirmButtons(flow) }];
-    case "when_text": return askWhen(flow).out;
+    case "when_text": return askWhen(flow, d).out;
     case "pickup": return [{ type: "location_request", body: "Send me your pickup location when you're ready 📍" }];
     default: return [];
   }
@@ -350,5 +379,9 @@ export function staffWantsRide(m: { text?: string; reply?: unknown; location?: u
   if (!counting && WANTS_RIDE.some((r) => r.test(t))) return true;
   if (!step) return false;
   if (CANCEL.test(t)) return true;
+  if (step === "confirm" && !ASKS.test(t) && !/\?\s*$/.test(t)) { // "yes", or a new time, instead of the buttons
+    const w = parseWhen(t, new Date());
+    return YES.test(t) || !!w && !("problem" in w);
+  }
   return TYPED_STEPS.includes(step) && !ASKS.test(t) && !/\?\s*$/.test(t); // an address, a phone number, a comment
 }

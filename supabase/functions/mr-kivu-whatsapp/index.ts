@@ -345,14 +345,14 @@ async function handlePublic(m: InMsg) {
   const person = await identify(admin, to, m.name ?? c.name ?? undefined, c.home);
   let flowOut: Out[] = [];
   let newFlow: Flow | null | undefined;
-  const flowNote = flow ? `They are in the middle of booking a ride (step: ${flow.step}). If they want to change the destination or start over, call book_ride again; if they want to stop, say it's cancelled. Otherwise answer briefly: the booking question is sent again after your reply.` : null;
+  const flowNote = flow ? `They are in the middle of booking a ride (step: ${flow.step}). If they want to change the destination or the pickup time, or start over, call book_ride again; if they want to stop, say it's cancelled. Otherwise answer briefly: the booking question is sent again after your reply.` : null;
   const r = await answer({
     db: admin, person,
     startBooking: async (input) => {
       if (!canBook(to)) { newFlow = null; return `Booking on WhatsApp isn't open for this number yet. Tell them warmly it's coming very soon, and to book now in the app (the links are in your facts) or call ${CALL_CENTER}.`; }
-      const res = await startBooking(who, input, d);
+      const res = await startBooking(who, input, d, flow);
       newFlow = res.flow; flowOut = res.out;
-      return "The booking buttons are sent right after your reply. Reply with one short friendly line only.";
+      return "NOTHING IS BOOKED YET: the next booking step is sent right after your reply. Reply with one short friendly line only. Never say it is done or booked, and don't repeat the time.";
     },
     cancelRide: () => cancelRide(to),
   }, (c.history ?? []).slice(-8), question, flowNote);

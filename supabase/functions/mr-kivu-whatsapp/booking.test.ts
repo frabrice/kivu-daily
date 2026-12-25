@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { type Deps, type Flow, rwPhone, startBooking, startFromPickup, stepBooking, tripNews, type Trip, type Who, expired, NUDGE, staffWantsRide } from "./booking.ts";
 import { incoming, waBody } from "./wa.ts";
-import { parseWhen, sayWhen } from "./when.ts";
+import { parseWhen, sayWhen, shortWhen, suggestTimes } from "./when.ts";
 
 const HEIGHTS = { address: "Kigali Heights, KG 7 Ave, Kimihurura", lat: -1.9535, lng: 30.0925 };
 const REMERA = { address: "Remera, Gasabo", lat: -1.958, lng: 30.11 };
@@ -200,7 +200,7 @@ test("a pin with no place name, and a failed booking, read well", async () => {
 
 // Wednesday 23 Dec 2026, 22:00 in Kigali.
 const NOW = new Date("2026-12-23T20:00:00Z");
-const said = (t: string, now = NOW) => { const w = parseWhen(t, now); return w && "at" in w ? sayWhen(w.at, now) : w && "problem" in w ? w.problem : null; };
+const said = (t: string, now = NOW) => { const w = parseWhen(t, now); return w && "at" in w ? sayWhen(w.at, now) : w && "problem" in w ? w.problem : w && "choose" in w ? `ask: ${w.choose.map((x) => shortWhen(x, now)).join(" | ")}` : null; };
 
 test("pickup times as people type them, in Kigali time", () => {
   for (const [t, want] of [
@@ -208,7 +208,7 @@ test("pickup times as people type them, in Kigali time", () => {
     ["Friday 6am", "Fri 25 Dec at 06:00"], ["saturday at 6 pm", "Sat 26 Dec at 18:00"], ["24 Dec 07:30", "tomorrow (Thu 24 Dec) at 07:30"], ["Dec 26 14:00", "Sat 26 Dec at 14:00"],
     ["2 January 9:00", "Sat 2 Jan at 09:00"], ["27/12 08:15", "Sun 27 Dec at 08:15"], ["tomorrow evening at 7", "tomorrow (Thu 24 Dec) at 19:00"], ["tomorrow noon", "tomorrow (Thu 24 Dec) at 12:00"],
     ["in 2 hours", "tomorrow (Thu 24 Dec) at 00:00"], ["in 30 min", "today at 22:30"], ["today 23:15", "today at 23:15"], ["tonight 11pm", "today at 23:00"], ["7:30", "tomorrow (Thu 24 Dec) at 07:30"], ["12 am tomorrow", "tomorrow (Thu 24 Dec) at 00:00"],
-    ["demain 8h", "tomorrow (Thu 24 Dec) at 08:00"], ["today 18:00", "too_soon"], ["in 5 minutes", "too_soon"], ["20 Jan 10:00", "too_far"], ["tomorrow", "no_time"], ["Friday", "no_time"], ["hello", null], ["how much is it?", null], ["tomorrow 25:00", null],
+    ["demain 8h", "tomorrow (Thu 24 Dec) at 08:00"], ["today 18:00", "past"], ["in 5 minutes", "too_soon"], ["20 Jan 10:00", "too_far"], ["tomorrow", "no_time"], ["Friday", "no_time"], ["hello", null], ["how much is it?", null], ["tomorrow 25:00", null],
   ] as [string, string | null][]) assert.equal(said(t), want, t);
 });
 
@@ -246,4 +246,63 @@ test("a time given at the start is kept to the end; staff can schedule too", asy
   assert.ok(staffWantsRide({ text: "Schedule a ride for tomorrow 7am" }, null));
   assert.ok(staffWantsRide({ text: "tomorrow 7:30" }, "when_text"));
   assert.ok(!staffWantsRide({ text: "who is on shift tomorrow" }, "when_text"));
+});
+
+// Friday 25 Dec 2026, 20:41 in Kigali: the moment of a real test that went wrong.
+const FRI = new Date("2026-12-25T18:41:00Z");
+test("times said the way people talk, in three languages", () => {
+  const tm = "tomorrow (Sat 26 Dec) at ";
+  for (const [t, want] of [
+    ["An hour from now", "today at 21:41"], ["in 1h30", "today at 22:11"], ["in 1 hour 30 minutes", "today at 22:11"], ["in an hour and a half", "today at 22:11"], ["thirty minutes", "today at 21:11"], ["2 hours time", "today at 22:41"],
+    ["mu isaha imwe", "today at 21:41"], ["mu minota 30", "today at 21:11"], ["dans 2 heures", "today at 22:41"], ["in 3 days at 7am", "Mon 28 Dec at 07:00"],
+    ["today 9", "today at 21:00"], ["tonight at 1", tm + "01:00"], ["midnight", tm + "00:00"], ["tomorrow half past 7", tm + "07:30"], ["tomorrow quarter to 8", tm + "07:45"], ["Tomorrow at seven thirty.", tm + "07:30"],
+    ["after tomorrow 8am", "Sun 27 Dec at 08:00"], ["next friday 10pm", "Fri 1 Jan at 22:00"], ["Friday 6am", "Fri 1 Jan at 06:00"], ["friday 10pm", "today at 22:00"], ["0700", tm + "07:00"], ["28 Dec 2026 9am", "Mon 28 Dec at 09:00"], ["mardi 9h", "Tue 29 Dec at 09:00"],
+    ["ejo saa moya", tm + "07:00"], ["ejo saa moya z'umugoroba", tm + "19:00"], ["ejo saa moya n'igice", tm + "07:30"], ["saa tatu z'ijoro", "today at 21:00"], ["ejo saa munani", tm + "14:00"], ["ejo saa kumi n'imwe", tm + "17:00"], ["ejo saa sita", tm + "12:00"], ["kuwa mbere saa tatu", "Mon 28 Dec at 09:00"], ["ejo saa 2", "no_time"],
+    ["demain à sept heures et demie", tm + "07:30"], ["9", "ask: Today 21:00 | Tomorrow 09:00"], ["tomorrow 6", "ask: Tomorrow 06:00 | Tomorrow 18:00"], ["one", "ask: Tomorrow 01:00 | Tomorrow 13:00"],
+    ["today 18:00", "past"], ["9 Jan 7am", "too_far"], ["31/2 9am", null], ["my number is 0788123456", null], ["I have 2 bags", null], ["come to gate 4", null],
+  ] as [string, string | null][]) assert.equal(said(t, FRI), want, t);
+});
+
+test("the suggested times are always bookable, at any hour of the day", () => {
+  for (let i = 0; i < 24 * 12; i++) {
+    const now = new Date(FRI.getTime() + i * 5 * 60_000), s = suggestTimes(now);
+    assert.equal(new Set(s.map((x) => shortWhen(x, now))).size, 3);
+    for (const x of s) { const ms = Date.parse(x) - now.getTime(); assert.ok(ms >= 10 * 60_000 && ms < 14 * 86_400_000); assert.ok(shortWhen(x, now).length <= 20); }
+  }
+});
+
+test("asked to schedule, never offered as now; 'an hour from now' keeps the booking", async () => {
+  const e: Deps = { ...d, now: () => FRI };
+  const upTo = async (input: { later?: boolean; when?: string }) => {
+    let r = await startBooking(who, { use_home: true, ...input }, e);
+    r = await stepBooking(who, r.flow!, { kind: "location", lat: REMERA.lat, lng: REMERA.lng }, e);
+    r = await stepBooking(who, r.flow!, { kind: "reply", id: "type:eco" }, e);
+    return await stepBooking(who, r.flow!, { kind: "reply", id: "phone:me" }, e);
+  };
+  for (const input of [{ later: true }, { when: "tomorrow" }, { when: "tomorrow 6" }, { when: "25 Dec 18:00" }]) {
+    const r = await upTo(input);
+    assert.equal(r.flow?.step, "when_text", JSON.stringify(input));
+    const b = r.out[0] as { body: string; buttons: { id: string; title: string }[] };
+    assert.match(b.body, /Fri 25 Dec, 20:41/); assert.doesNotMatch(b.body, /today 18:00/);
+    assert.deepEqual(b.buttons.map((x) => x.title), ["Today 21:45", "Tomorrow 07:00", "Tomorrow 08:00"]);
+    const typed = await stepBooking(who, r.flow!, { kind: "text", text: "An hour from now" }, e);
+    assert.equal(typed.flow?.step, "confirm"); assert.match((typed.out[0] as { body: string }).body, /Pickup: \*today at 21:41/); assert.equal(typed.flow?.type, "eco");
+    const tapped = await stepBooking(who, r.flow!, { kind: "reply", id: b.buttons[1].id }, e);
+    assert.match((tapped.out[0] as { body: string }).body, /tomorrow \(Sat 26 Dec\) at 07:00/);
+    const old = await stepBooking(who, r.flow!, { kind: "reply", id: "when:2026-12-25T10:00:00.000Z" }, e);
+    assert.equal(old.flow?.step, "when_text"); assert.match((old.out[0] as { body: string }).body, /already passed/);
+    // The AI passes a time for the same ride: nothing is lost. Another place starts again.
+    const kept = await startBooking(who, { when: "25 Dec 21:45" }, e, r.flow);
+    assert.equal(kept.flow?.step, "confirm"); assert.equal(kept.flow?.type, "eco");
+    const other = await startBooking(who, { destination: "Kigali Heights", when: "26 Dec 08:00" }, e, r.flow);
+    assert.equal(other.flow?.step, "dest_pick"); assert.equal(other.flow?.when, "2026-12-26T06:00:00.000Z");
+    // "Later" again on the confirm screen drops the old time, so it can't be booked by a stray tap.
+    const again = await stepBooking(who, typed.flow!, { kind: "reply", id: "book:later" }, e);
+    assert.equal(again.flow?.when, undefined);
+    assert.equal((await stepBooking(who, again.flow!, { kind: "reply", id: "book:yes" }, e)).flow?.step, "when_text");
+  }
+  const now = await upTo({});
+  assert.equal(now.flow?.step, "confirm");
+  assert.equal((await stepBooking(who, now.flow!, { kind: "text", text: "yes" }, e)).flow?.step, "confirm", "yes shows the button, it doesn't book");
+  assert.ok(staffWantsRide({ text: "in 2 hours" }, "confirm")); assert.ok(staffWantsRide({ text: "yes" }, "confirm")); assert.ok(!staffWantsRide({ text: "payments today" }, "confirm"));
 });

@@ -41,7 +41,8 @@ const CUSTOMER_TOOLS = [
   T("book_ride", "Start booking a ride for this person. Use it as soon as they want a ride (\"I need a ride\", \"take me home\", \"I gotta get to Remera\"). The booking itself happens with buttons that are sent right after your reply: pickup location, car type with the fare, which number the driver calls, confirm. Pass the destination if they said one.", {
     destination: { type: "string", description: "Where they want to go, as they said it (e.g. \"Kigali Heights\", \"Kimironko market\"). Leave out if not said." },
     use_home: { type: "boolean", description: "true if they want to go home and have a saved Home." },
-    when: { type: "string", description: "Only if they want the ride later: the pickup day and time in Kigali time, written as \"24 Dec 07:30\" (day, short month, 24-hour time). If they gave a day but no time, leave it out; they'll be asked. Leave out for a ride now." },
+    when: { type: "string", description: "Only if they want the ride later: the pickup day and time in Kigali time, written as \"24 Dec 07:30\" (day, short month, 24-hour time). If they gave a day but no time, leave it out and set later; they'll be asked. Leave out for a ride now." },
+    later: { type: "boolean", description: "true when they want to schedule or plan a ride, or want it later, and gave no clear time (\"I want to schedule a ride\"). They will be asked for the time." },
   }),
   T("my_trips", "This person's recent Kivu Ride trips (as rider, or booked with their number: Kivu Kids rides for their children show here too), newest first: date, from, to, status, driver, plate, fare."),
   T("current_ride", "This person's ride happening now, and rides booked for later (booked here or in the app): pickup time, status, driver name and phone, car and plate, trip code."),
@@ -65,7 +66,7 @@ const tripLine = (t: Json) => ({
 
 export type ToolCtx = {
   db: SupabaseClient; person: Person;
-  startBooking: (input: { destination?: string; use_home?: boolean; when?: string }) => Promise<string>;
+  startBooking: (input: { destination?: string; use_home?: boolean; when?: string; later?: boolean }) => Promise<string>;
   cancelRide: () => Promise<string>;
 };
 
@@ -74,7 +75,7 @@ async function runTool(name: string, input: Json, c: ToolCtx): Promise<Json> {
   const k = phoneKey(person.phone);
   const is = (kind: Kind) => person.kinds.includes(kind);
   switch (name) {
-    case "book_ride": return { ok: true, note: await c.startBooking({ destination: typeof input.destination === "string" ? input.destination.slice(0, 120) : undefined, use_home: input.use_home === true, when: typeof input.when === "string" ? input.when.slice(0, 60) : undefined }) };
+    case "book_ride": return { ok: true, note: await c.startBooking({ destination: typeof input.destination === "string" ? input.destination.slice(0, 120) : undefined, use_home: input.use_home === true, when: typeof input.when === "string" ? input.when.slice(0, 60) : undefined, later: input.later === true }) };
     case "my_trips": {
       const { data } = await db.from("platform_trips").select("id, requested_at, created_at, pickup_address, destination_address, status, rider_name, driver_name, vehicle_plate, total_fare").ilike("rider_phone", `%${k}`).order("created_at", { ascending: false }).limit(10);
       const { data: wa } = await db.from("dispatches").select("created_at, pickup_address, destination_address, status, driver_name, vehicle_plate, fare, platform_trip_id").eq("wa_phone", person.phone).order("created_at", { ascending: false }).limit(5);
