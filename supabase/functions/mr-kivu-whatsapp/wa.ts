@@ -6,6 +6,7 @@ type Json = Record<string, any>;
 
 export type InMsg = {
   id: string; from: string; name?: string; type: string; text?: string; mediaId?: string; mime?: string; caption?: string;
+  voiceId?: string; voiceMime?: string; heard?: boolean; // a voice note; heard = text came from it
   reply?: { id: string; title: string };                                  // a tapped button or list row
   location?: { lat: number; lng: number; name?: string; address?: string }; // a shared location
 };
@@ -44,6 +45,7 @@ export function incoming(payload: Json): InMsg[] {
         const base: InMsg = { id: String(m.id), from, name: names.get(from), type: String(m.type ?? "") };
         if (m.type === "text") out.push({ ...base, text: String(m.text?.body ?? "") });
         else if (m.type === "image") out.push({ ...base, mediaId: m.image?.id, mime: m.image?.mime_type, caption: m.image?.caption });
+        else if (m.type === "audio" && m.audio?.id) out.push({ ...base, voiceId: String(m.audio.id), voiceMime: m.audio.mime_type });
         else if (m.type === "document") out.push({ ...base, mediaId: m.document?.id, mime: m.document?.mime_type, caption: m.document?.caption });
         else if (m.type === "interactive") {
           const r = m.interactive?.button_reply ?? m.interactive?.list_reply ?? null;

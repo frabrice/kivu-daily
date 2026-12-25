@@ -5,6 +5,7 @@ import { appPhone } from "../_shared/appMatch.ts";
 import { bookAgain, type BookInput, CALL_CENTER, type Deps, type Event, expired, type Flow, type Loc, type Out, reprompt, startBooking, staffWantsRide, startFromPickup, stepBooking, tripNews, type Who } from "./booking.ts";
 import { answer, identify } from "./people.ts";
 import { sayWhen } from "./when.ts";
+import { notHeard, transcribe } from "./voice.ts";
 
 // Mr. Kivu on WhatsApp, for staff (20 Dec 2026).
 //
@@ -100,6 +101,24 @@ async function history(userId: string) {
   return (data ?? []).reverse().filter((r) => r.answer).flatMap((r) => [{ role: "user", content: String(r.question).slice(0, 2000) }, { role: "assistant", content: String(r.answer).slice(0, 2000) }]);
 }
 
+const kigaliToday = () => new Date(Date.now() + 2 * 3600_000).toISOString().slice(0, 10);
+// A voice note becomes text, and he shows what he heard. false = he already said why not.
+async function hear(m: InMsg): Promise<boolean> {
+  const key = SECRET("INTRON_API_KEY");
+  if (!key) return true; // off: the usual "please type it" answer follows
+  void typing(m.id);
+  const day = `voice:${m.from}:${kigaliToday()}:`;
+  const { count } = await admin.from("mr_kivu_whatsapp_seen").select("message_id", { count: "exact", head: true }).like("message_id", `${day}%`);
+  if ((count ?? 0) >= 40) { await sendText(m.from, "My ears need a rest for today 😅 Please type it for me."); return false; }
+  await admin.from("mr_kivu_whatsapp_seen").insert({ message_id: day + m.id });
+  const f = await media(m.voiceId!);
+  const got = f ? await transcribe(Uint8Array.from(atob(f.data), (c) => c.charCodeAt(0)), f.mime || m.voiceMime || "audio/ogg", key) : { ok: false as const, why: "failed" as const };
+  if (!got.ok) { await sendText(m.from, notHeard(got.why)); return false; }
+  m.text = got.text; m.type = "text"; m.heard = true;
+  await sendText(m.from, `🎤 _${got.text.replace(/_/g, " ")}_`);
+  return true;
+}
+
 async function handle(m: InMsg) {
   const first = await admin.from("mr_kivu_whatsapp_seen").insert({ message_id: m.id });
   if (first.error) return; // already answered
@@ -120,6 +139,7 @@ async function handle(m: InMsg) {
   }
 
   const { data: link } = await admin.from("mr_kivu_whatsapp").select("profile_id").eq("wa_phone", to).maybeSingle();
+  if (m.voiceId && (link || canBook(to)) && !(await hear(m))) return;
   // Customers, drivers and car owners: the full Mr. Kivu once rider booking is
   // open to them (WHATSAPP_RIDERS=live, or a test number).
   if (!link && canBook(to)) return void await handlePublic(m);

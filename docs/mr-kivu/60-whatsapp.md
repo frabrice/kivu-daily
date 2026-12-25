@@ -32,3 +32,5 @@ They are a customer like anyone else. They can chat from any country and book a 
 ## Linking a staff number
 
 In Kivu Daily, open Mr. Kivu and tap "WhatsApp", get the code, then send "LINK" and the code from your phone within 15 minutes. Unlink from the same place.
+
+Voice notes work on WhatsApp for linked staff and test phones: up to 2 minutes, in Kinyarwanda, English or French. He first writes back what he heard, then answers in text. If he heard wrong, type it instead.

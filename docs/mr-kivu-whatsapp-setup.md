@@ -62,7 +62,7 @@ Nobody but linked staff ever reaches staff tools, and each person only ever sees
 
 ## Not yet
 
-- Voice notes. He asks people to type instead.
+- Voice notes need the `INTRON_API_KEY` secret (Intron turns Kinyarwanda, English and French speech into text; up to 2 minutes, 40 a day per number). Without it he asks people to type. He repeats what he heard, and a ride is still booked only by tapping the button.
 - Booking Kivu Kids or Prestige rides here, and one-time codes for account changes: the Kivu Ride app has no route for a partner to do these yet.
 - Receipts as PDF, live "2 minutes away" updates, MoMo payment links.
 
