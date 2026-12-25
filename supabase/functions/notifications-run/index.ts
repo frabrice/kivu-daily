@@ -20,6 +20,7 @@ import { itRules } from "./it.ts";
 import { planRules } from "./plan.ts";
 import { meetingRules } from "./meetings.ts";
 import { teamDayRules } from "./teamDay.ts";
+import { fleetMoneyRules } from "./fleetMoney.ts";
 import { syncSmartTasks } from "./smartTasks.ts";
 import { BundledPart, composeUrgentNudge, composeYourDay, DigestLine } from "./yourDay.ts";
 
@@ -38,7 +39,7 @@ const COMPOSED: Record<string, ScheduledRule> = {
   your_day: { kind: "scheduled", days: ALL_DAYS, at: hm(7), build: async () => [] },
   urgent_nudge: { kind: "scheduled", days: ALL_DAYS, at: hm(16), build: async () => [] },
 };
-const RULES: Record<string, RuleDef> = { ...driverRules, ...financeRules, ...companyRules, ...operationsRules, ...workspaceRules, ...ticketRules, ...shiftRules, ...fineRules, ...reminderRules, ...moneyRules, ...outreachRules, ...announceRules, ...launchRules, ...itRules, ...planRules, ...meetingRules, ...teamDayRules, ...COMPOSED };
+const RULES: Record<string, RuleDef> = { ...driverRules, ...fleetMoneyRules, ...financeRules, ...companyRules, ...operationsRules, ...workspaceRules, ...ticketRules, ...shiftRules, ...fineRules, ...reminderRules, ...moneyRules, ...outreachRules, ...announceRules, ...launchRules, ...itRules, ...planRules, ...meetingRules, ...teamDayRules, ...COMPOSED };
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -382,6 +383,12 @@ Deno.serve(async (req: Request) => {
     if (lateError) summary.errors.push(`flag_late_shifts: ${lateError.message}`);
     const { error: appError } = await db.rpc("open_app_money_flags");
     if (appError) summary.errors.push(`open_app_money_flags: ${appError.message}`);
+
+    // ---- Sunday's new week, and garage days nobody is charged for (MD, 25 Dec 2026) ----
+    for (const job of ["open_next_week_by_itself", "excuse_garage_days"]) {
+      const { error } = await db.rpc(job);
+      if (error) summary.errors.push(`${job}: ${error.message}`);
+    }
 
     // ---- Two-hour response check (Script Book standard) ----
     const { error: overdueError } = await db.rpc("flag_response_overdue");

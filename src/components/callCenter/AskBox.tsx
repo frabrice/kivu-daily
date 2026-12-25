@@ -42,7 +42,7 @@ export function AskBox({ asks, name }: { asks: Ask[]; name: (id: string) => stri
         {!a.isMd && lately.map((x) => <li key={x.id} className="py-4"><p className="text-fg-muted">{x.text}</p><p className="mt-1 font-medium">Administration: {x.answer}</p></li>)}
       </ul>
       {!a.isMd && <form className="mt-3 flex flex-wrap gap-2" onSubmit={async (e) => { e.preventDefault(); if (await run('ask_administration', { p_text: text })) setText(''); }}>
-        <input className="input flex-1 min-w-[220px]" aria-label="What do you need?" placeholder="For example: a second headset" maxLength={1000} value={text} onChange={(e) => setText(e.target.value)} />
+        <input className="input flex-1 min-w-[220px]" aria-label="What do you need?" placeholder="For example: something you need for your work" maxLength={1000} value={text} onChange={(e) => setText(e.target.value)} />
         <button className={simpleButton} disabled={busy || text.trim().length < 3}>Send</button></form>}
       {error && <p role="alert" className="mt-2 text-danger">{error}</p>}
     </SimpleSection>

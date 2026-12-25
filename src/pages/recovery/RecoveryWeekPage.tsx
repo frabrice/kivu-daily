@@ -131,7 +131,7 @@ function WeekGrid({ week, meta }: { week: string; meta: RecoveryWeek }) {
     setOpenLineRaw(id);
     if (!id && params.get('driver')) { const n = new URLSearchParams(params); n.delete('driver'); setParams(n, { replace: true }); }
   };
-  const [paying, setPaying] = useState<WeekLine | 'pick' | null>(null);
+  const [paying, setPaying] = useState<WeekLine | 'pick' | null>(params.get('pay') ? 'pick' : null);
   const [editing, setEditing] = useState<WeekLine | null>(null);
   const [adding, setAdding] = useState(false);
   const [dayOf, setDayOf] = useState<{ line: WeekLine; cell: DayCell } | null>(null);

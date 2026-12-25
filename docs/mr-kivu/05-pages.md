@@ -23,6 +23,12 @@ Use these paths when you link a page, like [This week](/recovery). Pages are gro
 - [Meetings](/meetings): Regular meetings, attendance, notes, numbers, actions — and one-to-one bookings.
 
 ## Fleet
+- [Checks & repairs](/fleet/care): Every car checked once a week, handovers with photos, repairs and papers.
+- [Expenses](/fleet/expenses): Every expense with its receipt (Placide, Finance, Administration).
+- [Pay owners](/fleet/owners): The week's list, each owner on their day (Placide, Finance, Administration).
+- [Suppliers](/fleet/suppliers): The people we work with (Placide, Finance, Administration).
+- [Approvals](/fleet/approvals): Every yes the money needs (Administration).
+- [Meetings](/fleet/meetings) and [Results](/fleet/results): Placide and Administration.
 - [Overview](/fleet)
 - [Under Management](/fleet/under-management): Every car we manage and its drivers, in Kivu Daily and the Kivu Ride app: who is online, who is on shift, and what differs.
 - [Driver performance](/fleet/performance): Every driver on a car we manage: time online in their shift, trips done, and the offers they accept, refuse or ignore.
@@ -38,6 +44,7 @@ Use these paths when you link a page, like [This week](/recovery). Pages are gro
 - [Non-Insider](/non-insider) (under Partners)
 
 ## Recovery
+- [Old debts](/recovery/old-debts): Drivers who stopped and still owe.
 - [This week](/recovery): Every driver of the week, day by day: paid, part paid, not paid.
 - [My drivers](/recovery/drivers): The drivers you follow: open each one with them (what they owe, last and next payment, fines).
 - [Open & close weeks](/recovery/weeks): Open the week with every driver, close it on Saturday.
@@ -57,6 +64,7 @@ Use these paths when you link a page, like [This week](/recovery). Pages are gro
 
 ## Finance
 - [Overview](/finance): What we made, spent and lost; money in and out; every car against its 360,000 a week.
+- [Bank check](/finance/bank-check): Every Saturday, what the bank shows against Kivu Daily.
 - [Ledger](/finance/ledger): Every transaction in one place, with filters by type, status and account.
 - [Deposit confirmations](/finance/confirmations)
 - [Revenue](/finance/revenue) (under Income)

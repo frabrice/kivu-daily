@@ -80,7 +80,7 @@ export function useCarPhoto(path: string | null | undefined) {
 }
 
 /** Shrinks a photo to at most 1600 px wide, as JPEG, before it is uploaded. */
-async function shrink(file: File): Promise<Blob> {
+export async function shrink(file: File): Promise<Blob> {
   const bitmap = await createImageBitmap(file);
   const scale = Math.min(1, 1600 / bitmap.width);
   const canvas = document.createElement('canvas');

@@ -18,7 +18,13 @@ import { ago, CAR_STATE, CarState, LiveCar, useLiveCars } from '../../lib/liveMa
 import { localPhone } from '../../lib/dispatch';
 import LiveMap, { KIGALI } from '../../components/map/LiveMap';
 import TaskReviewModal from '../../components/TaskReviewModal';
-import { turnToday, useAsks, useCheckIns, useScores } from '../../lib/checkIns';
+import RecordIncomeModal from '../../components/fleetMoney/RecordIncomeModal';
+import { turnToday, useAsks, useCheckIns, useFleetScores, useScores } from '../../lib/checkIns';
+import { useDuties } from '../../lib/callTickets';
+import { useApprovals, useBankBoard } from '../../lib/approvals';
+import { useOwnerPays } from '../../lib/fleetMoney';
+import { cardState, useCarCards } from '../../lib/carCards';
+import { fleetMeetingsDue } from '../fleetMoney/FleetMeetingsPage';
 import { useCallCenterPeople } from '../../lib/callCenterPeople';
 import { useFlags } from '../../lib/driverFlags';
 import { firstDaysLine, useNewPeople } from '../../lib/firstDays';
@@ -39,6 +45,7 @@ export default function CommandCenter() {
   const unread = useUnreadComments(profile);
   const meetings = useTodayMeetings();
   const [review, setReview] = useState<Task | null>(null);
+  const [income, setIncome] = useState(false);
   const t = today();
   const week = sundayOf(t);
 
@@ -71,10 +78,25 @@ export default function CommandCenter() {
   const checkIns = useCheckIns(shiftDay(today(), -35), 60_000);
   const ccWeek = useRotaDays(thisWeek(), shiftDay(thisWeek(), 6));
   const ccScore = useScores(null, 1).data?.[0];
-  const asks = (useAsks().data ?? []).filter((x) => !x.answered_at);
+  const allAsks = (useAsks().data ?? []).filter((x) => !x.answered_at);
   const flags = useFlags().data ?? [];
+  // The cars and their money: the score, what waits for a yes, today's meeting, Saturday's bank check.
+  const fleetLead = useDuties().car_recovery?.profile_id ?? '';
+  const fleetName = fleetLead ? cc.name(fleetLead) : 'Fleet';
+  const fleetScore = useFleetScores(1).data?.[0];
+  const yes = useApprovals(true);
+  const fleetMeet = useCheckIns(shiftDay(today(), -35), 60_000, 'fleet').data;
+  const cards = useCarCards().data;
+  const bank = useBankBoard().data;
+  const owners = useOwnerPays().data;
+  const fleetDue = fleetMeet ? fleetMeetingsDue(fleetMeet, true, today()) : [];
+  const saturday = new Date(`${today()}T12:00:00Z`).getUTCDay() === 6;
+  const bankLate = !!bank?.length && saturday && bank.some((b) => !b.last || b.last.at < `${shiftDay(today(), -1)}T22:00:00`);
+  const lateOwners = (owners ?? []).filter((o) => o.item?.status === 'approved' && (o.item.pay_on ?? '') < today()).length;
+  const notEarning = (cards ?? []).filter((c) => ['stopped', 'no_driver'].includes(cardState(c))).length;
   // New people: at the end of their two weeks, or a step three days late.
   const newPeople = (useNewPeople(true).data ?? []).filter((p) => (p.until && p.until <= today()) || p.steps.some((x) => !x.done_at && x.late_level >= 3));
+  const asks = allAsks.filter((x) => x.from_id !== fleetLead), fleetAsks = allAsks.filter((x) => x.from_id === fleetLead);
   const toApprove = flags.filter((f) => f.step === 'approve');
   const todays = (checkIns.data ?? []).filter((c) => c.day === today());
   const turn = checkIns.data && ccWeek.data && !todays.some((c) => c.kind === 'agent' && c.status === 'done')
@@ -88,6 +110,10 @@ export default function CommandCenter() {
   const needs: Need[] = w ? [
     w.emergencies > 0 && { id: 'emergency', title: `${w.emergencies} emergenc${w.emergencies === 1 ? 'y' : 'ies'} to acknowledge`, note: 'Reported by the Call Center', button: 'Open', to: '/me/cases' },
     toApprove.length > 0 && { id: 'cars', title: `Say yes or no: take ${toApprove.length === 1 ? 'a car' : `${toApprove.length} cars`} back`, note: `Placide asks about ${toApprove.map((f) => f.driver?.full_name.trim()).join(', ')}`, button: 'Decide', to: '/call-center/driver-follow-up' },
+    yes.count > 0 && { id: 'yes', title: `Say yes or no to ${yes.count === 1 ? 'one thing' : `${yes.count} things`} about money`, note: [yes.sent.length && `${yes.sent.length} owner${s(yes.sent.length)} to pay`, yes.costs.length && `${yes.costs.length} expense${s(yes.costs.length)}`, yes.people.length && `${yes.people.length} supplier${s(yes.people.length)}`, yes.changed.length && 'a changed account', yes.claimed.length && `${yes.claimed.length} old payment${s(yes.claimed.length)}`].filter(Boolean).join(', '), button: 'Decide', to: '/fleet/approvals' },
+    fleetAsks.length > 0 && { id: 'fleet-asks', title: `Answer ${fleetName}`, note: fleetAsks[fleetAsks.length - 1].text, button: 'Answer', to: '/?as=fleet' },
+    fleetDue.length > 0 && { id: 'fleet-meet', title: fleetDue.includes('weekly') ? `Weekly review with ${fleetName}, 45 minutes` : fleetDue.includes('daily') ? `Meet ${fleetName} at 09:00, 10 minutes` : `Private one-on-one with ${fleetName}`, note: 'Cars and money. The numbers are ready', button: 'Start', to: '/fleet/meetings' },
+    bankLate && { id: 'bank', title: 'Check the bank, 5 minutes', note: 'Write what each account shows today', button: 'Check', to: '/finance/bank-check' },
     asks.length > 0 && { id: 'asks', title: `Answer ${asks.length} request${s(asks.length)} from the Call Center`, note: asks[asks.length - 1].text, button: 'Answer', to: '/?as=call_center' },
     ...newPeople.slice(0, 2).map((p) => ({ id: `new-${p.profile_id}`, title: p.until && p.until <= today() ? `Decide: is ${cc.name(p.profile_id)} ready?` : `${cc.name(p.profile_id)} is new and needs help`, note: firstDaysLine(p), button: 'Open', to: `/call-center/results?p=${p.profile_id}` })),
     toMeet.length > 0 && { id: 'meet', title: `Meet ${toMeet.join(' and ')} today`, note: 'Call Center. The forms are ready', button: 'Start', to: '/call-center/meetings' },
@@ -105,7 +131,7 @@ export default function CommandCenter() {
     : meetings.error ? 'Your meetings could not be loaded.' : meetings.list ? <Link to="/meetings" className="link">No more meetings today</Link> : null}</>;
 
   const departments: { name: string; to: string; line: string; ok?: boolean }[] = pulse && w ? [
-    { name: 'Fleet', to: '/?as=fleet', line: pulse.notPaid ? `${pulse.notPaid} driver${s(pulse.notPaid)} not paid up, ${rwf(pulse.owed)} owed` : 'Every driver is paid up', ok: !pulse.notPaid },
+    { name: 'Fleet', to: '/?as=fleet', line: [fleetScore?.score != null && `${fleetName} ${fleetScore.score}${fleetScore.learning ? ' (learning)' : ''}`, lateOwners > 0 && `${lateOwners} owner${s(lateOwners)} unpaid`, notEarning > 0 && `${notEarning} car${s(notEarning)} not earning`, pulse.notPaid ? `${pulse.notPaid} driver${s(pulse.notPaid)} owe ${rwf(pulse.owed)}` : 'every driver is paid up'].filter(Boolean).join(', '), ok: !pulse.notPaid && !lateOwners && !notEarning },
     { name: 'Money', to: '/?as=finance', line: w.finance ? `${w.finance} entr${w.finance === 1 ? 'y waits' : 'ies wait'} for approval` : 'Nothing waits for approval', ok: !w.finance },
     { name: 'Call Center', to: '/?as=call_center', line: `${ccScore?.score != null ? `${ccScore.score} of 100${ccScore.learning ? ' (learning)' : ''}, ` : ''}${pulse.onShift} on shift, ${pulse.openCases} open case${s(pulse.openCases)}${pulse.unanswered ? `, ${pulse.unanswered} with no reply after 2 hours` : ''}`, ok: !pulse.unanswered && pulse.onShift > 0 },
     { name: 'Growth', to: '/?as=marketing_sales_bd', line: `${pulse.outreach} outreach call${s(pulse.outreach)} today` },
@@ -160,7 +186,8 @@ export default function CommandCenter() {
               <span className="flex items-baseline justify-between gap-3"><span className="text-[14px] text-[#D5E4D3]">Collected this week</span><span className="text-[20px] font-semibold">{pulse ? `${rwfShort(pulse.week)} RWF` : '…'}</span></span>
               {pulse && <span className="mt-1 block text-[13px] text-[#D5E4D3]">{pulse.unconfirmed ? `${rwfShort(pulse.unconfirmed)} not confirmed yet. ` : ''}{pulse.drivers - pulse.notPaid} of {pulse.drivers} drivers paid up.</span>}
             </Link>
-            <h2 className="mt-5 text-[14px] font-semibold text-fg-muted">Departments</h2>
+            <div className="mt-3 flex flex-wrap gap-x-5 text-[14px] font-semibold text-accent-fg"><button type="button" className="min-h-[36px] hover:underline underline-offset-4" onClick={() => setIncome(true)}>Record income</button><Link to="/fleet/approvals" className="inline-flex items-center min-h-[36px] hover:underline underline-offset-4">Approvals</Link><Link to="/finance/bank-check" className="inline-flex items-center min-h-[36px] hover:underline underline-offset-4">Bank check</Link></div>
+            <h2 className="mt-4 text-[14px] font-semibold text-fg-muted">Departments</h2>
             <ul>
               {departments.map((d) => (
                 <li key={d.name}><Link to={d.to} className="flex items-start gap-2.5 py-2 -mx-2 px-2 rounded-[10px] hover:bg-hover">
@@ -201,6 +228,7 @@ export default function CommandCenter() {
         )}
       </div>
 
+      {income && <RecordIncomeModal onClose={() => setIncome(false)} />}
       {review && <TaskReviewModal open task={review} onClose={() => setReview(null)} onReviewed={() => { reload(); setReview(null); }} />}
     </div>
   );

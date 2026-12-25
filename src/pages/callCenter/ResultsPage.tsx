@@ -9,7 +9,7 @@ import { Profile, supabase } from '../../lib/supabase';
 import { kFormat, kigaliToday } from '../../lib/kigali';
 import { shiftDay } from '../../lib/fleet';
 import { useCallCenterPeople } from '../../lib/callCenterPeople';
-import { AREA, inSentence, KIND, scoreTone, useCheckIns, usePromises, useScores, WeekScore } from '../../lib/checkIns';
+import { AREA, inSentence, KIND, num, scoreTone, useCheckIns, usePromises, useScores, WeekScore } from '../../lib/checkIns';
 import { SLOTS } from '../../lib/shifts';
 import { shortName, useMyRota } from '../../lib/rota';
 import { Label } from '../../ui/kit';
@@ -20,13 +20,13 @@ import { PromiseList } from './CheckInsPage';
 const wk = (d: string) => kFormat(`${d}T12:00:00Z`, 'en-GB', { day: 'numeric', month: 'short' });
 
 /** The score by part. A part with nothing to count this week is said so, not scored. */
-export function ScoreDetail({ s }: { s: WeekScore }) {
+export function ScoreDetail({ s, areas = AREA }: { s: WeekScore; areas?: typeof AREA }) {
   return (
     <ul className="divide-y divide-line border-b border-line">
       {s.lines.map((l) => (
         <li key={l.key} className="grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,1fr)_130px_110px_90px] items-center gap-x-6 gap-y-1 py-3.5">
-          <div><p className="font-medium">{l.label}</p><p className="text-[14px] text-fg-muted">{AREA[l.area]}</p></div>
-          <span className="tabular-nums text-right sm:text-left">{l.total === null ? l.have : l.total === 0 ? 'Nothing to count' : `${l.have} of ${l.total}`}</span>
+          <div><p className="font-medium">{l.label}</p><p className="text-[14px] text-fg-muted">{areas[l.area]}</p></div>
+          <span className="tabular-nums text-right sm:text-left">{l.total === null ? num(l.have) : l.total === 0 ? 'Nothing to count' : `${num(l.have)} of ${num(l.total)}`}</span>
           <span className="hidden sm:block">{l.total ? <span aria-hidden className="block h-1.5 rounded-full bg-line overflow-hidden"><span className={`block h-full ${l.ok ? 'bg-success' : 'bg-danger'}`} style={{ width: `${Math.min(100, (l.have / l.total) * 100)}%` }} /></span> : null}</span>
           <span className="text-fg-muted text-[14px] tabular-nums sm:text-right">{l.points === null || !l.max ? '' : `${l.points} of ${l.max}`}</span>
         </li>
@@ -36,7 +36,7 @@ export function ScoreDetail({ s }: { s: WeekScore }) {
 }
 export const ScorePill = ({ s }: { s: WeekScore | undefined }) => (!s ? null : <Label tone={s.learning ? 'neutral' : scoreTone(s.score)}>{s.score === null ? 'No score yet' : `${s.score} of 100`}</Label>);
 
-function Weeks({ weeks, picked, onPick }: { weeks: WeekScore[]; picked: number; onPick: (i: number) => void }) {
+export function Weeks({ weeks, picked, onPick }: { weeks: WeekScore[]; picked: number; onPick: (i: number) => void }) {
   return (
     <div className="flex flex-wrap gap-2" role="group" aria-label="Week">
       {weeks.map((w, i) => (
@@ -105,7 +105,7 @@ function Person({ id, leads, isMd }: { id: string; leads: boolean; isMd: boolean
   const w = scores.data?.[i];
   const rota = useMyRota(id, today);
   const meetings = useCheckIns(shiftDay(today, -60));
-  const promises = usePromises(shiftDay(today, -30));
+  const promises = usePromises(shiftDay(today, -30), 'call_center');
   const tasks = useQuery({
     queryKey: ['person-tasks', id, today],
     queryFn: async () => {

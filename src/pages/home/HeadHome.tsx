@@ -198,7 +198,7 @@ export default function HeadHome() {
 
       <NewPeople name={people.name} />
 
-      <AskBox asks={asks.data ?? []} name={people.name} />
+      <AskBox asks={(asks.data ?? []).filter((x) => people.agents.some((p) => p.id === x.from_id) || x.from_id === people.head)} name={people.name} />
 
       {giving !== null && <AssignTaskModal open onClose={() => setGiving(null)} defaultUserId={giving} employees={people.agents as unknown as Profile[]} onAssigned={() => void day.refetch()} />}
       {review && <TaskReviewModal open task={review} onClose={() => setReview(null)} onReviewed={() => { void toCheck.refetch(); void day.refetch(); }} />}

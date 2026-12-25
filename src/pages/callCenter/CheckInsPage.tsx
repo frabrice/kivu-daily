@@ -10,7 +10,7 @@ import { kFormat, kigaliToday } from '../../lib/kigali';
 import { shiftDay } from '../../lib/fleet';
 import { shortName, thisWeek, useRotaDays } from '../../lib/rota';
 import { useCallCenterPeople } from '../../lib/callCenterPeople';
-import { CheckIn, CheckInKind, errorText, KIND, privateDue, PROMISE_LABEL, PromiseRow, promiseState, QUESTIONS, turnToday, useCheckIn, useCheckIns, usePromises } from '../../lib/checkIns';
+import { CheckIn, CheckInKind, errorText, KIND, kindOf, num, privateDue, PROMISE_LABEL, PromiseRow, promiseState, questionsOf, turnToday, useCheckIn, useCheckIns, usePromises } from '../../lib/checkIns';
 import { useNewPeople } from '../../lib/firstDays';
 import { Label } from '../../ui/kit';
 import { simpleButton, SimplePage, SimpleSection } from '../../ui/simple';
@@ -32,7 +32,7 @@ function Meetings({ onOpen }: { onOpen: (id: string) => void }) {
   const today = kigaliToday();
   const leads = a.isMd || a.duties.has('route_call_center');
   const list = useCheckIns(shiftDay(today, -90));
-  const promises = usePromises(shiftDay(today, -30));
+  const promises = usePromises(shiftDay(today, -30), 'call_center');
   const people = useCallCenterPeople();
   const week = thisWeek();
   const rota = useRotaDays(week, shiftDay(week, 6));
@@ -153,7 +153,7 @@ export function PromiseList({ items, name, me }: { items: PromiseRow[]; name: (i
 }
 
 // ------------------------------------------------------------ one meeting
-function Meeting({ id, onBack }: { id: string; onBack: () => void }) {
+export function Meeting({ id, onBack }: { id: string; onBack: () => void }) {
   const { profile } = useAuth();
   const a = useAccess();
   const people = useCallCenterPeople();
@@ -208,7 +208,7 @@ function Form({ c, writes, back, name }: { c: CheckIn; writes: boolean; back: Re
 
   const missing = [
     ...(c.kind === 'private' ? [] : c.numbers.filter((n) => !n.ok && show.why[n.key]?.trim().length < 3).map((n) => `explain “${n.label}”`)),
-    ...QUESTIONS[c.kind].filter((x) => x.required && !(show.answers[x.key] ?? '').trim()).map((x) => `answer “${x.label}”`),
+    ...questionsOf(c).filter((x) => x.required && !(show.answers[x.key] ?? '').trim()).map((x) => `answer “${x.label}”`),
   ];
   const real = promises.filter((p) => p.text.trim());
   const finish = async () => {
@@ -226,8 +226,8 @@ function Form({ c, writes, back, name }: { c: CheckIn; writes: boolean; back: Re
     <div className="animate-fade-in mx-auto max-w-[820px] pt-3 pb-16 text-[16px] leading-normal">
       {back}
       <header className="mt-2">
-        <p className="text-fg-muted">{day(c.day, true)}. {KIND[c.kind].minutes}. {KIND[c.kind].about}.</p>
-        <h1 className="mt-1 text-[28px] md:text-[34px] leading-[1.15] font-semibold tracking-[-0.02em]">{KIND[c.kind].title}{c.agent_id && c.agent_id !== profile?.id ? `: ${name(c.agent_id)}` : ''}</h1>
+        <p className="text-fg-muted">{day(c.day, true)}. {kindOf(c).minutes}. {kindOf(c).about}.</p>
+        <h1 className="mt-1 text-[28px] md:text-[34px] leading-[1.15] font-semibold tracking-[-0.02em]">{kindOf(c).title}{c.agent_id && c.agent_id !== profile?.id ? `: ${name(c.agent_id)}` : ''}</h1>
         <p className="mt-2 text-fg-muted">{c.kind === 'private' && <Lock size={14} className="inline mr-1.5 -mt-0.5" />}{open ? (writes ? 'You fill in this form while you talk. It saves by itself.' : `${recorder} fill${recorder === 'You' ? '' : 's'} in the form. You see the words as they are written.`) : `Finished. Filled in by ${recorder === 'You' ? 'you' : recorder}.`}{c.kind === 'private' ? ' Only the two of you can read it.' : ''}</p>
       </header>
 
@@ -242,7 +242,7 @@ function Form({ c, writes, back, name }: { c: CheckIn; writes: boolean; back: Re
               <li key={n.key} className="py-4">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                   <span className="font-medium">{n.label}</span>
-                  <span className="flex items-center gap-2"><b className="text-[20px] tabular-nums">{n.total === null ? n.have : `${n.have} of ${n.total}`}</b>{n.total !== null && <Label tone={n.ok ? 'success' : 'danger'}>{n.ok ? 'Good' : 'Below the goal'}</Label>}</span>
+                  <span className="flex items-center gap-2"><b className="text-[20px] tabular-nums">{n.total === null ? num(n.have) : `${num(n.have)} of ${num(n.total)}`}</b>{n.total !== null && <Label tone={n.ok ? 'success' : 'danger'}>{n.ok ? 'Good' : 'Below the goal'}</Label>}</span>
                 </div>
                 {writes ? (
                   <div className="mt-2 grid gap-2 sm:grid-cols-[minmax(0,1fr)_190px]">
@@ -258,7 +258,7 @@ function Form({ c, writes, back, name }: { c: CheckIn; writes: boolean; back: Re
 
       <section className="mt-10 space-y-6">
         <h2 className="text-[20px] font-semibold">What you talked about</h2>
-        {QUESTIONS[c.kind].map((x) => (
+        {questionsOf(c).map((x) => (
           <div key={x.key}>
             <label htmlFor={`q-${x.key}`} className="block font-medium mb-1.5">{x.label}{x.required && writes && <span className="text-fg-muted font-normal text-[14px]"> Needed</span>}</label>
             {writes ? <textarea id={`q-${x.key}`} rows={3} className="input resize-y" value={answers[x.key] ?? ''} onChange={(e) => setAnswers((s) => ({ ...s, [x.key]: e.target.value }))} />
@@ -277,7 +277,7 @@ function Form({ c, writes, back, name }: { c: CheckIn; writes: boolean; back: Re
             <ul className="space-y-3">
               {promises.map((p, i) => (
                 <li key={i} className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_180px_44px] items-start">
-                  <input className="input" aria-label={`Promise ${i + 1}`} placeholder="For example: call every client back before 15:00" maxLength={300} value={p.text} onChange={(e) => setPromises((s) => s.map((y, j) => (j === i ? { ...y, text: e.target.value } : y)))} />
+                  <input className="input" aria-label={`Promise ${i + 1}`} placeholder={c.team === 'fleet' ? 'For example: meet Eric before Friday and sign a plan' : 'For example: call every client back before 15:00'} maxLength={300} value={p.text} onChange={(e) => setPromises((s) => s.map((y, j) => (j === i ? { ...y, text: e.target.value } : y)))} />
                   <DateInput value={p.due} onChange={(v) => setPromises((s) => s.map((y, j) => (j === i ? { ...y, due: v } : y)))} />
                   {promises.length > 1 && <button type="button" aria-label={`Remove promise ${i + 1}`} className="btn-ghost h-11 w-11 grid place-items-center" onClick={() => setPromises((s) => s.filter((_, j) => j !== i))}><Trash2 size={16} /></button>}
                 </li>
@@ -295,7 +295,7 @@ function Form({ c, writes, back, name }: { c: CheckIn; writes: boolean; back: Re
           <p className="flex-1 min-w-[200px] text-[14px] text-fg-muted">{missing.length ? `Before finishing: ${missing[0]}${missing.length > 1 ? `, and ${missing.length - 1} more` : ''}.` : c.kind !== 'private' && !real.length ? 'Before finishing: write one promise.' : saved === 'saving' ? 'Saving' : saved === 'saved' ? 'Everything is saved.' : ''}</p>
         </div>
       )}
-      {!open && <p className="mt-8 text-[14px]"><Link to={c.agent_id ? `/call-center/results?p=${c.agent_id}` : '/call-center/results'} className="link">See the results</Link></p>}
+      {!open && <p className="mt-8 text-[14px]"><Link to={c.team === 'fleet' ? '/fleet/results' : c.agent_id ? `/call-center/results?p=${c.agent_id}` : '/call-center/results'} className="link">See the results</Link></p>}
     </div>
   );
 }
@@ -307,7 +307,7 @@ function MdNote({ c, editable }: { c: CheckIn; editable: boolean }) {
   return (
     <section className="mt-10">
       <h2 className="text-[20px] font-semibold">Note from Administration</h2>
-      {editable ? <><label htmlFor="md-note" className="block text-fg-muted text-[14px] mb-1.5">{c.kind === 'private' ? 'The agent can read it too. The head cannot.' : 'Everyone in this meeting can read it.'}</label><textarea id="md-note" rows={3} className="input resize-y" value={note} onChange={(e) => { setNote(e.target.value); setState(''); }} onBlur={save} /><p className="mt-1 text-[14px] text-fg-muted" aria-live="polite">{state}</p></>
+      {editable ? <><label htmlFor="md-note" className="block text-fg-muted text-[14px] mb-1.5">{c.kind === 'private' ? (c.team === 'fleet' ? 'They can read it too. Nobody else can.' : 'The agent can read it too. The head cannot.') : 'Everyone in this meeting can read it.'}</label><textarea id="md-note" rows={3} className="input resize-y" value={note} onChange={(e) => { setNote(e.target.value); setState(''); }} onBlur={save} /><p className="mt-1 text-[14px] text-fg-muted" aria-live="polite">{state}</p></>
         : <p className="mt-1 whitespace-pre-wrap">{c.md_note}</p>}
     </section>
   );

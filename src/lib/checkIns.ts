@@ -7,15 +7,18 @@ import { RotaEntry, thisWeek } from './rota';
 // Meetings with a form (migration 20261229092000). The numbers come from the
 // records; the person responsible explains them. Promises become tasks.
 
+/** The Call Center's meetings, or those of whoever runs the cars and their money. */
+export type Team = 'call_center' | 'fleet';
 export type CheckInKind = 'daily' | 'agent' | 'weekly' | 'monthly' | 'private';
 export interface CheckInNumber { key: string; label: string; have: number; total: number | null; ok: boolean; why?: string; said?: string }
 export interface CheckIn {
   id: string; kind: CheckInKind; day: string; lead_id: string; agent_id: string | null; recorder_id: string; status: 'open' | 'done';
-  numbers: CheckInNumber[]; answers: Record<string, string>; md_note: string | null; started_at: string; finished_at: string | null;
+  team: Team; numbers: CheckInNumber[]; answers: Record<string, string>; md_note: string | null; started_at: string; finished_at: string | null;
 }
 export interface PromiseRow {
   id: string; check_in_id: string; owner_id: string; text: string; due: string; task_id: string | null; done_at: string | null;
   task: { completed: boolean; completed_at: string | null } | null;
+  check_in?: { team: Team } | null;
 }
 export interface Ask { id: string; from_id: string; text: string; created_at: string; answer: string | null; answered_at: string | null }
 
@@ -61,14 +64,42 @@ export const QUESTIONS: Record<CheckInKind, Question[]> = {
   ],
 };
 
-const FIELDS = 'id, kind, day, lead_id, agent_id, recorder_id, status, numbers, answers, md_note, started_at, finished_at';
+/** The same forms for the cars and their money: other words, other questions. */
+const FLEET_KIND: Partial<typeof KIND> = {
+  daily: { title: 'Daily meeting', minutes: '10 minutes', about: 'Money, cars and today, at 09:00' },
+  weekly: { title: 'Weekly review', minutes: '45 minutes', about: 'Every Saturday, starting with the bank check' },
+  private: { title: 'Private one-on-one', minutes: '30 minutes', about: 'Once a month, only the two of you' },
+};
+const FLEET_QUESTIONS: Partial<typeof QUESTIONS> = {
+  daily: [
+    { key: 'unpaid', label: 'Who did not pay yesterday, and what did they promise?', required: true },
+    { key: 'cars', label: 'Which cars do not work today, and when are they back?', required: true },
+    { key: 'owners', label: 'Is any owner’s payment at risk this week?' }, NEEDS,
+  ],
+  weekly: [
+    { key: 'bank', label: 'Does the bank agree with Kivu Daily? If not, what explains it?', required: true },
+    { key: 'drivers', label: 'Which drivers will not get better, and what is your plan for each?', required: true },
+    { key: 'costs', label: 'Which car costs us more than it brings, and what do we do with it?', required: true },
+    { key: 'next', label: 'What will be different next week?' }, NEEDS,
+  ],
+  private: [
+    { key: 'feel', label: 'How are you doing, at work and outside?', required: true },
+    { key: 'treated', label: 'How are you treated by the team, drivers and owners?' },
+    { key: 'grow', label: 'Where do you want to grow?' },
+    { key: 'change', label: 'If you could change one thing here, what would it be?' }, NEEDS,
+  ],
+};
+export const kindOf = (c: { kind: CheckInKind; team: Team }) => (c.team === 'fleet' && FLEET_KIND[c.kind]) || KIND[c.kind];
+export const questionsOf = (c: { kind: CheckInKind; team: Team }) => (c.team === 'fleet' && FLEET_QUESTIONS[c.kind]) || QUESTIONS[c.kind];
+
+const FIELDS = 'id, team, kind, day, lead_id, agent_id, recorder_id, status, numbers, answers, md_note, started_at, finished_at';
 const fail = <T,>({ data, error }: { data: T | null; error: unknown }): T => { if (error) throw error; return data as T; };
 
 /** Every meeting this person may see, newest first, from a day on. */
-export function useCheckIns(from: string, refetchInterval: number | false = 30_000) {
+export function useCheckIns(from: string, refetchInterval: number | false = 30_000, team: Team = 'call_center') {
   return useQuery({
-    queryKey: ['check-ins', from], refetchInterval,
-    queryFn: async () => (fail(await supabase.from('check_ins').select(FIELDS).gte('day', from).order('day', { ascending: false }).order('started_at', { ascending: false })) ?? []) as CheckIn[],
+    queryKey: ['check-ins', from, team], refetchInterval,
+    queryFn: async () => (fail(await supabase.from('check_ins').select(FIELDS).eq('team', team).gte('day', from).order('day', { ascending: false }).order('started_at', { ascending: false })) ?? []) as CheckIn[],
   });
 }
 export function useCheckIn(id: string | null, live: boolean) {
@@ -77,10 +108,12 @@ export function useCheckIn(id: string | null, live: boolean) {
     queryFn: async () => fail(await supabase.from('check_ins').select(FIELDS).eq('id', id!).maybeSingle()) as CheckIn | null,
   });
 }
-export function usePromises(from: string) {
+/** Promises of one team's meetings; no team: every one this person may see. */
+export function usePromises(from: string, team?: Team) {
   return useQuery({
     queryKey: ['check-in-promises', from], refetchInterval: 60_000,
-    queryFn: async () => (fail(await supabase.from('check_in_promises').select('id, check_in_id, owner_id, text, due, task_id, done_at, task:tasks(completed, completed_at)').gte('due', from).order('due', { ascending: false })) ?? []) as unknown as PromiseRow[],
+    queryFn: async () => (fail(await supabase.from('check_in_promises').select('id, check_in_id, owner_id, text, due, task_id, done_at, task:tasks(completed, completed_at), check_in:check_ins(team)').gte('due', from).order('due', { ascending: false })) ?? []) as unknown as PromiseRow[],
+    select: (rows: PromiseRow[]) => (team ? rows.filter((p) => (p.check_in?.team ?? 'call_center') === team) : rows),
   });
 }
 export function useAsks() {
@@ -120,6 +153,14 @@ export function privateDue(agents: string[], checkIns: CheckIn[], day = kigaliTo
 export interface ScoreLine { key: string; label: string; area: 'team' | 'duties' | 'promises'; max: number; have: number; total: number | null; ok: boolean; points: number | null }
 export interface WeekScore { week: string; score: number | null; learning: boolean; lines: ScoreLine[] }
 export const AREA: Record<ScoreLine['area'], string> = { team: 'Team results', duties: 'Duties as head', promises: 'Promises kept' };
+export const FLEET_AREA: Record<ScoreLine['area'], string> = { team: 'Results', duties: 'Duties', promises: 'Promises kept' };
+export function useFleetScores(weeks = 4, enabled = true) {
+  return useQuery({
+    queryKey: ['fleet-scores', weeks], enabled, staleTime: 60_000, refetchInterval: 5 * 60_000,
+    queryFn: async () => fail(await supabase.rpc('fleet_scores', { p_weeks: weeks })) as WeekScore[],
+  });
+}
+export const num = (n: number) => Number(n).toLocaleString('en-US', { maximumFractionDigits: 1 });
 export function useScores(agent: string | null, weeks = 4, enabled = true) {
   return useQuery({
     queryKey: ['cc-scores', agent, weeks], enabled, staleTime: 60_000, refetchInterval: 5 * 60_000,

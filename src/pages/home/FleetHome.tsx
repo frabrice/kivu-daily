@@ -1,6 +1,8 @@
 import { useMemo } from 'react';
 import { Banknote, CalendarOff, Car, Flag, Gavel, ShieldCheck, Truck, Users } from 'lucide-react';
 import { useAuth } from '../../lib/auth';
+import { useAccess } from '../../os/access';
+import PlacideHome from './PlacideHome';
 import { canSeeDriverPayments, computeDepositStanding, useFleetData } from '../../lib/fleet';
 import { PerfData, fleetDays, today } from '../../lib/performance';
 import { rwf } from '../../ui/kit';
@@ -24,6 +26,12 @@ const ACTIONS: Action[] = [
 // Fleet: every car on the road, every driver paid up. The hero's road carries
 // one car for each car working today; the rest wait at the side.
 export default function FleetHome() {
+  const a = useAccess();
+  // Whoever runs the cars and their money has their own page; Administration sees that one too.
+  return a.isMd || a.duties.has('car_recovery') ? <PlacideHome /> : <FleetTeamHome />;
+}
+
+function FleetTeamHome() {
   const { profile } = useAuth();
   const showMoney = canSeeDriverPayments(profile);
   const { drivers, vehicles, deposits, contractEvents, loading } = useFleetData();

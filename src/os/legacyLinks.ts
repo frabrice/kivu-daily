@@ -16,6 +16,12 @@ export function legacyPath(search: string, dept: string | null): string | null {
     case 'call_center_rota': return `/call-center/rota`;
     case 'recovery_fines': return '/recovery/fines';
     case 'fleet_branding': return '/fleet/branding';
+    case 'fleet_home': return '/?as=fleet';
+    case 'fleet_approvals': return '/fleet/approvals';
+    case 'fleet_suppliers': return '/fleet/suppliers';
+    case 'fleet_expenses': return '/fleet/expenses';
+    case 'fleet_owners': return '/fleet/owners';
+    case 'fleet_care': return '/fleet/care';
     case 'whats_new': return '/docs/whats-new';
     case 'it_checkin': return '/product/team?checkin=1';
     case 'it_inbox': return '/product/inbox';
