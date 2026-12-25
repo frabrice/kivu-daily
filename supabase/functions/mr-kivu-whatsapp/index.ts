@@ -112,7 +112,7 @@ async function hear(m: InMsg): Promise<boolean> {
   if ((count ?? 0) >= 40) { await sendText(m.from, "My ears need a rest for today 😅 Please type it for me."); return false; }
   await admin.from("mr_kivu_whatsapp_seen").insert({ message_id: day + m.id });
   const f = await media(m.voiceId!);
-  const got = f ? await transcribe(Uint8Array.from(atob(f.data), (c) => c.charCodeAt(0)), f.mime || m.voiceMime || "audio/ogg", key) : { ok: false as const, why: "failed" as const };
+  const got = f ? await transcribe(Uint8Array.from(atob(f.data), (c) => c.charCodeAt(0)), f.mime || m.voiceMime || "audio/ogg", key, fetch, undefined, () => void sendText(m.from, "Still listening 👂 one moment…")) : { ok: false as const, why: "failed" as const };
   if (!got.ok) { await sendText(m.from, notHeard(got.why)); return false; }
   m.text = got.text; m.type = "text"; m.heard = true;
   await sendText(m.from, `🎤 _${got.text.replace(/_/g, " ")}_`);
