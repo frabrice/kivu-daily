@@ -15,6 +15,7 @@ export interface StaffContractData {
   company: { legal_name: string; tin: string; address: string; phone: string; email: string; website: string };
   t: StaffContractTerms;
   sample?: boolean;            // blanks instead of amounts and dates, no signature
+  draft?: boolean;             // marked DRAFT across the page (Mr. Kivu's drafts)
 }
 
 const NAVY = '#17263A';
@@ -142,7 +143,7 @@ export function staffContractDoc(d: StaffContractData, img: StaffContractImages)
     pageMargins: [40, 92, 40, 44],
     info: { title: `${title} ${d.number} · ${t.full_name}`, author: c.legal_name, subject: title },
     defaultStyle: { fontSize: 8.8, lineHeight: 1.2, color: '#1F2A37' },
-    ...(d.sample ? { watermark: { text: 'SAMPLE', color: GREEN, opacity: 0.06, bold: true } } : {}),
+    ...(d.sample ? { watermark: { text: 'SAMPLE', color: GREEN, opacity: 0.06, bold: true } } : d.draft ? { watermark: { text: 'DRAFT', color: GREEN, opacity: 0.06, bold: true } } : {}),
     header: (page: number, pages: number) => ({
       margin: [40, 24, 40, 0],
       stack: [

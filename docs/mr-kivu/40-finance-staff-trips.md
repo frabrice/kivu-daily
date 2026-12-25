@@ -157,7 +157,7 @@ Enter it every Friday for the week before. Only one entry per week.
 
 ## How do I make a car management agreement for an owner? (Finance and Administration)
 
-Kivu Daily writes the owner's contract (car management contract, management agreement): the company's own terms, in English, French or Kinyarwanda. Never say there is no template, and never write contract terms in the chat: send people here.
+Kivu Daily writes the owner's contract (car management contract, management agreement): the company's own terms, in English, French or Kinyarwanda. Never say there is no template. You can send a **draft** yourself as a PDF, in Kivu Daily or on WhatsApp (marked DRAFT, not signed). The signed one is made here:
 
 Go to: **Finance → Agreements** → **"Make an owner agreement"**. Only Finance and Administration have this button. On an owner's own page it is **"Make agreement"**.
 
@@ -169,6 +169,15 @@ Go to: **Finance → Agreements** → **"Make an owner agreement"**. Only Financ
 6. The owner signs it, then press **"Upload signed"** to keep the signed copy.
 
 To only show someone what it looks like, use the sample agreements button on the same page: it has blanks instead of details, and no signature.
+
+## Which documents can Mr. Kivu send as a PDF?
+
+In Kivu Daily and on WhatsApp, each person gets only what they may already see:
+
+- **Draft contracts**, not signed, with lines to fill in for what is missing: a car owner's management contract (Finance and Administration), a driver agreement (Fleet, Finance, IT, Call Center and Administration), an employment contract (Finance and Administration).
+- **Saved documents:** agreements and contracts already made or signed, receipts, company invoices, and papers on file (a car's yellow card, insurance, inspection, RURA licence; a driver's termination letter).
+
+He never signs or stamps, and never changes the terms. For the signed one, use the page in Kivu Daily.
 
 ## How do I pay a vehicle owner? (Finance)
 

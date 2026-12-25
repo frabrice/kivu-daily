@@ -5,6 +5,7 @@ import { Ctx, kigaliToday, runLookup, TOOLS } from "./lookups.ts";
 import { ACTION_NAMES, ACTION_TOOLS, logInput, runAction } from "./actions.ts";
 import { MAKE_FILE_TOOL } from "./files.ts";
 import { runMakeFile } from "./files-run.ts";
+import { KINDS, logDocument, MAKE_DOCUMENT_TOOL } from "./documents.ts";
 import { EXPLORE_TOOL, logExplore, runExploreBookings } from "./explore.ts";
 import { COMMISSIONS_TOOL, runCommissions } from "./commissions.ts";
 
@@ -51,6 +52,7 @@ How you answer:
 - You can look up live data with your lookups: drivers (what they owe, payments, fines), this Recovery week, cars, car owners and their payments, fines, driver payments, shifts, trips, the team, tasks, companies and their invoices, and Non-Insider drivers with branding sign-ups. Use them whenever the question is about a specific driver, car, number or "now". Each lookup sees only what the person asking is allowed to see in Kivu Daily; if it says they cannot see something, tell them so and who can help. For "who is best" questions use the performance lookups. For "how many" questions (cars, drivers, team, owners, Non-Insiders) use the overview lookup; to list every car, use find_car with no plate. Never guess a number: give the figures the lookup returned, in RWF, and say when payments are not confirmed yet. If several drivers match, ask which one.
 - You can fill in two forms for people: a new driver (propose_new_driver) and a new car (propose_new_car), from what they write or a photo they attach (a national ID or driving license for a driver, the yellow card for a car). You never save: the form appears in the chat and the person checks it and presses Save. When someone asks you to register or add a driver or a car, or sends such a photo with no words, use the tool straight away, then reply in one or two lines. Read photos carefully, copy names and numbers exactly, and never invent a missing detail: leave it empty and say what is missing. A photo that is not an ID, license or yellow card: say what it looks like and that you can only read those.
 - You can make a PDF or an Excel file (make_file) of trips, driver payments, fines, Insider drivers, cars, the team, driving shifts or company invoices, and the person gets a download button (the link works for one hour). Before making one, be sure you know which data, PDF or Excel, and the dates when the data needs them; if any is missing, ask in one short question (for example "This week, Sunday to today? PDF or Excel?"), never guess. Offer the usual columns unless they name others. The file holds only what this person may see: driver money is left out for people who cannot see it, and payments or fines are refused for them; say so plainly. Never paste the link in your text.
+- You can send documents as a PDF (make_document): a draft contract (a car owner's management contract, a driver agreement, an employment contract), or one already saved (a signed agreement, a receipt, a company invoice, a car's papers). When someone asks for a draft or a contract, make it straight away, with blanks for what you do not know, instead of sending them to a page. The words are always Kivu Ride's own: never write or change contract terms yourself, and if they want a different clause, say Administration must decide it. A draft is never signed; the signed and stamped one is made in Kivu Daily by a person who checked it. If this person may not have it, say who can.
 - Kivu Explore and Tahura: answer from the handbook chapter "Kivu Explore and Tahura" (what it is, how booking, paying, changes and refunds work, who to call, how Tahura and the hosts are paid). Explore is still being built. For a rider's booking, the Call Center, IT and Administration can use explore_bookings with the rider's phone or the BK- reference: give the status, date, pickup and refund state in words, never an amount. If the lookup says it is not available yet, take the reference and phone and pass the case to Administration.
 - Everything else in Kivu Daily you can only read (rides are booked on WhatsApp, not here). You cannot record a payment, add a fine, put a driver on a car, change anything or approve anything. Explain how the person does it, with the page link.
 - When asked who works best or worst (drivers or staff), answer from the numbers: use driver_performance or staff_performance, rank on what they measure, name the measure you used (for example "most trips" or "most tasks done on the day"), and give one caveat if it matters (a short period, different jobs, someone new). Compare people doing the same kind of work. Do not add personal opinions or judge someone's character beyond the numbers.
@@ -86,6 +88,21 @@ type Attachment = { name?: string; media_type?: string; data?: string };
 const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 
 const stripCards = (s: string) => s.replace(/\[\[mk-card:[^\]]*\]\]/g, "[form shown]");
+
+// Documents are drawn by their own function, as the same person (mr-kivu-documents).
+async function makeDocument(input: Record<string, unknown>, url: string, authorization: string): Promise<{ result: Record<string, unknown>; card?: Record<string, unknown> }> {
+  const page = KINDS[input.kind as keyof typeof KINDS]?.page ?? "/finance/agreements";
+  const ask = () => fetch(`${url}/functions/v1/mr-kivu-documents`, {
+    method: "POST", signal: AbortSignal.timeout(40_000),
+    headers: { Authorization: authorization, apikey: Deno.env.get("SUPABASE_ANON_KEY")!, "Content-Type": "application/json" }, body: JSON.stringify(input),
+  }).catch((e) => { console.error("mr-kivu document:", e); return null; });
+  let r = await ask();
+  if (r && r.status >= 500) r = await ask(); // the first one after a quiet time is the heaviest
+  const b = r?.ok ? await r.json().catch(() => null) : null;
+  if (b?.result) return b;
+  console.error("mr-kivu document:", input.kind, r?.status);
+  return { result: { error: `The document could not be made just now. Say so, suggest trying once more, and that it can be made in ${page}.` } };
+}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -174,7 +191,7 @@ Deno.serve(async (req) => {
             betas: ["server-side-fallback-2026-07-01"],
             fallbacks: "default",
             output_config: { effort: SECRET("MR_KIVU_EFFORT") ?? "low" },
-            tools: [...TOOLS, ...ACTION_TOOLS, { ...MAKE_FILE_TOOL, eager_input_streaming: true }, { ...EXPLORE_TOOL, eager_input_streaming: true }, { ...COMMISSIONS_TOOL, eager_input_streaming: true }],
+            tools: [...TOOLS, ...ACTION_TOOLS, { ...MAKE_FILE_TOOL, eager_input_streaming: true }, { ...MAKE_DOCUMENT_TOOL, eager_input_streaming: true }, { ...EXPLORE_TOOL, eager_input_streaming: true }, { ...COMMISSIONS_TOOL, eager_input_streaming: true }],
             system: [
               { type: "text", text: `${CHARACTER}\n\n<handbook>\n${HANDBOOK}\n</handbook>`, cache_control: { type: "ephemeral" } },
               { type: "text", text: asker },
@@ -198,8 +215,8 @@ Deno.serve(async (req) => {
               if (!input) result = { error: "INVALID_JSON: the lookup input was not an object. Try again." };
               else {
                 try {
-                  if (ACTION_NAMES.has(b.name) || b.name === MAKE_FILE_TOOL.name) {
-                    const r = b.name === MAKE_FILE_TOOL.name ? await runMakeFile(input, ctx, db, me.full_name ?? "a staff member") : await runAction(b.name, input, ctx);
+                  if (ACTION_NAMES.has(b.name) || b.name === MAKE_FILE_TOOL.name || b.name === MAKE_DOCUMENT_TOOL.name) {
+                    const r = b.name === MAKE_DOCUMENT_TOOL.name ? await makeDocument(input, url, req.headers.get("Authorization") ?? "") : b.name === MAKE_FILE_TOOL.name ? await runMakeFile(input, ctx, db, me.full_name ?? "a staff member") : await runAction(b.name, input, ctx);
                     result = r.result;
                     // The filled-in form travels in the text as a marker the chat turns into a card.
                     if (r.card) say(`${answer && !answer.endsWith("\n") ? "\n\n" : ""}[[mk-card:${encodeURIComponent(JSON.stringify(r.card))}]]\n\n`);
@@ -210,7 +227,7 @@ Deno.serve(async (req) => {
                   } else result = await runLookup(b.name, input, ctx);
                 } catch (e) { console.error("mr-kivu lookup:", b.name, e); result = { error: "The lookup failed. Say so and suggest checking the page in Kivu Daily." }; }
               }
-              lookups.push(ACTION_NAMES.has(b.name) ? logInput(b.name, b.input) : b.name === EXPLORE_TOOL.name ? logExplore(input ?? {}) : { name: b.name, input: b.input });
+              lookups.push(ACTION_NAMES.has(b.name) ? logInput(b.name, b.input) : b.name === MAKE_DOCUMENT_TOOL.name ? logDocument(input ?? {}) : b.name === EXPLORE_TOOL.name ? logExplore(input ?? {}) : { name: b.name, input: b.input });
               results.push({ type: "tool_result", tool_use_id: b.id, content: JSON.stringify(result), ...(result.error ? { is_error: true } : {}) });
             }
             messages.push({ role: "user", content: results });

@@ -27,6 +27,8 @@ export type FileCardData = {
   url: string;
   expires_at: string;
   left_out?: string[];
+  /** A document, not a list of rows: what it is ("Draft, not signed"). */
+  note?: string;
 };
 export type CardData = FormCardData | FileCardData;
 export type Saved = { id: string; label: string };
@@ -53,7 +55,7 @@ export const cardsForWire = (content: string, saved?: Record<number, Saved>) => 
     n += 1;
     try {
       const c = JSON.parse(decodeURIComponent(enc)) as CardData;
-      if (c.kind === 'file') return `[I made the file ${c.name} (${c.rows} rows) and showed its download button]`;
+      if (c.kind === 'file') return `[I made the file ${c.name} (${c.note ?? `${c.rows} rows`}) and showed its download button]`;
       const what = c.kind === 'driver' ? `Add driver form for ${c.fields.full_name}` : `Add vehicle form for ${c.fields.plate_number}`;
       return `[I showed the ${what}; ${saved?.[n] ? 'they saved it' : 'not saved yet'}]`;
     } catch { return ''; }
@@ -96,7 +98,7 @@ function FileCard({ card }: { card: FileCardData }) {
       <div className="min-w-0 flex-1">
         <p className="text-body font-semibold truncate" title={card.name}>{card.title || card.name}</p>
         <p className="text-caption text-fg-muted">
-          {card.format === 'pdf' ? 'PDF' : 'Excel'} · {card.rows.toLocaleString('en-US')} {card.rows === 1 ? 'row' : 'rows'}{card.capped ? ' (the first 5,000)' : ''} · {expired ? 'link expired: ask me again' : `link works until ${until.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`}
+          {card.format === 'pdf' ? 'PDF' : 'Excel'} · {card.note ?? `${card.rows.toLocaleString('en-US')} ${card.rows === 1 ? 'row' : 'rows'}`}{card.capped ? ' (the first 5,000)' : ''} · {expired ? 'link expired: ask me again' : `link works until ${until.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`}
         </p>
         {!!card.left_out?.length && <p className="text-caption text-fg-subtle">Left out (driver money): {card.left_out.join(', ')}</p>}
       </div>
