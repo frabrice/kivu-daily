@@ -61,5 +61,5 @@ export const PITCH = [
   'More passengers: the app gives priority to cars that are branded and have our device (meter). Branded cars with the device get more trips.',
   'Better accuracy: the device measures every trip exactly, so fares are right for them and for the passenger.',
   `Prices: branding ${BRANDING_PRICE.toLocaleString('en-US')} RWF, device ${DEVICE_PRICE.toLocaleString('en-US')} RWF (${(BRANDING_PRICE + DEVICE_PRICE).toLocaleString('en-US')} RWF both).`,
-  'If they say yes, Rodrigue calls them to agree the payment and a date.',
+  'If they say yes, Joella calls them to agree the payment and a date.',
 ];

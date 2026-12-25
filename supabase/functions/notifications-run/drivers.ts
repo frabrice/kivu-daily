@@ -202,8 +202,8 @@ async function paymentsMorning(ctx: Ctx): Promise<Built[]> {
     },
   });
   if (pending.length) blocks.push({
-    heading: `Payments waiting for Finance (${pending.length})`,
-    text: "Logged as paid and counted for now. Rodrigue: confirm or reject each one today so this list is exact.",
+    heading: `Payments waiting to be confirmed (${pending.length})`,
+    text: "Logged as paid and counted for now. Administration: confirm or reject each one today so this list is exact.",
     table: { head: ["Driver", "Amount", "Paid on", "Logged by"], rows: pending.map((d) => [esc(driverName(d.driver_id)), rwf(d.amount), day(d.paid_date), esc(personName(ctx, d.created_by))]) },
   });
 

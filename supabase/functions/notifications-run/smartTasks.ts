@@ -174,10 +174,10 @@ const LIST_KINDS: ListKind[] = [
   {
     key: "payments_to_check", priority: "normal", due: "11:00",
     link: link("/finance/ledger?view=waiting", "Open payments to check"),
-    title: (n) => `Check ${plural(n, "payment")} and send to Administration`, doneTitle: "Payments checked",
-    intro: "Check each entry against its receipt, then mark it checked so it goes to Administration for approval.",
+    title: (n) => `Check and approve ${plural(n, "payment")}`, doneTitle: "Payments checked",
+    intro: "Compare each one with its receipt, then approve or reject it. Payments to car owners are not here: Placide sends them to you as one list.",
     compute: async (ctx) => {
-      const items = (await openTransactions(ctx)).filter((t) => t.status === "pending").sort((a, b) => a.transaction_date.localeCompare(b.transaction_date))
+      const items = (await openTransactions(ctx)).filter((t) => t.status === "pending" && t.type !== "vehicle_owner_payment").sort((a, b) => a.transaction_date.localeCompare(b.transaction_date))
         .map((t) => ({ id: t.id, label: `${TYPE_LABEL[t.type] ?? t.type}${t.counterparty ? ` · ${t.counterparty}` : ""}`, detail: `${rwf(t.amount)} · ${day(t.transaction_date)}${daysUntilDate(t.transaction_date, ctx.today) > 0 ? " · overdue" : ""}` }));
       return { assignments: assign(one(ctx, "route_finance"), items), open: setOf(items) };
     },
@@ -232,7 +232,7 @@ const LIST_KINDS: ListKind[] = [
       const items: SmartItem[] = owners
         .filter((o) => cars.some((c) => c.owner_id === o.id && c.operation_start_date) && !docs.some((x) => x.owner_id === o.id))
         .map((o) => ({ id: `agreement:${o.id}`, label: o.full_name, detail: cars.filter((c) => c.owner_id === o.id).map((c) => c.plate_number).join(", ") }));
-      return { assignments: assign(one(ctx, "route_finance"), items), open: setOf(items) };
+      return { assignments: assign(one(ctx, "car_recovery"), items), open: setOf(items) };
     },
   },
   {
@@ -403,7 +403,7 @@ const LIST_KINDS: ListKind[] = [
     },
   },
   {
-    // Branding sign-ups for Rodrigue (duty branding_signups): contact the
+    // Branding sign-ups (duty branding_signups): contact the
     // ones who agreed, then finish the paid ones.
     key: "branding_signups", priority: "high", due: "12:00",
     link: link("/trips/branding", "Open Branding sign-ups"),
@@ -461,6 +461,7 @@ export async function syncSmartTasks(ctx: Ctx): Promise<{ created: number; updat
       const mine = existing.filter((t) => t.smart_key === kind.key);
       const handled = new Set<string>();
       for (const a of assignments.filter((x) => active.has(x.userId))) {
+        if (handled.has(a.userId)) continue; // one person, two duties: one task
         handled.add(a.userId);
         const ex = mine.find((t) => t.user_id === a.userId);
         if (kind.live) {

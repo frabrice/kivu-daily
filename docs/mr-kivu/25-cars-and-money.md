@@ -1,6 +1,6 @@
 # Cars, drivers' money, owners and expenses
 
-Placide runs this part: drivers' money, paying the car owners, every expense, and the cars. Administration says yes where a yes is needed, and records other income. Finance also has access and can help.
+Placide runs this part: drivers' money, paying the car owners, every expense, and the cars. Administration says yes where a yes is needed, and records other income. Finance also has access and can help, but no step waits for them. Administration confirms the drivers' payments, checks the other payments and prepares salaries. Placide also adds each owner's signed management agreement (Finance, Agreements).
 
 ## Who may stop a car, and when?
 

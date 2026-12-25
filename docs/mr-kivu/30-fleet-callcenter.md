@@ -187,7 +187,7 @@ Prices: branding 20,000 RWF, device 120,000 RWF. Branded cars with our device ge
 
 ## How do I follow up a branding sign-up?
 
-A "yes" creates a sign-up for the person in charge of branding sign-ups (Rodrigue). Administration follow sign-ups up.
+A "yes" creates a sign-up for the person in charge of branding sign-ups (Joella). Administration follow sign-ups up.
 
 **Where:** Trips → **Branding sign-ups**. Steps: **Agreed → Contacted → Paid → Completed**.
 

@@ -45,7 +45,7 @@ export function LegalDocsBoard({ scope, onMakeOwnerAgreement }: { scope: Scope; 
       const [d, v, o] = await Promise.all([
         withDrivers ? supabase.from('drivers').select('*, vehicle:vehicles!drivers_vehicle_id_fkey(*)') : Promise.resolve({ data: [] }),
         supabase.from('vehicles').select('*'),
-        withOwners ? supabase.from('vehicle_owners').select('id, full_name') : Promise.resolve({ data: [] }),
+        withOwners ? supabase.rpc('owner_names') : Promise.resolve({ data: [] }),
       ]);
       setDrivers((d.data as Driver[]) ?? []);
       setVehicles((v.data as Vehicle[]) ?? []);
@@ -55,7 +55,7 @@ export function LegalDocsBoard({ scope, onMakeOwnerAgreement }: { scope: Scope; 
   }, [withDrivers, withOwners]);
 
   const canAddDriverDocs = a.isMd || a.in('fleet', 'it');
-  const canAddOwnerDocs = a.isMd || a.in('finance');
+  const canAddOwnerDocs = a.isMd || a.in('finance') || a.duties.has('car_recovery');
 
   const missing = useMemo<Missing[]>(() => {
     const out: Missing[] = [];

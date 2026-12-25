@@ -189,7 +189,7 @@ function LogCallModal({ call, onClose, onSaved }: { call: TripCall; onClose: () 
             <div>
               <p className="text-caption font-semibold text-fg-muted mb-1">Branding and our device? *</p>
               <div className="flex flex-wrap gap-1.5">{(Object.keys(ANSWER) as CallAnswer[]).map((k) => <button key={k} onClick={() => setAnswer(k)} className={chip(answer === k)}>{ANSWER[k].label}</button>)}</div>
-              {isYes(answer) && <p className="text-caption text-success mt-1.5">Rodrigue gets it right away and will call them to agree the payment and a date.</p>}
+              {isYes(answer) && <p className="text-caption text-success mt-1.5">Joella gets it right away and will call them to agree the payment and a date.</p>}
             </div>
             {answer === 'no' && <label className="block"><span className="text-caption font-semibold text-fg-muted">Why not? *</span>
               <input className="input w-full mt-1" value={noReason} onChange={(e) => setNoReason(e.target.value)} placeholder="e.g. Too expensive, not their car, will think after December" /></label>}
