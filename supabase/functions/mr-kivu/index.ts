@@ -163,7 +163,7 @@ Deno.serve(async (req) => {
       : page ? `They are on the page ${body.pageLabel ? `"${String(body.pageLabel).slice(0, 80)}" ` : ""}(${page}).` : "",
     SECRET("WHATSAPP_RIDERS")?.toLowerCase() === "live"
       ? "Booking rides on WhatsApp is open to everyone."
-      : "Booking rides on WhatsApp is still being tested: only the few test phones can book, and their rides are pretend (no real driver comes). Other people who write are told it is coming soon and sent to the app or 6023. Say this when someone asks whether riders can use it today.",
+      : `Booking rides on WhatsApp is still being tested: only the few test phones can book, and their rides are pretend (no real driver comes)${SECRET("WHATSAPP_LIVE_NUMBERS") ? ", except a few numbers chosen by Administration, whose rides are REAL: a real driver comes and the fare must be paid" : ""}. Other people who write are told it is coming soon and sent to the app or 6023. Say this when someone asks whether riders can use it today.`,
     `Today is ${today} (Kigali time).`,
   ].filter(Boolean).join("\n");
 

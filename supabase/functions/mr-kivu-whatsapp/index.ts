@@ -1,5 +1,5 @@
 import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { chunks, digits, forWhatsApp, guestHello, incoming, type InMsg, linkCode, type OutMsg, sessionIdOf, sha256, signatureOk, waBody } from "./wa.ts";
+import { bookingMode, chunks, digits, forWhatsApp, guestHello, incoming, type InMsg, linkCode, type OutMsg, sessionIdOf, sha256, signatureOk, waBody } from "./wa.ts";
 import { api, FINAL, findByReference, fromTrip, liveKey, places, quote, refreshOne, reverse, said, sandboxReady } from "../_shared/kivuride.ts";
 import { appPhone } from "../_shared/appMatch.ts";
 import { bookAgain, type BookInput, CALL_CENTER, type Deps, type Event, expired, type Flow, type Loc, type Out, reprompt, startBooking, staffWantsRide, startFromPickup, stepBooking, tripNews, type Who } from "./booking.ts";
@@ -175,9 +175,11 @@ async function handle(m: InMsg) {
 // only WHATSAPP_TEST_NUMBERS can book, in the sandbox (no real driver is
 // sent); others are told booking here is coming and get the app and 6023.
 const ridersMode = () => (SECRET("WHATSAPP_RIDERS") ?? "test").toLowerCase();
-const testNumbers = () => (SECRET("WHATSAPP_TEST_NUMBERS") ?? "").split(/[,\s]+/).map(digits).filter(Boolean);
-const canBook = (phone: string) => ridersMode() === "live" || testNumbers().includes(phone);
-const sandboxFor = (phone: string) => ridersMode() !== "live" && testNumbers().includes(phone);
+// WHATSAPP_LIVE_NUMBERS: a few chosen numbers whose rides are real (a real
+// driver, a real fare) while everyone else is still in "test".
+const whoBooks = (phone: string) => bookingMode(phone, ridersMode(), SECRET("WHATSAPP_TEST_NUMBERS"), SECRET("WHATSAPP_LIVE_NUMBERS"));
+const canBook = (phone: string) => whoBooks(phone) !== "none";
+const sandboxFor = (phone: string) => whoBooks(phone) === "test";
 const sendOut = async (to: string, out: (Out | OutMsg)[]) => { for (const o of out) await wa(waBody(to, o as OutMsg)); };
 const DAILY_LIMIT = () => Number(SECRET("MR_KIVU_PUBLIC_DAILY_LIMIT") ?? 40);
 

@@ -50,6 +50,7 @@ Nobody but linked staff ever reaches staff tools, and each person only ever sees
 
 **Switching it on (secrets):**
 - `WHATSAPP_RIDERS`: `test` (default) or `live`. In `test`, only the numbers in `WHATSAPP_TEST_NUMBERS` (digits, comma-separated, e.g. `250788123456`) can book, and their bookings go to the sandbox: a test driver plays the trip, nobody is sent. Everyone else keeps the once-a-day hello.
+- `WHATSAPP_LIVE_NUMBERS`: digits, comma-separated. While `WHATSAPP_RIDERS` is `test`, these numbers book **real** rides (a real driver comes, the fare is paid); it wins over the test list. Remove the secret to go back to pretend rides.
 - `MR_KIVU_PUBLIC_MODEL` (default `claude-haiku-5-5`), `MR_KIVU_PUBLIC_DAILY_LIMIT` (messages per number per day, default 40).
 - Uses the existing `KIVURIDE_LIVE_API_KEY` / `KIVURIDE_API_KEY` (sandbox) and `NOTIFICATIONS_CRON_SECRET`.
 

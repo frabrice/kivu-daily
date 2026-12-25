@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
-import { chunks, forWhatsApp, incoming, linkCode, sessionIdOf, signatureOk } from "./wa.ts";
+import { chunks, forWhatsApp, incoming, linkCode, sessionIdOf, signatureOk, bookingMode } from "./wa.ts";
 
 test("signature: Meta's sha256 HMAC is accepted, anything else refused", async () => {
   const raw = '{"entry":[]}';
@@ -71,4 +71,15 @@ test("guests get a cheeky hello that points to the Call Center", async () => {
   const { GUEST_HELLOS, guestHello } = await import("./wa.ts");
   for (const h of GUEST_HELLOS) { assert.match(h, /6023/); assert.match(h, /clearance|locked/); assert.ok(h.includes("\n\n")); }
   assert.equal(guestHello(-7), GUEST_HELLOS[1]);
+});
+
+test("real rides: only the chosen numbers, until booking is open to everyone", () => {
+  const t = "250788000001,250788000002", l = "250788000002, +250 788000003".replace("+250 7", "+2507");
+  assert.equal(bookingMode("250788000001", "test", t, l), "test");
+  assert.equal(bookingMode("250788000002", "test", t, l), "real");
+  assert.equal(bookingMode("250788000003", "test", t, l), "real");
+  assert.equal(bookingMode("250788000009", "test", t, l), "none");
+  assert.equal(bookingMode("250788000001", "test", t, undefined), "test");
+  assert.equal(bookingMode("250788000002", "test", undefined, undefined), "none");
+  assert.equal(bookingMode("250788000009", "live", t, undefined), "real");
 });

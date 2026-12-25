@@ -146,3 +146,10 @@ export function waBody(to: string, m: OutMsg): Json {
 
 // The last 9 digits: how phones are compared everywhere in Kivu Daily.
 export const phoneKey = (p: unknown) => digits(p).slice(-9);
+
+/** Whose rides are real: everyone in "live"; in "test" only the chosen live numbers. The live list wins over the test list. */
+export function bookingMode(phone: string, riders: string, test: string | null | undefined, live: string | null | undefined): "real" | "test" | "none" {
+  const list = (s: string | null | undefined) => (s ?? "").split(/[,;\s]+/).map((x) => x.replace(/\D/g, "")).filter(Boolean);
+  if (riders === "live" || list(live).includes(phone)) return "real";
+  return list(test).includes(phone) ? "test" : "none";
+}
