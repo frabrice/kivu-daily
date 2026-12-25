@@ -20,9 +20,11 @@ import { Popover, MenuItem, MenuDivider, MenuLabel, Tooltip } from '../../ui/Pop
 import CommandPalette from './CommandPalette';
 import MrKivu from '../../components/MrKivu';
 import WelcomeTour from '../../components/welcomeTour/WelcomeTour';
+import { useMyFirstDays } from '../../lib/firstDays';
 import PageBoundary from '../PageBoundary';
 import { withChunkReload } from '../../lib/chunkReload';
 
+const FirstDaysTour = lazy(() => import('../../components/firstDays/FirstDaysTour'));
 const ItRequestHost = lazy(withChunkReload(() => import('../../components/it/ItModals').then((m) => ({ default: m.SubmitToItModal }))));
 const AssignTaskModalHost = lazy(withChunkReload(() => import('./NewThingModals').then((m) => ({ default: m.AssignTaskHost }))));
 const AnnouncementHost = lazy(withChunkReload(() => import('./NewThingModals').then((m) => ({ default: m.AnnouncementHost }))));
@@ -76,6 +78,11 @@ export default function Shell({ access, children }: { access: Access; children: 
   const chooseRoleWork = (on: boolean) => { setRoleWork(on && profile ? profile.id : null); setRoleWorkState(on); };
   const offShift = isCallCenter && !shiftLoading && !shift && !viewing;
   const needsShift = offShift && !roleWork;
+  // A new colleague finishes Mr. Kivu's first-day tour before anything else
+  // opens (their details and Help stay open). No answer from the network: not locked.
+  const firstDays = useMyFirstDays(profile?.id, isCallCenter && !viewing);
+  const inTour = isCallCenter && !viewing && !!firstDays.data && !firstDays.data.closed_at && !firstDays.data.tour_done_at;
+  const tourOpen = inTour && !['/me/employment', '/docs/help'].includes(loc.pathname);
   const signOut = isCallCenter && shift && !viewing ? () => setEnding('signout') : plainSignOut;
 
   useEffect(() => { setMobileMenu(false); setFlyout(null); }, [loc.pathname]);
@@ -182,7 +189,7 @@ export default function Shell({ access, children }: { access: Access; children: 
               )}
               <PageBoundary resetKey={loc.pathname}>
                 <Suspense fallback={<PageSkeleton />}>
-                  {needsShift ? <StartShiftScreen onStarted={() => { chooseRoleWork(false); reloadShift(); }} onRoleWork={() => chooseRoleWork(true)} /> : children}
+                  {inTour ? (tourOpen ? null : <><Link to="/" className="btn-primary min-h-[44px] px-4 mb-4">Back to the tour with Mr. Kivu</Link>{children}</>) : needsShift ? <StartShiftScreen onStarted={() => { chooseRoleWork(false); reloadShift(); }} onRoleWork={() => chooseRoleWork(true)} /> : children}
                 </Suspense>
               </PageBoundary>
               {viewing && <div className="h-14" aria-hidden />}
@@ -201,7 +208,8 @@ export default function Shell({ access, children }: { access: Access; children: 
         </div>
       )}
       <MrKivu pageLabel={pageOfPath(loc.pathname, access)?.label} />
-      <WelcomeTour access={access} />
+      {!firstDays.isLoading && !firstDays.data && <WelcomeTour access={access} />}
+      {tourOpen && firstDays.data && profile && <Suspense fallback={null}><FirstDaysTour me={firstDays.data} id={profile.id} name={profile.full_name} role={profile.responsibility_label ?? null} onSignOut={signOut} /></Suspense>}
       {!map && <MobileBar access={access} badges={badges} onMenu={() => setMobileMenu(true)} onSearch={() => setPalette(true)} />}
       {mobileMenu && <MobileMenu access={access} badges={badges} onClose={() => setMobileMenu(false)} signOut={signOut} />}
       <CommandPalette open={palette} onClose={() => setPalette(false)} access={access} onSignOut={signOut} onShortcuts={() => setShortcuts(true)} />

@@ -373,6 +373,10 @@ Deno.serve(async (req: Request) => {
     const { error: fineError } = await db.rpc("flag_unpaid_fines");
     if (fineError) summary.errors.push(`flag_unpaid_fines: ${fineError.message}`);
 
+    // ---- New colleagues: tick what is done, tell who is late (MD, 25 Dec 2026) ----
+    const { error: firstError } = await db.rpc("check_first_days");
+    if (firstError) summary.errors.push(`check_first_days: ${firstError.message}`);
+
     // ---- Late shifts, and drivers with too little app money (MD, 24 Dec 2026) ----
     const { error: lateError } = await db.rpc("flag_late_shifts");
     if (lateError) summary.errors.push(`flag_late_shifts: ${lateError.message}`);

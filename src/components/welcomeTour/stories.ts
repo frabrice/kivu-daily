@@ -49,7 +49,8 @@ export interface TourContext {
 // never saw it get the full tour with files in it.
 export const FILES_READY = true;
 
-export const TOUR_VERSION = FILES_READY ? 2 : 1;
+// 3: the Call Center's new way of working (other departments see nothing).
+export const TOUR_VERSION = 3;
 
 // ------------------------------------------------------------ where things are
 const ORB = ['button[aria-label^="Ask Mr. Kivu"] .mk-orb', 'button[aria-label^="Ask Mr. Kivu"]'];
@@ -84,6 +85,24 @@ export const WHATS_NEW: Record<number, { title: string; steps: (c: TourContext) 
         title: 'I know Kivu Explore and Tahura too',
         body: 'Ask me how an Explore booking works: paying, moving the date, refunds, and who to call.' },
     ],
+  },
+  3: {
+    title: 'The Call Center works in a new way',
+    steps: (c) => {
+      const head = c.access.duties.has('route_call_center');
+      if (c.access.isMd || c.access.dept !== 'call_center') return [];
+      return [
+        { id: 'cc-shifts', page: '/call-center/rota', target: link('/call-center/rota'), hint: 'Your shifts', title: 'Your shifts are planned here',
+          body: 'Press "Start my shift" at the computer, at most 10 minutes after the hour. After that, the head is told. After 30 minutes, Administration.' },
+        { id: 'cc-meetings', page: '/call-center/meetings', target: link('/call-center/meetings'), hint: 'Your meetings', title: head ? 'You meet Administration every day' : 'You meet Administration once a week',
+          body: head ? 'About 10 minutes, and one agent joins in turn. The numbers are already in the form. You explain each one below the goal.' : 'With the head, 15 to 30 minutes. You fill in the form: the numbers are already there, and you explain each one below the goal.',
+          points: ['Each promise becomes a task with a date', ...(head ? [] : ['Once a month you also talk with Administration alone. The head cannot read it'])] },
+        { id: 'cc-results', page: '/call-center/results', target: link('/call-center/results'), hint: 'Your score', title: head ? 'The team has a score out of 100' : 'You have a score out of 100',
+          body: 'Kivu Daily counts it from the work itself: shifts on time, calls saved, tasks finished, promises kept. 80 or more is good. The first two weeks are for learning and do not count.' },
+        { id: 'cc-drivers', page: '/call-center/driver-follow-up', target: link('/call-center/driver-follow-up'), hint: 'Driver follow-up', title: 'Drivers who need help are here',
+          body: 'Flag a driver for a complaint, an accident, or when nobody can find them. Money and cars belong to Placide: never talk to a driver about deposits or debts.' },
+      ];
+    },
   },
 } : {};
 

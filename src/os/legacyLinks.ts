@@ -11,6 +11,7 @@ export function legacyPath(search: string, dept: string | null): string | null {
   if (!ticket && !page) return null;
   switch (page) {
     case 'call_center_meeting': return `/call-center/meetings${q('m')}`;
+    case 'first_days': return `/call-center/results${q('p')}`;
     case 'driver_follow_up': return '/call-center/driver-follow-up';
     case 'call_center_rota': return `/call-center/rota`;
     case 'recovery_fines': return '/recovery/fines';

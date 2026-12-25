@@ -230,7 +230,7 @@ export default function MrKivu({ pageLabel }: { pageLabel?: string }) {
       {/* The orb, on every page. */}
       {!open && (
         <button onClick={() => setOpen(true)} aria-label={`Ask Mr. Kivu (${mod} + J)`}
-          className="group fixed z-40 right-4 bottom-20 md:right-6 md:bottom-6 flex items-center gap-3">
+          className="mk-open group fixed z-40 right-4 bottom-20 md:right-6 md:bottom-6 flex items-center gap-3">
           <span className="hidden md:flex items-center gap-2 pl-3.5 pr-2 h-9 rounded-full mk-glass text-ui font-semibold opacity-0 translate-x-3 pointer-events-none transition-all duration-200 group-hover:opacity-100 group-hover:translate-x-0 group-focus-visible:opacity-100 group-focus-visible:translate-x-0">
             Ask Mr. Kivu <kbd className="text-caption font-mono px-1.5 py-0.5 rounded-md bg-inset text-fg-muted">{mod} J</kbd>
           </span>

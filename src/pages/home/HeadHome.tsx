@@ -18,6 +18,8 @@ import { Task, Profile } from '../../lib/supabase';
 import AssignTaskModal from '../../components/AssignTaskModal';
 import TaskReviewModal from '../../components/TaskReviewModal';
 import { ScorePill } from '../callCenter/ResultsPage';
+import { NewPeople } from '../../components/firstDays/FirstDays';
+import { useNewPeople } from '../../lib/firstDays';
 import { AskBox } from '../../components/callCenter/AskBox';
 import { GreenPanel, Need, NeedsYou, PanelRow, sentence, simpleButton, SimplePage, SimpleSection, SimpleTop } from '../../ui/simple';
 
@@ -55,10 +57,12 @@ export default function HeadHome() {
   const people = useCallCenterPeople();
   const checkIns = useCheckIns(shiftDay(today, -35));
   const weekRota = useRotaDays(week, shiftDay(week, 6));
+  const nextRota = useRotaDays(shiftDay(week, 7), shiftDay(week, 13));
   const scores = useScores(null, 2);
   const flags = useFlags();
   const appDays = useAppDays(shiftDay(today, -1), shiftDay(today, -1));
   const asks = useAsks();
+  const newPeople = useNewPeople(true);
   const ruleFrom = useCcSettings().data?.app_money_from;
   // Finished work I gave, still to be checked.
   const toCheck = useQuery({
@@ -97,6 +101,8 @@ export default function HeadHome() {
   const turn = checkIns.data && weekRota.data && !checkIns.data.some((c) => c.kind === 'agent' && c.day === today) ? turnToday(people.agents.map((p) => p.id), weekRota.data, checkIns.data) : null;
   const score = scores.data?.[0];
   const low = (appDays.data ?? []).filter(under);
+  // A new colleague with no shift planned cannot do their first steps.
+  const noShift = weekRota.data && nextRota.data ? (newPeople.data ?? []).filter((p) => ![...weekRota.data!, ...nextRota.data!].some((e) => e.agent_id === p.profile_id && e.day >= today)) : [];
   const loading = ticketsLoading || day.isLoading || rota.isLoading || shifts.isLoading || next.isLoading;
   const needs: Need[] = [
     ...missing.map((e): Need => {
@@ -106,6 +112,7 @@ export default function HeadHome() {
     ...(waiting.length ? [{ id: 'cases', title: `${waiting.length} caller${s(waiting.length)} still wait${waiting.length === 1 ? 's' : ''} for a reply`, note: `Waiting longest: ${oldest.caller_name.trim() || oldest.caller_phone}, ${CATEGORY_LABEL[oldest.category].toLowerCase()}`, button: 'Open', to: '/call-center/cases' }] : []),
     ...(next.data && next.data.version === 0 ? [{ id: 'plan', title: `Plan the week of ${kFormat(`${nextWeek}T12:00:00Z`, 'en-GB', { day: 'numeric', month: 'long' })}`, note: 'Everyone gets an email when you save', button: 'Plan it', to: `/call-center/rota?week=${nextWeek}` }] : []),
     ...(toCheck.data ?? []).slice(0, 3).map((x): Need => ({ id: `check-${x.id}`, title: `${name(x.user_id)} finished: ${x.title}`, note: 'Check it, then approve it or send it back', button: 'Check', onClick: () => setReview(x) })),
+    ...noShift.map((p): Need => ({ id: `new-${p.profile_id}`, title: `Plan the first shifts of ${name(p.profile_id)}`, note: 'New in the team. Put them with an experienced agent', button: 'Plan', to: '/call-center/rota' })),
     ...(flagged.length ? [{ id: 'flags', title: `${flagged.length} driver${s(flagged.length)} to decide on`, note: 'Send to Placide, or give more time', button: 'Decide', to: '/call-center/driver-follow-up' }] : []),
     ...(checkIns.data && !dailyDone ? [{ id: 'daily', title: access.isMd ? `Meet ${people.headName || 'the head'}, 10 minutes` : 'Your daily meeting with Administration', note: 'The numbers are already filled in', button: daily ? 'Open' : 'Start', to: daily ? `/call-center/meetings?m=${daily.id}` : '/call-center/meetings' }] : []),
     ...(turn ? [{ id: 'agent', title: `Meet ${name(turn)} together, 15 to 30 minutes`, note: `At 15:00, when the shifts change. ${name(turn)} fills in the form`, button: 'Start', to: '/call-center/meetings' }] : []),
@@ -188,6 +195,8 @@ export default function HeadHome() {
       <SimpleSection title="Our drivers" right={<Link to="/call-center/driver-follow-up" className="link inline-flex items-center min-h-[44px]">Open</Link>}>
         <p className="py-3 border-y border-line">{appDays.data ? (low.length ? <><b>{low.length} of {appDays.data.filter((x) => !x.excused).length}</b> made less than half of their deposit through the app yesterday. {ruleFrom && ruleFrom < today ? `${low.filter((x) => x.call_reason).length} asked why.` : 'The rule has not started, so nobody is asked yet.'}</> : 'Every driver made enough through the app yesterday.') : 'Counting yesterday’s trips.'} {(flags.data ?? []).some((f) => f.step === 'placide' || f.step === 'approve') && <>{(flags.data ?? []).filter((f) => f.step === 'placide' || f.step === 'approve').length} with Placide.</>}</p>
       </SimpleSection>
+
+      <NewPeople name={people.name} />
 
       <AskBox asks={asks.data ?? []} name={people.name} />
 

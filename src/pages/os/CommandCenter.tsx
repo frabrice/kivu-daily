@@ -21,6 +21,7 @@ import TaskReviewModal from '../../components/TaskReviewModal';
 import { turnToday, useAsks, useCheckIns, useScores } from '../../lib/checkIns';
 import { useCallCenterPeople } from '../../lib/callCenterPeople';
 import { useFlags } from '../../lib/driverFlags';
+import { firstDaysLine, useNewPeople } from '../../lib/firstDays';
 import { thisWeek, useRotaDays } from '../../lib/rota';
 import { shiftDay } from '../../lib/fleet';
 import { useTodayMeetings } from '../meetings/TodayMeetingsCard';
@@ -72,6 +73,8 @@ export default function CommandCenter() {
   const ccScore = useScores(null, 1).data?.[0];
   const asks = (useAsks().data ?? []).filter((x) => !x.answered_at);
   const flags = useFlags().data ?? [];
+  // New people: at the end of their two weeks, or a step three days late.
+  const newPeople = (useNewPeople(true).data ?? []).filter((p) => (p.until && p.until <= today()) || p.steps.some((x) => !x.done_at && x.late_level >= 3));
   const toApprove = flags.filter((f) => f.step === 'approve');
   const todays = (checkIns.data ?? []).filter((c) => c.day === today());
   const turn = checkIns.data && ccWeek.data && !todays.some((c) => c.kind === 'agent' && c.status === 'done')
@@ -86,6 +89,7 @@ export default function CommandCenter() {
     w.emergencies > 0 && { id: 'emergency', title: `${w.emergencies} emergenc${w.emergencies === 1 ? 'y' : 'ies'} to acknowledge`, note: 'Reported by the Call Center', button: 'Open', to: '/me/cases' },
     toApprove.length > 0 && { id: 'cars', title: `Say yes or no: take ${toApprove.length === 1 ? 'a car' : `${toApprove.length} cars`} back`, note: `Placide asks about ${toApprove.map((f) => f.driver?.full_name.trim()).join(', ')}`, button: 'Decide', to: '/call-center/driver-follow-up' },
     asks.length > 0 && { id: 'asks', title: `Answer ${asks.length} request${s(asks.length)} from the Call Center`, note: asks[asks.length - 1].text, button: 'Answer', to: '/?as=call_center' },
+    ...newPeople.slice(0, 2).map((p) => ({ id: `new-${p.profile_id}`, title: p.until && p.until <= today() ? `Decide: is ${cc.name(p.profile_id)} ready?` : `${cc.name(p.profile_id)} is new and needs help`, note: firstDaysLine(p), button: 'Open', to: `/call-center/results?p=${p.profile_id}` })),
     toMeet.length > 0 && { id: 'meet', title: `Meet ${toMeet.join(' and ')} today`, note: 'Call Center. The forms are ready', button: 'Start', to: '/call-center/meetings' },
     w.deposits > 0 && { id: 'deposits', title: `Confirm ${w.deposits} deposit${s(w.deposits)}`, note: 'Money drivers say they paid', button: 'Check', to: '/finance/confirmations' },
     w.finance > 0 && { id: 'finance', title: `Approve ${w.finance} finance entr${w.finance === 1 ? 'y' : 'ies'}`, note: `${rwf(w.financeAmount)} in all`, button: 'Check', to: '/finance/ledger' },

@@ -120,4 +120,33 @@ export const reminderRules: Record<string, RuleDef> = {
       };
     },
   },
+
+  // A new colleague's step: day 1 late to them, day 2 to their head, day 3 to Administration.
+  first_days_late: {
+    kind: "event",
+    sample: async (ctx) => {
+      const [n] = await rows<{ profile_id: string }>(ctx.db.from("new_staff").select("profile_id").limit(1));
+      return n ? { recipient_id: n.profile_id, person_id: n.profile_id, steps: [{ key: "handover", days: 1 }] } : null;
+    },
+    build: async (p, ctx): Promise<Built | null> => {
+      const to = String(p.recipient_id ?? ""), person = String(p.person_id ?? "");
+      const names: Record<string, string> = {
+        tour: "Finish the tour with Mr. Kivu", details: "Fill in and send their details", on_time: "Start a shift on time", calls: "Save every call of one shift", handover: "Write a handover", meeting: "The first meeting",
+        promise: "Keep the first promise", whole_shift: "One whole shift done right", score: "Look at their own score", one_on_one: "The private one-on-one",
+      };
+      const steps = (Array.isArray(p.steps) ? p.steps as { key: string; days: number }[] : []).filter((s) => names[s.key]);
+      if (!to || !person || !steps.length) return null;
+      const mine = to === person, who = personName(ctx, person), n = steps.length;
+      const list = steps.map((s) => names[s.key].replace("their", mine ? "your" : "their"));
+      return {
+        subject: mine ? `Your first two weeks: ${n === 1 ? "one step is" : `${n} steps are`} late` : `${who} is new and needs help with ${n === 1 ? "one step" : `${n} steps`}`,
+        heading: mine ? "Let us catch up" : `${esc(who)} needs help`,
+        intro: mine ? "These steps are late. Do them today, and ask Mr. Kivu or your head if something stops you." : `Talk to ${esc(who)} today and find out what stops them.`,
+        table: { head: ["Step", "Late"], rows: steps.map((s, i) => [esc(list[i]), `${s.days} day${s.days === 1 ? "" : "s"}`]) },
+        inApp: mine ? `Late: ${list.join(", ")}` : `${who} is late with: ${list.join(", ")}`,
+        recipients: [to],
+        cta: { label: "Open Kivu Daily", query: mine ? "" : `page=first_days&p=${person}` },
+      };
+    },
+  },
 };

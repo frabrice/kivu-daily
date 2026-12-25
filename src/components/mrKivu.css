@@ -2,6 +2,9 @@
    blue). It breathes when idle, swirls while he thinks and pulses while he
    writes. Everything stops moving for people who ask for less motion. */
 
+/* A new colleague's first-day tour covers the page; he stays on top of it. */
+body:has([data-first-days]) .mk-open { z-index: 54; }
+
 .mk-orb {
   position: relative;
   border-radius: 9999px;

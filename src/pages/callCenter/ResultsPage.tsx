@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft } from 'lucide-react';
@@ -14,6 +14,7 @@ import { SLOTS } from '../../lib/shifts';
 import { shortName, useMyRota } from '../../lib/rota';
 import { Label } from '../../ui/kit';
 import { simpleButton, SimplePage, SimpleSection } from '../../ui/simple';
+import { FirstDaysOf, NewPeople } from '../../components/firstDays/FirstDays';
 import { PromiseList } from './CheckInsPage';
 
 const wk = (d: string) => kFormat(`${d}T12:00:00Z`, 'en-GB', { day: 'numeric', month: 'short' });
@@ -54,7 +55,7 @@ export default function ResultsPage() {
   const [params] = useSearchParams();
   const leads = a.isMd || a.duties.has('route_call_center');
   const who = leads ? params.get('p') : profile?.id ?? null;
-  return who ? <Person key={who} id={who} leads={leads} /> : <Team />;
+  return who ? <Person key={who} id={who} leads={leads} isMd={a.isMd} /> : <Team />;
 }
 
 function Team() {
@@ -74,6 +75,7 @@ function Team() {
           <div className="mt-6"><ScoreDetail s={w} /></div>
         </section>
       )}
+      <NewPeople name={people.name} />
       <SimpleSection title="Each agent this week">
         <ul className="divide-y divide-line border-b border-line">
           {people.agents.map((p) => <AgentRow key={p.id} id={p.id} full={p.full_name} role={p.responsibility_label} />)}
@@ -93,7 +95,7 @@ function AgentRow({ id, full, role }: { id: string; full: string; role: string |
   );
 }
 
-function Person({ id, leads }: { id: string; leads: boolean }) {
+function Person({ id, leads, isMd }: { id: string; leads: boolean; isMd: boolean }) {
   const { profile } = useAuth();
   const people = useCallCenterPeople();
   const [i, setI] = useState(0);
@@ -114,6 +116,9 @@ function Person({ id, leads }: { id: string; leads: boolean }) {
   });
   const p = people.full(id);
   const me = id === profile?.id;
+  // A new colleague's step: they looked at their own score.
+  const seen = me && !!scores.data;
+  useEffect(() => { if (seen) void supabase.rpc('saw_my_score').then(() => undefined); }, [seen]);
   const mine = (meetings.data ?? []).filter((c) => c.agent_id === id);
   const theirs = (promises.data ?? []).filter((x) => x.owner_id === id);
   return (
@@ -122,6 +127,7 @@ function Person({ id, leads }: { id: string; leads: boolean }) {
         <p className="flex-1 min-w-[200px] text-fg-muted">{p?.responsibility_label ?? 'Call Center agent'}. {w?.learning ? 'Learning weeks: the numbers show, but they do not count yet.' : 'Good from 80, to improve from 60.'}</p>
         {leads && !me && p && <button type="button" className={simpleButton} onClick={() => setGiving(true)}>Give a task</button>}
       </div>
+      {leads && !me && <FirstDaysOf id={id} isMd={isMd} first={people.name(id)} />}
       {scores.error ? <p role="alert" className="text-danger">The results could not be loaded. Reload in a moment.</p> : scores.data && w ? <section><Weeks weeks={scores.data} picked={i} onPick={setI} /><div className="mt-6"><ScoreDetail s={w} /></div></section> : <div className="h-60 skeleton rounded-[10px]" />}
       {theirs.length > 0 && <SimpleSection title="Promises"><PromiseList items={theirs.slice(0, 8)} name={people.name} me={profile?.id} /></SimpleSection>}
       <SimpleSection title="Next shifts">

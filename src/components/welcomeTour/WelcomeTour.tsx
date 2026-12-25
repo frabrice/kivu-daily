@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Check, X } from 'lucide-react';
 import { useAuth } from '../../lib/auth';
+import { shortName } from '../../lib/rota';
 import { supabase } from '../../lib/supabase';
 import type { Access } from '../../os/access';
 import { pageOfPath } from '../../os/registry';
@@ -26,14 +27,12 @@ type Run = { steps: TourStep[]; auto: boolean };
 const PAD = 6;
 // Accounts from before this day met Mr. Kivu already (what they saw was never saved).
 const MET_BEFORE = '2026-12-25';
+const MET_VERSION = 2;
 // A query is only sent once it is awaited.
 const markSeen = async (row: { profile_id: string; version: number; outcome: 'finished' | 'skipped'; step_reached: number; steps: number }) =>
   !(await supabase.from('mr_kivu_tour_seen').upsert({ ...row, seen_at: new Date().toISOString() })).error;
-const firstName = (name?: string | null) => {
-  const parts = (name ?? '').trim().split(/\s+/).filter(Boolean);
-  const first = parts.find((p) => p !== p.toUpperCase()) ?? parts[0];
-  return first ? `${first[0].toUpperCase()}${first.slice(1).toLowerCase()}` : '';
-};
+// The name colleagues use (Benitha, not Igiraneza).
+const firstName = (name?: string | null) => (name?.trim() ? shortName(name) : '');
 
 // Shown at all (not display:none, not invisible)? Elements in a scrolled
 // strip (the page chips on a phone) count: we scroll them into view.
@@ -105,7 +104,7 @@ export default function WelcomeTour({ access }: { access: Access }) {
       const seen = Math.max(0, ...((data ?? []) as { version: number }[]).map((r) => r.version));
       if (seen >= TOUR_VERSION) return;
       const isNew = seen === 0 && (realProfile?.created_at ?? '') >= MET_BEFORE;
-      const steps = seen === 0 ? (isNew ? fullTour(ctxRef.current) : []) : whatsNewTour(ctxRef.current, seen);
+      const steps = seen === 0 ? (isNew ? fullTour(ctxRef.current) : whatsNewTour(ctxRef.current, MET_VERSION)) : whatsNewTour(ctxRef.current, seen);
       const saved = await markSeen({ profile_id: me, version: TOUR_VERSION, outcome: steps.length ? 'skipped' : 'finished', step_reached: steps.length ? 1 : 0, steps: steps.length });
       if (saved && steps.length && !cancelled) begin(steps, true);
     }, 1200);

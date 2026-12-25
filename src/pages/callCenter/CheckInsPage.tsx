@@ -11,6 +11,7 @@ import { shiftDay } from '../../lib/fleet';
 import { shortName, thisWeek, useRotaDays } from '../../lib/rota';
 import { useCallCenterPeople } from '../../lib/callCenterPeople';
 import { CheckIn, CheckInKind, errorText, KIND, privateDue, PROMISE_LABEL, PromiseRow, promiseState, QUESTIONS, turnToday, useCheckIn, useCheckIns, usePromises } from '../../lib/checkIns';
+import { useNewPeople } from '../../lib/firstDays';
 import { Label } from '../../ui/kit';
 import { simpleButton, SimplePage, SimpleSection } from '../../ui/simple';
 
@@ -53,7 +54,9 @@ function Meetings({ onOpen }: { onOpen: (id: string) => void }) {
   const agents = people.agents.map((p) => p.id);
   const turn = rota.data && list.data ? turnToday(agents, rota.data, all) : null;
   const metThisWeek = new Set(all.filter((c) => c.kind === 'agent' && c.status === 'done' && c.day >= week).map((c) => c.agent_id));
-  const priv = privateDue(agents, all)[0] ?? null;
+  // A new colleague at the end of their two weeks comes first.
+  const ending = (useNewPeople(a.isMd).data ?? []).find((p) => p.until && p.until <= today && !all.some((c) => c.kind === 'private' && c.agent_id === p.profile_id && c.day >= (p.decided_on ?? p.started_on!)))?.profile_id;
+  const priv = ending ?? privateDue(agents, all)[0] ?? null;
   const dow = new Date(`${today}T12:00:00Z`).getUTCDay();
   const last = (kind: CheckInKind) => all.find((c) => c.kind === kind)?.day ?? '';
   const todays = all.filter((c) => c.day === today);

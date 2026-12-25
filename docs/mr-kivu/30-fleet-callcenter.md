@@ -209,6 +209,22 @@ Only the person in charge of sign-ups, Finance, Fleet and Administration can mov
 
 The nearest drivers get the offer; the first to accept takes it. The page follows the trip live and shows the **trip code** for the client ("Copy", "WhatsApp", "SMS"). If nobody takes it, press **"Book again"**. To cancel: **"Cancel trip"** (only the booker, the Call Center or Administration; not after pickup). A later pickup must be 10 minutes to 14 days ahead.
 
+## What happens when someone new joins the Call Center?
+
+Administration creates their account. At their first sign-in Mr. Kivu takes them through a tour of about 10 minutes: their role, starting a shift, saving a call, the handover, the score, the meetings, and what never to say to drivers. They practise each thing, then answer five questions. Only the tour, **"My details"** and **"Help"** are open until it is finished. If they close it, it continues where they stopped.
+
+Then their first two weeks begin. Ten steps arrive as tasks, and each one ticks itself when Kivu Daily sees the work done:
+
+1. Day 1: finish the tour, fill in and send their details.
+2. By day 3: start a shift on time, save every call of one shift, write a handover (at least one full sentence).
+3. By day 7: the first weekly meeting, and the first promise kept.
+4. By day 12: one whole shift done right, and a look at their own score.
+5. Day 14: a private one-on-one with Administration.
+
+A step that is one day late reminds the person, two days late tells the head, three days late tells Administration. Nobody is late for a shift that was not planned for them.
+
+The head and Administration see each new person under **"New people"** on the Call Center home. Open the person to see every step. After the private one-on-one, Administration chooses **"is ready"** or **"Give more time"**. Their score starts to count after that. For someone who already knows the work, Administration can press **"does not need this"**.
+
 ## How do Call Center meetings work?
 
 **Where:** Call Center → **Team meetings**. Every meeting has a form, filled in during the meeting.

@@ -1,3 +1,4 @@
+import { MyFirstDays } from '../../components/firstDays/FirstDays';
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { BookOpen, Clapperboard, ClipboardList, Headphones, ListOrdered, PhoneIncoming, Radio, UserCheck } from 'lucide-react';
@@ -58,6 +59,8 @@ function AgentHome() {
       ? <>{todayList.length} caller{todayList.length === 1 ? '' : 's'} reached us today, <span style={{ color: THEME.accent }}>{solved} solved on the call</span>.{waiting.length ? ` ${waiting.length} still wait for a reply.` : ''}</>
       : <>The lines are quiet so far today. {open.length ? `${open.length} case${open.length === 1 ? ' is' : 's are'} still open.` : 'Every case is closed.'}</>;
   return (
+    <>
+    <MyFirstDays />
     <HomeLayout theme={THEME} actions={ACTIONS} overviewTitle="The Call Center right now"
       hero={<Hero theme={THEME} dept="Call Center" icon={Headphones} mission="Every call is a rider or driver we keep: we answer, solve on the call when we can, follow up when we can't, and call back to close it."
         story={story}
@@ -69,5 +72,6 @@ function AgentHome() {
         visual={<SoundWave hours={hours} nowHour={new Date(now + 2 * 3600_000).getUTCHours()} accent={THEME.accent} />} />}
       mine={<><AgentToday /><MyShifts /></>}
       overview={<CallCenterOverview />} />
+    </>
   );
 }

@@ -46,7 +46,8 @@ export default function TaskCard({ task, onToggle, onDelete, showTime = true, on
   };
 
   // Standing duties that complete themselves only (no tick by hand).
-  const locked = !!task.smart_key && LOCKED.has(task.smart_key);
+  const lockedWhy = lockOf(task.smart_key);
+  const locked = !!lockedWhy;
   const handleToggle = (e: React.MouseEvent) => {
     e.stopPropagation();
     if (locked) return;
@@ -72,8 +73,8 @@ export default function TaskCard({ task, onToggle, onDelete, showTime = true, on
       <button
         onClick={handleToggle}
         disabled={locked}
-        title={locked ? LOCKED.get(task.smart_key!) : undefined}
-        aria-label={locked ? LOCKED.get(task.smart_key!) : task.completed ? 'Mark as incomplete' : 'Mark as complete'}
+        title={lockedWhy}
+        aria-label={lockedWhy ?? (task.completed ? 'Mark as incomplete' : 'Mark as complete')}
         className={`shrink-0 w-6 h-6 rounded-full border-2 flex items-center justify-center transition-all duration-300 ${locked ? 'cursor-default' : 'active:scale-90'} ${
           task.completed
             ? 'bg-green-500 border-green-500 animate-check'
@@ -194,6 +195,9 @@ export default function TaskCard({ task, onToggle, onDelete, showTime = true, on
 const LOCKED = new Map<string, string>([
   ['drivers_offline', 'Completes itself when every driver on shift is online or has a reason recorded'],
 ]);
+
+// A new colleague's first steps tick themselves too.
+const lockOf = (key?: string | null) => (key?.startsWith('first_days_') ? 'Ticks itself when Kivu Daily sees the work done' : key ? LOCKED.get(key) : undefined);
 
 function SmartDetails({ task, access }: { task: Task; access?: Access }) {
   // An item opens its own page (a driver's line, a case) only for someone who can open it.
