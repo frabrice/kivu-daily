@@ -23,6 +23,7 @@ import { turnToday, useAsks, useCheckIns, useFleetScores, useScores } from '../.
 import { useDuties } from '../../lib/callTickets';
 import { useApprovals, useBankBoard } from '../../lib/approvals';
 import { useOwnerPays } from '../../lib/fleetMoney';
+import { useFinesLine } from '../../lib/finesPapers';
 import { cardState, useCarCards } from '../../lib/carCards';
 import { fleetMeetingsDue } from '../fleetMoney/FleetMeetingsPage';
 import { useCallCenterPeople } from '../../lib/callCenterPeople';
@@ -88,6 +89,7 @@ export default function CommandCenter() {
   const fleetMeet = useCheckIns(shiftDay(today(), -35), 60_000, 'fleet').data;
   const cards = useCarCards().data;
   const bank = useBankBoard().data;
+  const fines = useFinesLine().data;
   const owners = useOwnerPays().data;
   const fleetDue = fleetMeet ? fleetMeetingsDue(fleetMeet, true, today()) : [];
   const saturday = new Date(`${today()}T12:00:00Z`).getUTCDay() === 6;
@@ -134,6 +136,7 @@ export default function CommandCenter() {
     { name: 'Fleet', to: '/?as=fleet', line: [fleetScore?.score != null && `${fleetName} ${fleetScore.score}${fleetScore.learning ? ' (learning)' : ''}`, lateOwners > 0 && `${lateOwners} owner${s(lateOwners)} unpaid`, notEarning > 0 && `${notEarning} car${s(notEarning)} not earning`, pulse.notPaid ? `${pulse.notPaid} driver${s(pulse.notPaid)} owe ${rwf(pulse.owed)}` : 'every driver is paid up'].filter(Boolean).join(', '), ok: !pulse.notPaid && !lateOwners && !notEarning },
     { name: 'Money', to: '/?as=finance', line: w.finance ? `${w.finance} entr${w.finance === 1 ? 'y waits' : 'ies wait'} for approval` : 'Nothing waits for approval', ok: !w.finance },
     { name: 'Call Center', to: '/?as=call_center', line: `${ccScore?.score != null ? `${ccScore.score} of 100${ccScore.learning ? ' (learning)' : ''}, ` : ''}${pulse.onShift} on shift, ${pulse.openCases} open case${s(pulse.openCases)}${pulse.unanswered ? `, ${pulse.unanswered} with no reply after 2 hours` : ''}`, ok: !pulse.unanswered && pulse.onShift > 0 },
+    ...(fines ? [{ name: 'Fines and papers', to: '/call-center/fines', line: `${fines.answered === fines.cars ? 'Every car checked today' : `${fines.answered} of ${fines.cars} cars checked today`}, ${fines.open} open fine${s(fines.open)}${fines.open ? ` (${rwf(fines.open_total)})` : ''}, ${fines.on_file} of ${fines.needed} papers here`, ok: fines.answered === fines.cars && !fines.open }] : []),
     { name: 'Growth', to: '/?as=marketing_sales_bd', line: `${pulse.outreach} outreach call${s(pulse.outreach)} today` },
     { name: 'IT & Product', to: '/?as=it', line: it.data ? `${it.data.length} open, ${urgent || 'none'} urgent` : 'Loading', ok: it.data ? !urgent : undefined },
   ] : [];

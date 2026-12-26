@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase, Driver, Vehicle } from './supabase';
 import { soon } from './soon';
+import { controlNeeded } from './fineRules';
 
 // Contract documents (MD, 15 Oct 2026): every driver on a car has their
 // signed and stamped contract, every ended contract its termination
@@ -10,17 +11,20 @@ import { soon } from './soon';
 // 'legal-docs' bucket; rows in contract_documents.
 
 export type LegalKind = 'driver_contract' | 'driver_contract_amendment' | 'driver_termination_letter' | 'owner_management_agreement' | 'vehicle_inspection'
-  | 'vehicle_yellow_card' | 'vehicle_insurance' | 'vehicle_rura_license';
-// A car's papers (MD, 26 Nov 2026): the inspection, its yellow card, insurance and RURA licence.
-export const CAR_PAPERS = ['vehicle_inspection', 'vehicle_yellow_card', 'vehicle_insurance', 'vehicle_rura_license'] as const;
+  | 'vehicle_yellow_card' | 'vehicle_insurance' | 'vehicle_rura_license' | 'vehicle_control';
+// A car's papers (MD, 26 Nov 2026): Kivu Ride's own inspection, its yellow card, insurance and RURA licence;
+// and the contrôle technique (26 Dec 2026).
+export const CAR_PAPERS = ['vehicle_inspection', 'vehicle_yellow_card', 'vehicle_insurance', 'vehicle_control', 'vehicle_rura_license'] as const;
 // Papers that run out: the form asks when, and an expired one counts as missing.
-export const EXPIRING: LegalKind[] = ['vehicle_insurance', 'vehicle_rura_license'];
+export const EXPIRING: LegalKind[] = ['vehicle_insurance', 'vehicle_rura_license', 'vehicle_control'];
 export const isCarPaper = (k: LegalKind) => k.startsWith('vehicle_');
 export interface LegalDoc {
   id: string; kind: LegalKind; driver_id: string | null; owner_id: string | null; vehicle_id: string | null; contract_event_id: string | null;
   period_start: string | null; document_date: string; signed: boolean; stamped: boolean; delivered_how: string | null;
   file_path: string; file_name: string; notes: string | null; uploaded_by: string | null; uploaded_at: string;
   expires_on?: string | null;
+  // A driver's contract or letter is confirmed by a second person; one sent back does not count.
+  effective_on?: string | null; check_state?: 'waiting' | 'confirmed' | 'returned' | null; check_note?: string | null;
 }
 
 export const LEGAL_KIND: Record<LegalKind, { label: string; plural: string; sealed: boolean; missing: string }> = {
@@ -32,6 +36,7 @@ export const LEGAL_KIND: Record<LegalKind, { label: string; plural: string; seal
   vehicle_yellow_card: { label: 'Yellow card', plural: 'Yellow cards', sealed: false, missing: 'Yellow card missing' },
   vehicle_insurance: { label: 'Insurance', plural: 'Insurance', sealed: false, missing: 'Insurance missing' },
   vehicle_rura_license: { label: 'RURA licence', plural: 'RURA licences', sealed: false, missing: 'RURA licence missing' },
+  vehicle_control: { label: 'Contrôle technique', plural: 'Contrôle technique', sealed: false, missing: 'Contrôle technique missing' },
 };
 
 export const DELIVERED_HOW = [
@@ -104,6 +109,12 @@ export function useLegalDocs() {
   return { docs, loading, reload: load };
 }
 
+/** The papers a car does not need, as written on the papers page. */
+export async function loadNotNeeded(): Promise<Map<string, string[]>> {
+  const { data } = await supabase.from('car_paper_facts').select('vehicle_id, not_needed');
+  return new Map(((data ?? []) as { vehicle_id: string; not_needed: Record<string, unknown> }[]).map((x) => [x.vehicle_id, Object.keys(x.not_needed ?? {})]));
+}
+
 // ------------------------------------------------------------ what's missing
 // A driver on a car needs the contract for their current contract period;
 // a driver whose contract ended needs the termination letter for it.
@@ -118,7 +129,7 @@ export function driverDocsFor(d: Driver, docs: LegalDoc[]) {
 export function missingForDriver(d: Driver, docs: LegalDoc[]): LegalKind | null {
   const need = driverNeeds(d);
   if (!need) return null;
-  const have = docs.some((x) => x.driver_id === d.id && x.kind === need && (!x.period_start || !d.start_date || x.period_start === d.start_date));
+  const have = docs.some((x) => x.driver_id === d.id && x.kind === need && x.check_state !== 'returned' && (!x.period_start || !d.start_date || x.period_start === d.start_date));
   return have ? null : need;
 }
 // An owner with a car under management needs their management agreement.
@@ -133,11 +144,13 @@ export function missingInspection(v: Pick<Vehicle, 'id' | 'brand_new'>, docs: Pi
 // Every paper a car still needs (MD, 26 Nov 2026): the inspection (not for a
 // brand new car), the yellow card, the insurance and the RURA licence - the
 // newest of each counts; an insurance or licence past its date is "expired".
-export function missingCarPapers(v: Pick<Vehicle, 'id' | 'brand_new'>, docs: Pick<LegalDoc, 'kind' | 'vehicle_id' | 'document_date' | 'expires_on'>[], today: string):
+// A 2026 car needs no contrôle technique yet, and `skip` holds what this car does not need.
+export function missingCarPapers(v: Pick<Vehicle, 'id' | 'brand_new'> & { year?: number | null }, docs: Pick<LegalDoc, 'kind' | 'vehicle_id' | 'document_date' | 'expires_on'>[], today: string, skip: string[] = []):
   { kind: LegalKind; expired: string | null }[] {
   const out: { kind: LegalKind; expired: string | null }[] = [];
   for (const kind of CAR_PAPERS) {
     if (kind === 'vehicle_inspection' && v.brand_new) continue;
+    if (skip.includes(kind) || (kind === 'vehicle_control' && !controlNeeded(v.year ?? null, !!v.brand_new, today))) continue;
     const newest = docs.filter((x) => x.vehicle_id === v.id && x.kind === kind)
       .sort((a, b) => (b.expires_on ?? b.document_date).localeCompare(a.expires_on ?? a.document_date))[0];
     if (!newest) out.push({ kind, expired: null });

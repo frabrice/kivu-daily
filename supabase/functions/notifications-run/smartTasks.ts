@@ -203,19 +203,24 @@ const LIST_KINDS: ListKind[] = [
     // signed and stamped contract for this contract, every ended contract
     // its termination letter.
     key: "contract_papers", priority: "high", due: "12:00",
-    link: link("/fleet/contracts", "Open Contracts"),
-    title: (n) => `Add ${plural(n, "missing contract paper")}`, doneTitle: "Contract papers complete",
-    intro: "Each one is missing from the driver's file (Fleet → Contracts, or the driver's Contract papers tab). Contracts must be signed and stamped.",
+    link: link("/call-center/papers?t=drivers", "Open the driver papers"),
+    title: (n) => `Add ${plural(n, "driver paper")}`, doneTitle: "Driver papers of today added",
+    intro: "Five a day until every paper is here. Drivers on a car come first. A contract must be signed and stamped; Placide confirms each paper.",
     compute: async (ctx) => {
-      const docs = await rows<{ kind: string; driver_id: string | null; period_start: string | null }>(ctx.db.from("contract_documents").select("kind, driver_id, period_start").not("driver_id", "is", null));
+      const docs = await rows<{ kind: string; driver_id: string | null; period_start: string | null; check_state: string | null }>(ctx.db.from("contract_documents").select("kind, driver_id, period_start, check_state").not("driver_id", "is", null));
       const items: SmartItem[] = [];
       for (const d of await loadDrivers(ctx)) {
         const need = d.contract_status === "ended" ? (d.start_date ? "driver_termination_letter" : null) : d.vehicle_id && d.start_date ? "driver_contract" : null;
         if (!need) continue;
-        if (docs.some((x) => x.driver_id === d.id && x.kind === need && (!x.period_start || x.period_start === d.start_date))) continue;
+        if (docs.some((x) => x.driver_id === d.id && x.kind === need && x.check_state !== "returned" && (!x.period_start || x.period_start === d.start_date))) continue;
         items.push({ id: `${need}:${d.id}:${d.start_date}`, label: d.full_name, detail: need === "driver_contract" ? `contract missing · ${car(d)}` : "termination letter missing" });
       }
-      return { assignments: assign(one(ctx, "fleet_manager"), items), open: setOf(items) };
+      // The whole list would never end: five a day, chosen once each morning. Drivers on a car first.
+      const who = one(ctx, "fines_tracker");
+      const [now] = who ? await rows<{ smart_items: SmartItem[] | null }>(ctx.db.from("tasks").select("smart_items").eq("user_id", who).eq("date", ctx.today).eq("smart_key", "contract_papers").limit(1)) : [];
+      const chosen = now ? new Set((now.smart_items ?? []).map((i) => i.id)) : null;
+      items.sort((x, y) => Number(x.id.startsWith("driver_termination")) - Number(y.id.startsWith("driver_termination")) || x.label.localeCompare(y.label));
+      return { assignments: assign(who, chosen ? items.filter((i) => chosen.has(i.id)) : items.slice(0, 5)), open: setOf(items) };
     },
   },
   {

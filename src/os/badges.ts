@@ -43,7 +43,7 @@ export function useBadges(a: Access): Partial<Record<BadgeKey, number>> {
       const wantDrivers = a.in('fleet', 'it'), wantOwners = a.in('finance');
       if (wantDrivers || wantOwners) {
         const [docs, drivers, vehicles] = await Promise.all([
-          supabase.from('contract_documents').select('kind, driver_id, owner_id, vehicle_id, period_start'),
+          supabase.from('contract_documents').select('kind, driver_id, owner_id, vehicle_id, period_start, check_state'),
           wantDrivers ? supabase.from('drivers').select('id, contract_status, vehicle_id, start_date') : Promise.resolve({ data: [] }),
           supabase.from('vehicles').select('id, brand_new, owner_id, operation_start_date'),
         ]);

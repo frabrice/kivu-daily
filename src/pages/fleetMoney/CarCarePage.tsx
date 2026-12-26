@@ -87,7 +87,7 @@ export default function CarCarePage() {
       {act?.k === 'repair' && <RepairModal vehicle={act.car} what={act.what} onClose={() => { setAct(null); void cards.refetch(); }} />}
       {(act?.k === 'back' || act?.k === 'longer') && <RepairEnd r={act.r} plate={plate(act.r.vehicle_id)} mode={act.k} onClose={() => { setAct(null); void cards.refetch(); }} />}
       {act?.k === 'cost' && <ExpenseModal vehicle={act.r.vehicle_id} repair={act.r.id} supplier={act.r.supplier_id} service="garage" onClose={() => setAct(null)} />}
-      {act?.k === 'paper' && <AddLegalDocModal kind={act.p.kind === 'insurance' ? 'vehicle_insurance' : 'vehicle_rura_license'} vehicleId={act.p.vehicle_id} name={act.p.plate} onClose={() => setAct(null)} onSaved={() => void refresh()} />}
+      {act?.k === 'paper' && <AddLegalDocModal kind={act.p.kind === 'insurance' ? 'vehicle_insurance' : act.p.kind === 'control' ? 'vehicle_control' : 'vehicle_rura_license'} vehicleId={act.p.vehicle_id} name={act.p.plate} onClose={() => setAct(null)} onSaved={() => void refresh()} />}
       {act?.k === 'see' && <Modal open onClose={() => setAct(null)} title={`${plate(act.h.vehicle_id)}, ${driver(act.h.driver_id)}`} subtitle={`${act.h.kind === 'given' ? 'Given' : 'Taken back'} on ${dayText(act.h.day)}`}>
         <div className="space-y-4 text-[16px]"><p>{act.h.km.toLocaleString('en-US')} km{act.h.battery !== null ? `, ${act.h.battery}% battery or fuel` : ''}</p><p>{act.h.damage ? `Damage: ${act.h.damage}` : 'No damage written.'}</p>
           <p>Papers inside: {HANDOVER_PAPERS.filter(([k]) => act.h.papers.includes(k)).map(([, t]) => t).join(', ') || 'none'}.</p><p>{act.h.driver_agrees ? 'The driver agreed.' : `The driver did not agree: ${act.h.driver_note}`}</p>

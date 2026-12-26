@@ -15,6 +15,9 @@ export function legacyPath(search: string, dept: string | null): string | null {
     case 'driver_follow_up': return '/call-center/driver-follow-up';
     case 'call_center_rota': return `/call-center/rota`;
     case 'recovery_fines': return '/recovery/fines';
+    case 'fines_today': return '/call-center/fines';
+    case 'car_papers': return '/call-center/papers';
+    case 'driver_papers': return '/call-center/papers?t=drivers';
     case 'fleet_branding': return '/fleet/branding';
     case 'fleet_home': return '/?as=fleet';
     case 'fleet_approvals': return '/fleet/approvals';

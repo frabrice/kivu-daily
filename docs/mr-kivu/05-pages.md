@@ -92,6 +92,8 @@ Use these paths when you link a page, like [This week](/recovery). Pages are gro
 - [Commission follow-up](/call-center/commissions)
 - [Outreach](/call-center/outreach)
 - [Non-Insider](/non-insider)
+- [Fines today](/call-center/fines): Every car checked for traffic fines every day (whoever follows the fines, Placide, the head of the Call Center, Administration).
+- [Car and driver papers](/call-center/papers): Yellow card, insurance, contrôle technique and RURA of every car, and the contract and termination letter of every driver.
 - [Team](/call-center/team): Everyone at Kivu Ride and what they are in charge of: who to hand a case to.
 - [Directory](/call-center/directory)
 - [Reports](/call-center/reports): Did every app booking and hotline call get a car? Bookings, shifts, shift reports and agents, for any day or range.

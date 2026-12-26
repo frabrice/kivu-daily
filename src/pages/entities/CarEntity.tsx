@@ -12,7 +12,7 @@ import { Box, Details, EmptyState, Heatmap, Label, ObjectLayout, PageHeader, Sta
 import VehicleDrawer from '../../components/fleet/VehicleDrawer';
 import CarDriverHistory from '../../components/fleet/CarDriverHistory';
 import { AddLegalDocModal, LegalDocsBox } from '../../components/legal/LegalDocFields';
-import { CAR_PAPERS, LEGAL_KIND, LegalKind, missingCarPapers, useLegalDocs } from '../../lib/legalDocs';
+import { CAR_PAPERS, LEGAL_KIND, LegalKind, loadNotNeeded, missingCarPapers, useLegalDocs } from '../../lib/legalDocs';
 import { uploadCarPhoto, useCarPhoto } from '../../lib/carCards';
 import { CarPhoto } from '../../components/fleet/CarCard';
 import { useQueryClient } from '@tanstack/react-query';
@@ -68,6 +68,8 @@ export default function CarEntity({ id, mode }: EntityViewProps) {
     return Array.from({ length: 91 }, (_, i) => { const day = addDays(t, i - 90); return { day, state: (carDay(car, data, day) ?? 'none') as CarDayState | 'none' }; });
   }, [car, data, t]);
 
+  const notNeeded = useQuery({ queryKey: ['papers-not-needed'], enabled: seesDocs, queryFn: loadNotNeeded });
+
   if (loading) return <div className="p-4 space-y-3">{[0, 1, 2].map((i) => <div key={i} className="h-20 skeleton rounded-card" />)}</div>;
   if (!car) return <EmptyState icon={Car} title="Car not found" />;
 
@@ -79,7 +81,7 @@ export default function CarEntity({ id, mode }: EntityViewProps) {
   const garage = days.filter((d) => onCar.some((dr) => ['garage', 'accident'].includes(pauseOn(dr.pauses, d.day)?.reason ?? ''))).length;
   const collected30 = deposits.filter((x) => onCar.some((d) => d.id === x.driver_id) && x.paid_date > addDays(t, -30)).reduce((s, x) => s + Number(x.amount), 0);
   // All the car's papers still missing or expired (inspection, yellow card, insurance, RURA licence).
-  const missingPapers = seesDocs && !legal.loading ? missingCarPapers(car, legal.docs, t) : [];
+  const missingPapers = seesDocs && !legal.loading ? missingCarPapers(car, legal.docs, t, notNeeded.data?.get(id ?? '')) : [];
   const expiry = car.rura_license_expiry_date;
   const expired = !!expiry && expiry < t;
   const expiresSoon = !!expiry && !expired && expiry <= addDays(t, 30);

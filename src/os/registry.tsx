@@ -8,6 +8,7 @@ import { Bell, Undo2, Wrench, Briefcase, ClipboardList, Contact, Eye, HandCoins,
 } from 'lucide-react';
 import { Access } from './access';
 import { withChunkReload } from '../lib/chunkReload';
+import { seesFines, seesPapers } from '../lib/finesPapers';
 
 // The whole app in one table: every module (rail icon), every page in its
 // sidebar, its address, and who may see it. The shell, the router, the
@@ -211,6 +212,8 @@ export const MODULES: ModuleDef[] = [
       { id: 'calls-commissions', path: '/call-center/commissions', label: 'Commission follow-up', icon: Coins, component: L(() => import('../pages/callCenter/CommissionFollowupPage')), can: (a) => a.in('call_center', 'finance') || a.plan === 'full', keywords: 'commission unpaid drivers follow-up collect', description: "Call every driver with yesterday's unpaid commission and record the outcome." },
       { id: 'calls-outreach', path: '/call-center/outreach', label: 'Outreach', icon: Megaphone, component: L(() => import('../pages/callCenter/OutreachPage')), can: (a) => a.in('call_center') , keywords: 'non-insider rounds calls log' },
       { id: 'calls-non-insider', path: '/non-insider', label: 'Non-Insider', icon: CarFront, component: L(() => import('../pages/nonInsider/NonInsiderPage')), can: (a) => a.dept === 'call_center', keywords: 'platform drivers cars partners' },
+      { id: 'calls-fines', path: '/call-center/fines', label: 'Fines today', icon: Receipt, component: L(() => import('../pages/callCenter/FinesTodayPage')), can: seesFines, keywords: 'traffic fines police check every car cleared new daily', description: 'Every car checked for fines every day: new ones, cleared ones, and who pays.' },
+      { id: 'calls-papers', path: '/call-center/papers', label: 'Car and driver papers', icon: FileSignature, component: L(() => import('../pages/callCenter/PapersPage')), can: seesPapers, keywords: 'yellow card insurance inspection controle technique rura authorisation contract termination letter tax number documents', description: 'Yellow card, insurance, contrôle technique and RURA of every car, and the contract and letter of every driver.' },
       { id: 'calls-team', path: '/call-center/team', label: 'Team', icon: Contact, component: L(() => import('../pages/callCenter/TeamPage')), can: (a) => a.in('call_center'), keywords: 'team colleagues who is in charge responsibilities duties hand over escalate contact staff', description: 'Everyone at Kivu Ride and what they are in charge of: who to hand a case to.' },
       { id: 'calls-directory', path: '/call-center/directory', label: 'Directory', icon: BookMarked, component: L(() => import('../pages/callCenter/CallDirectoryPage')), can: (a) => a.in('call_center') },
       { id: 'calls-refunds', path: '/call-center/refunds', label: 'Refunds', icon: Undo2, component: L(() => import('../pages/callCenter/RefundsPage')), can: (a) => a.in('call_center') || a.duties.has('refund_approver'), keywords: 'refund money back paid twice momo cash wrong fare approve decline customer', description: 'Ask for a customer\'s money back, and see what was decided. The refund approver checks and approves.' },

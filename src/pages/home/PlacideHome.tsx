@@ -15,6 +15,7 @@ import { cardState, IDLE_LABEL, useCarCards } from '../../lib/carCards';
 import { checksToday, daysTo, missingForms, papersSoon, toCheck, useCarCare } from '../../lib/carCare';
 import { dayText, noReceipt, ownersOf, SERVICE, useExpenses, useOldDebts, useOwnerPays } from '../../lib/fleetMoney';
 import { useFlags } from '../../lib/driverFlags';
+import { useFinesLine } from '../../lib/finesPapers';
 import { FLEET_AREA, inSentence, num, ScoreLine, useAsks, useCheckIns, useFleetScores } from '../../lib/checkIns';
 import Modal from '../../components/Modal';
 import LogCallDrawer from '../../components/fleet/LogCallDrawer';
@@ -49,6 +50,7 @@ export default function PlacideHome() {
   const owners = useOwnerPays();
   const debts = useOldDebts();
   const flags = useFlags();
+  const line = useFinesLine().data;
   const checkIns = useCheckIns(shiftDay(today, -35), 60_000, 'fleet');
   const scores = useFleetScores(2);
   const asks = useAsks();
@@ -120,6 +122,10 @@ export default function PlacideHome() {
     ...(o.prepare.length && dow >= 1 ? [{ id: 'list', title: `Send the owners’ list: ${o.prepare.length} payment${s(o.prepare.length)}`, note: dow <= 2 ? 'Before Tuesday 12:00. It is ready by itself' : 'Late: it was for Tuesday 12:00', button: 'Check it', to: '/fleet/owners' }] : []),
     ...(decide.length ? [{ id: 'flags', title: `Decide on ${decide.length} flagged driver${s(decide.length)}`, note: 'Within two days', button: 'Decide', to: '/call-center/driver-follow-up' }] : []),
     ...(fineAlerts.data ? [{ id: 'fines', title: `${fineAlerts.data} fine${s(fineAlerts.data)} not paid in time`, note: 'One more day at most, then the car stops', button: 'Open', to: '/recovery/fines' }] : []),
+    ...(line?.unknown ? [{ id: 'drove', title: `Who had the car? ${line.unknown} fine${s(line.unknown)} without a driver`, note: 'So the right person pays it', button: 'Say who', to: '/call-center/fines' }] : []),
+    ...(line?.unsettled ? [{ id: 'paidby', title: `Who paid ${line.unsettled} cleared fine${s(line.unsettled)}?`, note: 'The driver or Kivu Ride', button: 'Answer', to: '/call-center/fines' }] : []),
+    ...(line?.to_confirm ? [{ id: 'dpapers', title: `Confirm ${line.to_confirm} driver paper${s(line.to_confirm)}`, note: 'Contracts and termination letters: check the names and dates', button: 'Confirm', to: '/call-center/papers?t=drivers' }] : []),
+    ...(line?.returned && !a.isMd ? [{ id: 'dback', title: `${line.returned} driver paper${s(line.returned)} sent back to you`, note: 'Correct it and add it again', button: 'Open', to: '/call-center/papers?t=drivers' }] : []),
     ...(yes.length ? [{ id: 'yes', title: `Administration said yes: pay ${yes.length} expense${s(yes.length)}`, note: yes.map((e) => `${SERVICE[e.service]} ${rwf(e.amount)}`).slice(0, 2).join(', '), button: 'Pay', to: '/fleet/expenses' }] : []),
     ...(bare.length ? [{ id: 'bare', title: `${bare.length} receipt${s(bare.length)} missing`, note: bare.map((e) => `${SERVICE[e.service]} ${rwf(e.amount)}`).slice(0, 2).join(', '), button: 'Add', to: '/fleet/expenses' }] : []),
     ...(ended.length ? [{ id: 'papers', title: `Car papers: ${ended.map((p) => p.plate).slice(0, 3).join(', ')}${ended.length > 3 ? ` and ${ended.length - 3} more` : ''}`, note: 'Ended or ending now. A car with no insurance must not drive', button: 'Open', to: '/fleet/care' }] : []),

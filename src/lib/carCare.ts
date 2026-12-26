@@ -12,7 +12,7 @@ export type CheckAnswer = 'ok' | 'problem' | 'none';
 export interface CarCheck { id: string; vehicle_id: string; day: string; items: Record<string, CheckAnswer>; km: number | null; note: string | null; photos: string[]; created_at: string }
 export interface Handover { id: string; vehicle_id: string; driver_id: string | null; kind: 'given' | 'taken'; km: number; battery: number | null; damage: string | null; papers: string[]; photos: string[]; driver_agrees: boolean; driver_note: string | null; day: string; created_at: string }
 export interface Repair { id: string; vehicle_id: string; supplier_id: string | null; what: string; stopped: boolean; in_on: string; due_on: string; first_due_on: string; moved_reason: string | null; out_on: string | null; result: string | null }
-export interface Paper { vehicle_id: string; plate: string; kind: 'insurance' | 'rura'; ends_on: string | null; source: 'file' | 'app' | null }
+export interface Paper { vehicle_id: string; plate: string; kind: 'insurance' | 'rura' | 'control'; ends_on: string | null; source: 'file' | 'app' | null }
 export interface CarDriverChange { vehicle_id: string; driver_id: string; from_date: string }
 
 export function useCarCare(enabled = true) {
@@ -43,7 +43,7 @@ export function toCheck<T extends { id: string; plate: string }>(cars: T[], chec
 }
 export const checksToday = (leftToCheck: number, doneToday: number, today = kigaliToday()) => shareOfToday(leftToCheck, doneToday, today);
 export const daysTo = (d: string, today = kigaliToday()) => Math.round((Date.parse(`${d}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / 864e5);
-export const paperName = { insurance: 'Insurance', rura: 'RURA licence' } as const;
+export const paperName = { insurance: 'Insurance', rura: 'RURA licence', control: 'Contrôle technique' } as const;
 /** Ended, or ending within 30 days. */
 export const papersSoon = (papers: Paper[], today = kigaliToday()) => papers.filter((p) => p.ends_on && daysTo(p.ends_on, today) <= 30).sort((a, b) => a.ends_on!.localeCompare(b.ends_on!));
 /** A driver got a car, and there is no form of the handover. */

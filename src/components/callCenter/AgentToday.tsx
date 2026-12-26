@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ClipboardList, Flag as FlagIcon } from 'lucide-react';
+import { ClipboardList, Flag as FlagIcon, Receipt } from 'lucide-react';
 import { useAuth } from '../../lib/auth';
 import { useAccess } from '../../os/access';
 import { kigaliToday } from '../../lib/kigali';
@@ -7,8 +7,9 @@ import { shiftDay } from '../../lib/fleet';
 import { useCallCenterPeople } from '../../lib/callCenterPeople';
 import { KIND, promiseState, turnToday, useAsks, useCheckIns, usePromises, useScores } from '../../lib/checkIns';
 import { FlagStep, under, useAppDays, useCcSettings, useFlags } from '../../lib/driverFlags';
+import { useFinesLine } from '../../lib/finesPapers';
 import { thisWeek, useRotaDays } from '../../lib/rota';
-import { Box } from '../../ui/kit';
+import { Box, rwf } from '../../ui/kit';
 import { ScorePill } from '../../pages/callCenter/ResultsPage';
 import { AskBox } from './AskBox';
 
@@ -35,6 +36,7 @@ export default function AgentToday() {
   const myTurn = !!profile && !!meetings.data && !!rota.data && !open.length && turnToday([profile.id], rota.data, meetings.data) === profile.id;
   return (
     <>
+      <FinesForMe />
       <Box title="You and your team" icon={ClipboardList} padded={false} right={<Link to="/call-center/results" className="text-caption link inline-flex items-center gap-2">My results <ScorePill s={score} /></Link>}>
         <ul className="divide-y divide-line-muted text-body">
           {open.map((c) => <li key={c.id} className={`${row} bg-accent-muted`}><span><b>{KIND[c.kind].title} is open.</b> You fill in the form.</span><Link to={`/call-center/meetings?m=${c.id}`} className="btn-primary">Open the form</Link></li>)}
@@ -47,6 +49,24 @@ export default function AgentToday() {
       <FlagsForMe />
       <div className="card p-4"><AskBox asks={asks.data ?? []} name={people.name} /></div>
     </>
+  );
+}
+
+/** The fines and papers of whoever follows them: the check of today first. */
+function FinesForMe() {
+  const mine = useAccess().duties.has('fines_tracker');
+  const f = useFinesLine(mine).data;
+  if (!mine || !f) return null;
+  const left = f.cars - f.answered, gap = f.needed - f.on_file;
+  return (
+    <Box title="Fines and papers" icon={Receipt} padded={false}>
+      <ul className="divide-y divide-line-muted text-body">
+        <li className={`${row} ${f.sent ? '' : 'bg-accent-muted'}`}><span><b>{f.sent ? 'Fines checked, report sent.' : left === 0 ? 'Every car is checked.' : f.answered ? `${left} car${left === 1 ? '' : 's'} left to check for fines.` : `Check the fines of ${f.cars} cars.`}</b> {f.open ? `${f.open} open, ${rwf(f.open_total)}.` : 'No open fine.'}</span><Link to="/call-center/fines" className={f.sent ? 'link' : 'btn-primary'}>{f.sent ? 'Open' : left === 0 ? 'Send the report' : f.answered ? 'Go on' : 'Start'}</Link></li>
+        {f.returned > 0 && <li className={row}><span><b>{f.returned} driver paper{f.returned === 1 ? '' : 's'} sent back to you.</b> Correct and add again.</span><Link to="/call-center/papers?t=drivers" className="link">Open</Link></li>}
+        {f.to_confirm > 0 && <li className={row}><span><b>{f.to_confirm} driver paper{f.to_confirm === 1 ? '' : 's'} to confirm.</b></span><Link to="/call-center/papers?t=drivers" className="link">Confirm</Link></li>}
+        <li className={row}><span>{gap > 0 ? `${gap} papers still missing, ${f.on_file} of ${f.needed} are here.` : 'Every paper is here.'}{f.ending > 0 ? ` ${f.ending} end${f.ending === 1 ? 's' : ''} in 30 days or ended.` : ''}</span><Link to="/call-center/papers" className="link">Open</Link></li>
+      </ul>
+    </Box>
   );
 }
 

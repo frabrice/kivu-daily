@@ -1,5 +1,5 @@
 import { supabase, Driver, Vehicle, VehicleOwner } from './supabase';
-import { LEGAL_KIND, LegalDoc, LegalKind, missingCarPapers, missingForDriver, missingForOwner } from './legalDocs';
+import { LEGAL_KIND, LegalDoc, LegalKind, loadNotNeeded, missingCarPapers, missingForDriver, missingForOwner } from './legalDocs';
 import { kigaliToday } from './kigali';
 
 // Admin -> Missing (MD, 23 Nov 2026): papers are optional when a car, an
@@ -31,17 +31,20 @@ export interface MissingData {
   drivers: Driver[];
   docs: LegalDoc[];
   reviewed: Set<string>;
+  notNeeded?: Map<string, string[]>;
 }
 
 export async function loadMissingData(): Promise<MissingData> {
-  const [v, o, d, docs, rv] = await Promise.all([
+  const [v, o, d, docs, rv, notNeeded] = await Promise.all([
     supabase.from('vehicles').select('*').order('plate_number'),
     supabase.from('vehicle_owners').select('*').order('full_name'),
     supabase.from('drivers').select('*, vehicle:vehicles!drivers_vehicle_id_fkey(*)').order('full_name'),
     supabase.from('contract_documents').select('*'),
     supabase.from('driver_money_reviews').select('driver_id'),
+    loadNotNeeded(),
   ]);
   return {
+    notNeeded,
     vehicles: (v.data as Vehicle[]) ?? [],
     owners: (o.data as VehicleOwner[]) ?? [],
     drivers: (d.data as Driver[]) ?? [],
@@ -52,7 +55,7 @@ export async function loadMissingData(): Promise<MissingData> {
 
 const day = (d: string | null) => (d ? new Date(`${d}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
 
-export function computeMissing({ vehicles, owners, drivers, docs, reviewed }: MissingData, today: string = kigaliToday()): MissingRow[] {
+export function computeMissing({ vehicles, owners, drivers, docs, reviewed, notNeeded }: MissingData, today: string = kigaliToday()): MissingRow[] {
   const rows: MissingRow[] = [];
   const ownerName = new Map(owners.map((o) => [o.id, o.full_name]));
   const driversOn = (vId: string) => drivers.filter((d) => d.vehicle_id === vId && d.contract_status === 'active').map((d) => d.full_name);
@@ -60,7 +63,7 @@ export function computeMissing({ vehicles, owners, drivers, docs, reviewed }: Mi
   for (const v of vehicles) {
     const things: MissingThing[] = [];
     // Papers (MD, 26 Nov 2026): inspection, yellow card, insurance, RURA licence - missing or expired.
-    for (const m of missingCarPapers(v, docs, today)) {
+    for (const m of missingCarPapers(v, docs, today, notNeeded?.get(v.id))) {
       things.push({ label: m.expired ? `${LEGAL_KIND[m.kind].label} expired ${day(m.expired)}` : LEGAL_KIND[m.kind].label, paper: m.kind });
     }
     if (!v.owner_id) things.push({ label: 'Owner' });

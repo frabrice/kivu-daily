@@ -68,3 +68,31 @@ Go to: **Fleet → Checks & repairs**.
 - **Record income** (button on the home page): onboarding fees and other money that comes in.
 - **Finance → Bank check:** every Saturday, what the bank shows against Kivu Daily.
 - Every evening at 18:30 a report comes by itself.
+
+## How are the traffic fines checked every day?
+
+Go to: **Call Center → Fines today** → **"Start today's check"**. The person who follows the fines (Joseph now) looks at every car on the police website, one by one.
+
+1. Copy the plate and the tax number from the page into the website.
+2. Choose what the website shows: **"No fine"**, **"The same fines"**, **"There is a new one"**, **"Cleared, it is gone"**, or **"I can't check this car"** with the reason. New and cleared can go together.
+3. Write each new fine alone: the date, the time if it is written, the amount, what it is for, and who had the car. The page suggests who had the car that day. No picture is needed.
+4. When something changed, type how many fines the website shows. It must be the same as the list, or it is not saved.
+5. When every car has an answer, press **"Send today's report"**. It goes to Placide, the head of the Call Center and Administration.
+
+- The totals of each car and each driver are counted by themselves. A cleared fine leaves the totals and stays in the history.
+- **"Not known yet":** Placide finds out who had the car, then chooses the driver.
+- When a driver's fine is gone from the website, Placide says who paid it. If Kivu Ride paid, the driver still owes it to Kivu Ride.
+- The driver pays the fine. Kivu Ride pays the late fee when the car was not checked in time.
+- **"Change today's answer"** takes back the answer of today. It does not work once a fine from it is confirmed or paid.
+- Nobody has to check the cars on the rest day of the person who follows the fines. The head of the Call Center can mark a busy shift, so it does not count.
+- The person who follows the fines never asks drivers for money and does not stop cars. Placide does.
+
+## Where are the papers of the cars and the drivers?
+
+Go to: **Call Center → Car and driver papers**. Joseph, Placide, Fleet, IT and Administration can open it.
+
+- **Cars:** yellow card with the tax number, insurance, contrôle technique, and RURA authorisation. Press a car to add a paper with its photo or PDF and its last day. Old papers are always kept.
+- A car made in 2026 needs no contrôle technique before 2028. Write the year of the car first. If a car does not need a paper, press **"This car doesn't need it"** and write why.
+- **Drivers:** the contract (the date it was signed and the day the work starts) and the termination letter (the date on the letter and the last day of work).
+- When Joseph adds a driver's paper, Placide confirms it. When Placide adds it, Joseph confirms it. **"Send it back"** needs a reason, and a paper that was sent back counts as missing.
+- The year, the papers that end in 30 days and the missing ones have their own buttons at the top.

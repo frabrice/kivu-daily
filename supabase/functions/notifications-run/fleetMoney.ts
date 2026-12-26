@@ -7,6 +7,7 @@ import { isoWeekday, shiftDay } from "../_shared/depositRules.ts";
 const LINK: Record<string, [string, string]> = {
   approvals: ["Say yes or no", "page=fleet_approvals"], suppliers: ["Open the suppliers", "page=fleet_suppliers"], expenses: ["Open the expenses", "page=fleet_expenses"],
   owners: ["Open the owners", "page=fleet_owners"], cars: ["Open the cars", "page=fleet_care"],
+  fines: ["Open the fines", "page=fines_today"], driver_papers: ["Open the driver papers", "page=driver_papers"],
 };
 interface Facts {
   collected: number; collected_week: number; spent: number; owners_paid: number; no_receipt: number; called: number; cars: number; checked: number;
@@ -102,12 +103,12 @@ export const fleetMoneyRules: Record<string, RuleDef> = {
       const all = ((data ?? []) as { plate: string; kind: string; ends_on: string | null }[]).filter((p) => p.ends_on).map((p) => ({ ...p, left: left(p.ends_on!) }));
       const due = all.filter((p) => force ? p.left <= 30 : [30, 14, 3, 0].includes(p.left) || (p.left < 0 && isoWeekday(ctx.today) === 1));
       if (!due.length) return [];
-      const name = (k: string) => k === "insurance" ? "Insurance" : "RURA licence";
+      const name = (k: string) => k === "insurance" ? "Insurance" : k === "control" ? "Contrôle technique" : "RURA licence";
       return [{
         subject: `Car papers: ${plural(due.length, "paper")} to renew`, heading: "Renew these papers",
         intro: "Add the new paper with its photo in Kivu Daily. A car whose insurance has ended must not drive.",
         table: { head: ["Car", "Paper", "Ends"], rows: due.map((p) => [esc(p.plate), name(p.kind), p.left < 0 ? `Ended ${day(p.ends_on)}` : p.left === 0 ? "Today" : `${day(p.ends_on)}, ${plural(p.left, "day")}`]), tones: due.map((p) => p.left <= 3 ? "danger" : "warning") },
-        inApp: `Renew: ${due.slice(0, 4).map((p) => `${p.plate} ${name(p.kind).toLowerCase()}`).join(", ")}${due.length > 4 ? ` and ${due.length - 4} more` : ""}`, cta: { label: "Open the cars", query: "page=fleet_care" },
+        inApp: `Renew: ${due.slice(0, 4).map((p) => `${p.plate} ${name(p.kind).toLowerCase()}`).join(", ")}${due.length > 4 ? ` and ${due.length - 4} more` : ""}`, cta: { label: "Open the papers", query: "page=car_papers" },
       }];
     },
   },

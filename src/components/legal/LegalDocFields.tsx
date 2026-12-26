@@ -117,6 +117,8 @@ export function LegalDocsBox({ docs, missing, canAdd, addKinds, onAdd, empty = '
                 <span className="block text-body font-medium">{LEGAL_KIND[x.kind].label}</span>
                 <span className="block text-caption text-fg-muted">Dated {day(x.document_date)}{x.expires_on ? ` · expires ${day(x.expires_on)}` : ''}{x.period_start ? ` · contract from ${day(x.period_start)}` : ''}{x.delivered_how ? ` · ${DELIVERED_HOW.find((o) => o.key === x.delivered_how)?.label ?? x.delivered_how}` : ''}{x.notes ? ` · ${x.notes}` : ''}</span>
               </span>
+              {x.check_state === 'waiting' && <Label tone="attention">To confirm</Label>}
+              {x.check_state === 'returned' && <Label tone="danger" title={x.check_note ?? undefined}>Sent back</Label>}
               {LEGAL_KIND[x.kind].sealed && x.signed && x.stamped && <Label tone="success" icon={BadgeCheck}>Signed & stamped</Label>}
               <button onClick={async () => setError((await openLegalDoc(x.file_path)) ?? '')} className="btn-ghost text-caption"><ExternalLink size={13} /> Open</button>
             </li>
