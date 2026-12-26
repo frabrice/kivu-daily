@@ -11,6 +11,13 @@ import { APP_LINKS, type Lang, say } from "./lang.ts";
 import { clockNow, fitsWindow, parseWhen, sayWhen, shortWhen, suggestTimes, typeExamples, type When } from "./when.ts";
 
 export type Loc = { address: string; lat: number; lng: number };
+// The app wants a name of at least 2 characters; a WhatsApp name can be "F", "." or only emoji.
+export const riderName = (name?: string | null) => {
+  const n = (name ?? "").replace(/\s+/g, " ").trim();
+  const letters = n.match(/[\p{L}\p{N}]/gu) ?? [];
+  return !letters.length ? "WhatsApp rider" : letters.length === 1 ? `${letters[0]} (WhatsApp)` : [...n].slice(0, 80).join("").trim();
+};
+
 export type Option = { slug: string; name: string; fare: number | null; minutes: number | null; km: number | null; error?: string | null };
 export type Flow = {
   step: "dest_text" | "dest_pick" | "pickup" | "pickup_pick" | "type" | "phone" | "phone_text" | "confirm" | "when_text" | "pay_text" | "feedback";
@@ -314,7 +321,8 @@ export async function stepBooking(who: Who, flow: Flow, ev: Event, d: Deps): Pro
         const type = flow.types?.find((o) => o.slug === flow.type);
         if (!type || !flow.pickup || !flow.dest || !flow.callPhone) return { flow: null, out: [{ type: "text", body: w.mixedUp }], handled: true };
         const r = await d.book({ name: who.name, phone: who.phone, callPhone: flow.callPhone, pickup: flow.pickup, dest: flow.dest, type, when: flow.when }).catch((e): { ok: boolean; error?: string; dispatchId?: string } => ({ ok: false, error: String(e?.message ?? e) }));
-        if (!r.ok) return { flow: null, out: [{ type: "text", body: w.notBooked(r.error && ((lang ?? "en") === "en" || [w.twoRides, w.fiveRides].includes(r.error)) ? `${cut(r.error, 160).replace(/[.\s]+$/, "")}. ` : "") }], handled: true };
+        // Only our own two reasons are shown; anything technical stays in Dispatch and the logs.
+        if (!r.ok) return { flow: null, out: [{ type: "text", body: w.notBooked(r.error && [w.twoRides, w.fiveRides].includes(r.error) ? `${r.error.replace(/[.\s]+$/, "")}. ` : "") }], handled: true };
         return {
           flow: null,
           out: [{ type: "buttons", body: flow.when ? laterBooked(flow.when, clock(d), lang) : w.looking, buttons: [{ id: `cancel:${r.dispatchId}`, title: w.cancelRide }] }],

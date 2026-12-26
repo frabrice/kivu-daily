@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { type Deps, type Flow, rwPhone, startBooking, startFromPickup, stepBooking, tripNews, type Trip, type Who, expired, NUDGE, staffWantsRide } from "./booking.ts";
+import { type Deps, type Flow, riderName, rwPhone, startBooking, startFromPickup, stepBooking, tripNews, type Trip, type Who, expired, NUDGE, staffWantsRide } from "./booking.ts";
 import { incoming, waBody } from "./wa.ts";
 import { parseWhen, sayWhen, shortWhen, suggestTimes } from "./when.ts";
 
@@ -187,14 +187,22 @@ test("linked staff: ride messages go to booking, everything else to the team ass
   assert.ok(!staffWantsRide({ mediaId: "1", text: "take me to" }, "dest_text"));
 });
 
+test("a very short or empty WhatsApp name can still book", () => {
+  assert.equal(riderName("F"), "F (WhatsApp)");
+  for (const n of ["", null, " . ", "😊", "❤️✨"]) assert.equal(riderName(n), "WhatsApp rider");
+  for (const n of ["Jo", "Joella 😊✨❤️", "Robert KABANDA MUGISHA"]) assert.equal(riderName(n), n);
+  assert.ok(riderName("a".repeat(200)).length <= 80);
+});
+
 test("a pin with no place name, and a failed booking, read well", async () => {
-  const bad: Deps = { ...d, reverse: async () => "-1.94407, 30.09017", book: async () => ({ ok: false, error: "The app said: No cars there." }) };
+  const bad: Deps = { ...d, reverse: async () => "-1.94407, 30.09017", book: async () => ({ ok: false, error: "client_name String should have at least 2 characters" }) };
   const base: Flow = { step: "pickup", at: "2026-12-21T20:00:00Z", dest: HEIGHTS };
   let r = await stepBooking(who, base, { kind: "location", lat: -1.94407, lng: 30.09017 }, bad);
   assert.equal(r.flow?.pickup?.address, "Shared pin (-1.94407, 30.09017)");
   r = await stepBooking(who, { ...r.flow!, step: "confirm", type: "eco", callPhone: who.phone }, { kind: "reply", id: "book:yes" }, bad);
   const body = (r.out[0] as { body: string }).body;
-  assert.match(body, /No cars there\. Please WhatsApp our Call Center on 0799 526 948 or call 6023/);
+  assert.doesNotMatch(body, /client_name|String/);
+  assert.match(body, /couldn't book it 😔 Please WhatsApp our Call Center on 0799 526 948 or call 6023/);
   assert.doesNotMatch(body, /\.\./);
 });
 

@@ -2,7 +2,7 @@ import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { bookingMode, chunks, digits, forWhatsApp, guestHello, guestPointer, incoming, type InMsg, linkCode, type OutMsg, type RideCard, sessionIdOf, sha256, signatureOk, waBody } from "./wa.ts";
 import { api, FINAL, findByReference, fromTrip, liveKey, places, quote, refreshOne, reverse, said, sandboxReady } from "../_shared/kivuride.ts";
 import { appPhone } from "../_shared/appMatch.ts";
-import { bookAgain, type BookInput, CALL_CENTER, REACH_US, type Deps, type Event, expired, type Flow, type Loc, type Out, type Result, reprompt, rwf, startBooking, staffWantsRide, startFromPickup, stepBooking, tripNews, type Who } from "./booking.ts";
+import { bookAgain, type BookInput, CALL_CENTER, REACH_US, type Deps, type Event, expired, type Flow, type Loc, type Out, type Result, reprompt, riderName, rwf, startBooking, staffWantsRide, startFromPickup, stepBooking, tripNews, type Who } from "./booking.ts";
 import { answer, identify } from "./people.ts";
 import { sayWhen } from "./when.ts";
 import { isLang, type Lang, pickLang, say } from "./lang.ts";
@@ -259,7 +259,7 @@ async function bookRide(who: Who, b: BookInput): Promise<{ ok: boolean; error?: 
   const ref = `KD-${id.slice(0, 8).toUpperCase()}`;
   const row = {
     id, created_by: null, for_kind: "whatsapp", wa_phone: who.phone,
-    client_name: (who.name || "WhatsApp rider").slice(0, 80), client_phone: appPhone(b.callPhone),
+    client_name: riderName(who.name), client_phone: appPhone(b.callPhone),
     pickup_address: b.pickup.address.slice(0, 300), pickup_lat: b.pickup.lat, pickup_lng: b.pickup.lng,
     destination_address: b.dest.address.slice(0, 300), destination_lat: b.dest.lat, destination_lng: b.dest.lng,
     vehicle_type: b.type.slug, payment_method: "cash", scheduled_pickup_time: b.when ?? null,
@@ -286,7 +286,8 @@ async function bookRide(who: Who, b: BookInput): Promise<{ ok: boolean; error?: 
   await admin.from("dispatches").update({ status: "failed", error: said(r), wa_told: "failed", updated_at: new Date().toISOString() }).eq("id", id);
   // A rider never sees our own trouble (a refused key, no permission); staff see it in Dispatch.
   if (r.status === 401 || r.status === 403) { console.error("mr-kivu-whatsapp book", r.status, sandbox ? "test key" : "live key", said(r)); return { ok: false, error: "Our booking system is having a moment" }; }
-  return { ok: false, error: `The app said: ${said(r)}` };
+  console.error("mr-kivu-whatsapp book", r.status, said(r));
+  return { ok: false, error: "The app refused the booking" };
 }
 
 async function cancelRide(phone: string, id?: string, lang?: Lang | null): Promise<string> {
