@@ -24,6 +24,8 @@ import { useDuties } from '../../lib/callTickets';
 import { useApprovals, useBankBoard } from '../../lib/approvals';
 import { useOwnerPays } from '../../lib/fleetMoney';
 import { useFinesLine } from '../../lib/finesPapers';
+import { useCommLine } from '../../lib/messages';
+import { ago as waited } from '../../lib/messageRules';
 import { cardState, useCarCards } from '../../lib/carCards';
 import { fleetMeetingsDue } from '../fleetMoney/FleetMeetingsPage';
 import { useCallCenterPeople } from '../../lib/callCenterPeople';
@@ -90,6 +92,8 @@ export default function CommandCenter() {
   const cards = useCarCards().data;
   const bank = useBankBoard().data;
   const fines = useFinesLine().data;
+  const comm = useCommLine().data;
+  const commYes = (comm?.texts_wait ?? 0) + (comm?.answers_wait ?? 0);
   const owners = useOwnerPays().data;
   const fleetDue = fleetMeet ? fleetMeetingsDue(fleetMeet, true, today()) : [];
   const saturday = new Date(`${today()}T12:00:00Z`).getUTCDay() === 6;
@@ -137,6 +141,7 @@ export default function CommandCenter() {
     { name: 'Money', to: '/?as=finance', line: w.finance ? `${w.finance} entr${w.finance === 1 ? 'y waits' : 'ies wait'} for approval` : 'Nothing waits for approval', ok: !w.finance },
     { name: 'Call Center', to: '/?as=call_center', line: `${ccScore?.score != null ? `${ccScore.score} of 100${ccScore.learning ? ' (learning)' : ''}, ` : ''}${pulse.onShift} on shift, ${pulse.openCases} open case${s(pulse.openCases)}${pulse.unanswered ? `, ${pulse.unanswered} with no reply after 2 hours` : ''}`, ok: !pulse.unanswered && pulse.onShift > 0 },
     ...(fines ? [{ name: 'Fines and papers', to: '/call-center/fines', line: `${fines.answered === fines.cars ? 'Every car checked today' : `${fines.answered} of ${fines.cars} cars checked today`}, ${fines.open} open fine${s(fines.open)}${fines.open ? ` (${rwf(fines.open_total)})` : ''}, ${fines.on_file} of ${fines.needed} papers here`, ok: fines.answered === fines.cars && !fines.open }] : []),
+    ...(comm?.waiting != null ? [{ name: 'Messages', to: comm.texts_wait ? '/call-center/write' : comm.answers_wait ? '/call-center/messages?t=answers' : '/call-center/messages', line: `${commYes ? `${commYes} text${s(commYes)} for you to approve, ` : ''}${comm.waiting ? `${comm.waiting} ${comm.waiting === 1 ? 'person' : 'people'} waiting${comm.oldest ? `, oldest ${waited(comm.oldest, Date.now())}` : ''}` : 'nobody waiting'}, ${comm.heard} of ${comm.owners} owners heard from us`, ok: !comm.late && !comm.urgent && !commYes }] : []),
     { name: 'Growth', to: '/?as=marketing_sales_bd', line: `${pulse.outreach} outreach call${s(pulse.outreach)} today` },
     { name: 'IT & Product', to: '/?as=it', line: it.data ? `${it.data.length} open, ${urgent || 'none'} urgent` : 'Loading', ok: it.data ? !urgent : undefined },
   ] : [];

@@ -6,9 +6,11 @@ import { Bell, Undo2, Wrench, Briefcase, ClipboardList, Contact, Eye, HandCoins,
   Target, Timer, TrendingUp, Trophy, Truck, UserCog, Users2, Wallet, Building2, BookMarked, ScrollText, CalendarCheck, Gavel, Compass, Coins, Send, SlidersHorizontal,
   MonitorSmartphone, FileWarning, MapPin, Crown, Baby, KeyRound, Layers, Sparkles, Globe2, Clapperboard,
 } from 'lucide-react';
+import { MessageCircle } from 'lucide-react';
 import { Access } from './access';
 import { withChunkReload } from '../lib/chunkReload';
 import { seesFines, seesPapers } from '../lib/finesPapers';
+import { seesMessages, seesOwnerNews, writesMessages } from '../lib/messages';
 
 // The whole app in one table: every module (rail icon), every page in its
 // sidebar, its address, and who may see it. The shell, the router, the
@@ -212,6 +214,8 @@ export const MODULES: ModuleDef[] = [
       { id: 'calls-commissions', path: '/call-center/commissions', label: 'Commission follow-up', icon: Coins, component: L(() => import('../pages/callCenter/CommissionFollowupPage')), can: (a) => a.in('call_center', 'finance') || a.plan === 'full', keywords: 'commission unpaid drivers follow-up collect', description: "Call every driver with yesterday's unpaid commission and record the outcome." },
       { id: 'calls-outreach', path: '/call-center/outreach', label: 'Outreach', icon: Megaphone, component: L(() => import('../pages/callCenter/OutreachPage')), can: (a) => a.in('call_center') , keywords: 'non-insider rounds calls log' },
       { id: 'calls-non-insider', path: '/non-insider', label: 'Non-Insider', icon: CarFront, component: L(() => import('../pages/nonInsider/NonInsiderPage')), can: (a) => a.dept === 'call_center', keywords: 'platform drivers cars partners' },
+      { id: 'calls-messages', path: '/call-center/messages', label: 'Messages', icon: MessageCircle, component: L(() => import('../pages/callCenter/MessagesPage')), can: seesMessages, keywords: 'whatsapp email question answer waiting reply good answers mr kivu simbi communications', description: 'Everyone who waits for an answer, and the good answers to use.' },
+      { id: 'calls-write', path: '/call-center/write', label: 'Write to people', icon: Megaphone, component: L(() => import('../pages/callCenter/WritePage')), can: (a) => writesMessages(a) || seesOwnerNews(a), keywords: 'sms email newsletter drivers owners clients weekly news ready message send', description: 'Ready messages to drivers and clients, and the weekly news to car owners.' },
       { id: 'calls-fines', path: '/call-center/fines', label: 'Fines today', icon: Receipt, component: L(() => import('../pages/callCenter/FinesTodayPage')), can: seesFines, keywords: 'traffic fines police check every car cleared new daily', description: 'Every car checked for fines every day: new ones, cleared ones, and who pays.' },
       { id: 'calls-papers', path: '/call-center/papers', label: 'Car and driver papers', icon: FileSignature, component: L(() => import('../pages/callCenter/PapersPage')), can: seesPapers, keywords: 'yellow card insurance inspection controle technique rura authorisation contract termination letter tax number documents', description: 'Yellow card, insurance, contrôle technique and RURA of every car, and the contract and letter of every driver.' },
       { id: 'calls-team', path: '/call-center/team', label: 'Team', icon: Contact, component: L(() => import('../pages/callCenter/TeamPage')), can: (a) => a.in('call_center'), keywords: 'team colleagues who is in charge responsibilities duties hand over escalate contact staff', description: 'Everyone at Kivu Ride and what they are in charge of: who to hand a case to.' },
@@ -283,7 +287,7 @@ export const MODULES: ModuleDef[] = [
   {
     id: 'docs', label: 'Docs', icon: FileText, base: '/docs', shortcut: 'g d',
     pages: [
-      { id: 'docs-announcements', path: '/docs/announcements', label: 'Announcements', icon: Megaphone, component: L(() => import('../pages/AnnouncementsPage')), can: md },
+      { id: 'docs-announcements', path: '/docs/announcements', label: 'News', icon: Megaphone, component: L(() => import('../pages/AnnouncementsPage')), can: () => true, keywords: 'announcement announcements team news read', description: 'News for the whole team, and who has read it.' },
       { id: 'docs-meetings', path: '/docs/meetings', label: 'Meetings', icon: Calendar, component: L(() => import('../pages/meetings/MeetingsPage')), hidden: true },
       { id: 'docs-meeting-notes', path: '/docs/meeting-notes', label: 'Old meeting notes', icon: Calendar, component: L(() => import('../pages/MeetingsPage')), can: md, hidden: true },
       { id: 'docs-documents', path: '/docs/documents', label: 'Documents', icon: FileText, component: L(() => import('../pages/DocumentsPage')), can: md },

@@ -21,6 +21,7 @@ import { ScorePill } from '../callCenter/ResultsPage';
 import { NewPeople } from '../../components/firstDays/FirstDays';
 import { useNewPeople } from '../../lib/firstDays';
 import { AskBox } from '../../components/callCenter/AskBox';
+import { useCommLine } from '../../lib/messages';
 import { GreenPanel, Need, NeedsYou, PanelRow, sentence, simpleButton, SimplePage, SimpleSection, SimpleTop } from '../../ui/simple';
 
 const hm = (x: string | number) => kFormat(x, 'en-GB', { hour: '2-digit', minute: '2-digit', hour12: false });
@@ -60,6 +61,7 @@ export default function HeadHome() {
   const nextRota = useRotaDays(shiftDay(week, 7), shiftDay(week, 13));
   const scores = useScores(null, 2);
   const flags = useFlags();
+  const comm = useCommLine().data;
   const appDays = useAppDays(shiftDay(today, -1), shiftDay(today, -1));
   const asks = useAsks();
   const newPeople = useNewPeople(true);
@@ -109,6 +111,10 @@ export default function HeadHome() {
       const at = recent(e.agent_id, 'shift');
       return { id: `shift-${e.agent_id}`, title: `${name(e.agent_id)} has not started the ${slotName(e.slot)} shift`, note: `It started at ${hm(shiftStarts(e))}`, button: 'Remind', busy: busy === e.agent_id, onClick: () => remind([e.agent_id], 'shift', e.agent_id), done: at ? `Reminded ${hm(at)}` : undefined };
     }),
+    ...(comm?.urgent ? [{ id: 'urgent', title: `${comm.urgent} urgent message${s(comm.urgent)}: danger or press`, note: 'You or Administration answer it', button: 'Answer', to: '/call-center/messages' }] : []),
+    ...(comm?.late ? [{ id: 'msgs', title: `${comm.late} message${s(comm.late)} waiting too long`, note: 'Still open. Ask what is missing', button: 'Open', to: '/call-center/messages' }] : []),
+    ...(comm?.texts_wait && !access.isMd ? [{ id: 'texts', title: `${comm.texts_wait} text${s(comm.texts_wait)} to approve`, note: 'Messages to drivers and clients', button: 'Read', to: '/call-center/write' }] : []),
+    ...(comm?.news_wait ? [{ id: 'news', title: 'News for the team waits for your yes', note: 'Everyone sees it after that', button: 'Read', to: '/docs/announcements' }] : []),
     ...(waiting.length ? [{ id: 'cases', title: `${waiting.length} caller${s(waiting.length)} still wait${waiting.length === 1 ? 's' : ''} for a reply`, note: `Waiting longest: ${oldest.caller_name.trim() || oldest.caller_phone}, ${CATEGORY_LABEL[oldest.category].toLowerCase()}`, button: 'Open', to: '/call-center/cases' }] : []),
     ...(next.data && next.data.version === 0 ? [{ id: 'plan', title: `Plan the week of ${kFormat(`${nextWeek}T12:00:00Z`, 'en-GB', { day: 'numeric', month: 'long' })}`, note: 'Everyone gets an email when you save', button: 'Plan it', to: `/call-center/rota?week=${nextWeek}` }] : []),
     ...(toCheck.data ?? []).slice(0, 3).map((x): Need => ({ id: `check-${x.id}`, title: `${name(x.user_id)} finished: ${x.title}`, note: 'Check it, then approve it or send it back', button: 'Check', onClick: () => setReview(x) })),

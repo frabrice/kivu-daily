@@ -8,6 +8,7 @@ const LINK: Record<string, [string, string]> = {
   approvals: ["Say yes or no", "page=fleet_approvals"], suppliers: ["Open the suppliers", "page=fleet_suppliers"], expenses: ["Open the expenses", "page=fleet_expenses"],
   owners: ["Open the owners", "page=fleet_owners"], cars: ["Open the cars", "page=fleet_care"],
   fines: ["Open the fines", "page=fines_today"], driver_papers: ["Open the driver papers", "page=driver_papers"],
+  messages: ["Open the messages", "page=messages"], write: ["Open the messages", "page=write"], owner_news: ["Open the owners' news", "page=owner_news"], news: ["Open the news", "page=news"],
 };
 interface Facts {
   collected: number; collected_week: number; spent: number; owners_paid: number; no_receipt: number; called: number; cars: number; checked: number;

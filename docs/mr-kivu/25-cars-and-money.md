@@ -96,3 +96,30 @@ Go to: **Call Center → Car and driver papers**. Joseph, Placide, Fleet, IT and
 - **Drivers:** the contract (the date it was signed and the day the work starts) and the termination letter (the date on the letter and the last day of work).
 - When Joseph adds a driver's paper, Placide confirms it. When Placide adds it, Joseph confirms it. **"Send it back"** needs a reason, and a paper that was sent back counts as missing.
 - The year, the papers that end in 30 days and the missing ones have their own buttons at the top.
+
+## Messages: answers, ready messages, owners' news (from 27 December 2026)
+
+One person is in charge of messages (Simbi now, in the Call Center).
+
+### A question you cannot answer
+Go to: **Call Center → Messages** → **"Pass to Simbi"**. Write what the person asks, who it is and a phone number or email. Choose "Is it urgent?" for an accident or danger, the press, or an owner who wants to leave: Administration is told at once. Only the head of the Call Center or Administration answers danger and press.
+- An answer is due the same day before 20:00. A question that came after 17:00 is due the next day before 12:00. Rest days do not count.
+- Simbi can ask another person (Placide, the person who follows fines, IT and so on): press "I need to ask someone first". That person gets a task and answers on the same page. The time they need does not count against Simbi.
+- When you answer a question at once yourself, press "Solved one". No form.
+- **Good answers** (a tab on the same page): approved answers in Kinyarwanda, English and French. Copy and send. Mr. Kivu uses them with customers too. An answer about money, contracts, rules or fines waits for Administration's yes.
+
+### Ready messages
+Go to: **Call Center → Write to people**. A new text for drivers or clients needs the yes of the head of the Call Center. A text about money, contracts or rules, or for all car owners, needs Administration's yes. After that it can be sent as often as needed.
+- Drivers get an SMS, owners and business clients an email. Between 06:00 and 20:00 only, one general message a day for each person, one a week for app drivers.
+- SMS is off until Administration sets the price and a limit for the month. The first SMS is a test to your own phone.
+- A planned message can be stopped until it goes out. A sent message cannot be taken back.
+- Someone who wants no more messages: press "Someone wants no more messages".
+
+### Weekly news to car owners
+Go to: **Call Center → Write to people → Car owners**. Each Monday every owner gets news of the week that ended: trips, what is due, paid and still to pay. Placide opens each owner and presses "The money is right". Then Simbi sends it by email, or on WhatsApp and presses "I sent it on WhatsApp". If the money changes after the check, it must be checked again. Each owner also gets one call a month: "Write down a call". Agents and the head of the Call Center do not see the owners' names and phones here.
+
+### News for the team
+**Docs → News**. A line stays on top of every page until you press "I have read it". The head of the Call Center approves what Simbi writes.
+
+### How the work of the person in charge of messages is counted (from 10 January 2027)
+Five parts of 20 points: shifts on time, calls saved, people answered in time, weekly news sent to each owner, promises kept. Writing down many questions never lowers it.

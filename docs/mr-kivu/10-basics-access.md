@@ -71,7 +71,7 @@ Click the "+" button at the top. What you see depends on your role:
 - "Task for myself" (staff) - opens My tasks.
 - "Task for someone" (Administration only).
 - "New call or case" (Call Center).
-- "Announcement" and "Meeting" (Administration only).
+- "News for the team" and "Meeting" (Administration only).
 - "Request to IT" (everyone) - "Idea, problem or need".
 - "Driver days off" (Administration, the Fleet Manager, and the person in charge of driver payment follow-up).
 
@@ -238,7 +238,8 @@ Administration can open every area. "Everyone" means every signed-in staff membe
 | People: Departments, Leaderboard, Search tasks, Activity log | Administration only |
 | Insights (Performance) | Administration and Finance |
 | Docs: How to use, What's new | Everyone |
-| Docs: Announcements, Documents | Administration (staff read them in the tabs on My tasks) |
+| Docs: News | Everyone reads it. The person in charge of messages, the head of the Call Center and Administration write it |
+| Docs: Documents | Administration (staff read them in the tabs on My tasks) |
 | Company plan | People Administration added to the plan (owners see all; a department head sees their part). "Budgets" also Finance |
 | Admin: Administration, Driver Adjust, Missing, Open a dashboard | Administration only |
 | Settings | Everyone |

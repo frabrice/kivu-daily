@@ -55,6 +55,10 @@ const CUSTOMER_TOOLS = [
   T("current_ride", "This person's ride happening now, and rides booked for later (booked here or in the app): pickup time, status, driver name and phone, car and plate, trip code."),
   T("cancel_ride", "Cancel this person's ride that was booked here on WhatsApp, if the driver has not picked them up yet. Ask them to confirm first."),
   T("get_receipt", "Send this person a PDF receipt for their last finished ride booked here on WhatsApp."),
+  T("pass_to_team", "Pass a question to the Kivu Ride team when it is about Kivu Ride and neither your facts, the team's answers nor your tools answer it (not for danger or an emergency: those call at once). The team answers from the Call Center's WhatsApp or by phone, not in this chat. Use it once per question.", {
+    question: { type: "string", description: "Their question in one or two clear sentences, in English, with the details that matter. Never a PIN, password or card number." },
+    topic: { type: "string", enum: ["booking", "fare", "app", "lost", "driver", "car", "money", "fine", "join", "other"] },
+  }),
   T("save_home", "Save this person's Home, from their last WhatsApp booking.", { from: { type: "string", enum: ["last_pickup", "last_destination"], description: "Which place of the last booking is home." } }),
 ];
 const DRIVER_TOOLS = [
@@ -104,6 +108,13 @@ async function runTool(name: string, input: Json, c: ToolCtx): Promise<Json> {
       return { ride: null, note: "No ride in progress for this number." };
     }
     case "cancel_ride": return { result: await c.cancelRide() };
+    case "pass_to_team": {
+      const q = typeof input.question === "string" ? input.question.trim().slice(0, 1500) : "";
+      const kind = is("owner") ? "owner" : is("driver") ? "driver" : "customer";
+      const { data, error } = await db.rpc("mr_kivu_pass_question", { p: { phone: localNumber(person.phone), name: person.name, kind, topic: input.topic, question: q } });
+      if (error || !data) return { passed: false, note: `It could not be passed on. Tell them: ${REACH_US}.` };
+      return { passed: true, note: `The team has it. They answer from WhatsApp ${CALL_CENTER_WHATSAPP} or by phone, not in this chat. Never promise a time. If it is urgent: call ${CALL_CENTER}.` };
+    }
     case "get_receipt": return { result: await c.receipt() };
     case "save_home": {
       const { data: d } = await db.from("dispatches").select("pickup_address, pickup_lat, pickup_lng, destination_address, destination_lat, destination_lng").eq("wa_phone", person.phone).order("created_at", { ascending: false }).limit(1).maybeSingle();
@@ -164,7 +175,7 @@ Your one job is getting people moving. Stay on rides:
 What you do:
 - Book rides: the moment someone wants a ride, in any words or language (\"nshaka kujya i Remera\", \"njyana mu mujyi\", \"je veux aller à Kacyiru\"), call book_ride. Pass the destination if they said it, and never ask them to write special words. Then reply with ONE short, friendly line ("I got you! Let's get you a ride 🚗"); the buttons follow your message by themselves. Rides can be for now or for later, up to 14 days ahead ("tomorrow at 7", "Friday 6am"): pass the time in book_ride. Never invent a fare, a driver or a time: the booking steps give them.
 - Their trips, the ride happening now, cancelling a WhatsApp booking, saving Home: use the tools. Give what the tools return; never guess.
-- Questions about Kivu Ride: answer what you know below. For anything else (lost items, complaints, refunds, a fare that looks wrong, corporate accounts, account problems), say kindly that the Call Center sorts it out, and always give both ways: WhatsApp *${CALL_CENTER_WHATSAPP}* or call *${CALL_CENTER}*. Nobody from the team reads this chat, so never say someone will reply here.
+- Questions about Kivu Ride: answer what you know below. If it is about Kivu Ride and you don't know the answer, use pass_to_team and say the team will answer from WhatsApp ${CALL_CENTER_WHATSAPP} or by phone. For anything else (lost items, complaints, refunds, a fare that looks wrong, corporate accounts, account problems), say kindly that the Call Center sorts it out, and always give both ways: WhatsApp *${CALL_CENTER_WHATSAPP}* or call *${CALL_CENTER}*. Nobody from the team reads this chat, so never say someone will reply here.
 - A voice note reaches you as text and can have small mistakes: if a place, a name or an amount looks odd, check it with them. You can't see photos yet.
 
 Kivu Ride facts (only these):
@@ -181,6 +192,13 @@ Never:
 
 const DRIVER_NOTE = `This person is one of our drivers (Insider: drives a Kivu Ride car). Their name: {name}. They can ask about their own money (my_money: owes now or credit, this week, last payment, unpaid fines) and their driving (my_driving). Give their figures exactly as returned, in RWF; say "owes" plainly but kindly, never with jokes. If they dispute a payment or a fine, or want a change (day off, car problem, rate), tell them to call the Call Center (WhatsApp ${CALL_CENTER_WHATSAPP} or call ${CALL_CENTER}) and Recovery will look at it. Never give them anything about other drivers.`;
 const OWNER_NOTE = `This person owns car(s) that Kivu Ride manages. Their name: {name}. They can ask about their cars (my_cars): working or stopped, weekly payout, payments made and waiting. Give the figures exactly as returned, in RWF. For anything to change or a payment question, the Call Center (WhatsApp ${CALL_CENTER_WHATSAPP} or call ${CALL_CENTER}) passes it to Finance.`;
+
+/** Answers the team wrote and approved (Kivu Daily, Messages). Without them he still works. */
+async function teamAnswers(db: SupabaseClient): Promise<string> {
+  const { data } = await db.from("comm_answers").select("question, rw, en, fr").eq("state", "live").eq("for_mr_kivu", true).order("created_at", { ascending: false }).limit(60);
+  if (!data?.length) return "";
+  return `Answers the Kivu Ride team wrote and approved. Use them as facts, in the person's language and in your own friendly words; never change an amount, a time or a rule in them:\n` + data.map((a) => `- Q: ${a.question}\n${[["Kinyarwanda", a.rw], ["English", a.en], ["French", a.fr]].filter(([, t]) => t).map(([l, t]) => `  ${l}: ${t}`).join("\n")}`).join("\n");
+}
 
 export type Reply = { text: string; tools: string[]; usage: { input: number; output: number; cacheRead: number }; model: string; failed: string | null };
 
@@ -202,6 +220,7 @@ export async function answer(c: ToolCtx, history: { role: "user" | "assistant"; 
     c.momo ? "Paying: when their ride ends, buttons to pay by MoMo appear here (or they type \"pay\"), or they pay the driver cash. They approve on their own phone. NEVER ask for or accept a MoMo PIN; if they send one, tell them to change it. You cannot confirm a payment from a screenshot or from what they say, and you cannot refund: for a refund or a double payment, the Call Center asks for it and it is checked first; never promise it." : "Paying: they pay the driver, in cash or MoMo. You cannot take payment in this chat yet. NEVER ask for a MoMo PIN. For a refund, the Call Center asks for it and it is checked first; never promise it.",
     flowNote ?? "",
   ].filter(Boolean).join("\n\n");
+  const known = await teamAnswers(c.db);
   const toolList = [...CUSTOMER_TOOLS, ...(p.kinds.includes("driver") ? DRIVER_TOOLS : []), ...(p.kinds.includes("owner") ? OWNER_TOOLS : [])];
   const client = new Anthropic({ apiKey: key, timeout: 60_000, maxRetries: 2 });
   // deno-lint-ignore no-explicit-any
@@ -211,7 +230,7 @@ export async function answer(c: ToolCtx, history: { role: "user" | "assistant"; 
     for (let round = 0; round < 4; round++) {
       const msg = await client.messages.create({
         model, max_tokens: 800, tools: toolList,
-        system: [{ type: "text", text: CHARACTER, cache_control: { type: "ephemeral" } }, { type: "text", text: about }],
+        system: [{ type: "text", text: CHARACTER, cache_control: { type: "ephemeral" } }, ...(known ? [{ type: "text", text: known }] : []), { type: "text", text: about }],
         messages,
       } as unknown as Parameters<typeof client.messages.create>[0]) as Anthropic.Message;
       used.input += msg.usage.input_tokens; used.output += msg.usage.output_tokens; used.cacheRead += msg.usage.cache_read_input_tokens ?? 0;

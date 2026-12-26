@@ -21,6 +21,7 @@ import CommandPalette from './CommandPalette';
 import MrKivu from '../../components/MrKivu';
 import WelcomeTour from '../../components/welcomeTour/WelcomeTour';
 import { useMyFirstDays } from '../../lib/firstDays';
+import NewsBar from '../../components/messages/NewsBar';
 import PageBoundary from '../PageBoundary';
 import { withChunkReload } from '../../lib/chunkReload';
 
@@ -187,6 +188,7 @@ export default function Shell({ access, children }: { access: Access; children: 
                   <PanelLeftOpen size={14} /> Show the {current.label} pages
                 </button>
               )}
+              {!inTour && !needsShift && <NewsBar />}
               <PageBoundary resetKey={loc.pathname}>
                 <Suspense fallback={<PageSkeleton />}>
                   {inTour ? (tourOpen ? null : <><Link to="/" className="btn-primary min-h-[44px] px-4 mb-4">Back to the tour with Mr. Kivu</Link>{children}</>) : needsShift ? <StartShiftScreen onStarted={() => { chooseRoleWork(false); reloadShift(); }} onRoleWork={() => chooseRoleWork(true)} /> : children}
@@ -335,7 +337,7 @@ function TopBar({ access, current, floating, onPalette, onMenu, onNew, onShortcu
             {access.isMd && <MenuItem icon={ListTodo} label="Task for someone" onClick={() => { close(); onNew('task'); }} />}
             {!access.isMd && <MenuItem icon={ListTodo} label="Task for myself" onClick={() => { close(); nav('/me/tasks'); }} />}
             {access.in('call_center') && <MenuItem icon={PhoneIncoming} label="New call or case" onClick={() => { close(); nav('/call-center/cases?new=call'); }} />}
-            {access.isMd && <MenuItem icon={Megaphone} label="Announcement" onClick={() => { close(); onNew('announcement'); }} />}
+            {access.isMd && <MenuItem icon={Megaphone} label="News for the team" onClick={() => { close(); onNew('announcement'); }} />}
             {access.isMd && <MenuItem icon={CalendarPlus} label="Meeting" onClick={() => { close(); onNew('meeting'); }} />}
             <MenuItem icon={Rocket} label="Request to IT" hint="Idea, problem or need" onClick={() => { close(); onNew('it_request'); }} />
             {(access.isMd || access.duties.has('fleet_manager') || access.duties.has('driver_payment_followup')) && <MenuItem icon={CalendarOff} label="Driver days off" onClick={() => { close(); nav('/fleet/days-off'); }} />}

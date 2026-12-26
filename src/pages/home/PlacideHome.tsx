@@ -16,6 +16,7 @@ import { checksToday, daysTo, missingForms, papersSoon, toCheck, useCarCare } fr
 import { dayText, noReceipt, ownersOf, SERVICE, useExpenses, useOldDebts, useOwnerPays } from '../../lib/fleetMoney';
 import { useFlags } from '../../lib/driverFlags';
 import { useFinesLine } from '../../lib/finesPapers';
+import { useCommLine } from '../../lib/messages';
 import { FLEET_AREA, inSentence, num, ScoreLine, useAsks, useCheckIns, useFleetScores } from '../../lib/checkIns';
 import Modal from '../../components/Modal';
 import LogCallDrawer from '../../components/fleet/LogCallDrawer';
@@ -51,6 +52,7 @@ export default function PlacideHome() {
   const debts = useOldDebts();
   const flags = useFlags();
   const line = useFinesLine().data;
+  const comm = useCommLine().data;
   const checkIns = useCheckIns(shiftDay(today, -35), 60_000, 'fleet');
   const scores = useFleetScores(2);
   const asks = useAsks();
@@ -122,6 +124,8 @@ export default function PlacideHome() {
     ...(o.prepare.length && dow >= 1 ? [{ id: 'list', title: `Send the owners’ list: ${o.prepare.length} payment${s(o.prepare.length)}`, note: dow <= 2 ? 'Before Tuesday 12:00. It is ready by itself' : 'Late: it was for Tuesday 12:00', button: 'Check it', to: '/fleet/owners' }] : []),
     ...(decide.length ? [{ id: 'flags', title: `Decide on ${decide.length} flagged driver${s(decide.length)}`, note: 'Within two days', button: 'Decide', to: '/call-center/driver-follow-up' }] : []),
     ...(fineAlerts.data ? [{ id: 'fines', title: `${fineAlerts.data} fine${s(fineAlerts.data)} not paid in time`, note: 'One more day at most, then the car stops', button: 'Open', to: '/recovery/fines' }] : []),
+    ...(comm?.mine ? [{ id: 'asked', title: `${comm.mine} question${s(comm.mine)} from the Call Center`, note: 'A customer, driver or owner waits for your answer', button: 'Answer', to: '/call-center/messages' }] : []),
+    ...(comm?.to_check && dow >= 1 ? [{ id: 'onews', title: `Check the money of ${comm.to_check} owner${s(comm.to_check)}`, note: 'Then their weekly news can go out, on Monday', button: 'Check', to: '/call-center/write?t=owners' }] : []),
     ...(line?.unknown ? [{ id: 'drove', title: `Who had the car? ${line.unknown} fine${s(line.unknown)} without a driver`, note: 'So the right person pays it', button: 'Say who', to: '/call-center/fines' }] : []),
     ...(line?.unsettled ? [{ id: 'paidby', title: `Who paid ${line.unsettled} cleared fine${s(line.unsettled)}?`, note: 'The driver or Kivu Ride', button: 'Answer', to: '/call-center/fines' }] : []),
     ...(line?.to_confirm ? [{ id: 'dpapers', title: `Confirm ${line.to_confirm} driver paper${s(line.to_confirm)}`, note: 'Contracts and termination letters: check the names and dates', button: 'Confirm', to: '/call-center/papers?t=drivers' }] : []),

@@ -92,6 +92,8 @@ Use these paths when you link a page, like [This week](/recovery). Pages are gro
 - [Commission follow-up](/call-center/commissions)
 - [Outreach](/call-center/outreach)
 - [Non-Insider](/non-insider)
+- [Messages](/call-center/messages): Everyone who waits for an answer from Kivu Ride, and the good answers to copy (the Call Center; a person from another department opens the questions asked to them).
+- [Write to people](/call-center/write): Ready messages to drivers and business clients, and the weekly news to car owners (Simbi, the head of the Call Center, Administration; Placide opens only the car owners).
 - [Fines today](/call-center/fines): Every car checked for traffic fines every day (whoever follows the fines, Placide, the head of the Call Center, Administration).
 - [Car and driver papers](/call-center/papers): Yellow card, insurance, contrôle technique and RURA of every car, and the contract and termination letter of every driver.
 - [Team](/call-center/team): Everyone at Kivu Ride and what they are in charge of: who to hand a case to.
@@ -145,7 +147,7 @@ Use these paths when you link a page, like [This week](/recovery). Pages are gro
 - [Users](/insights/users): Different people who use Kivu Ride: the app, the Call Center, the street and Mr. Kivu, and the app downloads (Administration; Marketing sees totals only).
 
 ## Docs
-- [Announcements](/docs/announcements)
+- [News](/docs/announcements): News for the whole team. Everyone reads it; press "I have read it".
 - [Meetings](/docs/meetings)
 - [Old meeting notes](/docs/meeting-notes)
 - [Documents](/docs/documents)

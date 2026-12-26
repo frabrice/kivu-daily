@@ -1,135 +1,73 @@
-import { useEffect, useState, useCallback } from 'react';
-import { Pager, usePaged } from '../ui/Pager';
-import { Megaphone, Trash2, Pencil } from 'lucide-react';
-import { supabase, Announcement } from '../lib/supabase';
-import { useAuth } from '../lib/auth';
-import { timeAgo } from '../lib/utils';
-import Avatar from '../components/Avatar';
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '../lib/supabase';
+import { kFormat } from '../lib/kigali';
+import { shortName } from '../lib/rota';
+import { useUnreadNews, writesMessages } from '../lib/messages';
+import { useAccess } from '../os/access';
+import Modal from '../components/Modal';
 import CreateAnnouncementModal from '../components/CreateAnnouncementModal';
-import ViewToggle, { ViewMode } from '../components/ViewToggle';
-import DataTable from '../components/DataTable';
-import { soon } from '../lib/soon';
+import { Decide, useAct } from '../components/messages/parts';
+import { Field, Loading, NotLoaded, Save } from '../components/fleetMoney/parts';
+import { SimplePage } from '../ui/simple';
 
+interface News { id: string; title: string; body: string; created_at: string; live_at: string | null; state: 'waiting' | 'live' | 'returned'; note: string | null; author_id: string | null; author: { full_name: string } | null }
+type Reads = Record<string, { read: number; not_read: string[] }>;
+const day = (iso: string) => kFormat(iso, 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+
+/** News for everyone at Kivu Ride, and who has read it (MD, 26 Dec 2026). */
 export default function AnnouncementsPage() {
-  const { profile } = useAuth();
-  const [announcements, setAnnouncements] = useState<Announcement[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [createOpen, setCreateOpen] = useState(false);
-  const [editAnnouncement, setEditAnnouncement] = useState<Announcement | null>(null);
-  const [view, setView] = useState<ViewMode>('cards');
-
-  const load = useCallback(async () => {
-    const { data } = await supabase
-      .from('announcements')
-      .select('*, author:profiles(*)')
-      .order('created_at', { ascending: false });
-    setAnnouncements((data as Announcement[]) ?? []);
-    setLoading(false);
-  }, []);
-
-  useEffect(() => {
-    load();
-    const channel = supabase
-      .channel(`announcements-feed-${Math.random().toString(36).slice(2)}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'announcements' }, () => soon(load))
-      .subscribe();
-    return () => { supabase.removeChannel(channel); };
-  }, [load]);
-
-  const remove = async (id: string) => {
-    await supabase.from('announcements').delete().eq('id', id);
-  };
-
-  const isMD = profile?.role === 'managing_director';
-
-  const pgAnnouncements = usePaged(announcements, { key: 'announcements' });
+  const a = useAccess();
+  const writes = writesMessages(a), decides = a.isMd || a.duties.has('route_call_center');
+  const { busy, error, act } = useAct();
+  const [form, setForm] = useState<{ title: string; body: string } | null>(null);
+  const [edit, setEdit] = useState<News | null>(null);
+  const unread = useUnreadNews().data ?? [];
+  const q = useQuery({
+    queryKey: ['team-news', writes], refetchInterval: 60_000,
+    queryFn: async () => {
+      const [l, r] = await Promise.all([
+        supabase.from('announcements').select('id, title, body, created_at, live_at, state, note, author_id, author:profiles!announcements_author_id_fkey(full_name)').order('created_at', { ascending: false }).limit(60),
+        writes ? supabase.rpc('news_reads') : null,
+      ]);
+      if (l.error) throw l.error;
+      return { list: l.data as unknown as News[], reads: (r?.data ?? {}) as Reads };
+    },
+  });
+  const remove = async (id: string) => { if (window.confirm('Remove this news for everyone?')) { await supabase.from('announcements').delete().eq('id', id); await q.refetch(); } };
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between gap-2.5">
-        <ViewToggle value={view} onChange={setView} />
-        {isMD && (
-          <button onClick={() => setCreateOpen(true)} className="btn-primary flex items-center gap-1.5 whitespace-nowrap">
-            <Megaphone size={15} />
-            <span>Broadcast</span>
-          </button>
+    <SimplePage over="News for the whole team." title={unread.length ? `${unread.length} new for you.` : 'You have read everything.'}>
+      <div className="space-y-6">
+        {writes && <button type="button" className="btn-primary min-h-[48px] px-5 text-[16px]" onClick={() => setForm({ title: '', body: '' })}>Write news</button>}
+        {error && <p role="alert" className="text-danger">{error}</p>}
+        {!q.data ? (q.error ? <NotLoaded /> : <Loading />) : q.data.list.length === 0 ? <p className="text-fg-muted">No news yet.</p> : (
+          <ul className="divide-y divide-line border-y border-line">{q.data.list.map((n) => {
+            const r = q.data.reads[n.id], isNew = unread.some((x) => x.id === n.id);
+            return (
+              <li key={n.id} className="py-6">
+                <p className="text-[14px] text-fg-muted">{n.author?.full_name ? shortName(n.author.full_name) : 'Administration'}, {day(n.live_at ?? n.created_at)}{n.state === 'waiting' && '. Waits for approval'}{n.state === 'returned' && `. Sent back: ${n.note}`}</p>
+                <h2 className="mt-1 text-[20px] font-semibold">{n.title}</h2>
+                {n.body && <p className="mt-1 max-w-[70ch] whitespace-pre-wrap">{n.body}</p>}
+                {isNew && <button type="button" className="btn-primary min-h-[44px] px-5 mt-3" disabled={!!busy} onClick={() => void act('r', 'read_news', { p_id: n.id })}>I have read it</button>}
+                {n.state === 'waiting' && decides && <Decide busy={!!busy} onYes={() => void act('d', 'decide_news', { p_id: n.id, p_yes: true })} onBack={(x) => void act('d', 'decide_news', { p_id: n.id, p_yes: false, p_note: x })} />}
+                {n.state === 'returned' && n.author_id === a.profile?.id && <button type="button" className="min-h-[44px] link" onClick={() => setForm({ title: n.title, body: n.body })}>Write it again</button>}
+                {r && <details className="mt-2"><summary className="cursor-pointer min-h-[44px] flex items-center link">{r.read} read it, {r.not_read.length} not yet</summary><p className="text-[15px] text-fg-muted">{r.not_read.length ? `Not yet: ${r.not_read.map(shortName).join(', ')}.` : 'Everyone read it.'}</p></details>}
+                {a.isMd && <div className="flex gap-5"><button type="button" className="min-h-[44px] link" onClick={() => setEdit(n)}>Change</button><button type="button" className="min-h-[44px] link" onClick={() => void remove(n.id)}>Remove</button></div>}
+              </li>
+            );
+          })}</ul>
         )}
       </div>
-
-      {loading && (
-        <div className="space-y-3">
-          {[0, 1].map((i) => <div key={i} className="h-24 skeleton rounded-2xl" />)}
-        </div>
+      {form && (
+        <Modal open onClose={() => setForm(null)} title="News for the team" subtitle="Everyone sees it on their page until they read it" maxWidth="max-w-xl">
+          <form className="space-y-5 text-[16px]" onSubmit={async (e) => { e.preventDefault(); if ((await act('w', 'write_news', { p_title: form.title, p_body: form.body })).ok) setForm(null); }}>
+            <Field label="Title">{(id) => <input id={id} className="input" maxLength={120} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />}</Field>
+            <Field label="The news">{(id) => <textarea id={id} className="input w-full" rows={7} maxLength={4000} value={form.body} onChange={(e) => setForm({ ...form, body: e.target.value })} />}</Field>
+            <Save busy={!!busy} error={error} missing={form.title.trim().length < 3 ? 'Write a title' : form.body.trim().length < 5 ? 'Write the news' : undefined}>{decides ? 'Tell everyone' : 'Send for approval'}</Save>
+          </form>
+        </Modal>
       )}
-
-      {!loading && announcements.length === 0 && (
-        <div className="card p-10 text-center">
-          <Megaphone size={28} className="text-fg-subtle mx-auto mb-2" />
-          <p className="text-sm text-fg-subtle">No announcements yet.</p>
-        </div>
-      )}
-
-      {!loading && announcements.length > 0 && view === 'cards' && (
-        <div className="space-y-3">
-          {pgAnnouncements.rows.map((a) => (
-            <div key={a.id} className="card p-5 animate-fade-in">
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-center gap-3 mb-2">
-                  <Avatar name={a.author?.full_name ?? 'Administration'} url={a.author?.avatar_url} size="sm" />
-                  <div>
-                    <p className="text-sm font-medium">{a.author?.full_name ?? 'Administration'}</p>
-                    <p className="text-xs text-fg-subtle">{timeAgo(a.created_at)}</p>
-                  </div>
-                </div>
-                {isMD && (
-                  <div className="flex items-center gap-0.5 shrink-0">
-                    <button onClick={() => setEditAnnouncement(a)} className="text-fg-subtle hover:text-brand-500 transition-colors p-1">
-                      <Pencil size={14} />
-                    </button>
-                    <button onClick={() => remove(a.id)} className="text-fg-subtle hover:text-red-500 transition-colors p-1">
-                      <Trash2 size={15} />
-                    </button>
-                  </div>
-                )}
-              </div>
-              <h3 className="font-semibold text-base mb-1">{a.title}</h3>
-              {a.body && <p className="text-sm text-fg-muted whitespace-pre-wrap">{a.body}</p>}
-            </div>
-          ))}
-          <Pager pager={pgAnnouncements.pager} noun="announcements" className="col-span-full" />
-        </div>
-      )}
-
-      {!loading && announcements.length > 0 && view === 'table' && (
-        <DataTable
-          rows={announcements}
-          keyFn={(a) => a.id}
-          columns={[
-            { header: 'Title', render: (a) => <span className="font-medium">{a.title}</span> },
-            { header: 'Message', className: 'max-w-sm truncate', render: (a) => a.body ?? '—' },
-            { header: 'Author', render: (a) => a.author?.full_name ?? 'Administration' },
-            { header: 'Posted', render: (a) => timeAgo(a.created_at) },
-            {
-              header: '',
-              className: 'text-right',
-              render: (a) =>
-                isMD ? (
-                  <div className="flex items-center justify-end gap-0.5">
-                    <button onClick={() => setEditAnnouncement(a)} className="btn-ghost p-1.5"><Pencil size={13} /></button>
-                    <button onClick={() => remove(a.id)} className="btn-ghost p-1.5 text-red-500"><Trash2 size={13} /></button>
-                  </div>
-                ) : null,
-            },
-          ]}
-        />
-      )}
-
-      <CreateAnnouncementModal open={createOpen} onClose={() => setCreateOpen(false)} onCreated={load} />
-      <CreateAnnouncementModal
-        open={!!editAnnouncement}
-        announcement={editAnnouncement}
-        onClose={() => setEditAnnouncement(null)}
-        onCreated={load}
-      />
-    </div>
+      <CreateAnnouncementModal open={!!edit} announcement={edit as never} onClose={() => setEdit(null)} onCreated={() => { setEdit(null); void q.refetch(); }} />
+    </SimplePage>
   );
 }

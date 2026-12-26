@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ClipboardList, Flag as FlagIcon, Receipt } from 'lucide-react';
+import { ClipboardList, Flag as FlagIcon, MessageCircle, Receipt } from 'lucide-react';
 import { useAuth } from '../../lib/auth';
 import { useAccess } from '../../os/access';
 import { kigaliToday } from '../../lib/kigali';
@@ -8,6 +8,8 @@ import { useCallCenterPeople } from '../../lib/callCenterPeople';
 import { KIND, promiseState, turnToday, useAsks, useCheckIns, usePromises, useScores } from '../../lib/checkIns';
 import { FlagStep, under, useAppDays, useCcSettings, useFlags } from '../../lib/driverFlags';
 import { useFinesLine } from '../../lib/finesPapers';
+import { useCommLine } from '../../lib/messages';
+import { ago } from '../../lib/messageRules';
 import { thisWeek, useRotaDays } from '../../lib/rota';
 import { Box, rwf } from '../../ui/kit';
 import { ScorePill } from '../../pages/callCenter/ResultsPage';
@@ -36,6 +38,7 @@ export default function AgentToday() {
   const myTurn = !!profile && !!meetings.data && !!rota.data && !open.length && turnToday([profile.id], rota.data, meetings.data) === profile.id;
   return (
     <>
+      <MessagesForMe />
       <FinesForMe />
       <Box title="You and your team" icon={ClipboardList} padded={false} right={<Link to="/call-center/results" className="text-caption link inline-flex items-center gap-2">My results <ScorePill s={score} /></Link>}>
         <ul className="divide-y divide-line-muted text-body">
@@ -49,6 +52,24 @@ export default function AgentToday() {
       <FlagsForMe />
       <div className="card p-4"><AskBox asks={asks.data ?? []} name={people.name} /></div>
     </>
+  );
+}
+
+/** Who waits for an answer, for the person in charge of messages; what I am asked, for anyone else. */
+function MessagesForMe() {
+  const holds = useAccess().duties.has('communications');
+  const m = useCommLine().data;
+  if (!m || (!holds && !m.mine)) return null;
+  const n = m.waiting ?? 0, owners = m.owners ?? 0, heard = m.heard ?? 0, ready = (m.checked ?? 0) - heard;
+  return (
+    <Box title="Messages" icon={MessageCircle} padded={false}>
+      <ul className="divide-y divide-line-muted text-body">
+        {m.mine > 0 && <li className={`${row} bg-accent-muted`}><span><b>{m.mine} question{m.mine === 1 ? '' : 's'} for you to answer.</b></span><Link to="/call-center/messages" className="btn-primary">Answer</Link></li>}
+        {holds && <li className={`${row} ${n ? 'bg-accent-muted' : ''}`}><span><b>{n ? `${n} ${n === 1 ? 'person waits' : 'people wait'} for an answer.` : 'Nobody is waiting.'}</b>{n > 0 && m.oldest ? ` The oldest since ${ago(m.oldest, Date.now())}.` : ''}{m.late ? ` ${m.late} late.` : ''}</span><Link to="/call-center/messages" className={n ? 'btn-primary' : 'link'}>{n ? 'Answer' : 'Open'}</Link></li>}
+        {holds && <li className={row}><span><b>{heard} of {owners} owners</b> got the weekly news.{ready > 0 ? ` ${ready} ready to send.` : heard < owners ? ' The others wait for the money check.' : ''}</span><Link to="/call-center/write?t=owners" className={ready > 0 ? 'btn-primary' : 'link'}>{ready > 0 ? 'Send' : 'Open'}</Link></li>}
+        {holds && (m.returned ?? 0) > 0 && <li className={row}><span><b>{m.returned} text{m.returned === 1 ? '' : 's'} sent back to you.</b> Change and send again.</span><Link to="/call-center/write" className="link">Open</Link></li>}
+      </ul>
+    </Box>
   );
 }
 

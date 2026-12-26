@@ -21,6 +21,7 @@ import { planRules } from "./plan.ts";
 import { meetingRules } from "./meetings.ts";
 import { teamDayRules } from "./teamDay.ts";
 import { fleetMoneyRules } from "./fleetMoney.ts";
+import { messageRules, sendMessages } from "./messages.ts";
 import { syncSmartTasks } from "./smartTasks.ts";
 import { BundledPart, composeUrgentNudge, composeYourDay, DigestLine } from "./yourDay.ts";
 
@@ -39,7 +40,7 @@ const COMPOSED: Record<string, ScheduledRule> = {
   your_day: { kind: "scheduled", days: ALL_DAYS, at: hm(7), build: async () => [] },
   urgent_nudge: { kind: "scheduled", days: ALL_DAYS, at: hm(16), build: async () => [] },
 };
-const RULES: Record<string, RuleDef> = { ...driverRules, ...fleetMoneyRules, ...financeRules, ...companyRules, ...operationsRules, ...workspaceRules, ...ticketRules, ...shiftRules, ...fineRules, ...reminderRules, ...moneyRules, ...outreachRules, ...announceRules, ...launchRules, ...itRules, ...planRules, ...meetingRules, ...teamDayRules, ...COMPOSED };
+const RULES: Record<string, RuleDef> = { ...driverRules, ...fleetMoneyRules, ...financeRules, ...companyRules, ...operationsRules, ...workspaceRules, ...ticketRules, ...shiftRules, ...fineRules, ...messageRules, ...reminderRules, ...moneyRules, ...outreachRules, ...announceRules, ...launchRules, ...itRules, ...planRules, ...meetingRules, ...teamDayRules, ...COMPOSED };
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -393,6 +394,11 @@ Deno.serve(async (req: Request) => {
     // ---- Two-hour response check (Script Book standard) ----
     const { error: overdueError } = await db.rpc("flag_response_overdue");
     if (overdueError) summary.errors.push(`flag_response_overdue: ${overdueError.message}`);
+
+    // ---- Messages to drivers, car owners and clients (MD, 26 Dec 2026) ----
+    const msg = await sendMessages(ctx).catch((e) => ({ sent: 0, failed: 0, error: e instanceof Error ? e.message : String(e) }));
+    if (msg.error) summary.errors.push(`messages: ${msg.error}`);
+    if (msg.sent || msg.failed) Object.assign(summary, { messages: msg });
 
     // ---- Events ----
     const { data: events } = await db.from("notification_events").select("*").is("processed_at", null).order("created_at").limit(50);
