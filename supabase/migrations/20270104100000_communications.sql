@@ -481,9 +481,10 @@ begin
   select * into o from vehicle_owners where id = p_owner;
   r := case l when 'rw' then 'Muraho ' || trim(o.full_name) || E',\n\nAya ni amakuru y''icyumweru cya ' || v_days || '.' when 'fr' then 'Bonjour ' || trim(o.full_name) || E',\n\nVoici les nouvelles de la semaine du ' || v_days || '.' else 'Hello ' || trim(o.full_name) || E',\n\nHere is the news of the week ' || v_days || '.' end || E'\n';
   for c in select * from jsonb_array_elements(w->'cars') loop
-    r := r || E'\n' || (c->>'plate') || ': ' || case l when 'rw' then 'ingendo ' || (c->>'trips') || ' zanyuze muri porogaramu' || case when (c->>'driver')::boolean then '' else ', nta mushoferi ifite ubu' end
-      when 'fr' then (c->>'trips') || ' courses par l''application' || case when (c->>'driver')::boolean then '' else ', sans chauffeur en ce moment' end
-      else (c->>'trips') || ' trips through the app' || case when (c->>'driver')::boolean then '' else ', no driver at the moment' end end || '.';
+    -- Most drivers also work outside the app: trips are named only when there are some.
+    r := r || E'\n' || (c->>'plate') || ': ' || case when (c->>'driver')::boolean then case l when 'rw' then 'ifite umushoferi' when 'fr' then 'avec un chauffeur' else 'working with a driver' end
+      else case l when 'rw' then 'nta mushoferi ifite ubu' when 'fr' then 'sans chauffeur en ce moment' else 'no driver at the moment' end end
+      || case when (c->>'trips')::int > 0 then case l when 'rw' then ', ingendo ' || (c->>'trips') || ' zanyuze muri porogaramu' when 'fr' then ', ' || (c->>'trips') || ' courses par l''application' else ', ' || (c->>'trips') || ' trips through the app' end else '' end || '.';
   end loop;
   r := r || E'\n\n' || case l when 'rw' then 'Amafaranga y''iki cyumweru: ' when 'fr' then 'Paiement de cette semaine : ' else 'Payment for this week: ' end || to_char((m->>'due')::numeric, f) || ' RWF. '
     || case l when 'rw' then 'Yishyuwe: ' when 'fr' then 'Payé : ' else 'Paid: ' end || to_char((m->>'paid')::numeric, f) || ' RWF. ' || case l when 'rw' then 'Asigaye: ' when 'fr' then 'Reste : ' else 'Still to pay: ' end || to_char(greatest(v_left, 0), f) || ' RWF.';

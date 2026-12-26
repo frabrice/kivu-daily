@@ -116,7 +116,7 @@ Go to: **Call Center → Write to people**. A new text for drivers or clients ne
 - Someone who wants no more messages: press "Someone wants no more messages".
 
 ### Weekly news to car owners
-Go to: **Call Center → Write to people → Car owners**. Each Monday every owner gets news of the week that ended: trips, what is due, paid and still to pay. Placide opens each owner and presses "The money is right". Then Simbi sends it by email, or on WhatsApp and presses "I sent it on WhatsApp". If the money changes after the check, it must be checked again. Each owner also gets one call a month: "Write down a call". Agents and the head of the Call Center do not see the owners' names and phones here.
+Go to: **Call Center → Write to people → Car owners**. Each Monday every owner gets news of the week that ended: whether the car has a driver, trips through the app if there were any, what is due, paid and still to pay. Placide opens each owner and presses "The money is right". Then Simbi sends it by email, or on WhatsApp and presses "I sent it on WhatsApp". If the money changes after the check, it must be checked again. Each owner also gets one call a month: "Write down a call". Agents and the head of the Call Center do not see the owners' names and phones here.
 
 ### News for the team
 **Docs → News**. A line stays on top of every page until you press "I have read it". The head of the Call Center approves what Simbi writes.
