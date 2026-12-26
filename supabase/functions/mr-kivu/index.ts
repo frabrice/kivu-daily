@@ -8,6 +8,7 @@ import { runMakeFile } from "./files-run.ts";
 import { KINDS, logDocument, MAKE_DOCUMENT_TOOL } from "./documents.ts";
 import { EXPLORE_TOOL, logExplore, runExploreBookings } from "./explore.ts";
 import { COMMISSIONS_TOOL, runCommissions } from "./commissions.ts";
+import { BOOK_RIDE_TOOL, runBookRide } from "./ride.ts";
 
 // Mr. Kivu: the helper staff ask "how do I...?" questions in Kivu Daily.
 // He answers from the handbook (docs/mr-kivu/*.md, built into handbook.ts
@@ -87,7 +88,7 @@ type Msg = { role: "user" | "assistant"; content: string };
 type Attachment = { name?: string; media_type?: string; data?: string };
 const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 
-const stripCards = (s: string) => s.replace(/\[\[mk-card:[^\]]*\]\]/g, "[form shown]");
+const stripCards = (s: string) => s.replace(/\[\[mk-card:%7B%22kind%22%3A%22ride%22[^\]]*\]\]/g, "[booking steps sent]").replace(/\[\[mk-card:[^\]]*\]\]/g, "[form shown]");
 
 // Documents are drawn by their own function, as the same person (mr-kivu-documents).
 async function makeDocument(input: Record<string, unknown>, url: string, authorization: string): Promise<{ result: Record<string, unknown>; card?: Record<string, unknown> }> {
@@ -116,7 +117,7 @@ Deno.serve(async (req) => {
   if (!user) return json({ error: "Sign in to ask Mr. Kivu." }, 401);
   const db = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 
-  const body = await req.json().catch(() => ({})) as { messages?: Msg[]; page?: string; pageLabel?: string; attachment?: Attachment; channel?: string };
+  const body = await req.json().catch(() => ({})) as { messages?: Msg[]; page?: string; pageLabel?: string; attachment?: Attachment; channel?: string; booking?: string };
   const history = (Array.isArray(body.messages) ? body.messages : [])
     .filter((m) => (m?.role === "user" || m?.role === "assistant") && typeof m.content === "string" && m.content.trim())
     .slice(-12)
@@ -159,12 +160,12 @@ Deno.serve(async (req) => {
     `Who is asking: ${me.full_name}, ${isMd ? "Administration (MD), who can open every page" : dept ? `${dept} department` : "no department set"}.`,
     duties?.length ? `Their duties: ${duties.map((d) => d.label).join(", ")}.` : "",
     body.channel === "whatsapp"
-      ? "They are writing to you on WhatsApp, not in Kivu Daily: keep answers short and chatty, still link pages as Markdown links (they become web links), use WhatsApp bold (*text*) sparingly and no tables. Files you make are sent to them as a WhatsApp document. Forms (new driver, new car) can only be saved in Kivu Daily: tell them to ask you there for that. In this same chat they can book a ride with you, for now or later: if they want one, tell them to write \"I want a ride\" and the booking steps start by themselves. Never say you cannot book. A question about how booking works, or about another person booking, is only a question: answer it."
+      ? "They are writing to you on WhatsApp, not in Kivu Daily: keep answers short and chatty, still link pages as Markdown links (they become web links), use WhatsApp bold (*text*) sparingly and no tables. Files you make are sent to them as a WhatsApp document. Forms (new driver, new car) can only be saved in Kivu Daily: tell them to ask you there for that. In this same chat they can book a ride with you, for now or later: when they want one, in any words or language, call book_ride at once. If they chat about something that is neither work nor Kivu Ride, answer in one short friendly line and come back to rides or their work. Never tell them to write certain words, and never say you cannot book. A question about how booking works, or about another person booking, is only a question: answer it." + (body.booking ? ` They are in the middle of booking a ride (${String(body.booking).slice(0, 200)}). If this message gives or changes the place or the time, call book_ride with it; otherwise just answer.` : "")
       : page ? `They are on the page ${body.pageLabel ? `"${String(body.pageLabel).slice(0, 80)}" ` : ""}(${page}).` : "",
     SECRET("WHATSAPP_RIDERS")?.toLowerCase() === "live"
       ? "Booking rides on WhatsApp is open to everyone."
       : `Booking rides on WhatsApp is still being tested: only the few test phones can book, and their rides are pretend (no real driver comes)${SECRET("WHATSAPP_LIVE_NUMBERS") ? ", except a few numbers chosen by Administration, whose rides are REAL: a real driver comes and the fare must be paid" : ""}. Other people who write are told it is coming soon and sent to the app or 6023. Say this when someone asks whether riders can use it today.`,
-    `Today is ${today} (Kigali time).`,
+    `Today is ${today}, and it is ${new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Kigali", hour: "2-digit", minute: "2-digit" }).format(new Date())} (Kigali time).`,
   ].filter(Boolean).join("\n");
 
   const client = new Anthropic({ apiKey: key, timeout: 90_000, maxRetries: 1 });
@@ -191,7 +192,7 @@ Deno.serve(async (req) => {
             betas: ["server-side-fallback-2026-07-01"],
             fallbacks: "default",
             output_config: { effort: SECRET("MR_KIVU_EFFORT") ?? "low" },
-            tools: [...TOOLS, ...ACTION_TOOLS, { ...MAKE_FILE_TOOL, eager_input_streaming: true }, { ...MAKE_DOCUMENT_TOOL, eager_input_streaming: true }, { ...EXPLORE_TOOL, eager_input_streaming: true }, { ...COMMISSIONS_TOOL, eager_input_streaming: true }],
+            tools: [...TOOLS, ...ACTION_TOOLS, { ...MAKE_FILE_TOOL, eager_input_streaming: true }, { ...MAKE_DOCUMENT_TOOL, eager_input_streaming: true }, { ...EXPLORE_TOOL, eager_input_streaming: true }, { ...COMMISSIONS_TOOL, eager_input_streaming: true }, { ...BOOK_RIDE_TOOL, eager_input_streaming: true }],
             system: [
               { type: "text", text: `${CHARACTER}\n\n<handbook>\n${HANDBOOK}\n</handbook>`, cache_control: { type: "ephemeral" } },
               { type: "text", text: asker },
@@ -220,6 +221,10 @@ Deno.serve(async (req) => {
                     result = r.result;
                     // The filled-in form travels in the text as a marker the chat turns into a card.
                     if (r.card) say(`${answer && !answer.endsWith("\n") ? "\n\n" : ""}[[mk-card:${encodeURIComponent(JSON.stringify(r.card))}]]\n\n`);
+                  } else if (b.name === BOOK_RIDE_TOOL.name) {
+                    const r = runBookRide(input, body.channel);
+                    result = r.result;
+                    if (r.card) say(`[[mk-card:${encodeURIComponent(JSON.stringify(r.card))}]]`);
                   } else if (b.name === EXPLORE_TOOL.name) {
                     result = await runExploreBookings(input, ctx.db, { url: SECRET("KIVURIDE_EXPLORE_API_URL"), key: SECRET("KIVURIDE_EXPLORE_API_KEY") ?? SECRET("KIVURIDE_API_KEY") }, fetch);
                   } else if (b.name === COMMISSIONS_TOOL.name) {

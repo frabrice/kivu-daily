@@ -68,16 +68,19 @@ export function linkCode(text: string | undefined): string | null {
 }
 
 export type Card = { kind?: string; name?: string; url?: string; format?: string; title?: string };
+export type RideCard = { destination?: string; pickup?: string; language?: string; use_home?: boolean; when?: string; later?: boolean };
 
 // Mr. Kivu's answer (Markdown with card markers) -> WhatsApp text, plus the
 // files to send as documents and how many forms could not be shown.
-export function forWhatsApp(answer: string, appUrl: string): { text: string; files: { url: string; name: string }[]; forms: number } {
+export function forWhatsApp(answer: string, appUrl: string): { text: string; files: { url: string; name: string }[]; forms: number; ride: RideCard | null } {
   const base = appUrl.replace(/\/+$/, "");
   const files: { url: string; name: string }[] = [];
   let forms = 0;
+  let ride: RideCard | null = null; // he understood they want a ride: the booking steps follow
   let t = answer.replace(/\[\[mk-card:([^\]]*)\]\]/g, (_, enc) => {
     try {
       const c = JSON.parse(decodeURIComponent(enc)) as Card;
+      if (c.kind === "ride") { ride = c as RideCard; return ""; }
       if (c.kind === "file" && c.url) { files.push({ url: c.url, name: c.name ?? "Kivu Ride file" }); return ""; }
     } catch { /* a broken marker is dropped */ }
     forms++;
@@ -93,7 +96,7 @@ export function forWhatsApp(answer: string, appUrl: string): { text: string; fil
     .replace(/`([^`\n]+)`/g, "$1")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
-  return { text: t, files, forms };
+  return { text: t, files, forms, ride };
 }
 
 // WhatsApp takes up to 4096 characters a message: split on paragraphs.
@@ -144,7 +147,7 @@ const cap = (s: string, n: number) => (s.length <= n ? s : `${s.slice(0, n - 1)}
 export function waBody(to: string, m: OutMsg): Json {
   if (m.type === "text") return { to, type: "text", text: { body: cap(m.body, 4000), preview_url: false } };
   if (m.type === "buttons") return { to, type: "interactive", interactive: { type: "button", body: { text: cap(m.body, 1024) }, action: { buttons: m.buttons.slice(0, 3).map((b) => ({ type: "reply", reply: { id: b.id.slice(0, 256), title: cap(b.title, 20) } })) } } };
-  if (m.type === "list") return { to, type: "interactive", interactive: { type: "list", body: { text: cap(m.body, 1024) }, action: { button: cap(m.button, 20), sections: [{ title: "Choose", rows: m.rows.slice(0, 10).map((r) => ({ id: r.id.slice(0, 200), title: cap(r.title, 24), ...(r.description ? { description: cap(r.description, 72) } : {}) })) }] } } };
+  if (m.type === "list") return { to, type: "interactive", interactive: { type: "list", body: { text: cap(m.body, 1024) }, action: { button: cap(m.button, 20), sections: [{ title: "Kivu Ride", rows: m.rows.slice(0, 10).map((r) => ({ id: r.id.slice(0, 200), title: cap(r.title, 24), ...(r.description ? { description: cap(r.description, 72) } : {}) })) }] } } };
   return { to, type: "interactive", interactive: { type: "location_request_message", body: { text: cap(m.body, 1024) }, action: { name: "send_location" } } };
 }
 

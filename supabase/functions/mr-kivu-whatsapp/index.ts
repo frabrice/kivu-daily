@@ -1,10 +1,11 @@
 import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { bookingMode, chunks, digits, forWhatsApp, guestHello, guestPointer, incoming, type InMsg, linkCode, type OutMsg, sessionIdOf, sha256, signatureOk, waBody } from "./wa.ts";
+import { bookingMode, chunks, digits, forWhatsApp, guestHello, guestPointer, incoming, type InMsg, linkCode, type OutMsg, type RideCard, sessionIdOf, sha256, signatureOk, waBody } from "./wa.ts";
 import { api, FINAL, findByReference, fromTrip, liveKey, places, quote, refreshOne, reverse, said, sandboxReady } from "../_shared/kivuride.ts";
 import { appPhone } from "../_shared/appMatch.ts";
-import { bookAgain, type BookInput, CALL_CENTER, REACH_US, type Deps, type Event, expired, type Flow, type Loc, type Out, reprompt, rwf, startBooking, staffWantsRide, startFromPickup, stepBooking, tripNews, type Who } from "./booking.ts";
+import { bookAgain, type BookInput, CALL_CENTER, REACH_US, type Deps, type Event, expired, type Flow, type Loc, type Out, type Result, reprompt, rwf, startBooking, staffWantsRide, startFromPickup, stepBooking, tripNews, type Who } from "./booking.ts";
 import { answer, identify } from "./people.ts";
 import { sayWhen } from "./when.ts";
+import { isLang, type Lang, pickLang, say } from "./lang.ts";
 import { notHeard, transcribe } from "./voice.ts";
 import { askPayNumber, cannotPay, cashText, mayAsk, momoFor, notPaid, paidText, payerPhone, payMore, payOffer, readPay, settled, unsureText, waitingText, wantsToPay, wrongFare } from "./pay.ts";
 import { receiptLines } from "./receipt-lines.ts";
@@ -73,7 +74,7 @@ async function media(id: string): Promise<{ data: string; mime: string } | null>
 // A sign-in for this one question: a magic link made and used here (no email
 // is sent), marked as code-checked for 10 minutes so the database lets it
 // read, then signed out. It can't do anything Mr. Kivu can't: he only reads.
-async function askAs(userId: string, email: string, messages: { role: string; content: string }[], attachment: { media_type: string; data: string } | null): Promise<string> {
+async function askAs(userId: string, email: string, messages: { role: string; content: string }[], attachment: { media_type: string; data: string } | null, booking?: string): Promise<string> {
   const { data: link, error } = await admin.auth.admin.generateLink({ type: "magiclink", email });
   if (error || !link?.properties?.hashed_token) throw new Error(`link: ${error?.message}`);
   const pub = createClient(url, anon, { auth: { persistSession: false, autoRefreshToken: false } });
@@ -87,7 +88,7 @@ async function askAs(userId: string, email: string, messages: { role: string; co
     const r = await fetch(`${url}/functions/v1/mr-kivu`, {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, apikey: anon, "Content-Type": "application/json" },
-      body: JSON.stringify({ messages, page: "WhatsApp", pageLabel: "WhatsApp", channel: "whatsapp", ...(attachment ? { attachment } : {}) }),
+      body: JSON.stringify({ messages, page: "WhatsApp", pageLabel: "WhatsApp", channel: "whatsapp", ...(booking ? { booking } : {}), ...(attachment ? { attachment } : {}) }),
     });
     const text = await r.text();
     if (!r.ok) { try { return JSON.parse(text).error ?? "Sorry, I couldn't answer just now."; } catch { return "Sorry, I couldn't answer just now."; } }
@@ -111,13 +112,15 @@ async function hear(m: InMsg): Promise<boolean> {
   const key = SECRET("INTRON_API_KEY");
   if (!key) return true; // off: the usual "please type it" answer follows
   void typing(m.id);
+  const { data: known } = await admin.from("mr_kivu_wa_contacts").select("lang").eq("wa_phone", m.from).maybeSingle();
+  const lang = (known?.lang ?? null) as Lang | null;
   const day = `voice:${m.from}:${kigaliToday()}:`;
   const { count } = await admin.from("mr_kivu_whatsapp_seen").select("message_id", { count: "exact", head: true }).like("message_id", `${day}%`);
-  if ((count ?? 0) >= 40) { await sendText(m.from, "My ears need a rest for today 😅 Please type it for me."); return false; }
+  if ((count ?? 0) >= 40) { await sendText(m.from, say(lang).v_rest); return false; }
   await admin.from("mr_kivu_whatsapp_seen").insert({ message_id: day + m.id });
   const f = await media(m.voiceId!);
-  const got = f ? await transcribe(Uint8Array.from(atob(f.data), (c) => c.charCodeAt(0)), f.mime || m.voiceMime || "audio/ogg", key, fetch, undefined, () => void sendText(m.from, "Still listening 👂 one moment…")) : { ok: false as const, why: "failed" as const };
-  if (!got.ok) { await sendText(m.from, notHeard(got.why)); return false; }
+  const got = f ? await transcribe(Uint8Array.from(atob(f.data), (c) => c.charCodeAt(0)), f.mime || m.voiceMime || "audio/ogg", key, fetch, undefined, () => void sendText(m.from, say(lang).v_listen)) : { ok: false as const, why: "failed" as const };
+  if (!got.ok) { await sendText(m.from, notHeard(got.why, lang)); return false; }
   m.text = got.text; m.type = "text"; m.heard = true;
   await sendText(m.from, `🎤 _${got.text.replace(/_/g, " ")}_`);
   return true;
@@ -164,12 +167,16 @@ async function handle(m: InMsg) {
   if (!p?.email || p.is_active === false) return void await sendText(to, "This account can't use Mr. Kivu right now. Please ask Administration.");
   await admin.from("mr_kivu_whatsapp").update({ last_message_at: new Date().toISOString() }).eq("profile_id", p.id);
 
-  // Staff book rides from the same chat, as any rider would.
+  // Staff book rides from the same chat, as any rider would. Clear phrases and the
+  // booking steps go straight there; for everything else the team assistant
+  // understands the wish itself (book_ride), in any language.
+  let booking: string | undefined;
   if (canBook(to)) {
     const { data: c } = await admin.from("mr_kivu_wa_contacts").select("flow").eq("wa_phone", to).maybeSingle();
     const flow = (c?.flow ?? null) as Flow | null;
     const open = flow && !expired(flow, { now: () => new Date() } as Deps) ? flow.step : null;
-    if (staffWantsRide(m, open)) return void await handlePublic(m);
+    if (staffWantsRide(m, open) && !(await handlePublic(m, true))) return;
+    if (flow && open) booking = open === "dest_text" || open === "dest_pick" ? "choosing where to go" : `going to ${flow.dest?.address ?? "a place already chosen"}${open.startsWith("pickup") ? ", now giving the pickup place" : ""}`;
   }
 
   let question = (m.text ?? m.caption ?? "").trim();
@@ -186,13 +193,27 @@ async function handle(m: InMsg) {
   void typing(m.id);
   const messages = [...await history(p.id), { role: "user", content: question.slice(0, 4000) }];
   let answer: string;
-  try { answer = await askAs(p.id, p.email, messages, attachment); }
+  try { answer = await askAs(p.id, p.email, messages, attachment, booking); }
   catch (e) { console.error("mr-kivu-whatsapp ask", e); answer = "Sorry, I couldn't answer just now. Please try again in a minute."; }
 
   const out = forWhatsApp(answer, SECRET("KIVU_DAILY_URL") ?? "https://kivu-daily.vercel.app");
   if (out.forms) out.text += "\n\n_I filled in a form for you, but forms can only be saved in Kivu Daily: open Mr. Kivu there and ask me again._";
-  await sendText(to, out.text || "Here you go:");
+  if (out.ride && !canBook(to)) return void await sendText(to, bookingSoon());
+  await sendText(to, out.text || (out.ride ? say(isLang(out.ride.language) ? out.ride.language : pickLang(m.text, null)).gotYou : "Here you go:"));
   for (const f of out.files) await sendDoc(to, f.url, f.name);
+  if (out.ride) await beginRide(m, out.ride);
+}
+
+// The team assistant understood that a staff member wants a ride: same steps as any rider.
+async function beginRide(m: InMsg, ask: RideCard) {
+  const { data: c } = await admin.from("mr_kivu_wa_contacts").select("name, home, lang, flow").eq("wa_phone", m.from).maybeSingle();
+  const lang = isLang(ask.language) ? ask.language : pickLang(m.text, c?.lang as Lang | null);
+  const who: Who = { phone: m.from, name: (m.name ?? c?.name ?? "").trim(), home: (c?.home ?? null) as Loc | null, lang };
+  const d = deps(who);
+  const flow = (c?.flow ?? null) as Flow | null;
+  const r = await startBooking(who, ask, d, flow && !expired(flow, d) ? flow : null);
+  await admin.from("mr_kivu_wa_contacts").upsert({ wa_phone: m.from, name: m.name ?? c?.name ?? null, last_message_at: new Date().toISOString(), flow: r.flow, lang });
+  await sendOut(m.from, r.out);
 }
 
 // ---------------------------------------------------------------- everyone else
@@ -211,7 +232,7 @@ const sandboxFor = (phone: string) => whoBooks(phone) === "test";
 const sendOut = async (to: string, out: (Out | OutMsg)[]) => { for (const o of out) await wa(waBody(to, o as OutMsg)); };
 const DAILY_LIMIT = () => Number(SECRET("MR_KIVU_PUBLIC_DAILY_LIMIT") ?? 40);
 
-type Contact = { wa_phone: string; name: string | null; home: Loc | null; flow: Flow | null; history: { role: "user" | "assistant"; content: string }[]; nudged_at: string | null; blocked: boolean };
+type Contact = { wa_phone: string; name: string | null; home: Loc | null; lang: Lang | null; flow: Flow | null; history: { role: "user" | "assistant"; content: string }[]; nudged_at: string | null; blocked: boolean };
 
 function deps(who: Who): Deps {
   return {
@@ -229,10 +250,10 @@ async function bookRide(who: Who, b: BookInput): Promise<{ ok: boolean; error?: 
   if (sandbox && !sandboxReady) return { ok: false, error: "Test bookings are off (no sandbox key)" };
   if (!sandbox && !liveKey) return { ok: false, error: "Bookings are off right now" };
   const { count } = await admin.from("dispatches").select("id", { count: "exact", head: true }).eq("wa_phone", who.phone).not("status", "in", "(completed,cancelled,failed)").is("scheduled_pickup_time", null).gte("created_at", new Date(Date.now() - 6 * 3600_000).toISOString());
-  if (!b.when && (count ?? 0) >= 2) return { ok: false, error: "You already have 2 rides on the way" };
+  if (!b.when && (count ?? 0) >= 2) return { ok: false, error: say(who.lang).twoRides };
   if (b.when) {
     const { count: later } = await admin.from("dispatches").select("id", { count: "exact", head: true }).eq("wa_phone", who.phone).not("status", "in", "(completed,cancelled,failed)").gt("scheduled_pickup_time", new Date().toISOString());
-    if ((later ?? 0) >= 5) return { ok: false, error: "You already have 5 rides planned" };
+    if ((later ?? 0) >= 5) return { ok: false, error: say(who.lang).fiveRides };
   }
   const id = crypto.randomUUID();
   const ref = `KD-${id.slice(0, 8).toUpperCase()}`;
@@ -268,20 +289,21 @@ async function bookRide(who: Who, b: BookInput): Promise<{ ok: boolean; error?: 
   return { ok: false, error: `The app said: ${said(r)}` };
 }
 
-async function cancelRide(phone: string, id?: string): Promise<string> {
+async function cancelRide(phone: string, id?: string, lang?: Lang | null): Promise<string> {
+  const w = say(lang);
   let q = admin.from("dispatches").select("*").eq("wa_phone", phone).not("status", "in", "(completed,cancelled,failed)").order("created_at", { ascending: false }).limit(6);
   if (id) q = admin.from("dispatches").select("*").eq("wa_phone", phone).eq("id", id).limit(1);
   const { data: rows } = await q;
   if (!id && (rows?.length ?? 0) > 1) return `You have ${rows!.length} rides booked:\n${rows!.map((x) => `• ${x.scheduled_pickup_time ? sayWhen(x.scheduled_pickup_time, new Date()) : "now"}, to ${x.destination_address}`).join("\n")}\nTo cancel one, tap "Cancel the ride" under its booking message above.`;
   const row = rows?.[0];
-  if (!row) return "There's no WhatsApp ride to cancel.";
-  if (["cancelled", "failed", "completed"].includes(row.status)) return "That ride is already over or cancelled 👍";
-  if (["in_progress", "driver_completed", "passenger_paid"].includes(row.status)) return "You're already in the car, so it can't be cancelled now 🙂";
-  if (!row.platform_trip_id) return `It's still being sent to the drivers. Give me a minute and try again, or ${REACH_US}.`;
+  if (!row) return w.c_none;
+  if (["cancelled", "failed", "completed"].includes(row.status)) return w.c_over;
+  if (["in_progress", "driver_completed", "passenger_paid"].includes(row.status)) return w.c_in;
+  if (!row.platform_trip_id) return w.c_wait;
   const r = await api("POST", `/v2/partner/trips/${row.platform_trip_id}/cancel`, { body: { reason: "Cancelled by the rider on WhatsApp" }, sandbox: row.sandbox });
-  if (!r.ok) return `I couldn't cancel it: ${said(r)}. Please ${REACH_US}.`;
+  if (!r.ok) { console.error("mr-kivu-whatsapp cancel", said(r)); return w.c_fail; }
   await admin.from("dispatches").update({ ...fromTrip(r.body?.data ?? r.body), wa_told: "cancelled" }).eq("id", row.id);
-  return "Done, your ride is cancelled 👍 Need another one? Just tell me.";
+  return w.c_done;
 }
 
 // ---------------------------------------------------------------- MoMo and receipts
@@ -370,14 +392,18 @@ async function openCase(phone: string, name: string, summary: string, test: bool
   return data.reference;
 }
 
-async function handlePublic(m: InMsg) {
+// true = staff wrote something the booking steps did not understand: the team assistant reads it.
+async function handlePublic(m: InMsg, staff = false): Promise<boolean | void> {
   const to = m.from;
-  const { data: got } = await admin.from("mr_kivu_wa_contacts").select("wa_phone, name, home, flow, history, nudged_at, blocked").eq("wa_phone", to).maybeSingle();
-  const c: Contact = (got as Contact | null) ?? { wa_phone: to, name: m.name ?? null, home: null, flow: null, history: [], nudged_at: null, blocked: false };
+  const { data: got } = await admin.from("mr_kivu_wa_contacts").select("wa_phone, name, home, lang, flow, history, nudged_at, blocked").eq("wa_phone", to).maybeSingle();
+  const c: Contact = (got as Contact | null) ?? { wa_phone: to, name: m.name ?? null, home: null, lang: null, flow: null, history: [], nudged_at: null, blocked: false };
   if (c.blocked) return;
   const save = (patch: Partial<Contact>) => admin.from("mr_kivu_wa_contacts").upsert({ wa_phone: to, name: m.name ?? c.name, last_message_at: new Date().toISOString(), ...patch });
-  await save({});
-  const who: Who = { phone: to, name: (m.name ?? c.name ?? "").trim(), home: c.home };
+  // The language they write in, remembered for the steps and the ride updates.
+  const lang = pickLang(m.text, c.lang);
+  await save(lang !== c.lang ? { lang } : {});
+  const who: Who = { phone: to, name: (m.name ?? c.name ?? "").trim(), home: c.home, lang };
+  const words = say(lang);
   const d = deps(who);
   const reply = m.reply?.id ?? "";
 
@@ -386,8 +412,8 @@ async function handlePublic(m: InMsg) {
   if (rate) {
     const n = Number(rate[2]);
     await admin.from("dispatches").update({ rider_rating: n }).eq("id", rate[1]).eq("wa_phone", to);
-    if (n <= 2) { await save({ flow: { step: "feedback", dispatchId: rate[1], at: new Date().toISOString() } }); return void await sendText(to, "Thanks for telling me, and sorry it wasn't great 😔 What went wrong? Write it here and I'll pass it to the team."); }
-    return void await sendOut(to, [{ type: "buttons", body: n === 5 ? "5 stars! 🌟 Thank you, you just made their day 😎" : "Thanks for rating 🙏 See you on the next ride!", buttons: [{ id: `receipt:${rate[1]}`, title: "📄 Get my receipt" }] }]);
+    if (n <= 2) { await save({ flow: { step: "feedback", dispatchId: rate[1], at: new Date().toISOString() } }); return void await sendText(to, words.sorryRate); }
+    return void await sendOut(to, [{ type: "buttons", body: n === 5 ? words.five : words.thanksRate, buttons: [{ id: `receipt:${rate[1]}`, title: words.receipt }] }]);
   }
   if (/^receipt:[0-9a-f-]{36}$/.test(reply)) { const got = await lastReceipt(to, reply.slice(8)); return void (got.startsWith("The receipt is sent") || await sendText(to, got)); }
   const pay = /^pay:([0-9a-f-]{36}):(me|other|cash|more|wrong)$/.exec(reply);
@@ -406,19 +432,20 @@ async function handlePublic(m: InMsg) {
     return void await startPay(to, ride, from);
   }
   const cancel = /^cancel:([0-9a-f-]{36})$/.exec(reply);
-  if (cancel) return void await sendText(to, await cancelRide(to, cancel[1]));
+  if (cancel) return void await sendText(to, await cancelRide(to, cancel[1], lang));
   const again = /^again:([0-9a-f-]{36})$/.exec(reply);
   if (again) {
     if (!canBook(to)) return void await sendText(to, bookingSoon());
     const { data: r } = await admin.from("dispatches").select("*").eq("id", again[1]).eq("wa_phone", to).maybeSingle();
-    if (!r) return void await sendText(to, "Tell me where you're going and I'll find you a ride 🚗");
-    const res = await bookAgain({ address: r.pickup_address, lat: r.pickup_lat, lng: r.pickup_lng }, { address: r.destination_address, lat: r.destination_lat, lng: r.destination_lng }, d);
+    if (!r) return void await sendText(to, words.whereTo);
+    const res = await bookAgain({ address: r.pickup_address, lat: r.pickup_lat, lng: r.pickup_lng }, { address: r.destination_address, lat: r.destination_lat, lng: r.destination_lng }, d, lang ?? undefined);
     await save({ flow: res.flow, flow_at: new Date().toISOString() } as Partial<Contact>);
     return void await sendOut(to, res.out);
   }
 
   // A booking in progress: the next answer belongs to it.
   let flow = c.flow && !expired(c.flow, d) ? c.flow : null;
+  let missed: Result | null = null;
   const ev: Event | null = m.reply ? { kind: "reply", id: m.reply.id, title: m.reply.title } : m.location ? { kind: "location", ...m.location } : m.text ? { kind: "text", text: m.text } : null;
   if (flow?.step === "pay_text") {
     const from = m.text ? payerPhone(m.text) : null;
@@ -435,47 +462,55 @@ async function handlePublic(m: InMsg) {
     if (m.text?.trim()) {
       await admin.from("dispatches").update({ rider_feedback: m.text.trim().slice(0, 1000) }).eq("id", flow.dispatchId!).eq("wa_phone", to);
       await save({ flow: null });
-      return void await sendText(to, "Got it, thank you 🙏 The team will look into it. If it's urgent, call " + CALL_CENTER + ".");
+      return void await sendText(to, words.gotFeedback);
     }
     flow = null;
   }
   if (flow && ev) {
     const r = await stepBooking(who, flow, ev, d);
     if (r.handled) { await save({ flow: r.flow }); return void await sendOut(to, r.out); }
+    missed = r.missed ? r : null;
+    // Staff: the team assistant reads it, unless it is plainly about the ride.
+    if (staff && !staffWantsRide(m, null)) return true;
   } else if (!flow && m.location) {
     if (!canBook(to)) return void await sendText(to, bookingSoon());
     const { lat, lng, name, address } = m.location;
-    if (lat < -2.95 || lat > -0.95 || lng < 28.75 || lng > 31) return void await sendText(to, "That pin is outside Rwanda 🌍 We only drive in Rwanda for now.");
+    if (lat < -2.95 || lat > -0.95 || lng < 28.75 || lng > 31) return void await sendText(to, words.outside);
     const pickup: Loc = { address: [name, address].filter(Boolean).join(", ") || await reverse(lat, lng), lat, lng };
     const r = startFromPickup(who, pickup, d);
     await save({ flow: r.flow });
     return void await sendOut(to, r.out);
   } else if (reply && !flow) {
-    return void await sendText(to, "That booking timed out ⏱️ Tell me where you're going and we'll start again.");
+    return void await sendText(to, words.timedOut);
   }
 
   // Free chat (and questions in the middle of a booking).
-  if (m.mediaId || (!m.text && !m.location)) return void await sendText(to, m.type === "audio" ? "I can't listen to voice notes yet 🙉 (working on it!) Please type it for me." : "I can only read text for now 🙂 Tell me what you need.");
+  if (m.mediaId || (!m.text && !m.location)) return void await sendText(to, words.textOnly);
   const question = (m.text ?? "").trim().slice(0, 1500);
   if (!question) return;
   const since = new Date(Date.now() - 24 * 3600_000).toISOString();
   const { count } = await admin.from("mr_kivu_wa_log").select("id", { count: "exact", head: true }).eq("wa_phone", to).gte("created_at", since);
-  if ((count ?? 0) >= DAILY_LIMIT()) return void await sendText(to, `I've loved chatting today 😅 but I need a break. To book, use the app. For help, ${REACH_US}.`);
+  if ((count ?? 0) >= DAILY_LIMIT() && missed) return void await sendOut(to, missed.out);
+  if ((count ?? 0) >= DAILY_LIMIT()) return void await sendText(to, words.rest);
 
   void typing(m.id);
   const person = await identify(admin, to, m.name ?? c.name ?? undefined, c.home);
   let flowOut: Out[] = [];
   let newFlow: Flow | null | undefined;
-  const flowNote = flow ? `They are in the middle of booking a ride (step: ${flow.step}). If they want to change the destination or the pickup time, or start over, call book_ride again; if they want to stop, say it's cancelled. Otherwise answer briefly: the booking question is sent again after your reply.` : null;
+  let chosen: Lang | null = null; // the language the AI heard, when it differs
+  const atPickup = !!flow?.step.startsWith("pickup");
+  const missedNote = missed ? ` Their message answers "${atPickup ? "Where should the driver pick you up?" : "Where are we going?"}": if it holds a place, even misspelled or misheard, call book_ride with only that place (corrected) as the ${atPickup ? "pickup" : "destination"}. If it holds none, answer in one line and ask again.` : "";
+  const flowNote = flow ? `They are in the middle of booking a ride (step: ${flow.step}). If they want to change the destination or the pickup time, or start over, call book_ride again; if they want to stop, say it's cancelled. Otherwise answer briefly: the booking question is sent again after your reply.${missedNote}` : null;
   const r = await answer({
     db: admin, person,
     startBooking: async (input) => {
       if (!canBook(to)) { newFlow = null; return `Booking on WhatsApp isn't open for this number yet. Tell them warmly it's coming very soon, and to book now in the app (the links are in your facts), or ${REACH_US}.`; }
+      if (isLang(input.language)) { who.lang = input.language; chosen = input.language; }
       const res = await startBooking(who, input, d, flow);
       newFlow = res.flow; flowOut = res.out;
       return "NOTHING IS BOOKED YET: the next booking step is sent right after your reply. Reply with one short friendly line only. Never say it is done or booked, and don't repeat the time.";
     },
-    cancelRide: () => cancelRide(to),
+    cancelRide: () => cancelRide(to, undefined, lang),
     receipt: () => lastReceipt(to),
     momo: momoOk(to),
   }, (c.history ?? []).slice(-8), question, flowNote);
@@ -485,7 +520,7 @@ async function handlePublic(m: InMsg) {
   if (newFlow !== undefined) { flow = newFlow; await sendOut(to, flowOut); }
   else if (flow) await sendOut(to, reprompt(flow));
   const history = [...(c.history ?? []), { role: "user" as const, content: question }, { role: "assistant" as const, content: text.slice(0, 1500) }].slice(-10);
-  await save({ flow: flow ?? null, history });
+  await save({ flow: flow ?? null, history, ...(chosen && chosen !== lang ? { lang: chosen } : {}) });
   await admin.from("mr_kivu_wa_log").insert({
     wa_phone: to, kind: person.kinds.filter((k) => k !== "customer")[0] ?? "customer", question, answer: text, model: r.model,
     tools: r.tools.length ? r.tools : null, input_tokens: r.usage.input, output_tokens: r.usage.output, cache_read_tokens: r.usage.cacheRead, failed: r.failed,
@@ -507,8 +542,8 @@ async function tick(): Promise<number> {
     // A ride for later needs no minute-by-minute check until close to its time.
     const every = row.scheduled_pickup_time && Date.parse(row.scheduled_pickup_time) - Date.now() > 45 * 60_000 ? 30 * 60_000 : 20_000;
     if (!FINAL.includes(row.status) && (!row.last_checked_at || Date.now() - Date.parse(row.last_checked_at) > every)) row = (await refreshOne(admin, row).catch(() => row)) ?? row;
-    const { data: ct } = await admin.from("mr_kivu_wa_contacts").select("nudged_at").eq("wa_phone", row.wa_phone).maybeSingle();
-    const news = tripNews(row, !!ct?.nudged_at, momoOk(row.wa_phone) ? (t, driver) => payOffer(t.id, t.fare ?? t.estimated_fare, driver) : undefined);
+    const { data: ct } = await admin.from("mr_kivu_wa_contacts").select("nudged_at, lang").eq("wa_phone", row.wa_phone).maybeSingle();
+    const news = tripNews(row, !!ct?.nudged_at, momoOk(row.wa_phone) ? (t, driver) => payOffer(t.id, t.fare ?? t.estimated_fare, driver) : undefined, ct?.lang as Lang | null);
     if (!news) continue;
     await sendOut(row.wa_phone, news.out);
     await admin.from("dispatches").update({ wa_told: news.told }).eq("id", row.id);

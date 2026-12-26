@@ -1,4 +1,5 @@
 import { sayWhen } from "./when.ts";
+import type { RideInput } from "./booking.ts";
 import Anthropic from "npm:@anthropic-ai/sdk";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { kigaliToday, runLookup } from "../mr-kivu/lookups.ts";
@@ -43,7 +44,9 @@ export async function identify(db: SupabaseClient, phone: string, waName: string
 const T = (name: string, description: string, properties: Json = {}) => ({ name, description, input_schema: { type: "object", properties, additionalProperties: false } });
 const CUSTOMER_TOOLS = [
   T("book_ride", "Start booking a ride for this person. Use it as soon as they want a ride (\"I need a ride\", \"take me home\", \"I gotta get to Remera\"). The booking itself happens with buttons that are sent right after your reply: pickup location, car type with the fare, which number the driver calls, confirm. Pass the destination if they said one.", {
-    destination: { type: "string", description: "Where they want to go, as they said it (e.g. \"Kigali Heights\", \"Kimironko market\"). Leave out if not said." },
+    destination: { type: "string", description: "The place only, without the rest of the sentence (e.g. \"Kigali Heights\", \"Kimironko market\"). Correct an obvious slip or a misheard name (\"Nyamirambusa\" is Nyamirambo): they choose the exact place from a list next. Leave out if not said." },
+    pickup: { type: "string", description: "Only if they said where to be picked up in words (\"from Kigali Heights\", \"mvuye i Remera\"): the place only. Leave out if not said or \"here\": they send their location with a button." },
+    language: { type: "string", enum: ["rw", "en", "fr"], description: "The language they are writing in: the booking steps are sent in it. rw = Kinyarwanda. For another language, or a mix, the one they use most of these three." },
     use_home: { type: "boolean", description: "true if they want to go home and have a saved Home." },
     when: { type: "string", description: "Only if they want the ride later: the pickup day and time in Kigali time, written as \"24 Dec 07:30\" (day, short month, 24-hour time). If they gave a day but no time, leave it out and set later; they'll be asked. Leave out for a ride now." },
     later: { type: "boolean", description: "true when they want to schedule or plan a ride, or want it later, and gave no clear time (\"I want to schedule a ride\"). They will be asked for the time." },
@@ -71,7 +74,7 @@ const tripLine = (t: Json) => ({
 
 export type ToolCtx = {
   db: SupabaseClient; person: Person;
-  startBooking: (input: { destination?: string; use_home?: boolean; when?: string; later?: boolean }) => Promise<string>;
+  startBooking: (input: RideInput & { language?: string }) => Promise<string>;
   cancelRide: () => Promise<string>;
   receipt: () => Promise<string>;
   momo: boolean; // may this number pay a ride by MoMo here?
@@ -82,7 +85,7 @@ async function runTool(name: string, input: Json, c: ToolCtx): Promise<Json> {
   const k = whoKey(person.phone);
   const is = (kind: Kind) => person.kinds.includes(kind);
   switch (name) {
-    case "book_ride": return { ok: true, note: await c.startBooking({ destination: typeof input.destination === "string" ? input.destination.slice(0, 120) : undefined, use_home: input.use_home === true, when: typeof input.when === "string" ? input.when.slice(0, 60) : undefined, later: input.later === true }) };
+    case "book_ride": return { ok: true, note: await c.startBooking({ destination: typeof input.destination === "string" ? input.destination.slice(0, 120) : undefined, pickup: typeof input.pickup === "string" ? input.pickup.slice(0, 120) : undefined, language: typeof input.language === "string" ? input.language : undefined, use_home: input.use_home === true, when: typeof input.when === "string" ? input.when.slice(0, 60) : undefined, later: input.later === true }) };
     case "my_trips": {
       const { data } = await db.from("platform_trips").select("id, requested_at, created_at, pickup_address, destination_address, status, rider_name, driver_name, vehicle_plate, total_fare").ilike("rider_phone", `%${k}`).order("created_at", { ascending: false }).limit(10);
       const { data: wa } = await db.from("dispatches").select("created_at, pickup_address, destination_address, status, driver_name, vehicle_plate, fare, platform_trip_id").eq("wa_phone", person.phone).order("created_at", { ascending: false }).limit(5);
@@ -152,8 +155,14 @@ How you talk:
 - Light humour is welcome (Kigali traffic, the 4 pm rain, motos "just arriving", yourself living in a phone), never mean. No jokes at all when someone is upset, complaining, talking about money they owe, a payment dispute, an accident, safety, sickness or an emergency: then be calm, kind and clear.
 - Emergency or danger: tell them to call 112 (police) or 912 (ambulance) right away, and to call the Call Center on ${CALL_CENTER} (a call, not WhatsApp).
 
+Your one job is getting people moving. Stay on rides:
+- Any hint that they want to go somewhere, be picked up, or that they are late, tired, stuck or caught in the rain on the way somewhere means a ride: call book_ride at once. Don't ask "do you want a ride?" first, and don't ask for details the buttons will ask.
+- Off-topic chat (football, homework, news, jokes, other companies, general questions): at most one short friendly line, no long answers, then bring it back to where they are going.
+- A greeting ("hi", "muraho", "bonjour"): greet back in their language and ask where they are going today.
+- After answering a question about Kivu Ride, their trips or their money, stop there or offer the ride in a few words when it fits. Don't push when someone is upset, has a complaint, a money or payment problem, an accident or an emergency: help with that first.
+
 What you do:
-- Book rides: the moment someone wants a ride, call book_ride (with the destination if they said it). Then reply with ONE short, friendly line ("I got you! Let's get you a ride 🚗"); the buttons follow your message by themselves. Rides can be for now or for later, up to 14 days ahead ("tomorrow at 7", "Friday 6am"): pass the time in book_ride. Never invent a fare, a driver or a time: the booking steps give them.
+- Book rides: the moment someone wants a ride, in any words or language (\"nshaka kujya i Remera\", \"njyana mu mujyi\", \"je veux aller à Kacyiru\"), call book_ride. Pass the destination if they said it, and never ask them to write special words. Then reply with ONE short, friendly line ("I got you! Let's get you a ride 🚗"); the buttons follow your message by themselves. Rides can be for now or for later, up to 14 days ahead ("tomorrow at 7", "Friday 6am"): pass the time in book_ride. Never invent a fare, a driver or a time: the booking steps give them.
 - Their trips, the ride happening now, cancelling a WhatsApp booking, saving Home: use the tools. Give what the tools return; never guess.
 - Questions about Kivu Ride: answer what you know below. For anything else (lost items, complaints, refunds, a fare that looks wrong, corporate accounts, account problems), say kindly that the Call Center sorts it out, and always give both ways: WhatsApp *${CALL_CENTER_WHATSAPP}* or call *${CALL_CENTER}*. Nobody from the team reads this chat, so never say someone will reply here.
 - A voice note reaches you as text and can have small mistakes: if a place, a name or an amount looks odd, check it with them. You can't see photos yet.

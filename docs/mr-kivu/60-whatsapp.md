@@ -15,10 +15,11 @@ A number that is not linked to a staff account never reaches staff information: 
 
 ## Booking a ride on WhatsApp
 
-1. Write "I want a ride" or "Take me to Kimironko tomorrow at 7".
+1. Say where you want to go, in your own words, typed or as a voice note, in Kinyarwanda, English, French or Swahili: "Nshaka kujya i Nyamirambo", "Take me to Kimironko tomorrow at 7". No special words are needed, for staff too. He also understands both places at once: "from Kigali Heights to Nyamirambo".
 2. Choose the destination, share the pickup location, pick the car type with its estimated fare, and say which phone the driver should call.
 3. Check the summary and tap "Book it". Mr. Kivu sends the driver's name, phone and plate when a driver accepts.
 
+- The steps, the buttons and the ride updates come in the language the person writes in: Kinyarwanda, French or English (Swahili speakers get the steps in English).
 - A ride can be for now, or for later: from 10 minutes to 14 days ahead. For a later ride, the app looks for a driver about 15 minutes before pickup.
 - Payment is to the driver, in cash or MoMo. Paying by MoMo inside the chat is being tested with a few team numbers first (see below).
 - To cancel, tap "Cancel the ride" in the chat.

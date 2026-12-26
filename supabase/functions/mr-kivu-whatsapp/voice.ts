@@ -55,8 +55,5 @@ function finished(data: any): Heard | null {
   return text ? { ok: true, text: text.slice(0, 1500) } : { ok: false, why: "empty" };
 }
 
-export const notHeard = (why: "too_long" | "empty" | "failed" | "slow") =>
-  why === "too_long" ? "That one is a bit long for me 😅 Please keep voice notes under 2 minutes, or type it."
-  : why === "empty" ? "I couldn't hear any words in that one 🙉 Try again a bit closer to the phone?"
-  : why === "slow" ? "Listening is taking too long right now 🐢 Please type it for me, or try again in a few minutes."
-  : "I couldn't understand that voice note 🙉 Please try again, or type it for me.";
+import { type Lang, say } from "./lang.ts";
+export const notHeard = (why: "too_long" | "empty" | "failed" | "slow", lang?: Lang | null) => say(lang)[`v_${why}`];

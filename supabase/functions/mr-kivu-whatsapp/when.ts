@@ -3,6 +3,8 @@
 // minutes to 14 days ahead, as on the Dispatch page. A real driver comes at
 // this time, so when it can be read two ways the rider is asked, never guessed.
 
+import type { Lang } from "./lang.ts";
+
 const KIGALI = 2 * 3600_000;
 const MIN = 60_000, DAY = 86_400_000;
 export const SOONEST = 10 * MIN, LATEST = 14 * DAY;
@@ -148,21 +150,33 @@ export function parseWhen(input: string, now: Date): When {
 }
 
 // "today at 18:00", "tomorrow (Thu 24 Dec) at 07:30", "Fri 25 Dec at 06:00"
-export function sayWhen(iso: string, now: Date): string {
-  const { days, date, time } = parts(iso, now);
+export function sayWhen(iso: string, now: Date, lang: Lang = "en"): string {
+  const { days, date, time } = parts(iso, now, lang);
+  if (lang === "rw") return `${days === 0 ? "uyu munsi" : days === 1 ? `ejo (${date})` : date}, ${time}`;
+  if (lang === "fr") return `${days === 0 ? "aujourd'hui" : days === 1 ? `demain (${date})` : date} à ${time}`;
   return `${days === 0 ? "today" : days === 1 ? `tomorrow (${date})` : date} at ${time}`;
 }
-function parts(iso: string, now: Date) {
+const RW_DAYS = ["ku cyumweru", "ku wa mbere", "ku wa kabiri", "ku wa gatatu", "ku wa kane", "ku wa gatanu", "ku wa gatandatu"];
+const RW_MONTHS = ["Mutarama", "Gashyantare", "Werurwe", "Mata", "Gicurasi", "Kamena", "Nyakanga", "Kanama", "Nzeri", "Ukwakira", "Ugushyingo", "Ukuboza"];
+const FR_DAYS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
+const FR_MONTHS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+function parts(iso: string, now: Date, lang: Lang = "en") {
   const a = new Date(Date.parse(iso) + KIGALI), n = new Date(now.getTime() + KIGALI);
   const days = Math.round((Date.UTC(a.getUTCFullYear(), a.getUTCMonth(), a.getUTCDate()) - Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate())) / DAY);
   const mon = MONTHS[a.getUTCMonth()];
-  return { days, name: DAY_NAMES[a.getUTCDay()], date: `${DAY_NAMES[a.getUTCDay()]} ${a.getUTCDate()} ${mon[0].toUpperCase()}${mon.slice(1)}`, time: `${two(a.getUTCHours())}:${two(a.getUTCMinutes())}` };
+  const d = a.getUTCDate(), wd = a.getUTCDay(), m = a.getUTCMonth(), time = `${two(a.getUTCHours())}:${two(a.getUTCMinutes())}`;
+  const brief = `${two(d)}/${two(m + 1)}`;
+  if (lang === "rw") return { days, name: RW_DAYS[wd], brief, date: `${RW_DAYS[wd]}, ${d} ${RW_MONTHS[m]}`, time };
+  if (lang === "fr") return { days, name: FR_DAYS[wd], brief, date: `${FR_DAYS[wd]} ${d} ${FR_MONTHS[m]}`, time };
+  return { days, name: DAY_NAMES[a.getUTCDay()], brief, date: `${DAY_NAMES[a.getUTCDay()]} ${a.getUTCDate()} ${mon[0].toUpperCase()}${mon.slice(1)}`, time: `${two(a.getUTCHours())}:${two(a.getUTCMinutes())}` };
 }
 
-export const clockNow = (now: Date) => { const p = parts(now.toISOString(), now); return `${p.date}, ${p.time}`; };
+export const clockNow = (now: Date, lang: Lang = "en") => { const p = parts(now.toISOString(), now, lang); return `${p.date}, ${p.time}`; };
 /** For a button: "Today 21:45", "Tomorrow 07:00", "Sun 27 Dec 06:00" (20 letters at most). */
-export function shortWhen(iso: string, now: Date): string {
-  const p = parts(iso, now);
+export function shortWhen(iso: string, now: Date, lang: Lang = "en"): string {
+  const p = parts(iso, now, lang);
+  if (lang === "rw") return `${p.days === 0 ? "Uyu munsi" : p.days === 1 ? "Ejo" : p.brief} ${p.time}`;
+  if (lang === "fr") return `${p.days === 0 ? "Aujourd'hui" : p.days === 1 ? "Demain" : p.brief} ${p.time}`;
   return `${p.days === 0 ? "Today" : p.days === 1 ? "Tomorrow" : p.date} ${p.time}`;
 }
 /** Times that really can be booked now: about an hour from now, then the next two mornings-to-work hours. */
@@ -173,7 +187,9 @@ export function suggestTimes(now: Date): string[] {
   return [soon, morning(7), morning(8)].map((x) => new Date(x).toISOString());
 }
 /** Three things to type that are true today: never a time that has passed. */
-export function typeExamples(now: Date): string {
+export function typeExamples(now: Date, lang: Lang = "en"): string {
   const d = new Date(now.getTime() + KIGALI + 2 * DAY).getUTCDay();
+  if (lang === "rw") return `*mu masaha 2*, *ejo 7:30* cyangwa *${RW_DAYS[d]} 6:00*`;
+  if (lang === "fr") return `*dans 2 heures*, *demain 7h30* ou *${FR_DAYS[d]} 6h*`;
   return `*in 2 hours*, *tomorrow 7:30* or *${["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][d]} 6am*`;
 }
