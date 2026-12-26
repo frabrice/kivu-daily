@@ -1,4 +1,4 @@
-import { CalendarCheck, Contact, Users2, Wallet } from 'lucide-react';
+import { CalendarCheck, Contact, UserRound, Users2, Wallet } from 'lucide-react';
 import { Access } from './access';
 import { ModuleDef, moduleOfPath, PageDef, visibleModules, visiblePages } from './registry';
 
@@ -17,7 +17,9 @@ interface Item {
 const MD_MENU: Item[] = [
   { id: 'home' },
   { id: 'me', label: 'Tasks' },
-  { id: 'fleet', with: ['dispatch', 'trips'] },
+  { id: 'fleet', with: ['dispatch'] },
+  { id: 'trips' },
+  { id: 'users', label: 'Users', icon: UserRound, pages: ['insights-users'] },
   { id: 'finance', label: 'Money', icon: Wallet, with: ['recovery'] },
   { id: 'calls' },
   { id: 'people' },
@@ -55,7 +57,9 @@ export function menuFor(a: Access): Menu {
       ...others.flatMap((o) => visiblePages(o, a).map((p) => ({ ...p, group: o.label })))];
     main.push({ ...m, label: i.label ?? m.label, icon: i.icon ?? m.icon, pages });
   }
-  return { main, more: mods.filter((m) => !used.has(m.id)) };
+  // A page with its own entry is not listed a second time under More.
+  const more = mods.filter((m) => !used.has(m.id)).map((m) => ({ ...m, pages: m.pages.filter((p) => !taken.has(p.id)) })).filter((m) => visiblePages(m, a).length > 0);
+  return { main, more };
 }
 
 /** The menu entry a page belongs to: the entry that lists it, else its module's. */

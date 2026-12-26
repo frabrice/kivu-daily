@@ -43,8 +43,8 @@ export const TRIP_STATUS: Record<string, { label: string; tone: Tone; order: num
   cancelled: { label: 'Cancelled', tone: 'danger', order: 8 },
 };
 export const statusOf = (s: string) => TRIP_STATUS[s] ?? { label: s.replace(/_/g, ' '), tone: 'neutral' as Tone, order: 9 };
-export const DISPATCH_LABEL: Record<string, string> = { app: 'Rider app', driver_initiated: 'Driver started it', manual: 'Manual dispatch' };
-export const PAYMENT_LABEL: Record<string, string> = { cash: 'Cash', mobile_money: 'Mobile Money' };
+export const DISPATCH_LABEL: Record<string, string> = { app: 'Rider app', driver_initiated: 'Driver started it', manual: 'Booked by our team', auto: 'Sent automatically', passenger_triggered: 'Asked again by the rider', recorded: 'Written down after' };
+export const PAYMENT_LABEL: Record<string, string> = { cash: 'Cash', mobile_money: 'Mobile Money', card: 'Card', corporate: 'Company account' };
 
 // "3496+QJ7, KG 303 St, Kigali, Rwanda" -> "KG 303 St, Kigali"
 export function shortAddress(a: string | null | undefined) {
