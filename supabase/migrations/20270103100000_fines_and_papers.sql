@@ -11,6 +11,7 @@
 4. The fines tracker's score counts this work from 10 January 2027.
 Undo: supabase/undo/fines_and_papers.sql
 */
+begin;
 
 -- ============================================================ 1. fines
 create table if not exists public.fine_days (
@@ -515,3 +516,4 @@ insert into notification_rules (key, label, description, schedule_label, audienc
   ('papers_week', 'Papers: what ends in 30 days', 'Car papers that end soon or ended, and how many are still missing.', 'Every Monday at 08:30', array['md'], 4, 667, 'Fleet & operations', true, true, 'instant')
 on conflict (key) do nothing;
 update notification_rules set audience = array['resp:car_recovery', 'resp:fines_tracker'], label = 'Fleet: car papers that end soon', description = 'Insurance, contrôle technique and RURA: 30, 14 and 3 days before, and every Monday once ended.' where key = 'fleet_papers';
+commit;
