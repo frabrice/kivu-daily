@@ -140,6 +140,7 @@ Use these paths when you link a page, like [This week](/recovery). Pages are gro
 
 ## Insights
 - [Performance](/insights): People, drivers, cars, money and the Call Center over time.
+- [Users](/insights/users): Different people who use Kivu Ride: the app, the Call Center, the street and Mr. Kivu, and the app downloads (Administration; Marketing sees totals only).
 
 ## Docs
 - [Announcements](/docs/announcements)

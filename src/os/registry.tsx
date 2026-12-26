@@ -273,6 +273,7 @@ export const MODULES: ModuleDef[] = [
     id: 'insights', label: 'Insights', icon: Activity, base: '/insights', shortcut: 'g i',
     pages: [
       { id: 'insights', path: '/insights', label: 'Performance', icon: Activity, component: A.Performance, can: (a) => a.isMd || a.dept === 'finance', keywords: 'analytics kpi trends', description: 'People, drivers, cars, money and the Call Center over time.' },
+      { id: 'insights-users', path: '/insights/users', label: 'Users', icon: Users2, component: L(() => import('../pages/insights/UsersPage')), can: (a) => a.isMd || a.dept === 'marketing_sales_bd', keywords: 'customers riders people downloads app store google play ios android whatsapp mr kivu phone numbers', description: 'Different people who use Kivu Ride: the app, the Call Center, the street and Mr. Kivu, and the app downloads.' },
     ],
   },
   {
