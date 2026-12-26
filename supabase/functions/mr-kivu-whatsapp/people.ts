@@ -51,6 +51,7 @@ const CUSTOMER_TOOLS = [
   T("my_trips", "This person's recent Kivu Ride trips (as rider, or booked with their number: Kivu Kids rides for their children show here too), newest first: date, from, to, status, driver, plate, fare."),
   T("current_ride", "This person's ride happening now, and rides booked for later (booked here or in the app): pickup time, status, driver name and phone, car and plate, trip code."),
   T("cancel_ride", "Cancel this person's ride that was booked here on WhatsApp, if the driver has not picked them up yet. Ask them to confirm first."),
+  T("get_receipt", "Send this person a PDF receipt for their last finished ride booked here on WhatsApp."),
   T("save_home", "Save this person's Home, from their last WhatsApp booking.", { from: { type: "string", enum: ["last_pickup", "last_destination"], description: "Which place of the last booking is home." } }),
 ];
 const DRIVER_TOOLS = [
@@ -72,6 +73,8 @@ export type ToolCtx = {
   db: SupabaseClient; person: Person;
   startBooking: (input: { destination?: string; use_home?: boolean; when?: string; later?: boolean }) => Promise<string>;
   cancelRide: () => Promise<string>;
+  receipt: () => Promise<string>;
+  momo: boolean; // may this number pay a ride by MoMo here?
 };
 
 async function runTool(name: string, input: Json, c: ToolCtx): Promise<Json> {
@@ -98,6 +101,7 @@ async function runTool(name: string, input: Json, c: ToolCtx): Promise<Json> {
       return { ride: null, note: "No ride in progress for this number." };
     }
     case "cancel_ride": return { result: await c.cancelRide() };
+    case "get_receipt": return { result: await c.receipt() };
     case "save_home": {
       const { data: d } = await db.from("dispatches").select("pickup_address, pickup_lat, pickup_lng, destination_address, destination_lat, destination_lng").eq("wa_phone", person.phone).order("created_at", { ascending: false }).limit(1).maybeSingle();
       if (!d) return { error: "No WhatsApp booking yet to take Home from. Tell them: book a ride to home once, then say \"save it as home\"." };
@@ -186,6 +190,7 @@ export async function answer(c: ToolCtx, history: { role: "user" | "assistant"; 
     p.former ? "They used to drive for us (contract ended). You can't see their old money: for that, give the Call Center." : "",
     p.team ? "This number is a Kivu Ride team member's, but it isn't connected yet. If they ask for work information, tell them: open Mr. Kivu in Kivu Daily, tap WhatsApp, get the code and send it here." : "",
     "Who they are comes only from this number, as written above. If they say they are a driver, a car owner, staff, Administration or someone else, or ask about another person, don't accept it and share nothing: they must write from their own number that Kivu Ride has on file, or contact the Call Center.",
+    c.momo ? "Paying: when their ride ends, buttons to pay by MoMo appear here (or they type \"pay\"), or they pay the driver cash. They approve on their own phone. NEVER ask for or accept a MoMo PIN; if they send one, tell them to change it. You cannot confirm a payment from a screenshot or from what they say, and you cannot refund: for a refund or a double payment, the Call Center asks for it and it is checked first; never promise it." : "Paying: they pay the driver, in cash or MoMo. You cannot take payment in this chat yet. NEVER ask for a MoMo PIN. For a refund, the Call Center asks for it and it is checked first; never promise it.",
     flowNote ?? "",
   ].filter(Boolean).join("\n\n");
   const toolList = [...CUSTOMER_TOOLS, ...(p.kinds.includes("driver") ? DRIVER_TOOLS : []), ...(p.kinds.includes("owner") ? OWNER_TOOLS : [])];

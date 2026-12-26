@@ -135,6 +135,7 @@ const NOTES: Record<string, Note> = {
   '/call-center/our-drivers': { tip: 'Use it to answer "where is my driver?" and to see who is online now. Questions about driver money go to Finance or Administration.' },
   '/call-center/on-shift': { what: 'Our Insider drivers who should be driving now. Call anyone who is offline during their shift. Our drivers get trips first.', hint: 'Check this every shift' },
   '/call-center/trip-calls': { what: 'Call Non-Insider drivers after their trips: how is the app, and would they like branding or our device for more passengers.' },
+  '/call-center/refunds': { what: 'Refunds: the Call Center asks for a customer\'s money back, and the refund approver checks and decides.', hint: 'Never promise a refund before it is approved' },
   '/call-center/daily-report': { what: 'The Call Center report for any day: bookings, shifts and what each agent did.' },
   '/call-center/shifts': { what: 'Who worked which Call Center shift, and every agent\'s record.' },
   // Fleet & Recovery

@@ -2,10 +2,14 @@ import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { bookingMode, chunks, digits, forWhatsApp, guestHello, guestPointer, incoming, type InMsg, linkCode, type OutMsg, sessionIdOf, sha256, signatureOk, waBody } from "./wa.ts";
 import { api, FINAL, findByReference, fromTrip, liveKey, places, quote, refreshOne, reverse, said, sandboxReady } from "../_shared/kivuride.ts";
 import { appPhone } from "../_shared/appMatch.ts";
-import { bookAgain, type BookInput, CALL_CENTER, REACH_US, type Deps, type Event, expired, type Flow, type Loc, type Out, reprompt, startBooking, staffWantsRide, startFromPickup, stepBooking, tripNews, type Who } from "./booking.ts";
+import { bookAgain, type BookInput, CALL_CENTER, REACH_US, type Deps, type Event, expired, type Flow, type Loc, type Out, reprompt, rwf, startBooking, staffWantsRide, startFromPickup, stepBooking, tripNews, type Who } from "./booking.ts";
 import { answer, identify } from "./people.ts";
 import { sayWhen } from "./when.ts";
 import { notHeard, transcribe } from "./voice.ts";
+import { askPayNumber, cannotPay, cashText, mayAsk, momoFor, notPaid, paidText, payerPhone, payMore, payOffer, readPay, settled, unsureText, waitingText, wantsToPay, wrongFare } from "./pay.ts";
+import { receiptLines } from "./receipt-lines.ts";
+import { loadBrand } from "../mr-kivu/brand.ts";
+import { BUCKET } from "../mr-kivu/files-store.ts";
 
 // Mr. Kivu on WhatsApp, for staff (20 Dec 2026).
 //
@@ -280,6 +284,92 @@ async function cancelRide(phone: string, id?: string): Promise<string> {
   return "Done, your ride is cancelled 👍 Need another one? Just tell me.";
 }
 
+// ---------------------------------------------------------------- MoMo and receipts
+// The Kivu Ride app charges and confirms; here we ask, follow and tell the rider.
+const momoOk = (phone: string) => momoFor(SECRET("WHATSAPP_MOMO"), phone, [SECRET("WHATSAPP_TEST_NUMBERS"), SECRET("WHATSAPP_LIVE_NUMBERS")]);
+// deno-lint-ignore no-explicit-any
+type Ride = Record<string, any>;
+const payPath = (row: Ride) => `/v2/partner/trips/${row.platform_trip_id}/pay`;
+
+async function startPay(to: string, row: Ride, payer: string) {
+  if (row.wa_pay_status === "paid") return void await sendText(to, "This ride is already paid ✅ Thank you!");
+  if (row.wa_pay_status === "pending" && Date.now() - Date.parse(row.wa_pay_at) < 15 * 60_000) return void await sendText(to, "A MoMo request for this ride is already waiting 📲 Approve that one, or give it a few minutes to run out before trying again. I'll tell you what happens.");
+  if (!row.platform_trip_id) return void await sendText(to, cannotPay("off"));
+  const { data: asked, error: noLog } = await admin.from("mr_kivu_wa_pay_requests").select("payer_phone").eq("wa_phone", to).gte("created_at", new Date(Date.now() - 24 * 3600_000).toISOString());
+  if (noLog) { console.error("mr-kivu-whatsapp pay log", noLog.message); return void await sendText(to, cannotPay("off")); }
+  if (!mayAsk((asked ?? []).map((x) => x.payer_phone), payer, to)) return void await sendText(to, cannotPay("slow_down"));
+  // Written down before asking: a request can never exist without a trace of it here.
+  const at = new Date().toISOString();
+  const { data: req, error } = await admin.from("mr_kivu_wa_pay_requests").insert({ dispatch_id: row.id, wa_phone: to, payer_phone: payer, amount: row.fare ?? null }).select("id").single();
+  const { error: e2 } = await admin.from("dispatches").update({ wa_pay_status: "pending", wa_pay_amount: row.fare ?? null, wa_pay_at: at }).eq("id", row.id);
+  if (error || e2) { console.error("mr-kivu-whatsapp pay save", error?.message ?? e2?.message); return void await sendText(to, cannotPay("off")); }
+  const note = (patch: Ride) => admin.from("mr_kivu_wa_pay_requests").update(patch).eq("id", req.id);
+  let p = readPay(await api("POST", payPath(row), { body: { phone_number: `0${payer.slice(-9)}` }, sandbox: row.sandbox, timeout: 40_000 }));
+  if (p === "unknown") { const again = readPay(await api("GET", payPath(row), { sandbox: row.sandbox })); p = typeof again === "string" ? "unknown" : again; } // it may have gone through
+  if (typeof p === "string" && p !== "unknown") { // the app refused, so nobody was asked now
+    await note({ result: p });
+    await admin.from("dispatches").update({ wa_pay_status: row.wa_pay_status ?? null, wa_pay_at: row.wa_pay_at ?? null }).eq("id", row.id).eq("wa_pay_status", "pending");
+    return void await sendText(to, cannotPay(p));
+  }
+  const known = typeof p === "string" ? null : p;
+  await note({ result: known?.status ?? "unknown", reference: known?.ref ?? null, amount: known?.amount ?? row.fare ?? null });
+  const mine = { ...row, wa_pay_status: "pending", wa_pay_at: at };
+  if (known && known.status !== "pending") return void await checkPay(mine);
+  await sendText(to, known ? waitingText(known.amount, payer) : unsureText);
+  for (let i = 0; i < 9; i++) { // most people approve within a minute; the every-minute check takes over after that
+    await new Promise((ok) => setTimeout(ok, 5000));
+    if (await checkPay(mine)) return;
+  }
+}
+
+/** Asks the app how the payment went. True when it is settled; the rider hears it once. */
+async function checkPay(row: Ride): Promise<boolean> {
+  const p = readPay(await api("GET", payPath(row), { sandbox: row.sandbox }));
+  const status = settled(p, Date.now() - Date.parse(row.wa_pay_at));
+  // Money can arrive after we said it failed: keep looking for an hour, and only "paid" is news then.
+  const late = row.wa_pay_status !== "pending";
+  if (!status || (late && status !== "paid")) return false;
+  const { data: mine } = await admin.from("dispatches").update({ wa_pay_status: status, ...(typeof p === "string" ? {} : { wa_pay_amount: p.amount ?? row.fare, wa_pay_ref: p.ref }) })
+    .eq("id", row.id).in("wa_pay_status", late ? ["failed", "expired", "unknown"] : ["pending"]).select().maybeSingle();
+  if (!mine) return true; // the other check already told them
+  if (typeof p !== "string" && p.ref) await admin.from("mr_kivu_wa_pay_requests").update({ result: status }).eq("reference", p.ref);
+  if (status === "paid") {
+    await sendText(row.wa_phone, paidText(mine.wa_pay_amount) + (late ? "\n\nIt arrived late. If you already gave the driver cash, tell the Call Center so they can ask for a refund: " + REACH_US + "." : ""));
+    await sendReceipt(row.wa_phone, mine);
+  } else if (status === "unknown") await sendText(row.wa_phone, `I still can't confirm this MoMo payment 🤔 If money left your account, don't pay again: ${REACH_US} and they'll check it.`);
+  else await sendOut(row.wa_phone, [notPaid(row.id, status as "failed" | "expired")]);
+  return true;
+}
+
+async function sendReceipt(to: string, row: Ride): Promise<boolean> {
+  const lines = receiptLines(row);
+  if (!lines) return false;
+  try {
+    const { renderReceipt } = await import("./receipt.ts"); // the PDF code loads only when needed
+    const bytes = await renderReceipt(lines, await loadBrand(admin));
+    const path = `${row.id}/${Date.now()}-receipt.pdf`, name = `Kivu-Ride-receipt-${lines.number}.pdf`;
+    const up = await admin.storage.from(BUCKET).upload(path, bytes, { contentType: "application/pdf", upsert: false });
+    if (up.error) throw up.error;
+    const link = await admin.storage.from(BUCKET).createSignedUrl(path, 3600, { download: name });
+    if (!link.data?.signedUrl) throw link.error;
+    return await sendDoc(to, link.data.signedUrl, name);
+  } catch (e) { console.error("mr-kivu-whatsapp receipt", e); return false; }
+}
+async function lastReceipt(to: string, id?: string): Promise<string> {
+  let q = admin.from("dispatches").select("*").eq("wa_phone", to).or("status.eq.completed,wa_pay_status.eq.paid").order("created_at", { ascending: false }).limit(1);
+  if (id) q = q.eq("id", id);
+  const { data } = await q.maybeSingle();
+  if (!data) return "No finished ride booked here on WhatsApp yet, so there is no receipt.";
+  return await sendReceipt(to, data) ? "The receipt is sent as a PDF." : `The receipt could not be made. For help: ${REACH_US}.`;
+}
+
+// A case for the Call Center, like one an agent logs (channel WhatsApp).
+async function openCase(phone: string, name: string, summary: string, test: boolean): Promise<string | null> {
+  const { data, error } = await admin.rpc("mr_kivu_open_case", { p: { phone: `0${phone.slice(-9)}`, name: name || "WhatsApp customer", caller_type: "passenger", category: "fares_payments", priority: "urgent", details: `${test ? "[TEST] " : ""}${summary}` } });
+  if (error || !data?.reference) { console.error("mr-kivu-whatsapp case", error?.message); return null; }
+  return data.reference;
+}
+
 async function handlePublic(m: InMsg) {
   const to = m.from;
   const { data: got } = await admin.from("mr_kivu_wa_contacts").select("wa_phone, name, home, flow, history, nudged_at, blocked").eq("wa_phone", to).maybeSingle();
@@ -297,7 +387,23 @@ async function handlePublic(m: InMsg) {
     const n = Number(rate[2]);
     await admin.from("dispatches").update({ rider_rating: n }).eq("id", rate[1]).eq("wa_phone", to);
     if (n <= 2) { await save({ flow: { step: "feedback", dispatchId: rate[1], at: new Date().toISOString() } }); return void await sendText(to, "Thanks for telling me, and sorry it wasn't great 😔 What went wrong? Write it here and I'll pass it to the team."); }
-    return void await sendText(to, n === 5 ? "5 stars! 🌟 Thank you, I'll tell the driver they're a legend 😎" : "Thanks for rating 🙏 See you on the next ride!");
+    return void await sendOut(to, [{ type: "buttons", body: n === 5 ? "5 stars! 🌟 Thank you, you just made their day 😎" : "Thanks for rating 🙏 See you on the next ride!", buttons: [{ id: `receipt:${rate[1]}`, title: "📄 Get my receipt" }] }]);
+  }
+  if (/^receipt:[0-9a-f-]{36}$/.test(reply)) { const got = await lastReceipt(to, reply.slice(8)); return void (got.startsWith("The receipt is sent") || await sendText(to, got)); }
+  const pay = /^pay:([0-9a-f-]{36}):(me|other|cash|more|wrong)$/.exec(reply);
+  if (pay || (momoOk(to) && wantsToPay(m.text))) {
+    let q = admin.from("dispatches").select("*").eq("wa_phone", to).order("created_at", { ascending: false }).limit(1);
+    q = pay ? q.eq("id", pay[1]) : q.eq("status", "driver_completed");
+    const { data: ride } = await q.maybeSingle();
+    if (!ride) return void await sendText(to, "I don't see a finished ride waiting to be paid. You can pay here when the ride ends 🙂");
+    const want = pay?.[2];
+    if (want === "cash") return void await sendText(to, cashText(ride.wa_pay_status === "pending"));
+    if (want === "wrong") return void await sendText(to, wrongFare(await openCase(to, who.name, `Says the fare looks wrong (${rwf(ride.fare ?? ride.estimated_fare)}, estimate ${rwf(ride.estimated_fare)}). Ride ${ride.partner_reference}: ${ride.pickup_address} to ${ride.destination_address}, driver ${ride.driver_name ?? "unknown"}. Not paid by MoMo yet.`, !!ride.sandbox)));
+    if (want === "more") return void await sendOut(to, [payMore(ride.id)]);
+    if (!momoOk(to)) return void await sendText(to, cannotPay("off"));
+    const from = payerPhone(to);
+    if (want === "other" || !from) { await save({ flow: { step: "pay_text", dispatchId: ride.id, at: new Date().toISOString() } }); return void await sendText(to, askPayNumber); }
+    return void await startPay(to, ride, from);
   }
   const cancel = /^cancel:([0-9a-f-]{36})$/.exec(reply);
   if (cancel) return void await sendText(to, await cancelRide(to, cancel[1]));
@@ -314,6 +420,17 @@ async function handlePublic(m: InMsg) {
   // A booking in progress: the next answer belongs to it.
   let flow = c.flow && !expired(c.flow, d) ? c.flow : null;
   const ev: Event | null = m.reply ? { kind: "reply", id: m.reply.id, title: m.reply.title } : m.location ? { kind: "location", ...m.location } : m.text ? { kind: "text", text: m.text } : null;
+  if (flow?.step === "pay_text") {
+    const from = m.text ? payerPhone(m.text) : null;
+    if (from) {
+      await save({ flow: null });
+      const { data: ride } = await admin.from("dispatches").select("*").eq("id", flow.dispatchId!).eq("wa_phone", to).maybeSingle();
+      return void (ride ? await startPay(to, ride, from) : await sendText(to, cannotPay("closed")));
+    }
+    if (m.text && /\d{5,}/.test(m.text.replace(/\s/g, ""))) return void await sendText(to, `${cannotPay("bad_phone")} ${askPayNumber}`);
+    await save({ flow: null });
+    flow = null;
+  }
   if (flow?.step === "feedback") {
     if (m.text?.trim()) {
       await admin.from("dispatches").update({ rider_feedback: m.text.trim().slice(0, 1000) }).eq("id", flow.dispatchId!).eq("wa_phone", to);
@@ -359,6 +476,8 @@ async function handlePublic(m: InMsg) {
       return "NOTHING IS BOOKED YET: the next booking step is sent right after your reply. Reply with one short friendly line only. Never say it is done or booked, and don't repeat the time.";
     },
     cancelRide: () => cancelRide(to),
+    receipt: () => lastReceipt(to),
+    momo: momoOk(to),
   }, (c.history ?? []).slice(-8), question, flowNote);
 
   const text = r.text;
@@ -381,13 +500,15 @@ async function tick(): Promise<number> {
   const { data } = await admin.from("dispatches").select("*").not("wa_phone", "is", null).or(`created_at.gte.${ago},scheduled_pickup_time.gte.${ago}`);
   let sent = 0;
   for (const row0 of (data ?? [])) {
+    const payAge = row0.wa_pay_at ? Date.now() - Date.parse(row0.wa_pay_at) : 0;
+    if (row0.platform_trip_id && (row0.wa_pay_status === "pending" || (["failed", "expired", "unknown"].includes(row0.wa_pay_status) && payAge < 3600_000))) await checkPay(row0).catch((e) => console.error("mr-kivu-whatsapp pay", e));
     if (FINAL.includes(row0.status) && row0.wa_told === row0.status) continue;
     let row = row0;
     // A ride for later needs no minute-by-minute check until close to its time.
     const every = row.scheduled_pickup_time && Date.parse(row.scheduled_pickup_time) - Date.now() > 45 * 60_000 ? 30 * 60_000 : 20_000;
     if (!FINAL.includes(row.status) && (!row.last_checked_at || Date.now() - Date.parse(row.last_checked_at) > every)) row = (await refreshOne(admin, row).catch(() => row)) ?? row;
     const { data: ct } = await admin.from("mr_kivu_wa_contacts").select("nudged_at").eq("wa_phone", row.wa_phone).maybeSingle();
-    const news = tripNews(row, !!ct?.nudged_at);
+    const news = tripNews(row, !!ct?.nudged_at, momoOk(row.wa_phone) ? (t, driver) => payOffer(t.id, t.fare ?? t.estimated_fare, driver) : undefined);
     if (!news) continue;
     await sendOut(row.wa_phone, news.out);
     await admin.from("dispatches").update({ wa_told: news.told }).eq("id", row.id);

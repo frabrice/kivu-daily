@@ -12,7 +12,7 @@ import { clockNow, fitsWindow, parseWhen, sayWhen, shortWhen, suggestTimes, type
 export type Loc = { address: string; lat: number; lng: number };
 export type Option = { slug: string; name: string; fare: number | null; minutes: number | null; km: number | null; error?: string | null };
 export type Flow = {
-  step: "dest_text" | "dest_pick" | "pickup" | "pickup_pick" | "type" | "phone" | "phone_text" | "confirm" | "when_text" | "feedback";
+  step: "dest_text" | "dest_pick" | "pickup" | "pickup_pick" | "type" | "phone" | "phone_text" | "confirm" | "when_text" | "pay_text" | "feedback";
   dest?: Loc; pickup?: Loc; options?: Loc[]; types?: Option[]; type?: string; callPhone?: string; dispatchId?: string; at: string;
   when?: string; // pickup time (ISO) for a ride booked for later; empty = now
   later?: boolean; // they want it later but the time isn't settled: ask, never book it for now
@@ -290,6 +290,7 @@ export async function stepBooking(who: Who, flow: Flow, ev: Event, d: Deps): Pro
       }
       return { flow: f, out: [], handled: false };
     }
+    case "pay_text": // answered before the booking steps, in index.ts
     case "feedback":
       return { flow: null, out: [], handled: false };
   }
@@ -326,7 +327,7 @@ export type Trip = {
 const ACCEPTED = ["accepted", "driver_arriving"];
 
 // What to tell the rider about a change in their trip, and the status to remember.
-export function tripNews(t: Trip, nudged: boolean): { out: Out[]; told: string; nudge: boolean } | null {
+export function tripNews(t: Trip, nudged: boolean, offer?: (t: Trip, driver: string) => Out): { out: Out[]; told: string; nudge: boolean } | null {
   const s = t.status;
   const told = t.wa_told ?? "";
   const first = (t.driver_name ?? "").trim().split(/\s+/)[0] || "Your driver";
@@ -343,6 +344,8 @@ export function tripNews(t: Trip, nudged: boolean): { out: Out[]; told: string; 
   if (s === "driver_arrived" && told !== "driver_arrived" && !["in_progress", "completed"].includes(told)) {
     return { out: [{ type: "text", body: `${first} is outside 🚗${t.vehicle_plate ? ` Look for *${t.vehicle_plate}*.` : ""}` }], told: s, nudge: false };
   }
+  // The ride has ended and is not paid yet: offer MoMo (when it is on), rate later.
+  if (offer && s === "driver_completed" && told !== "completed") return told === "driver_completed" ? null : { out: [offer(t, first)], told: s, nudge: false };
   if (["completed", "passenger_paid", "driver_completed"].includes(s) && told !== "completed") {
     const out: Out[] = [{
       type: "list", body: `You made it! 🏁 Fare: *${rwf(t.fare ?? t.estimated_fare)}*. Thanks for riding with Kivu Ride 💚\n\nHow was ${first}?`, button: "Rate the trip",
@@ -377,7 +380,7 @@ const WANTS_RIDE = [
   /\bje\s+(veux|voudrais)\s+(une\s+course|un\s+taxi|rentrer)\b/i,
 ];
 const MY_RIDE = /\bcancel\s+(my|the)\s+(ride|taxi|booking)\b|\bwhere('?s| is)\s+my\s+(driver|ride|taxi)\b/i;
-const TYPED_STEPS = ["when_text", "dest_text", "dest_pick", "pickup", "pickup_pick", "phone", "phone_text", "feedback"];
+const TYPED_STEPS = ["pay_text", "when_text", "dest_text", "dest_pick", "pickup", "pickup_pick", "phone", "phone_text", "feedback"];
 export function staffWantsRide(m: { text?: string; reply?: unknown; location?: unknown; mediaId?: string }, step: Flow["step"] | null): boolean {
   if (m.reply || m.location) return true; // only the booking side sends buttons or asks for a location
   if (m.mediaId || !m.text) return false;

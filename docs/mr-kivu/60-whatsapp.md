@@ -20,10 +20,26 @@ A number that is not linked to a staff account never reaches staff information: 
 3. Check the summary and tap "Book it". Mr. Kivu sends the driver's name, phone and plate when a driver accepts.
 
 - A ride can be for now, or for later: from 10 minutes to 14 days ahead. For a later ride, the app looks for a driver about 15 minutes before pickup.
-- Payment is to the driver, in cash or MoMo.
+- Payment is to the driver, in cash or MoMo. Paying by MoMo inside the chat is being tested with a few team numbers first (see below).
 - To cancel, tap "Cancel the ride" in the chat.
 - The booking appears on [Dispatch](/dispatch) as "Mr. Kivu (WhatsApp)", so the Call Center can follow it.
-- He cannot refund, change a fare or solve a complaint: that is the Call Center on 6023.
+- He cannot refund, change a fare or solve a complaint: that is the Call Center, WhatsApp 0799 526 948 or call 6023.
+
+## Paying by MoMo in the chat
+
+Open to test numbers first; Administration decides when it opens to everyone.
+
+1. When the driver ends the ride, Mr. Kivu sends the fare with "Pay by MoMo", "Cash" and "Something else" (another number, or the fare looks wrong).
+2. A request appears on the rider's own phone and they approve it there. Mr. Kivu never asks for a PIN.
+3. The Kivu Ride app checks that the money arrived, closes the ride, and puts the driver's share in their Kivu Ride wallet. The rider gets a PDF receipt.
+
+- The amount always comes from the ride. A screenshot or "I paid" proves nothing.
+- While a request is waiting, nobody should also pay or take cash for that ride.
+- "Fare looks wrong" opens an urgent case for the Call Center.
+
+## Refunds
+
+On [Refunds](/call-center/refunds), the Call Center asks for a refund with the trip number, the amount and what happened. The refund approver (today Baptiste, IT) checks it against the InTouch statement and approves or declines, then records the MoMo transaction number once the money is sent. The person who asked is told each time. Never promise a refund before it is approved. Mr. Kivu cannot refund.
 
 ## Someone writing from abroad (for example Canada)
 

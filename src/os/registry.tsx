@@ -1,5 +1,5 @@
 import { lazy, LazyExoticComponent, ComponentType } from 'react';
-import { Bell, Wrench, Briefcase, ClipboardList, Contact, Eye, HandCoins, UserCheck,
+import { Bell, Undo2, Wrench, Briefcase, ClipboardList, Contact, Eye, HandCoins, UserCheck,
   Activity, AlertTriangle, ArrowLeftRight, BarChart3, BookOpen, Calendar, CalendarClock, CalendarOff, Car, CarFront, ClipboardCheck,
   Route, Flag, Inbox, FileSignature, FileText, Gauge, Headphones, HelpCircle, Home, Image as ImageIcon, Landmark, LayoutDashboard, ListTodo, LucideIcon, Mail,
   Megaphone, MessageSquare, Package, Paintbrush, PhoneCall, PhoneIncoming, Radio, Receipt, ReceiptText, Rocket, Search, Settings, Shield, ShieldCheck,
@@ -213,6 +213,7 @@ export const MODULES: ModuleDef[] = [
       { id: 'calls-non-insider', path: '/non-insider', label: 'Non-Insider', icon: CarFront, component: L(() => import('../pages/nonInsider/NonInsiderPage')), can: (a) => a.dept === 'call_center', keywords: 'platform drivers cars partners' },
       { id: 'calls-team', path: '/call-center/team', label: 'Team', icon: Contact, component: L(() => import('../pages/callCenter/TeamPage')), can: (a) => a.in('call_center'), keywords: 'team colleagues who is in charge responsibilities duties hand over escalate contact staff', description: 'Everyone at Kivu Ride and what they are in charge of: who to hand a case to.' },
       { id: 'calls-directory', path: '/call-center/directory', label: 'Directory', icon: BookMarked, component: L(() => import('../pages/callCenter/CallDirectoryPage')), can: (a) => a.in('call_center') },
+      { id: 'calls-refunds', path: '/call-center/refunds', label: 'Refunds', icon: Undo2, component: L(() => import('../pages/callCenter/RefundsPage')), can: (a) => a.in('call_center') || a.duties.has('refund_approver'), keywords: 'refund money back paid twice momo cash wrong fare approve decline customer', description: 'Ask for a customer\'s money back, and see what was decided. The refund approver checks and approves.' },
       { id: 'calls-reports', path: '/call-center/reports', label: 'Reports', icon: FileText, component: L(() => import('../pages/callCenter/ReportsPage')), can: (a) => a.in('call_center'), keywords: 'daily report shift report end of shift dispatched trips bookings app hotline no car cancelled got a car agents score ranking day range month', description: 'Did every app booking and hotline call get a car? Bookings, shifts, shift reports and agents, for any day or range.' },
       { id: 'calls-daily-report', path: '/call-center/daily-report', label: 'Reports', icon: FileText, component: L(() => import('../pages/callCenter/ReportsPage')), can: (a) => a.in('call_center'), hidden: true },
       { id: 'calls-scripts', path: '/call-center/scripts', label: 'Script Book', icon: BookOpen, component: L(() => import('../pages/callCenter/ScriptBookPage')), can: (a) => a.in('call_center') },
