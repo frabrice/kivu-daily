@@ -1,8 +1,8 @@
 import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { bookingMode, chunks, digits, forWhatsApp, guestHello, incoming, type InMsg, linkCode, type OutMsg, sessionIdOf, sha256, signatureOk, waBody } from "./wa.ts";
+import { bookingMode, chunks, digits, forWhatsApp, guestHello, guestPointer, incoming, type InMsg, linkCode, type OutMsg, sessionIdOf, sha256, signatureOk, waBody } from "./wa.ts";
 import { api, FINAL, findByReference, fromTrip, liveKey, places, quote, refreshOne, reverse, said, sandboxReady } from "../_shared/kivuride.ts";
 import { appPhone } from "../_shared/appMatch.ts";
-import { bookAgain, type BookInput, CALL_CENTER, type Deps, type Event, expired, type Flow, type Loc, type Out, reprompt, startBooking, staffWantsRide, startFromPickup, stepBooking, tripNews, type Who } from "./booking.ts";
+import { bookAgain, type BookInput, CALL_CENTER, REACH_US, type Deps, type Event, expired, type Flow, type Loc, type Out, reprompt, startBooking, staffWantsRide, startFromPickup, stepBooking, tripNews, type Who } from "./booking.ts";
 import { answer, identify } from "./people.ts";
 import { sayWhen } from "./when.ts";
 import { notHeard, transcribe } from "./voice.ts";
@@ -143,13 +143,17 @@ async function handle(m: InMsg) {
   // Customers, drivers and car owners: the full Mr. Kivu once rider booking is
   // open to them (WHATSAPP_RIDERS=live, or a test number).
   if (!link && canBook(to)) return void await handlePublic(m);
-  // Until then the number is shared with the Call Center, so a rider or
-  // driver gets one cheeky hello per Kigali day and the agents take it from there.
+  // Until then a rider or driver gets one cheeky hello per Kigali day. Nobody reads
+  // this number, so later messages get a short pointer (at most one an hour).
   if (!link) {
     if (SECRET("WHATSAPP_REPLY_UNKNOWN") === "0") return;
     const day = new Date(Date.now() + 2 * 3600_000).toISOString().slice(0, 10);
     const once = await admin.from("mr_kivu_whatsapp_seen").insert({ message_id: `hello:${to}:${day}` });
     if (!once.error) await sendText(to, guestHello(Number(to.slice(-4)) + Number(day.slice(-2))));
+    else {
+      const hour = await admin.from("mr_kivu_whatsapp_seen").insert({ message_id: `point:${to}:${new Date().toISOString().slice(0, 13)}` });
+      if (!hour.error) await sendText(to, guestPointer);
+    }
     return;
   }
   const { data: p } = await admin.from("profiles").select("id, email, is_active").eq("id", link.profile_id).maybeSingle();
@@ -269,9 +273,9 @@ async function cancelRide(phone: string, id?: string): Promise<string> {
   if (!row) return "There's no WhatsApp ride to cancel.";
   if (["cancelled", "failed", "completed"].includes(row.status)) return "That ride is already over or cancelled 👍";
   if (["in_progress", "driver_completed", "passenger_paid"].includes(row.status)) return "You're already in the car, so it can't be cancelled now 🙂";
-  if (!row.platform_trip_id) return `It's still being sent to the drivers. Give me a minute and try again, or call ${CALL_CENTER}.`;
+  if (!row.platform_trip_id) return `It's still being sent to the drivers. Give me a minute and try again, or ${REACH_US}.`;
   const r = await api("POST", `/v2/partner/trips/${row.platform_trip_id}/cancel`, { body: { reason: "Cancelled by the rider on WhatsApp" }, sandbox: row.sandbox });
-  if (!r.ok) return `I couldn't cancel it: ${said(r)}. Please call ${CALL_CENTER}.`;
+  if (!r.ok) return `I couldn't cancel it: ${said(r)}. Please ${REACH_US}.`;
   await admin.from("dispatches").update({ ...fromTrip(r.body?.data ?? r.body), wa_told: "cancelled" }).eq("id", row.id);
   return "Done, your ride is cancelled 👍 Need another one? Just tell me.";
 }
@@ -339,7 +343,7 @@ async function handlePublic(m: InMsg) {
   if (!question) return;
   const since = new Date(Date.now() - 24 * 3600_000).toISOString();
   const { count } = await admin.from("mr_kivu_wa_log").select("id", { count: "exact", head: true }).eq("wa_phone", to).gte("created_at", since);
-  if ((count ?? 0) >= DAILY_LIMIT()) return void await sendText(to, `I've loved chatting today 😅 but I need a break. To book or for help, call ${CALL_CENTER} or use the app.`);
+  if ((count ?? 0) >= DAILY_LIMIT()) return void await sendText(to, `I've loved chatting today 😅 but I need a break. To book, use the app. For help, ${REACH_US}.`);
 
   void typing(m.id);
   const person = await identify(admin, to, m.name ?? c.name ?? undefined, c.home);
@@ -349,7 +353,7 @@ async function handlePublic(m: InMsg) {
   const r = await answer({
     db: admin, person,
     startBooking: async (input) => {
-      if (!canBook(to)) { newFlow = null; return `Booking on WhatsApp isn't open for this number yet. Tell them warmly it's coming very soon, and to book now in the app (the links are in your facts) or call ${CALL_CENTER}.`; }
+      if (!canBook(to)) { newFlow = null; return `Booking on WhatsApp isn't open for this number yet. Tell them warmly it's coming very soon, and to book now in the app (the links are in your facts), or ${REACH_US}.`; }
       const res = await startBooking(who, input, d, flow);
       newFlow = res.flow; flowOut = res.out;
       return "NOTHING IS BOOKED YET: the next booking step is sent right after your reply. Reply with one short friendly line only. Never say it is done or booked, and don't repeat the time.";
@@ -369,7 +373,7 @@ async function handlePublic(m: InMsg) {
   });
 }
 
-const bookingSoon = () => `Booking rides right here on WhatsApp is coming very soon 🔥 For now, book in the Kivu Ride app or call the Call Center on ${CALL_CENTER} 📞`;
+const bookingSoon = () => `Booking rides right here on WhatsApp is coming very soon 🔥 For now, book in the Kivu Ride app, or ${REACH_US} 📞`;
 
 // Every minute (pg_cron): check WhatsApp bookings and tell riders what changed.
 async function tick(): Promise<number> {

@@ -122,13 +122,15 @@ export function sessionIdOf(jwt: string): string | null {
 }
 
 // What Mr. Kivu says to someone who isn't linked staff (a rider, a driver, anyone):
-// a friendly, cheeky hello, once a day per number, then he leaves the chat to the
-// Call Center agents, who share this number. Rider booking by chat comes later.
+// a friendly, cheeky hello, once a day per number, that sends them to the Call
+// Center's own WhatsApp or 6023 (nobody reads Mr. Kivu's number). Later messages
+// get the short pointer.
 export const GUEST_HELLOS = [
-  "Hey there! 👋 I'm Mr. Kivu, Kivu Ride's assistant. I'd love to help, but you don't have clearance for my secret staff stuff, bro 😎🔒\n\nGood news: our Call Center team will answer you right here in a moment. Need a ride right now? Call *6023* or book in the Kivu Ride app 🚗",
-  "Muraho! 👋 Mr. Kivu here, Kivu Ride's assistant. My staff-only brain is locked for you, sorry 😅🔐\n\nBut don't worry, a real human from our Call Center is reading this and will reply here soon. In a hurry? Call *6023* or open the Kivu Ride app 🚗💨",
-  "Hello! 👋 I'm Mr. Kivu. Officially I only talk shop with the Kivu Ride team, so no clearance for you today 🕶️\n\nUnofficially: our Call Center will reply right here very soon. Need a car fast? Call *6023* or book in the Kivu Ride app. Booking by chat with me is coming soon 😉🚗",
+  "Hey there! 👋 I'm Mr. Kivu, Kivu Ride's assistant. I'd love to help, but you don't have clearance for my secret staff stuff, bro 😎🔒\n\nGood news: our Call Center can help. WhatsApp them on *0799 526 948* or call *6023*. Need a ride? You can also book in the Kivu Ride app 🚗",
+  "Muraho! 👋 Mr. Kivu here, Kivu Ride's assistant. My staff-only brain is locked for you, sorry 😅🔐\n\nBut don't worry, real humans are one message away: WhatsApp our Call Center on *0799 526 948* or call *6023*. For a ride, open the Kivu Ride app 🚗💨",
+  "Hello! 👋 I'm Mr. Kivu. Officially I only talk shop with the Kivu Ride team, so no clearance for you today 🕶️\n\nUnofficially: our Call Center is lovely. WhatsApp them on *0799 526 948* or call *6023*. Need a car fast? Book in the Kivu Ride app. Booking by chat with me is coming soon 😉🚗",
 ];
+export const guestPointer = "Still just me here 😄 For a person, WhatsApp our Call Center on *0799 526 948* or call *6023* 📞";
 export const guestHello = (n: number) => GUEST_HELLOS[Math.abs(n) % GUEST_HELLOS.length];
 
 // One of Mr. Kivu's messages (booking.ts Out) -> the WhatsApp Cloud API body.

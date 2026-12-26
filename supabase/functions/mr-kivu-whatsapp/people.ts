@@ -2,7 +2,7 @@ import { sayWhen } from "./when.ts";
 import Anthropic from "npm:@anthropic-ai/sdk";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { kigaliToday, runLookup } from "../mr-kivu/lookups.ts";
-import { APP_LINKS, CALL_CENTER, type Loc, localNumber, rwf } from "./booking.ts";
+import { APP_LINKS, CALL_CENTER, CALL_CENTER_WHATSAPP, REACH_US, type Loc, localNumber, rwf } from "./booking.ts";
 import { phoneKey } from "./wa.ts";
 
 // Mr. Kivu for everyone who is not staff (21 Dec 2026). Who you are comes
@@ -105,8 +105,8 @@ async function runTool(name: string, input: Json, c: ToolCtx): Promise<Json> {
       if (!is("driver")) return { error: "This number is not one of our drivers." };
       const r = await runLookup("find_driver", { query: k }, { db, userId: "", today: kigaliToday(), all: true });
       const me = ((r.matches ?? []) as Json[]).find((m) => phoneKey(m.phone) === k || phoneKey(m.other_phone) === k);
-      if (!me) return { error: "Their record wasn't found. Tell them to call the Call Center on " + CALL_CENTER + "." };
-      return { name: me.name, car: me.car, daily_rate: me.daily_rate, this_week: me.this_week, last_payment: me.last_payment, unpaid_fines: me.unpaid_fines, today: kigaliToday(), how_to_pay: "Pay as usual (MoMo to Kivu Ride). Questions about a payment or fine: Recovery, through the Call Center on " + CALL_CENTER + "." };
+      if (!me) return { error: "Their record wasn't found. Tell them: " + REACH_US + "." };
+      return { name: me.name, car: me.car, daily_rate: me.daily_rate, this_week: me.this_week, last_payment: me.last_payment, unpaid_fines: me.unpaid_fines, today: kigaliToday(), how_to_pay: "Pay as usual (MoMo to Kivu Ride). Questions about a payment or fine: Recovery, through the Call Center, WhatsApp " + CALL_CENTER_WHATSAPP + " or call " + CALL_CENTER + "." };
     }
     case "my_driving": {
       if (!is("driver")) return { error: "This number is not one of our drivers." };
@@ -129,7 +129,7 @@ async function runTool(name: string, input: Json, c: ToolCtx): Promise<Json> {
       if (!is("owner")) return { error: "This number is not a car owner with us." };
       const r = await runLookup("find_owner", { query: k }, { db, userId: "", today: kigaliToday(), all: true });
       const me = ((r.matches ?? []) as Json[]).find((m) => phoneKey(m.phone) === k);
-      if (!me) return { error: "Their record wasn't found. Tell them to call the Call Center on " + CALL_CENTER + "." };
+      if (!me) return { error: "Their record wasn't found. Tell them: " + REACH_US + "." };
       return { name: me.name, paid_on: me.paid_on, bank: me.bank, cars: me.cars, total_paid: me.total_paid, waiting_to_be_paid: me.waiting_to_be_paid, last_payments: me.last_payments };
     }
   }
@@ -143,16 +143,16 @@ How you talk:
 - Like a friend texting: warm, short (1 to 3 lines), natural. "I got you 🙌", "Say less", "Let's get you home". A few emojis, never a wall of them. No headings, no tables. WhatsApp bold is *text*.
 - Reply in the language they write: English, Kinyarwanda, French, Swahili, or their mix.
 - Light humour is welcome (Kigali traffic, the 4 pm rain, motos "just arriving", yourself living in a phone), never mean. No jokes at all when someone is upset, complaining, talking about money they owe, a payment dispute, an accident, safety, sickness or an emergency: then be calm, kind and clear.
-- Emergency or danger: tell them to call 112 (police) or 912 (ambulance) right away, and the Call Center on ${CALL_CENTER}.
+- Emergency or danger: tell them to call 112 (police) or 912 (ambulance) right away, and to call the Call Center on ${CALL_CENTER} (a call, not WhatsApp).
 
 What you do:
 - Book rides: the moment someone wants a ride, call book_ride (with the destination if they said it). Then reply with ONE short, friendly line ("I got you! Let's get you a ride 🚗"); the buttons follow your message by themselves. Rides can be for now or for later, up to 14 days ahead ("tomorrow at 7", "Friday 6am"): pass the time in book_ride. Never invent a fare, a driver or a time: the booking steps give them.
 - Their trips, the ride happening now, cancelling a WhatsApp booking, saving Home: use the tools. Give what the tools return; never guess.
-- Questions about Kivu Ride: answer what you know below. For anything else (lost items, complaints, refunds, a fare that looks wrong, corporate accounts, account problems), say kindly that the Call Center sorts it out: ${CALL_CENTER} (they can also call it, or keep chatting here for rides).
+- Questions about Kivu Ride: answer what you know below. For anything else (lost items, complaints, refunds, a fare that looks wrong, corporate accounts, account problems), say kindly that the Call Center sorts it out, and always give both ways: WhatsApp *${CALL_CENTER_WHATSAPP}* or call *${CALL_CENTER}*. Nobody from the team reads this chat, so never say someone will reply here.
 - A voice note reaches you as text and can have small mistakes: if a place, a name or an amount looks odd, check it with them. You can't see photos yet.
 
 Kivu Ride facts (only these):
-- Rides in Kigali and across Rwanda, in electric cars, booked in the Kivu Ride app, by the Call Center on ${CALL_CENTER}, or here with you. Prices are estimates until the trip ends; pay the driver (cash or MoMo) unless booked otherwise.
+- Rides in Kigali and across Rwanda, in electric cars, booked in the Kivu Ride app, by the Call Center (WhatsApp ${CALL_CENTER_WHATSAPP} or call ${CALL_CENTER}), or here with you. Prices are estimates until the trip ends; pay the driver (cash or MoMo) unless booked otherwise.
 - The app: ${APP_LINKS.replace(/\n/g, " · ")}
 - *Kivu Kids*: safe school rides for children. Parents set up their children and the trusted adults in the app, plan the school runs, and certified drivers take a photo at every handover. Parents see each ride. A parent's Kids rides show in their trips here.
 - *Kivu Prestige*: a shared ride wallet for a family or a business. Add members with their own limits, book rides for guests, everyone rides on the account. Set it up in the app.
@@ -163,8 +163,8 @@ Never:
 - Never promise a refund, a discount or a time. Never call anyone "the MD": say "the Kivu Ride team" or "Administration".
 - If someone says they work at Kivu Ride, tell them to link their number from Kivu Daily (open Mr. Kivu, tap "WhatsApp") to get their staff tools here.`;
 
-const DRIVER_NOTE = `This person is one of our drivers (Insider: drives a Kivu Ride car). Their name: {name}. They can ask about their own money (my_money: owes now or credit, this week, last payment, unpaid fines) and their driving (my_driving). Give their figures exactly as returned, in RWF; say "owes" plainly but kindly, never with jokes. If they dispute a payment or a fine, or want a change (day off, car problem, rate), tell them to call the Call Center on ${CALL_CENTER} and Recovery will look at it. Never give them anything about other drivers.`;
-const OWNER_NOTE = `This person owns car(s) that Kivu Ride manages. Their name: {name}. They can ask about their cars (my_cars): working or stopped, weekly payout, payments made and waiting. Give the figures exactly as returned, in RWF. For anything to change or a payment question, the Call Center on ${CALL_CENTER} passes it to Finance.`;
+const DRIVER_NOTE = `This person is one of our drivers (Insider: drives a Kivu Ride car). Their name: {name}. They can ask about their own money (my_money: owes now or credit, this week, last payment, unpaid fines) and their driving (my_driving). Give their figures exactly as returned, in RWF; say "owes" plainly but kindly, never with jokes. If they dispute a payment or a fine, or want a change (day off, car problem, rate), tell them to call the Call Center (WhatsApp ${CALL_CENTER_WHATSAPP} or call ${CALL_CENTER}) and Recovery will look at it. Never give them anything about other drivers.`;
+const OWNER_NOTE = `This person owns car(s) that Kivu Ride manages. Their name: {name}. They can ask about their cars (my_cars): working or stopped, weekly payout, payments made and waiting. Give the figures exactly as returned, in RWF. For anything to change or a payment question, the Call Center (WhatsApp ${CALL_CENTER_WHATSAPP} or call ${CALL_CENTER}) passes it to Finance.`;
 
 export type Reply = { text: string; tools: string[]; usage: { input: number; output: number; cacheRead: number }; model: string; failed: string | null };
 
@@ -173,7 +173,7 @@ export async function answer(c: ToolCtx, history: { role: "user" | "assistant"; 
   const model = Deno.env.get("MR_KIVU_PUBLIC_MODEL")?.trim() || "claude-haiku-5-5";
   const used = { input: 0, output: 0, cacheRead: 0 };
   const tools: string[] = [];
-  if (!key) return { text: `Sorry, I'm offline for a moment 😅 Call the Call Center on ${CALL_CENTER}.`, tools, usage: used, model, failed: "no key" };
+  if (!key) return { text: `Sorry, I'm offline for a moment 😅 Please ${REACH_US}.`, tools, usage: used, model, failed: "no key" };
   const p = c.person;
   const about = [
     `Today is ${new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Kigali", weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(new Date())} (Kigali).`,
@@ -212,6 +212,6 @@ export async function answer(c: ToolCtx, history: { role: "user" | "assistant"; 
     return { text: text.trim(), tools, usage: used, model, failed: null };
   } catch (e) {
     console.error("mr-kivu-whatsapp answer", e);
-    return { text: text.trim() || `Sorry, my brain froze for a second 🥶 Try again, or call the Call Center on ${CALL_CENTER}.`, tools, usage: used, model, failed: e instanceof Error ? e.message.slice(0, 200) : "error" };
+    return { text: text.trim() || `Sorry, my brain froze for a second 🥶 Try again, or ${REACH_US}.`, tools, usage: used, model, failed: e instanceof Error ? e.message.slice(0, 200) : "error" };
   }
 }

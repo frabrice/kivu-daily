@@ -38,6 +38,8 @@ export type Who = { phone: string; name: string; home: Loc | null };
 export type Result = { flow: Flow | null; out: Out[]; handled: boolean };
 
 export const CALL_CENTER = "6023";
+export const CALL_CENTER_WHATSAPP = "0799 526 948"; // the agents' own WhatsApp; nobody reads Mr. Kivu's number
+export const REACH_US = `WhatsApp our Call Center on ${CALL_CENTER_WHATSAPP} or call ${CALL_CENTER}`;
 export const FLOW_MINUTES = 30;
 const inRwanda = (lat: number, lng: number) => lat > -2.95 && lat < -0.95 && lng > 28.75 && lng < 31.0;
 const cut = (s: string, n: number) => (s.length <= n ? s : `${s.slice(0, n - 1).trimEnd()}…`);
@@ -50,7 +52,11 @@ export function rwPhone(s: string): string | null {
   const k = d.slice(-9);
   return (d.length === 9 || d.length === 10 || d.length === 12) && /^7[2389]\d{7}$/.test(k) ? `250${k}` : null;
 }
-export const localNumber = (p: string) => (p.replace(/\D/g, "").slice(-9).length === 9 ? `0${p.replace(/\D/g, "").slice(-9)}` : p);
+export const localNumber = (p: string) => {
+  const d = p.replace(/\D/g, "");
+  if (d.length > 10 && !d.startsWith("250")) return `+${d}`; // a number from abroad stays as it is
+  return d.length >= 9 ? `0${d.slice(-9)}` : p;
+};
 const CANCEL = /^\s*(cancel|stop|no|nevermind|never mind|forget it|reka|oya|annuler)\s*[.!]*\s*$/i;
 
 export function expired(flow: Flow | null, d: Deps): boolean {
@@ -119,7 +125,7 @@ function askPickup(flow: Flow, d?: Deps): Result | Promise<Result> {
 
 async function askType(flow: Flow, d: Deps): Promise<Result> {
   const opts = (await d.quote(flow.pickup!, flow.dest!).catch(() => [] as Option[])).filter((o) => !o.error && o.fare != null).slice(0, 10);
-  if (!opts.length) return { flow: null, out: [{ type: "text", body: `Hmm, the app couldn't price this trip right now 😕 Please try again in a minute, or call the Call Center on ${CALL_CENTER} and they'll book it for you.` }], handled: true };
+  if (!opts.length) return { flow: null, out: [{ type: "text", body: `Hmm, the app couldn't price this trip right now 😕 Please try again in a minute, or ${REACH_US} and they'll book it for you.` }], handled: true };
   const head = opts[0];
   const trip = [head.km != null ? `${Number(head.km).toFixed(1)} km` : null, head.minutes != null ? `about ${Math.round(Number(head.minutes))} min` : null].filter(Boolean).join(", ");
   return {
@@ -130,6 +136,8 @@ async function askType(flow: Flow, d: Deps): Promise<Result> {
 }
 
 function askPhone(flow: Flow, who: Who): Result {
+  // Writing from abroad: the driver needs a Rwanda number to call.
+  if (!rwPhone(who.phone)) return { flow: { ...flow, step: "phone_text" }, out: [{ type: "text", body: "Which Rwanda number should the driver call? 📞 Type it like 0788 123 456. It can be yours here, or the person riding." }], handled: true };
   return {
     flow: { ...flow, step: "phone" },
     out: [{ type: "buttons", body: `Should the driver call you on this number (${localNumber(who.phone)})?`, buttons: [{ id: "phone:me", title: "📞 Yes, this one" }, { id: "phone:other", title: "Another number" }] }],
@@ -273,7 +281,7 @@ export async function stepBooking(who: Who, flow: Flow, ev: Event, d: Deps): Pro
         const type = flow.types?.find((o) => o.slug === flow.type);
         if (!type || !flow.pickup || !flow.dest || !flow.callPhone) return { flow: null, out: [{ type: "text", body: "Something got mixed up on my side 😅 Say \"ride\" and we'll start again." }], handled: true };
         const r = await d.book({ name: who.name, phone: who.phone, callPhone: flow.callPhone, pickup: flow.pickup, dest: flow.dest, type, when: flow.when }).catch((e): { ok: boolean; error?: string; dispatchId?: string } => ({ ok: false, error: String(e?.message ?? e) }));
-        if (!r.ok) return { flow: null, out: [{ type: "text", body: `I couldn't book it 😔 ${r.error ? `${cut(r.error, 160).replace(/[.\s]+$/, "")}. ` : ""}Please call the Call Center on ${CALL_CENTER} and they'll sort you out.` }], handled: true };
+        if (!r.ok) return { flow: null, out: [{ type: "text", body: `I couldn't book it 😔 ${r.error ? `${cut(r.error, 160).replace(/[.\s]+$/, "")}. ` : ""}Please ${REACH_US} and they'll sort you out.` }], handled: true };
         return {
           flow: null,
           out: [{ type: "buttons", body: flow.when ? laterBooked(flow.when, clock(d)) : "I got you 🙌 Looking for a driver near you right now. The moment someone accepts, I'll send you their name, phone and plate.", buttons: [{ id: `cancel:${r.dispatchId}`, title: "Cancel the ride" }] }],
@@ -349,7 +357,7 @@ export function tripNews(t: Trip, nudged: boolean): { out: Out[]; told: string; 
     return { out: [{ type: "buttons", body: "So sorry 😔 the ride was cancelled before pickup. Shall I find you another driver?", buttons: [{ id: `again:${t.id}`, title: "🔁 Yes, try again" }] }], told: s, nudge: false };
   }
   if (s === "failed" && told !== "failed") {
-    return { out: [{ type: "text", body: `I couldn't get your ride booked 😔 Please call the Call Center on ${CALL_CENTER}, they'll sort you out fast.` }], told: s, nudge: false };
+    return { out: [{ type: "text", body: `I couldn't get your ride booked 😔 Please ${REACH_US}, they'll sort you out fast.` }], told: s, nudge: false };
   }
   return null;
 }

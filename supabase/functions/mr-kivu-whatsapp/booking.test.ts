@@ -194,7 +194,7 @@ test("a pin with no place name, and a failed booking, read well", async () => {
   assert.equal(r.flow?.pickup?.address, "Shared pin (-1.94407, 30.09017)");
   r = await stepBooking(who, { ...r.flow!, step: "confirm", type: "eco", callPhone: who.phone }, { kind: "reply", id: "book:yes" }, bad);
   const body = (r.out[0] as { body: string }).body;
-  assert.match(body, /No cars there\. Please call/);
+  assert.match(body, /No cars there\. Please WhatsApp our Call Center on 0799 526 948 or call 6023/);
   assert.doesNotMatch(body, /\.\./);
 });
 

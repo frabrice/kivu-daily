@@ -68,8 +68,9 @@ test("session id is read from the access token", () => {
 });
 
 test("guests get a cheeky hello that points to the Call Center", async () => {
-  const { GUEST_HELLOS, guestHello } = await import("./wa.ts");
-  for (const h of GUEST_HELLOS) { assert.match(h, /6023/); assert.match(h, /clearance|locked/); assert.ok(h.includes("\n\n")); }
+  const { GUEST_HELLOS, guestHello, guestPointer } = await import("./wa.ts");
+  for (const h of GUEST_HELLOS) { assert.match(h, /6023/); assert.match(h, /0799 526 948/); assert.doesNotMatch(h, /reply (right )?here|answer you right here/); assert.match(h, /clearance|locked/); assert.ok(h.includes("\n\n")); }
+  assert.match(guestPointer, /0799 526 948.*6023/);
   assert.equal(guestHello(-7), GUEST_HELLOS[1]);
 });
 
