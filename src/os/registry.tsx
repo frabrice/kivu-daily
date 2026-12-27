@@ -4,7 +4,7 @@ import { Bell, Undo2, Wrench, Briefcase, ClipboardList, Contact, Eye, HandCoins,
   Route, Flag, Inbox, FileSignature, FileText, Gauge, Headphones, HelpCircle, Home, Image as ImageIcon, Landmark, LayoutDashboard, ListTodo, LucideIcon, Mail,
   Megaphone, MessageSquare, Package, Paintbrush, PhoneCall, PhoneIncoming, Radio, Receipt, ReceiptText, Rocket, Search, Settings, Shield, ShieldCheck,
   Target, Timer, TrendingUp, Trophy, Truck, UserCog, Users2, Wallet, Building2, BookMarked, ScrollText, CalendarCheck, Gavel, Compass, Coins, Send, SlidersHorizontal,
-  MonitorSmartphone, FileWarning, MapPin, Crown, Baby, KeyRound, Layers, Sparkles, Globe2, Clapperboard,
+  MonitorSmartphone, FileWarning, MapPin, Crown, Baby, KeyRound, Layers, Sparkles, Globe2, Clapperboard, Presentation,
 } from 'lucide-react';
 import { MessageCircle } from 'lucide-react';
 import { Access } from './access';
@@ -234,6 +234,7 @@ export const MODULES: ModuleDef[] = [
   {
     id: 'growth', label: 'Growth', icon: Target, base: '/growth', shortcut: 'g g',
     pages: [
+      { id: 'presentations', path: '/growth/presentations', label: 'Presentations', icon: Presentation, component: L(() => import('../pages/growth/PresentationsPage')), can: (a) => a.in('marketing_sales_bd') || a.grants.has('business'), keywords: 'sales pitch deck slides pdf present full screen download hotels schools parents kids companies corporate events weddings car owners fleet investors', description: 'Sales presentations for every kind of client: play them full screen, read what to say, or download the PDF.' },
       { id: 'growth-campaigns', path: '/growth/campaigns', label: 'Campaigns', icon: Target, component: LS(() => import('../pages/marketing/CampaignsPage'), 'GrowthStrip'), can: (a) => a.in('marketing_sales_bd'), keywords: 'marketing sales crm contacts' },
       { id: 'growth-followups', path: '/growth/follow-ups', label: 'Follow-ups', icon: CalendarClock, component: LS(() => import('../pages/marketing/FollowUpsPage'), 'GrowthStrip'), can: (a) => a.in('marketing_sales_bd') },
       { id: 'growth-posts', path: '/growth/posts', label: 'Posts & post of the week', icon: Clapperboard, component: L(() => import('../pages/growth/PostsPage')), keywords: 'social media video story vote boost post of the week register' },

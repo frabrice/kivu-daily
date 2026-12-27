@@ -107,6 +107,7 @@ Use these paths when you link a page, like [This week](/recovery). Pages are gro
 - [Call analytics](/call-center/analytics) (under Performance)
 
 ## Growth
+- [Presentations](/growth/presentations): Sales presentations (PDF) for every kind of client: car owners, fleet partners, companies, events, schools, parents and hotels. Play one full screen, read what to say on each slide, or download the PDF. For Administration, Marketing & Sales, and people with the Business access.
 - [Campaigns](/growth/campaigns)
 - [Follow-ups](/growth/follow-ups)
 - [Posts & post of the week](/growth/posts)

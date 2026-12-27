@@ -1,4 +1,4 @@
-import { CalendarCheck, CarFront, Contact, MessageCircle, UserRound, Users2, Wallet } from 'lucide-react';
+import { CalendarCheck, CarFront, Contact, MessageCircle, Presentation, UserRound, Users2, Wallet } from 'lucide-react';
 import { Access } from './access';
 import { ModuleDef, moduleOfPath, PageDef, visibleModules, visiblePages } from './registry';
 
@@ -20,6 +20,7 @@ const MD_MENU: Item[] = [
   { id: 'fleet', with: ['dispatch'] },
   { id: 'trips' },
   { id: 'users', label: 'Users', icon: UserRound, pages: ['insights-users'] },
+  { id: 'presentations', label: 'Presentations', icon: Presentation, pages: ['presentations'] },
   { id: 'finance', label: 'Money', icon: Wallet, with: ['recovery'] },
   { id: 'calls' },
   { id: 'people' },

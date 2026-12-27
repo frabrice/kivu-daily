@@ -1,0 +1,110 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Kivu Kids for Parents · Kivu Ride</title>
+<link href="../fonts/fonts.css" rel="stylesheet">
+<style>*{margin:0;padding:0;box-sizing:border-box}
+:root{--navy:#14233A;--deep:#0B1626;--green:#517A4F;--lime:#9DCB99;--pale:#EDF3EC}
+html{background:#05080d}
+body{font-family:'Archivo','Segoe UI',sans-serif;-webkit-font-smoothing:antialiased;font-variant-numeric:lining-nums}
+@page{size:1920px 1080px;margin:0}
+.slide{position:relative;width:1920px;height:1080px;overflow:hidden;break-after:page;background:var(--bg);color:var(--ink);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.slide:last-of-type{break-after:auto}
+.slide.alt{background:var(--bg2);color:var(--ink2);--mut:var(--mut2);--line:var(--line2);--acc:var(--acc2)}
+.slide.photo{color:#fff;--mut:rgba(255,255,255,.82);--line:rgba(255,255,255,.3);--acc:var(--pacc)}
+.in{position:absolute;inset:0;padding:110px 120px 120px;display:flex;flex-direction:column;z-index:3}
+.bgp{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
+.veil{position:absolute;inset:0;z-index:1}
+.half{position:absolute;top:0;bottom:0;object-fit:cover;height:1080px}
+.arcs{position:absolute;z-index:1;overflow:visible}
+h1{font-weight:750;font-stretch:112%;font-size:132px;line-height:.98;letter-spacing:-.022em;text-wrap:balance}
+h2{font-weight:700;font-stretch:108%;font-size:82px;line-height:1.04;letter-spacing:-.018em;text-wrap:balance}
+h3{font-weight:700;font-size:36px;line-height:1.18;letter-spacing:-.005em}
+p{font-size:31px;line-height:1.45;color:var(--mut);text-wrap:pretty}
+.big{font-size:38px;line-height:1.4}
+.ser h1,.ser h2,em{font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-stretch:100%;letter-spacing:-.012em}
+em{font-style:italic;color:var(--acc);font-size:1.08em}
+.ser h1{font-size:164px;line-height:.93}.ser h2{font-size:104px;line-height:1}
+.brand{display:flex;align-items:center;gap:22px}.brand img{height:66px}
+.brand b{display:block;font-size:34px;font-weight:700;letter-spacing:0;line-height:1.1}
+.brand span{display:block;font-size:21px;color:var(--mut);margin-top:4px}
+.foot{position:absolute;left:120px;right:120px;bottom:44px;display:flex;align-items:center;gap:14px;font-size:20px;color:var(--mut);z-index:4}
+.foot img{height:28px}.foot i{font-style:normal;margin-left:auto;font-variant-numeric:tabular-nums}
+.row{display:flex;gap:44px}.col{display:flex;flex-direction:column}.f1{flex:1;min-width:0}.mta{margin-top:auto}.ac{align-items:center}.ae{align-items:flex-end}
+.g2{display:grid;grid-template-columns:1fr 1fr}.g3{display:grid;grid-template-columns:repeat(3,1fr)}.g4{display:grid;grid-template-columns:repeat(4,1fr)}
+.phone{position:relative;flex:none;border-radius:58px;background:#0A0F17;padding:11px;border:2px solid rgba(255,255,255,.16)}
+.phone>img,.phone>.scr{display:block;width:100%;height:100%;border-radius:47px;object-fit:cover;object-position:top}
+.note{font-size:20px;line-height:1.35;color:var(--mut)}
+.ic{width:52px;height:52px;stroke:var(--acc);stroke-width:1.6;fill:none;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.rule{border-top:2px solid var(--line)}
+.li{display:flex;gap:24px;align-items:flex-start;padding:24px 0;border-top:2px solid var(--line)}
+.li h3+p{margin-top:6px}
+.li p{font-size:28px}
+.num{font-size:150px;font-weight:800;font-stretch:118%;letter-spacing:-.04em;line-height:.9}
+.tag{display:inline-block;font-size:23px;font-weight:650;padding:9px 20px;border-radius:99px;background:var(--acc);color:var(--on)}
+.tag.o{background:none;color:var(--ink);border:2px solid var(--line)}
+.slide.alt .tag.o{color:var(--ink2)}
+.card{background:var(--card);border-radius:28px;padding:40px}
+.slide.alt .card{background:var(--card2)}
+/* chat */
+.chat{background:#EFEAE2;color:#111B21;display:flex;flex-direction:column;overflow:hidden}
+.chat .top{background:#14233A;color:#fff;padding:24px 28px 20px;display:flex;align-items:center;gap:16px;font-size:25px;font-weight:650}
+.chat .top img{height:44px;background:#fff;border-radius:50%;padding:8px;width:44px;object-fit:contain}
+.chat .top small{display:block;font-size:18px;font-weight:450;opacity:.75;margin-top:2px}
+.msgs{padding:24px 22px;display:flex;flex-direction:column;gap:14px;flex:1}
+.m{max-width:86%;background:#fff;border-radius:6px 20px 20px 20px;padding:14px 18px;font-size:23px;line-height:1.36;white-space:pre-line}
+.m.u{align-self:flex-end;background:#D9FDD3;border-radius:20px 6px 20px 20px}
+.m b{font-weight:700}
+.btns{display:flex;flex-direction:column;gap:7px;max-width:86%}
+.btns span{background:#fff;border-radius:14px;text-align:center;font-size:21px;font-weight:600;color:#1C6E55;padding:10px}
+.cta6{font-size:300px;font-weight:850;font-stretch:122%;letter-spacing:-.05em;line-height:.8}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:16px 36px;font-size:29px}.kv span{color:var(--mut)}.kv b{font-weight:650}
+a{color:inherit;text-decoration:none}
+table{border-collapse:collapse;width:100%}td,th{text-align:left}
+/* on screen: one slide at a time, scaled to the window */
+@media screen{
+ html.live,html.live body{height:100%;overflow:hidden}
+ .live #stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0}
+ .live .slide{position:absolute;inset:0;visibility:hidden;opacity:0;transition:opacity .35s}
+ .live .slide.on{visibility:visible;opacity:1}
+ .live .slide.on .in>*{animation:up .7s cubic-bezier(.2,.75,.25,1) both}
+ .live .slide.on .in>*:nth-child(2){animation-delay:.09s}.live .slide.on .in>*:nth-child(3){animation-delay:.18s}.live .slide.on .in>*:nth-child(n+4){animation-delay:.26s}
+ .live .slide.on .bgp{animation:zoom 9s ease-out both}
+ @keyframes up{from{opacity:0;transform:translateY(34px)}}
+ @keyframes zoom{from{transform:scale(1.06)}}
+}
+@media (prefers-reduced-motion:reduce){.live .slide,.live .slide *{animation:none!important;transition:none!important}}
+.nofoot .foot img{visibility:hidden}.nofoot .foot{color:transparent}.nofoot .foot i{color:var(--mut)}
+.day .foot{color:#14233A}
+.wi .foot i{color:#fff}
+
+:root{--bg:#CFE6F5;--ink:#17324A;--mut:#47627A;--line:rgba(23,50,74,.2);--acc:#E4572E;--on:#fff;--bg2:#FFFBF3;--ink2:#17324A;--mut2:#5B6B78;--line2:#EADFCB;--acc2:#E4572E;--pacc:#FFD9CC;--card:#fff;--card2:#fff}
+h1,h2{font-weight:750;font-stretch:100%}</style></head><body><main id="stage">
+<section class="slide " aria-label="Cover"><svg class="arcs" style="left:0;top:0;" width="1920" height="1080"><circle cx="1420" cy="1160" r="430" fill="none" stroke="#fff" stroke-width="90"/><circle cx="1420" cy="1160" r="610" fill="none" stroke="#BFDDF0" stroke-width="90"/><circle cx="1420" cy="1160" r="790" fill="none" stroke="#C6E1F2" stroke-width="90"/><circle cx="1420" cy="1160" r="970" fill="none" stroke="#CAE3F3" stroke-width="90"/></svg><div class="in" style="padding-right:760px;padding-bottom:96px"><div class="brand"><img src="../img/brand/logo.png" alt=""><div><b>Kivu Ride</b><span>Beyond Transport, Into the Future</span></div></div><h1 class="mta" style="font-size:158px">Be there, <em>even when you can’t.</em></h1><p class="big" style="margin-top:36px">Kivu Kids: a safer way for your child to travel.</p></div><div style="position:absolute;z-index:3;right:220px;top:100px"><div class="phone" style="height:900px;width:392px;"><img src="../img/app/KidsLive.jpg" alt=""></div></div></section>
+<section class="slide alt" aria-label="A child's week"><div class="in"><h2>Your child travels all week. So do you.</h2><div style="margin:auto 0"><div style="position:relative;height:124px;border-top:2px solid var(--line)"><h3 style="position:absolute;left:0;top:40px;font-size:40px">Mon</h3><div style="position:absolute;left:9%;width:27%;top:20px;height:84px;border-radius:42px;background:#E4572E;color:#fff;display:flex;align-items:center;padding:0 38px"><h3 style="font-size:33px">Home to school</h3></div></div><div style="position:relative;height:124px;border-top:2px solid var(--line)"><h3 style="position:absolute;left:0;top:40px;font-size:40px">Tue</h3><div style="position:absolute;left:50%;width:30%;top:20px;height:84px;border-radius:42px;background:#3E8FC2;color:#fff;display:flex;align-items:center;padding:0 38px"><h3 style="font-size:33px">School to coaching</h3></div></div><div style="position:relative;height:124px;border-top:2px solid var(--line)"><h3 style="position:absolute;left:0;top:40px;font-size:40px">Wed</h3><div style="position:absolute;left:55%;width:30%;top:20px;height:84px;border-radius:42px;background:#2E9E83;color:#fff;display:flex;align-items:center;padding:0 38px"><h3 style="font-size:33px">School to swimming</h3></div></div><div style="position:relative;height:124px;border-top:2px solid var(--line)"><h3 style="position:absolute;left:0;top:40px;font-size:40px">Fri</h3><div style="position:absolute;left:53%;width:29%;top:20px;height:84px;border-radius:42px;background:#B0762B;color:#fff;display:flex;align-items:center;padding:0 38px"><h3 style="font-size:33px">School to grandma</h3></div></div><div style="position:relative;height:124px;border-top:2px solid var(--line)"><h3 style="position:absolute;left:0;top:40px;font-size:40px">Sat</h3><div style="position:absolute;left:27%;width:39%;top:20px;height:84px;border-radius:42px;background:#8259A8;color:#fff;display:flex;align-items:center;padding:0 38px"><h3 style="font-size:33px">Football, then a birthday</h3></div></div></div><p class="big">Kivu Kids is for all of it, not only the school run.</p></div><div class="foot"><img src="../img/brand/logo.png" alt="">Kivu Ride<i>2</i></div></section>
+<section class="slide " aria-label="How a ride works"><div class="in"><h2>Ask. Follow. Relax.</h2></div><div style="position:absolute;z-index:3;left:120px;top:270px;width:480px"><div style="height:480px;overflow:hidden" class="crop"><div class="phone" style="height:900px;width:392px;"><img src="../img/app/KidsRequest.jpg" alt=""></div></div><div style="border-top:6px solid var(--acc);padding-top:20px"><h3 style="font-size:42px">Ask</h3><p style="font-size:27px;line-height:1.35;margin-top:4px">Choose the child, the place and the time. See the estimated fare.</p></div></div><div style="position:absolute;z-index:3;left:720px;top:270px;width:480px"><div style="height:480px;overflow:hidden" class="crop"><div class="phone" style="height:900px;width:392px;"><img src="../img/app/KidsLive.jpg" alt=""></div></div><div style="border-top:6px solid var(--acc);padding-top:20px"><h3 style="font-size:42px">Follow</h3><p style="font-size:27px;line-height:1.35;margin-top:4px">You see when the driver arrives, when your child is in the car and where they are.</p></div></div><div style="position:absolute;z-index:3;left:1320px;top:270px;width:480px"><div style="height:480px;overflow:hidden" class="crop"><div class="phone" style="height:900px;width:392px;"><img src="../img/app/KidsDone.jpg" alt=""></div></div><div style="border-top:6px solid var(--acc);padding-top:20px"><h3 style="font-size:42px">Relax</h3><p style="font-size:27px;line-height:1.35;margin-top:4px">You are told when your child is home, and who opened the door.</p></div></div><p class="note" style="position:absolute;z-index:4;right:200px;bottom:46px" data-free>App design, sample data.</p><div class="foot"><img src="../img/brand/logo.png" alt="">Kivu Ride<i>3</i></div></section>
+<section class="slide alt" aria-label="Our promise"><div class="in"><h2 style="max-width:1200px">Our promise to your family</h2><div class="g2 mta" style="gap:36px"><div data-box style="background:#FCE3DA;border-radius:28px;padding:48px;min-height:310px"><svg class="ic" viewBox="0 0 24 24" style="width:66px;height:66px"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg><h3 style="font-size:42px;margin-top:38px">Only certified drivers</h3><p style="margin-top:10px">Checked and trained, the same faces where we can.</p></div><div data-box style="background:#DCEEF8;border-radius:28px;padding:48px;min-height:310px"><svg class="ic" viewBox="0 0 24 24" style="width:66px;height:66px"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg><h3 style="font-size:42px;margin-top:38px">A photo match at every pick-up</h3><p style="margin-top:10px">No match, no ride. We call you at once.</p></div><div data-box style="background:#DDF1EA;border-radius:28px;padding:48px;min-height:310px"><svg class="ic" viewBox="0 0 24 24" style="width:66px;height:66px"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><h3 style="font-size:42px;margin-top:38px">Handed to someone you chose</h3><p style="margin-top:10px">You decide who can receive your child.</p></div><div data-box style="background:#F6EAD0;border-radius:28px;padding:48px;min-height:310px"><svg class="ic" viewBox="0 0 24 24" style="width:66px;height:66px"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><h3 style="font-size:42px;margin-top:38px">Your child’s details stay private</h3><p style="margin-top:10px">The school sees its own rides, and nothing else.</p></div></div></div><div class="foot"><img src="../img/brand/logo.png" alt="">Kivu Ride<i>4</i></div></section>
+<section class="slide " aria-label="Set it once"><div class="in" style="padding-right:990px"><h2 style="margin-top:auto;font-size:98px">Set the school run once.</h2><p class="big" style="margin:34px 0 40px">Choose the days and the time. The ride repeats, and you skip a day when you need to.</p><div style="margin-bottom:auto"><div class="li"><svg class="ic" viewBox="0 0 24 24" style=""><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg><div><h3>Rides that repeat on your days</h3></div></div><div class="li"><svg class="ic" viewBox="0 0 24 24" style=""><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg><div><h3>One-off rides next to them</h3></div></div><div class="li"><svg class="ic" viewBox="0 0 24 24" style=""><path d="M18 11V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v0"/><path d="M14 10V4a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg><div><h3>Skip a day whenever plans change</h3></div></div></div><p class="note">App design, sample data.</p></div><div style="position:absolute;z-index:3;right:150px;top:100px;display:flex;gap:44px"><div class="phone" style="height:800px;width:350px;margin-top:80px"><img src="../img/app/KidsSchedule.jpg" alt=""></div><div class="phone" style="height:800px;width:350px;"><img src="../img/app/KidsRepeat.jpg" alt=""></div></div><div class="foot"><img src="../img/brand/logo.png" alt="">Kivu Ride<i>5</i></div></section>
+<section class="slide alt" aria-label="What parents ask"><div class="in"><h2>What parents ask us</h2><div class="g2 mta" style="gap:0 100px"><div style="border-top:2px solid var(--line);padding:28px 0 34px"><h3>Can I see my child during the ride?</h3><p style="font-size:29px;margin-top:8px">You follow the car on the map today. Cameras in the cars are coming soon, so you can see your child live too.</p></div><div style="border-top:2px solid var(--line);padding:28px 0 34px"><h3>Is it only for school?</h3><p style="font-size:29px;margin-top:8px">No. School, family, sport, church, a birthday: any trip.</p></div><div style="border-top:2px solid var(--line);padding:28px 0 34px"><h3>What does it cost?</h3><p style="font-size:29px;margin-top:8px">The app shows an estimated fare for each ride before you ask for it.</p></div><div style="border-top:2px solid var(--line);padding:28px 0 34px"><h3>Is it ready?</h3><p style="font-size:29px;margin-top:8px">It is live and in testing. We are opening it to the first families step by step.</p></div><div style="border-top:2px solid var(--line);padding:28px 0 34px"><h3>What if the driver is late or something is wrong?</h3><p style="font-size:29px;margin-top:8px">Call 6023. A person answers and follows the ride with you.</p></div><div style="border-top:2px solid var(--line);padding:28px 0 34px"><h3>Are the cars electric?</h3><p style="font-size:29px;margin-top:8px">Yes, every one. No exhaust, no engine noise.</p></div></div></div><div class="foot"><img src="../img/brand/logo.png" alt="">Kivu Ride<i>6</i></div></section>
+<section class="slide photo" aria-label="Between two parents"><img class="bgp" src="../img/photo/seat.jpg" style="object-position:center 20%" alt=""><div class="veil" style="background:linear-gradient(0deg,rgba(16,36,54,.95) 0%,rgba(16,36,54,.72) 42%,rgba(16,36,54,.05) 78%)"></div><div class="in"><h1 class="mta" style="max-width:1600px;font-size:122px">We drive your child the way we would want ours to be driven.</h1><p class="big" style="margin-top:30px">Clean car. Calm driver. A hand at the door.</p></div><div class="foot"><img src="../img/brand/logo-dark.png" alt="">Kivu Ride<i>7</i></div></section>
+<section class="slide " aria-label="Next step"><svg class="arcs" style="left:0;top:0;" width="1920" height="1080"><circle cx="1920" cy="0" r="360" fill="none" stroke="#E4572E" stroke-width="88"/><circle cx="1920" cy="0" r="560" fill="none" stroke="#fff" stroke-width="88"/><circle cx="1920" cy="0" r="760" fill="none" stroke="#BFDDF0" stroke-width="88"/><circle cx="1920" cy="0" r="960" fill="none" stroke="#C6E1F2" stroke-width="88"/></svg><div class="in" style="padding-bottom:86px"><div class="brand"><img src="../img/brand/logo.png" alt=""><div><b>Kivu Ride</b><span>Beyond Transport, Into the Future</span></div></div><h1 class="mta" style="font-size:146px">Join the first families.</h1><p class="big" style="margin:34px 0 60px;max-width:1050px">Tell us your child’s school, the trips you make each week and the times. We call you back to explain how testing works.</p><div class="kv"><span>Call</span><b><a href="tel:6023">6023</a></b><span>WhatsApp the team</span><b><a href="https://wa.me/250799526948">0799 526 948</a></b><span>Email</span><b><a href="mailto:administration@kivuride.com">administration@kivuride.com</a></b><span>Visit</span><b>Norrsken Kigali House, Kiyovu</b></div></div></section>
+</main><script>// One slide at a time inside the Presentations page. ?print shows them all, for the PDF.
+(function () {
+  if (location.search.indexOf('print') > -1) return;
+  var root = document.documentElement, stage = document.getElementById('stage'), all = [].slice.call(document.querySelectorAll('.slide')), at = -1;
+  root.classList.add('live');
+  function fit() { var s = Math.min(innerWidth / 1920, innerHeight / 1080); stage.style.transform = 'translate(' + (innerWidth - 1920 * s) / 2 + 'px,' + (innerHeight - 1080 * s) / 2 + 'px) scale(' + s + ')'; }
+  function tell(m) { m.kind = 'kd-deck'; if (parent !== window) parent.postMessage(m, location.origin); }
+  function go(n) { n = Math.max(0, Math.min(all.length - 1, n)); if (n === at) return; if (all[at]) all[at].classList.remove('on'); at = n; all[n].classList.add('on'); tell({ type: 'slide', n: n }); }
+  addEventListener('resize', fit); fit();
+  addEventListener('message', function (e) { if (e.origin === location.origin && e.data && e.data.kind === 'kd-deck-go') go(e.data.n); });
+  addEventListener('keydown', function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', ' ', 'Home', 'End', 'Escape', 'f', 'F'].indexOf(e.key) < 0) return;
+    e.preventDefault();
+    if (parent !== window) return tell({ type: 'key', key: e.key });
+    if (e.key === 'Home') go(0); else if (e.key === 'End') go(all.length - 1); else if (/Right|Down| /.test(e.key)) go(at + 1); else if (/Left|Up/.test(e.key)) go(at - 1);
+  });
+  addEventListener('click', function (e) { if (e.target.closest('a')) return; var d = e.clientX < innerWidth * 0.25 ? -1 : 1; if (parent !== window) tell({ type: 'step', d: d }); else go(at + d); });
+  var idle; // full screen: the mouse arrow goes away when it rests
+  addEventListener('mousemove', function () { root.style.cursor = ''; clearTimeout(idle); if (location.search.indexOf('full') > -1) idle = setTimeout(function () { root.style.cursor = 'none'; }, 2500); tell({ type: 'move' }); });
+  go(parseInt(location.hash.slice(1), 10) - 1 || 0);
+})();
+</script></body></html>
