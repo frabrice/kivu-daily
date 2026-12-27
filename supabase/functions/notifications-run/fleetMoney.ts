@@ -5,7 +5,7 @@ import { isoWeekday, shiftDay } from "../_shared/depositRules.ts";
 // answer, the evening report that writes itself, and what must not be late.
 
 const LINK: Record<string, [string, string]> = {
-  approvals: ["Say yes or no", "page=fleet_approvals"], suppliers: ["Open the suppliers", "page=fleet_suppliers"], expenses: ["Open the expenses", "page=fleet_expenses"],
+  approvals: ["Say yes or no", "page=fleet_approvals"], yes: ["Say yes or no", "page=approvals"], studio: ["Open the Studio", "page=studio"], studio_ideas: ["See the ideas", "page=studio&t=ideas"], rooms: ["Write the room", "page=rooms"], meetings: ["Open your meetings", "page=meeting"], rota: ["Open the shift plan", "page=call_center_rota"], suppliers: ["Open the suppliers", "page=fleet_suppliers"], expenses: ["Open the expenses", "page=fleet_expenses"],
   owners: ["Open the owners", "page=fleet_owners"], cars: ["Open the cars", "page=fleet_care"],
   fines: ["Open the fines", "page=fines_today"], driver_papers: ["Open the driver papers", "page=driver_papers"],
   messages: ["Open the messages", "page=messages"], write: ["Open the messages", "page=write"], owner_news: ["Open the owners' news", "page=owner_news"], news: ["Open the news", "page=news"],
@@ -27,7 +27,8 @@ const tell: RuleDef = {
   build: async (p): Promise<Built | null> => {
     const to = String(p.recipient_id ?? ""), title = String(p.title ?? ""), note = String(p.note ?? "");
     if (!to || !title) return null;
-    const [label, query] = LINK[String(p.link)] ?? ["Open Kivu Daily", ""];
+    const post = String(p.link).startsWith("studio_p:") ? String(p.link).slice(9).replace(/[^0-9a-f-]/gi, "") : "";
+    const [label, query] = post ? ["Open the post", `page=studio&p=${post}`] : LINK[String(p.link)] ?? ["Open Kivu Daily", ""];
     return { subject: title, heading: esc(title), intro: esc(note), inApp: note ? `${title}. ${note}` : title, recipients: [to], cta: { label, query } };
   },
 };

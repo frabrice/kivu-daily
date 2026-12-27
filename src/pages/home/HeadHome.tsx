@@ -24,6 +24,9 @@ import { AskBox } from '../../components/callCenter/AskBox';
 import { useCommLine } from '../../lib/messages';
 import { useMyRides, useTransportLine } from '../../lib/transport';
 import { useSuccessLine } from '../../lib/success';
+import { useRoomLine, useTeamMeeting } from '../../lib/rooms';
+import { whereText } from '../../lib/roomRules';
+import { MeetNote } from '../meetings/MeetNote';
 import { GreenPanel, Need, NeedsYou, PanelRow, sentence, simpleButton, SimplePage, SimpleSection, SimpleTop } from '../../ui/simple';
 
 const hm = (x: string | number) => kFormat(x, 'en-GB', { hour: '2-digit', minute: '2-digit', hour12: false });
@@ -65,6 +68,7 @@ export default function HeadHome() {
   const flags = useFlags();
   const comm = useCommLine().data;
   const rides = useTransportLine().data;
+  const meet = useTeamMeeting('call_center').data, rooms = useRoomLine().data;
   const drivers = useSuccessLine().data;
   const pickup = useMyRides(!access.isMd).data;
   const appDays = useAppDays(shiftDay(today, -1), shiftDay(today, -1));
@@ -129,8 +133,9 @@ export default function HeadHome() {
     ...(toCheck.data ?? []).slice(0, 3).map((x): Need => ({ id: `check-${x.id}`, title: `${name(x.user_id)} finished: ${x.title}`, note: 'Check it, then approve it or send it back', button: 'Check', onClick: () => setReview(x) })),
     ...noShift.map((p): Need => ({ id: `new-${p.profile_id}`, title: `Plan the first shifts of ${name(p.profile_id)}`, note: 'New in the team. Put them with an experienced agent', button: 'Plan', to: '/call-center/rota' })),
     ...(flagged.length ? [{ id: 'flags', title: `${flagged.length} driver${s(flagged.length)} to decide on`, note: 'Send to Placide, or give more time', button: 'Decide', to: '/call-center/driver-follow-up' }] : []),
-    ...(checkIns.data && !dailyDone ? [{ id: 'daily', title: access.isMd ? `Meet ${people.headName || 'the head'}, 10 minutes` : 'Your daily meeting with Administration', note: 'The numbers are already filled in', button: daily ? 'Open' : 'Start', to: daily ? `/call-center/meetings?m=${daily.id}` : '/call-center/meetings' }] : []),
-    ...(turn ? [{ id: 'agent', title: `Meet ${name(turn)} together, 15 to 30 minutes`, note: `At 15:00, when the shifts change. ${name(turn)} fills in the form`, button: 'Start', to: '/call-center/meetings' }] : []),
+    ...(rooms?.late ? [{ id: 'rooms', title: `${rooms.late} meeting${s(rooms.late)} in two hours without a room`, note: rooms.keeper ? `Ask ${rooms.keeper}, or write the room yourself` : 'Write the room', button: 'Open', to: '/meetings/rooms' }] : []),
+    ...(checkIns.data && !dailyDone && (meet || daily) ? [{ id: 'daily', title: access.isMd ? `Meet ${people.headName || 'the head'}, 10 minutes` : 'Your daily meeting with Administration', note: MeetNote(meet), button: daily ? 'Open' : 'Start', to: daily ? `/call-center/meetings?m=${daily.id}` : '/call-center/meetings' }] : []),
+    ...(turn ? [{ id: 'agent', title: `Meet ${name(turn)} together, 15 to 30 minutes`, note: `At ${meet?.moved ?? meet?.start ?? '15:00'}${meet ? `. ${whereText({ place: meet.place, room: meet.room, place_note: meet.note })}` : ''}. ${name(turn)} fills in the form`, button: 'Start', to: '/call-center/meetings' }] : []),
     ...(!access.isMd && mine.length ? [{ id: 'mine', title: `Finish ${mine.length} task${s(mine.length)} of your own`, note: mine[0].title, button: 'Open', to: '/me/tasks' }] : []),
   ];
 

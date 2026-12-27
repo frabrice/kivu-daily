@@ -161,8 +161,9 @@ const NOTES: Record<string, Note> = {
   // Growth
   '/growth/campaigns': { what: 'Campaigns to bring riders, drivers and companies in, each with its contacts moving through a pipeline.' },
   '/growth/follow-ups': { what: 'Every lead you talked to, and when to call them back.', tip: 'Set the next call date before you hang up.' },
-  '/growth/posts': { what: 'Our posts and the post of the week.' },
-  '/growth/content': { what: 'Plan each post: idea, drafted, scheduled, posted.', tip: 'Plan the week\'s posts ahead, not on the day.' },
+  '/growth/studio': { what: 'The Studio: every post from an idea to its numbers.', tip: 'Heard something funny or beautiful from a client? Send it as an idea.' },
+  '/meetings/rooms': { what: 'The room of each meeting, and the meetings that still need one.', tip: 'Book it in the Norrsken Kigali House app, then write the number here.' },
+  '/approvals': { what: 'Everything that waits for your yes, in one place.' },
   // Shared
   '/meetings': { tip: 'Mark attendance and write the actions in the meeting, not after.' },
   '/docs/help': { what: 'How to use every page of Kivu Daily, step by step.' },
@@ -342,9 +343,9 @@ const STORIES: Record<string, Story> = {
 
   social_media: {
     role: 'Social Media', work: 'Your Growth', modules: ['growth'],
-    intro: { id: 'intro', target: mod('Growth', '/growth/posts'), hint: 'Your Growth',
+    intro: { id: 'intro', target: mod('Growth', '/growth/studio'), hint: 'Your Growth',
       title: 'Your work is how people see Kivu Ride',
-      body: 'Posts, the post of the week, and the content calendar.' },
+      body: 'The Studio: the week, the scripts, the results and the brand box.' },
     ask: ['How is the week going?', 'How do I plan a post?'],
     habits: ['Plan the week\'s posts ahead', 'Ask me what happened this week that is worth a post'],
   },

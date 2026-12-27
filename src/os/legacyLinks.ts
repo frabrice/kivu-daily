@@ -22,6 +22,9 @@ export function legacyPath(search: string, dept: string | null): string | null {
     case 'driver_problems': return '/driver-problems';
     case 'lost_trips': return '/call-center/lost-trips';
     case 'applications': return `/fleet/applications${q('app')}`;
+    case 'studio': return `/growth/studio${p.get('p') ? q('p') : q('t')}`;
+    case 'rooms': return '/meetings/rooms';
+    case 'approvals': return '/approvals';
     case 'my_rides': return '/me/transport';
     case 'write': return '/call-center/write';
     case 'owner_news': return '/call-center/write?t=owners';

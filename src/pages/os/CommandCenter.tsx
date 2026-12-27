@@ -35,6 +35,10 @@ import { useFlags } from '../../lib/driverFlags';
 import { firstDaysLine, useNewPeople } from '../../lib/firstDays';
 import { thisWeek, useRotaDays } from '../../lib/rota';
 import { shiftDay } from '../../lib/fleet';
+import { useWaitingYes } from '../../lib/waitingYes';
+import { withRoom } from '../../lib/roomRules';
+import { useRoomLine, useTeamMeeting } from '../../lib/rooms';
+import { MeetNote } from '../meetings/MeetNote';
 import { useTodayMeetings } from '../meetings/TodayMeetingsCard';
 
 const s = (n: number) => (n === 1 ? '' : 's');
@@ -112,6 +116,9 @@ export default function CommandCenter() {
   const turn = checkIns.data && ccWeek.data && !todays.some((c) => c.kind === 'agent' && c.status === 'done')
     ? todays.find((c) => c.kind === 'agent')?.agent_id ?? turnToday(cc.agents.map((p) => p.id), ccWeek.data, checkIns.data) : null;
   const meetHead = !!checkIns.data && !!cc.headName && !todays.some((c) => c.kind === 'daily' && c.status === 'done') && new Date(`${today()}T12:00:00Z`).getUTCDay() !== 0;
+  const ccMeet = useTeamMeeting('call_center').data, fleetMeetRoom = useTeamMeeting('fleet').data, roomLine = useRoomLine().data;
+  const wait = useWaitingYes();
+  const studioAsks = wait.posts.length + wait.films.length, studioWeek = (wait.studio?.posts ?? []).filter((p) => !['idea', 'dropped'].includes(p.step) && (p.post_date ?? '') >= thisWeek() && (p.post_date ?? '') <= shiftDay(thisWeek(), 6));
   const toMeet = [meetHead ? cc.headName : '', turn ? cc.name(turn) : ''].filter(Boolean);
 
   const w = data?.waiting;
@@ -121,13 +128,14 @@ export default function CommandCenter() {
     w.emergencies > 0 && { id: 'emergency', title: `${w.emergencies} emergenc${w.emergencies === 1 ? 'y' : 'ies'} to acknowledge`, note: 'Reported by the Call Center', button: 'Open', to: '/me/cases' },
     toApprove.length > 0 && { id: 'cars', title: `Say yes or no: take ${toApprove.length === 1 ? 'a car' : `${toApprove.length} cars`} back`, note: `Placide asks about ${toApprove.map((f) => f.driver?.full_name.trim()).join(', ')}`, button: 'Decide', to: '/call-center/driver-follow-up' },
     yes.count > 0 && { id: 'yes', title: `Say yes or no to ${yes.count === 1 ? 'one thing' : `${yes.count} things`} about money`, note: [yes.sent.length && `${yes.sent.length} owner${s(yes.sent.length)} to pay`, yes.costs.length && `${yes.costs.length} expense${s(yes.costs.length)}`, yes.people.length && `${yes.people.length} supplier${s(yes.people.length)}`, yes.changed.length && 'a changed account', yes.claimed.length && `${yes.claimed.length} old payment${s(yes.claimed.length)}`].filter(Boolean).join(', '), button: 'Decide', to: '/fleet/approvals' },
+    studioAsks > 0 && { id: 'studio', title: `Say yes or no to ${studioAsks} thing${s(studioAsks)} from social media`, note: [...wait.films.map(() => 'Filming time'), ...wait.posts.map((p) => p.title)].slice(0, 3).join(', '), button: 'Decide', to: '/approvals' },
     fleetAsks.length > 0 && { id: 'fleet-asks', title: `Answer ${fleetName}`, note: fleetAsks[fleetAsks.length - 1].text, button: 'Answer', to: '/?as=fleet' },
-    fleetDue.length > 0 && { id: 'fleet-meet', title: fleetDue.includes('weekly') ? `Weekly review with ${fleetName}, 45 minutes` : fleetDue.includes('daily') ? `Meet ${fleetName} at 09:00, 10 minutes` : `Private one-on-one with ${fleetName}`, note: 'Cars and money. The numbers are ready', button: 'Start', to: '/fleet/meetings' },
+    fleetDue.length > 0 && { id: 'fleet-meet', title: fleetDue.includes('weekly') ? `Weekly review with ${fleetName}, 45 minutes` : fleetDue.includes('daily') ? `Meet ${fleetName}, 15 minutes` : `Private one-on-one with ${fleetName}`, note: fleetDue.includes('weekly') || fleetDue.includes('daily') ? MeetNote(fleetMeetRoom) : 'The numbers are ready', button: 'Start', to: '/fleet/meetings' },
     (rides?.md ?? 0) > 0 && { id: 'rides', title: `Say yes or no: the team car leaves Kigali`, note: rides!.md === 1 ? 'One ride waits for you' : `${rides!.md} rides wait for you`, button: 'Decide', to: '/call-center/transport?t=requests' },
     bankLate && { id: 'bank', title: 'Check the bank, 5 minutes', note: 'Write what each account shows today', button: 'Check', to: '/finance/bank-check' },
     asks.length > 0 && { id: 'asks', title: `Answer ${asks.length} request${s(asks.length)} from the Call Center`, note: asks[asks.length - 1].text, button: 'Answer', to: '/?as=call_center' },
     ...newPeople.slice(0, 2).map((p) => ({ id: `new-${p.profile_id}`, title: p.until && p.until <= today() ? `Decide: is ${cc.name(p.profile_id)} ready?` : `${cc.name(p.profile_id)} is new and needs help`, note: firstDaysLine(p), button: 'Open', to: `/call-center/results?p=${p.profile_id}` })),
-    toMeet.length > 0 && { id: 'meet', title: `Meet ${toMeet.join(' and ')} today`, note: 'Call Center. The forms are ready', button: 'Start', to: '/call-center/meetings' },
+    toMeet.length > 0 && { id: 'meet', title: `Meet ${toMeet.join(' and ')} today`, note: MeetNote(ccMeet, 'Call Center. The forms are ready'), button: 'Start', to: '/call-center/meetings' },
     w.deposits > 0 && { id: 'deposits', title: `Confirm ${w.deposits} deposit${s(w.deposits)}`, note: 'Money drivers say they paid', button: 'Check', to: '/finance/confirmations' },
     w.finance > 0 && { id: 'finance', title: `Approve ${w.finance} finance entr${w.finance === 1 ? 'y' : 'ies'}`, note: `${rwf(w.financeAmount)} in all`, button: 'Check', to: '/finance/ledger' },
     w.pauses > 0 && { id: 'pauses', title: `${w.pauses} driver${s(w.pauses)} ask${w.pauses === 1 ? 's' : ''} for days off`, note: 'The car rests while they are away', button: 'Answer', to: '/fleet/days-off' },
@@ -138,7 +146,7 @@ export default function CommandCenter() {
 
   const next = meetings.list?.find((m) => m.status === 'running') ?? meetings.list?.find((m) => m.status === 'scheduled');
   const over = <>{kFormat(Date.now(), 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}. {next
-    ? <Link to={`/meetings?m=${next.id}`} className="link">{next.status === 'running' ? `${next.title} is running now` : `Next meeting: ${next.title}, ${hhmm(next.scheduled_start)}`}</Link>
+    ? <Link to={next.opens ?? `/meetings?m=${next.id}`} className="link">{next.status === 'running' ? `${withRoom(next)} is running now` : `Next meeting: ${withRoom(next)}, ${hhmm(next.scheduled_start)}`}</Link>
     : meetings.error ? 'Your meetings could not be loaded.' : meetings.list ? <Link to="/meetings" className="link">No more meetings today</Link> : null}</>;
 
   const departments: { name: string; to: string; line: string; ok?: boolean }[] = pulse && w ? [
@@ -149,6 +157,8 @@ export default function CommandCenter() {
     ...(comm?.waiting != null ? [{ name: 'Messages', to: comm.texts_wait ? '/call-center/write' : comm.answers_wait ? '/call-center/messages?t=answers' : '/call-center/messages', line: `${commYes ? `${commYes} text${s(commYes)} for you to approve, ` : ''}${comm.waiting ? `${comm.waiting} ${comm.waiting === 1 ? 'person' : 'people'} waiting${comm.oldest ? `, oldest ${waited(comm.oldest, Date.now())}` : ''}` : 'nobody waiting'}, ${comm.heard} of ${comm.owners} owners heard from us`, ok: !comm.late && !comm.urgent && !commYes }] : []),
     ...(rides?.riders != null ? [{ name: 'Transport', to: '/call-center/transport', line: !rides.riders ? 'No moto rider yet' : `${rides.of ? `${rides.ok} of ${rides.of} brought to work on time` : 'no ride counted yet this week'}, the car was used ${rides.car_used} time${s(rides.car_used ?? 0)}${rides.late ? `, ${rides.late} request${s(rides.late)} late` : ''}`, ok: rides.riders > 0 && !rides.late && !rides.no_rider && !rides.late_moto }] : []),
     ...(drv?.may != null ? [{ name: 'Drivers', to: '/call-center/driver-success', line: `${drv.may} of ${drv.drivers} may drive, ${drv.online8} online 8 hours yesterday. ${drv.lost} trip${s(drv.lost ?? 0)} lost after a yes`, ok: undefined }] : []),
+    ...(roomLine ? [{ name: 'Meeting rooms', to: '/meetings/rooms', line: roomLine.missing ? `${roomLine.missing} meeting${s(roomLine.missing)} without a room before tomorrow evening` : 'Today and tomorrow have their rooms', ok: !roomLine.late }] : []),
+    ...(wait.studio ? [{ name: 'Social media', to: '/growth/studio', line: studioWeek.length ? `${studioWeek.length} of 4 posts planned this week, ${studioWeek.filter((p) => p.step === 'posted').length} out` : 'Nothing is planned this week', ok: studioWeek.length >= 4 }] : []),
     { name: 'Growth', to: '/?as=marketing_sales_bd', line: `${pulse.outreach} outreach call${s(pulse.outreach)} today` },
     { name: 'IT & Product', to: '/?as=it', line: it.data ? `${it.data.length} open, ${urgent || 'none'} urgent` : 'Loading', ok: it.data ? !urgent : undefined },
   ] : [];
@@ -201,7 +211,7 @@ export default function CommandCenter() {
               <span className="flex items-baseline justify-between gap-3"><span className="text-[14px] text-[#D5E4D3]">Collected this week</span><span className="text-[20px] font-semibold">{pulse ? `${rwfShort(pulse.week)} RWF` : '…'}</span></span>
               {pulse && <span className="mt-1 block text-[13px] text-[#D5E4D3]">{pulse.unconfirmed ? `${rwfShort(pulse.unconfirmed)} not confirmed yet. ` : ''}{pulse.drivers - pulse.notPaid} of {pulse.drivers} drivers paid up.</span>}
             </Link>
-            <div className="mt-3 flex flex-wrap gap-x-5 text-[14px] font-semibold text-accent-fg"><button type="button" className="min-h-[36px] hover:underline underline-offset-4" onClick={() => setIncome(true)}>Record income</button><Link to="/fleet/approvals" className="inline-flex items-center min-h-[36px] hover:underline underline-offset-4">Approvals</Link><Link to="/finance/bank-check" className="inline-flex items-center min-h-[36px] hover:underline underline-offset-4">Bank check</Link></div>
+            <div className="mt-3 flex flex-wrap gap-x-5 text-[14px] font-semibold text-accent-fg"><button type="button" className="min-h-[36px] hover:underline underline-offset-4" onClick={() => setIncome(true)}>Record income</button><Link to="/approvals" className="inline-flex items-center min-h-[36px] hover:underline underline-offset-4">Approvals</Link><Link to="/finance/bank-check" className="inline-flex items-center min-h-[36px] hover:underline underline-offset-4">Bank check</Link></div>
             <h2 className="mt-4 text-[14px] font-semibold text-fg-muted">Departments</h2>
             <ul>
               {departments.map((d) => (

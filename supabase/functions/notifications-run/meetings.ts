@@ -26,9 +26,9 @@ async function bookingOf(ctx: Ctx, id: unknown) {
 const latestBooking = async (ctx: Ctx) => { const [b] = await rows<{ id: string; booked_by: string }>(ctx.db.from("bookings").select("id, booked_by").order("created_at", { ascending: false }).limit(1)); return b ? { booking_id: b.id, recipient_id: b.booked_by, accepted: true } : null; };
 
 // Meetings anyone schedules with anyone (migration 20261028110000).
-interface Sched { id: string; title: string; day: string; scheduled_start: string | null; duration_min: number; host_id: string | null; expected: string[]; agenda: string[]; status: string }
+interface Sched { id: string; title: string; day: string; scheduled_start: string | null; duration_min: number; host_id: string | null; expected: string[]; agenda: string[]; status: string; place: string | null; place_note: string | null; room: string | null }
 async function schedOf(ctx: Ctx, id: unknown) {
-  const [o] = await rows<Sched>(ctx.db.from("meeting_occurrences").select("id, title, day, scheduled_start, duration_min, host_id, expected, agenda, status").eq("id", String(id)));
+  const [o] = await rows<Sched>(ctx.db.from("meeting_occurrences").select("id, title, day, scheduled_start, duration_min, host_id, expected, agenda, status, place, place_note, room").eq("id", String(id)));
   return o ?? null;
 }
 const latestScheduled = async (ctx: Ctx) => {
@@ -36,6 +36,7 @@ const latestScheduled = async (ctx: Ctx) => {
   return o ? { occurrence_id: o.id, recipient_id: o.expected.find((x) => x !== o.host_id) ?? o.host_id, actor_id: o.host_id } : null;
 };
 const slot = (o: Sched) => `${day(o.day)} at ${(o.scheduled_start ?? "").slice(0, 5)} (${o.duration_min} min)`;
+const where = (o: Sched) => o.place === "room" ? (o.room ? (/^\d/.test(o.room) ? `Room ${o.room}` : o.room) : "The room comes soon") : o.place === "online" ? `Online${o.place_note ? `: ${o.place_note}` : ""}` : o.place === "outside" ? o.place_note ?? "" : "";
 const others = (ctx: Ctx, o: Sched, me: unknown) => o.expected.filter((x) => x !== me).map((x) => name(ctx, x)).join(", ");
 
 async function reminders(ctx: Ctx, force: boolean): Promise<Built[]> {
@@ -103,8 +104,8 @@ export const meetingRules: Record<string, RuleDef> = {
       return {
         subject: `Meeting: ${o.title} — ${slot(o)}`,
         heading: "You are invited to a meeting",
-        intro: `<b>${esc(name(ctx, o.host_id))}</b> scheduled <b>${esc(o.title)}</b> on <b>${slot(o)}</b>.<br><br><b>With:</b> ${esc(others(ctx, o, p.recipient_id))}${o.agenda.length ? `<br><br><b>Agenda</b><br>${o.agenda.map(esc).join("<br>")}` : ""}<br><br>It was set at a time when everyone was free. If you can't make it, say so in the meeting — the organiser is told.`,
-        inApp: `${name(ctx, o.host_id)} invited you: ${o.title} · ${slot(o)}`,
+        intro: `<b>${esc(name(ctx, o.host_id))}</b> scheduled <b>${esc(o.title)}</b> on <b>${slot(o)}</b>.${where(o) ? `<br><br><b>Where:</b> ${esc(where(o))}` : ""}<br><br><b>With:</b> ${esc(others(ctx, o, p.recipient_id))}${o.agenda.length ? `<br><br><b>Agenda</b><br>${o.agenda.map(esc).join("<br>")}` : ""}<br><br>It was set at a time when everyone was free. If you can't make it, say so in the meeting — the organiser is told.`,
+        inApp: `${name(ctx, o.host_id)} invited you: ${o.title} · ${slot(o)}${where(o) ? `. ${where(o)}` : ""}`,
         cta: { label: "Open the meeting", query: `page=meeting&m=${o.id}` },
       };
     },

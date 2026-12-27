@@ -22,6 +22,8 @@ Use these paths when you link a page, like [This week](/recovery). Pages are gro
 
 ## Meetings
 - [Meetings](/meetings): Regular meetings, attendance, notes, numbers, actions — and one-to-one bookings.
+- [Meeting rooms](/meetings/rooms): The room of each meeting, and meetings that still need one (the person in charge of transport, the Call Center head, Administration).
+- [Approvals](/approvals): Everything that waits for a yes from Administration, in one place (Administration only).
 
 ## Fleet
 - [Checks & repairs](/fleet/care): Every car checked once a week, handovers with photos, repairs and papers.
@@ -113,8 +115,7 @@ Use these paths when you link a page, like [This week](/recovery). Pages are gro
 - [Presentations](/growth/presentations): Presentations for clients (car owners, fleet partners, companies, events, schools, parents, hotels, sites that want to connect), for drivers (joining with an own car, branding) and for our own team (welcome, driver training, calls, drivers' daily payment, fines and papers, staff transport, our words, our brand). Play one full screen, read what to say on each slide, or download the PDF. The driver ones are also in Kinyarwanda. The ones with a lock are only for the team, and each person sees the ones for their work.
 - [Campaigns](/growth/campaigns)
 - [Follow-ups](/growth/follow-ups)
-- [Posts & post of the week](/growth/posts)
-- [Content calendar](/growth/content)
+- [Studio](/growth/studio): Social media. Everyone sees the week, the scripts, the results and the brand box, sends ideas, and votes on Sunday. The person in charge writes and posts; Administration says yes.
 
 ## IT & Product
 - [Overview](/product): Milestones now, who is on what, what needs attention.

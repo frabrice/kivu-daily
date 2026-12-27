@@ -1,4 +1,4 @@
-import { CalendarCheck, CarFront, Contact, MessageCircle, Presentation, UserRound, Users2, Wallet } from 'lucide-react';
+import { CalendarCheck, CarFront, Contact, MessageCircle, Presentation, ShieldCheck, UserRound, Users2, Wallet } from 'lucide-react';
 import { Access } from './access';
 import { ModuleDef, moduleOfPath, PageDef, visibleModules, visiblePages } from './registry';
 
@@ -16,6 +16,7 @@ interface Item {
 }
 const MD_MENU: Item[] = [
   { id: 'home' },
+  { id: 'yes', label: 'Approvals', icon: ShieldCheck, pages: ['approvals'] },
   { id: 'me', label: 'Tasks' },
   { id: 'fleet', with: ['dispatch'] },
   { id: 'trips' },
@@ -29,7 +30,7 @@ const HEAD_MENU: Item[] = [
   { id: 'home', label: 'My role' },
   { id: 'shift-plan', label: 'Shift plan', icon: CalendarCheck, pages: ['calls-rota'] },
   { id: 'messages', label: 'Messages', icon: MessageCircle, pages: ['calls-messages', 'calls-write'] },
-  { id: 'transport', label: 'Transport', icon: CarFront, pages: ['calls-transport'] },
+  { id: 'transport', label: 'Transport', icon: CarFront, pages: ['calls-transport', 'meeting-rooms'] },
   { id: 'calls', label: 'Calls & cases', first: 'calls-cases' },
   { id: 'our-drivers', label: 'Our drivers', icon: Users2, pages: ['calls-driver-success', 'calls-driver-follow-up', 'calls-lost-trips', 'calls-our-drivers', 'calls-on-shift'] },
   { id: 'my-team', label: 'My team', icon: Contact, pages: ['calls-results', 'calls-meetings'] },
