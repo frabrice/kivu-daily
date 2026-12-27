@@ -17,7 +17,7 @@ export interface SyncState { last_run_at: string | null; last_ok_at: string | nu
 // Why a driver is offline during their shift (migration 20261129100000). A
 // recorded reason "explains" the driver for that shift: no call needed, and
 // the agents' duty "Keep our drivers online" counts them as handled.
-export type ReasonKey = 'garage' | 'sick' | 'day_off' | 'phone' | 'accident' | 'payment' | 'other';
+export type ReasonKey = 'garage' | 'sick' | 'day_off' | 'phone' | 'accident' | 'payment' | 'left' | 'other';
 export const REASONS: { key: ReasonKey; label: string }[] = [
   { key: 'garage', label: 'Car at the garage' },
   { key: 'sick', label: 'Sick or emergency' },
@@ -25,6 +25,7 @@ export const REASONS: { key: ReasonKey; label: string }[] = [
   { key: 'phone', label: 'Phone or app problem' },
   { key: 'accident', label: 'Accident or police' },
   { key: 'payment', label: 'Kept off: not paid' },
+  { key: 'left', label: 'Not our driver any more' },
   { key: 'other', label: 'Other' },
 ];
 export const REASON_LABEL = Object.fromEntries(REASONS.map((r) => [r.key, r.label])) as Record<ReasonKey, string>;

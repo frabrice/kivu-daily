@@ -351,7 +351,7 @@ const LIST_KINDS: ListKind[] = [
         onShiftAgents(ctx),
       ]);
       if (!agents.length) return { assignments: [], open: new Set<string>() };
-      const LABEL: Record<string, string> = { garage: "car at the garage", sick: "sick or emergency", day_off: "day off agreed with Fleet", phone: "phone or app problem", accident: "accident or police", payment: "kept off: not paid", other: "other" };
+      const LABEL: Record<string, string> = { garage: "car at the garage", sick: "sick or emergency", day_off: "day off agreed with Fleet", phone: "phone or app problem", accident: "accident or police", payment: "kept off: not paid", left: "not our driver any more", other: "other" };
       const why = new Map((await rows<{ roster_key: string; reason: string; note: string | null }>(
         ctx.db.from("driver_offline_reasons").select("roster_key, reason, note").in("roster_key", roster.map((r) => r.key).concat("-")))).map((x) => [x.roster_key, x]));
       const clock = (ms: number) => new Date(ms).toLocaleTimeString("en-GB", { timeZone: "Africa/Kigali", hour: "2-digit", minute: "2-digit" });
@@ -364,8 +364,9 @@ const LIST_KINDS: ListKind[] = [
       });
       // The calls are shared between the agents on shift, so nobody is called twice.
       const caller = new Map<string, string>();
-      // Handled = online, or offline with a reason recorded for this shift.
-      const todo = list.filter((x) => x.p.presence !== "online" && !why.has(x.r.key));
+      // Handled = online, offline with a reason recorded for this shift, or kept off
+      // for payment: Placide calls those (MD, 27 Dec 2026).
+      const todo = list.filter((x) => x.p.presence !== "online" && !why.has(x.r.key) && !x.r.blocked);
       todo.forEach((x, i) => caller.set(x.r.key, agents[i % agents.length]));
       const first = (id: string) => ctx.profiles.find((p) => p.id === id)?.full_name.trim().split(/\s+/)[0] ?? "another agent";
       const itemsFor = (agent: string): SmartItem[] => list.map(({ r, s, p }) => {
@@ -375,6 +376,7 @@ const LIST_KINDS: ListKind[] = [
         const w = why.get(r.key);
         const detail = p.presence === "online" ? `online${unpaid}`
           : w ? `offline, explained: ${LABEL[w.reason] ?? w.reason}${w.note ? ` (${w.note.slice(0, 60)})` : ""}`
+          : r.blocked ? "offline, kept off for payment: Placide follows it"
           : p.presence === "stale" ? `no sign of the app for ${p.minutes} min · ${phone} · ${who}${unpaid}`
           : p.presence === "not_in_app" ? `not found in the app · ${phone} · ${who}, and tell Fleet${unpaid}`
           : `offline${s?.status_since ? ` since ${clock(Math.max(Date.parse(s.status_since), Date.parse(r.starts_at)))}` : ""} · ${phone} · ${who}${unpaid}`;

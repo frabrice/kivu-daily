@@ -12,6 +12,7 @@ import { CONTRACT_LANGS, ContractData, ContractLang } from '../../lib/driverCont
 import { AgreementRow, issueDriverAgreement, useDriverAgreements } from '../../lib/driverAgreements';
 import { DRIVER_MODELS, offeredModels } from '../../lib/fleet';
 import { EntityLink } from '../../os/EntityLink';
+import { Applicant, seesSuccess, useSuccessBoard } from '../../lib/success';
 
 type DriverModelKey = keyof typeof DRIVER_MODELS;
 
@@ -71,12 +72,15 @@ function useApplications() {
 }
 
 export default function ApplicationsPage() {
+  const access = useAccess();
   const { data, isLoading } = useApplications();
   const [params, setParams] = useSearchParams();
   const [tab, setTab] = useState<'open' | Status>('open');
   const [q, setQ] = useState('');
   const openId = params.get('app');
   const apps = data?.apps ?? [];
+  // The first call of the person in charge of driver success, before Placide decides.
+  const calls = new Map((useSuccessBoard(seesSuccess(access)).data?.applicants ?? []).map((x: Applicant) => [x.id, x]));
   const count = (s: Status) => apps.filter((a) => a.status === s).length;
   const shown = apps
     .filter((a) => (tab === 'open' ? ['new', 'reviewing', 'missing', 'accepted'].includes(a.status) : a.status === tab))
@@ -125,7 +129,7 @@ export default function ApplicationsPage() {
                     <td className="px-2 py-2 tabular-nums whitespace-nowrap">{a.phone}</td>
                     <td className="px-2 py-2 hidden md:table-cell text-fg-muted">{a.sector}, {a.district}</td>
                     <td className="px-2 py-2 hidden sm:table-cell text-fg-muted whitespace-nowrap">{dateShort(a.submitted_at)}</td>
-                    <td className="px-4 py-2 text-right"><Label tone={STATUS[a.status].tone}>{STATUS[a.status].label}</Label></td>
+                    <td className="px-4 py-2 text-right">{calls.get(a.id)?.verdict && <Label tone={calls.get(a.id)!.verdict === 'good' ? 'success' : 'neutral'}>{calls.get(a.id)!.verdict === 'good' ? 'Good at the first call' : 'Not good at the first call'}</Label>} <Label tone={STATUS[a.status].tone}>{STATUS[a.status].label}</Label></td>
                   </tr>
                 ))}
               </tbody>

@@ -18,7 +18,7 @@ const DUTY: Record<string, { title: string; topics: string[] }> = {
   internal_transport: { title: 'Internal transport', topics: ['A ride for staff: the team car or a moto. Ask in Kivu Daily, under Transport', 'Who picks up and drops off each shift', 'A moto that did not come'] },
   communications: { title: 'Communications', topics: ['Questions you cannot answer', 'Administration email and WhatsApp', 'Messages to drivers', 'Weekly news to car owners'] },
   fines_tracker: { title: 'Fines & documentation', topics: ['A traffic fine on one of our cars', 'A car paper: yellow card, insurance, contrôle technique, RURA', 'A driver’s contract or termination letter'] },
-  driver_success: { title: 'Driver success & quality', topics: ['Drivers who are offline or not where clients are', 'Drivers who want to join or carry our brand'] },
+  driver_success: { title: 'Driver success & quality', topics: ['Drivers who are offline, say no to trips or earn too little', 'People who want to drive with us', 'New drivers in their first two weeks', 'The device and branding'] },
   car_recovery: { title: 'Taking cars back', topics: ['A driver who has not paid a fine in time'] },
   route_call_center: { title: 'Call Center head', topics: ["Agents' shifts, tasks and who covers whom", "A case an agent can't solve: ask the head first", 'Leads the Call Center day to day'] },
   route_md: { title: 'Administration', topics: ['Approves payments, payroll and driver pauses', 'Emergencies: every emergency case goes to Administration', 'Anything nobody else can decide'] },

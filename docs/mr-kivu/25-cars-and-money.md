@@ -150,3 +150,28 @@ Go to: **Call Center → Transport**. The rides make themselves from the shift p
 
 ### How this work is counted (from 17 January 2027)
 Five parts of 20 points: own shifts on time, calls saved, colleagues brought to work on time, ride requests answered in one hour, promises kept.
+
+## Driver success (from 27 December 2026)
+
+One person is in charge of driver success (Joella now, in the Call Center). The goal: every driver who may drive is online 8 hours, says yes, finishes the trips, and earns half of the daily deposit (22,500 RWF) in the app.
+
+### The person in charge of driver success
+Go to: **Call Center → Driver success**.
+- **Today**: at most five drivers, the most urgent first, with the first thing that fails: not online enough, does not say yes, does not finish, or earns too little. Also new drivers on day 1, 3, 7 and 14, people who want to drive with us, and drivers who asked for the device or branding.
+- Press **"Call"** after the call and write what happened: the reason, what you agreed, and the day to look again. Kivu Daily checks that day by itself. No answer: try once more the same day.
+- Morning shift: call between 09:00 and 11:00. Afternoon shift: between 15:30 and 17:00. Never call drivers at night. On a rest day the calls wait.
+- A driver kept off for payment is not on the list: Placide follows the money first.
+- **Problems**: a phone or app problem goes to the person in charge of IT problems; payment, garage, sickness, days off, or a driver who left go to Placide. They answer in one day. An accident goes to Placide and Administration at once. The same reason two days in a row opens a problem by itself.
+- **New people**: make the first call the same day and write good or not good, and why. Placide decides who gets a car, so never promise one.
+- **Monday messages**: read each message, send it in WhatsApp, then press **"I sent it"**. It names the best driver and the most improved one. There is no prize now.
+- Never take money. Placide records the payment of a device or branding.
+- Before Sunday 10 January 2027, explain the rule about app trips to every driver, and press **"Explain"** for each one.
+
+### Every agent on shift: a trip cancelled after a yes
+It shows on your home and in **Call Center → Cancelled trips**. Call the client now, send another car if they still need one, then write what the client said and why it was cancelled.
+
+### Placide and the person in charge of IT problems
+Go to: [Problems of drivers](/driver-problems). Answer: solved, solved on a day, or not possible, and write what you did.
+
+### How this work is counted (from 17 January 2027)
+Five parts of 20 points: own shifts on time, calls saved, drivers and applicants called the same day, our drivers online 8 hours on the days they may drive, promises kept.

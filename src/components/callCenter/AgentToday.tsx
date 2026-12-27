@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { CarFront, ClipboardList, Flag as FlagIcon, MessageCircle, Receipt } from 'lucide-react';
+import { CarFront, ClipboardList, PhoneCall, Users2, Flag as FlagIcon, MessageCircle, Receipt } from 'lucide-react';
 import { useAuth } from '../../lib/auth';
 import { useAccess } from '../../os/access';
 import { kigaliToday } from '../../lib/kigali';
@@ -10,6 +10,7 @@ import { FlagStep, under, useAppDays, useCcSettings, useFlags } from '../../lib/
 import { useFinesLine } from '../../lib/finesPapers';
 import { useCommLine } from '../../lib/messages';
 import { useMyRides, useTransportLine } from '../../lib/transport';
+import { useLostTrips, useSuccessLine } from '../../lib/success';
 import { ago } from '../../lib/messageRules';
 import { thisWeek, useRotaDays } from '../../lib/rota';
 import { Box, rwf } from '../../ui/kit';
@@ -39,7 +40,9 @@ export default function AgentToday() {
   const myTurn = !!profile && !!meetings.data && !!rota.data && !open.length && turnToday([profile.id], rota.data, meetings.data) === profile.id;
   return (
     <>
+      <LostForMe />
       <TransportForMe />
+      <DriversForMe />
       <MessagesForMe />
       <FinesForMe />
       <Box title="You and your team" icon={ClipboardList} padded={false} right={<Link to="/call-center/results" className="text-caption link inline-flex items-center gap-2">My results <ScorePill s={score} /></Link>}>
@@ -54,6 +57,34 @@ export default function AgentToday() {
       <FlagsForMe />
       <div className="card p-4"><AskBox asks={asks.data ?? []} name={people.name} /></div>
     </>
+  );
+}
+
+/** A driver said yes, then the trip was cancelled: whoever is on shift calls the client at once. */
+function LostForMe() {
+  const xs = useLostTrips().data ?? [];
+  if (!xs.length) return null;
+  return (
+    <Box title="Cancelled trips" icon={PhoneCall} padded={false}>
+      <ul className="text-body"><li className={`${row} bg-accent-muted`}><span><b>{xs.length} trip{xs.length === 1 ? '' : 's'} cancelled after a driver said yes.</b> Call the client now: do they still need a car?</span><Link to="/call-center/lost-trips" className="btn-primary">Call</Link></li></ul>
+    </Box>
+  );
+}
+
+/** The calls of today, for the person in charge of driver success. */
+function DriversForMe() {
+  const holds = useAccess().duties.has('driver_success');
+  const d = useSuccessLine(holds).data;
+  if (!holds || !d) return null;
+  const left = d.left ?? 0, total = d.total ?? 0;
+  return (
+    <Box title="Driver success" icon={Users2} padded={false}>
+      <ul className="divide-y divide-line-muted text-body">
+        <li className={`${row} ${left ? 'bg-accent-muted' : ''}`}><span><b>{left ? `${left} call${left === 1 ? '' : 's'} to make today.` : total ? 'Every call of today is made.' : 'No call is planned today.'}</b> {d.may} of {d.drivers} drivers may drive, {d.online8} online 8 hours yesterday.</span><Link to="/call-center/driver-success" className={left ? 'btn-primary' : 'link'}>{left ? 'Start' : 'Open'}</Link></li>
+        {(d.to_send ?? 0) > 0 && <li className={row}><span><b>{d.to_send} Monday message{d.to_send === 1 ? '' : 's'} to send.</b> Read each one first.</span><Link to="/call-center/driver-success?t=messages" className="link">Read and send</Link></li>}
+        {(d.late ?? 0) > 0 && <li className={row}><span><b>{d.late} problem{d.late === 1 ? '' : 's'} without an answer.</b> Ask again.</span><Link to="/call-center/driver-success?t=problems" className="link">Open</Link></li>}
+      </ul>
+    </Box>
   );
 }
 

@@ -23,7 +23,9 @@ const at = (iso: string) => new Date(iso).toLocaleString('en-GB', { day: 'numeri
 export default function BrandingSignupsPage() {
   usePageTitle('Branding sign-ups');
   const a = useAccess();
-  const canAct = a.isMd || a.in('finance', 'fleet') || a.duties.has('branding_signups');
+  // Whoever is in charge of driver success calls them; only the people who record money write a payment.
+  const pays = a.in('fleet', 'finance');
+  const canAct = pays || a.duties.has('branding_signups') || a.duties.has('driver_success');
   const [params, setParams] = useSearchParams();
   const [rows, setRows] = useState<BrandingSignup[] | null>(null);
   const [names, setNames] = useState<Record<string, string>>({});
@@ -88,8 +90,8 @@ export default function BrandingSignupsPage() {
                   {canAct && !['completed', 'cancelled'].includes(s.status) && (
                     <div className="flex flex-wrap gap-1.5">
                       {s.status === 'agreed' && <button className="btn-secondary h-8" onClick={() => setActing({ s, action: 'contacted' })}>Contacted</button>}
-                      {s.status !== 'paid' && <button className="btn-secondary h-8" onClick={() => setActing({ s, action: 'paid' })}>Paid</button>}
-                      <button className="btn-primary h-8" onClick={() => setActing({ s, action: 'completed' })}>Completed</button>
+                      {pays && s.status !== 'paid' && <button className="btn-secondary h-8" onClick={() => setActing({ s, action: 'paid' })}>Paid</button>}
+                      {(pays || s.status === 'paid') && <button className="btn-primary h-8" onClick={() => setActing({ s, action: 'completed' })}>Completed</button>}
                       <button className="btn-ghost h-8" onClick={() => setActing({ s, action: 'note' })}>Note</button>
                       <button className="btn-ghost h-8 text-danger" onClick={() => setActing({ s, action: 'cancel' })}>Not going ahead</button>
                     </div>

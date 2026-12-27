@@ -80,3 +80,5 @@ export function when(start: string, end: string): string {
 }
 export const waTo = (phone: string, text?: string) => `https://wa.me/${phone.replace(/\D/g, '').replace(/^0/, '250')}${text ? `?text=${encodeURIComponent(text)}` : ''}`;
 export const weekText = (w: string) => { const f = (d: string) => `${d.slice(8)}/${d.slice(5, 7)}`; return `${f(w)} to ${f(shiftDay(w, 6))}`; };
+/** The same inside a sentence: "today", but "Tuesday 5 January". */
+export const dayIn = (day: string) => { const w = dayWord(day); return w.includes(' ') ? w : w.toLowerCase(); };

@@ -1,11 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { Activity, Clock, Cpu, ListChecks, MonitorSmartphone, Plus, Route } from 'lucide-react';
+import { Activity, CarFront, Clock, Cpu, ListChecks, MonitorSmartphone, Plus, Route } from 'lucide-react';
 import { useAuth } from '../../lib/auth';
 import { supabase } from '../../lib/supabase';
 import { ACTIVE, ItData, ItIssue, addDays, ago, dayLabel, isOpen, keyOf, kigaliToday, pointsOf, useItData } from '../../lib/it';
 import { TripHealth } from '../../lib/itHealth';
-import { Label } from '../../ui/kit';
+import { Box, Label } from '../../ui/kit';
+import { useAccess } from '../../os/access';
+import { useSuccessLine } from '../../lib/success';
 import { ItOverview } from '../it/ItOverviewPage';
 import { CircuitPulse } from './visuals';
 import { Action, Hero, HomeLayout, Theme, APP_THEME } from './shell';
@@ -61,8 +63,20 @@ export default function ItHome() {
           { label: 'Open P0', value: p0.length, sub: `${p0.filter((i) => !ACTIVE.includes(i.status)).length} not started`, to: '/product/issues?priority=p0' },
         ]}
         visual={<CircuitPulse hours={hours} nowHour={kigaliHour()} accent={THEME.accent} />} />}
-      mine={!data.loading && data.members.some((m) => m.profile_id === me) ? <MyWork data={data} me={me} mine={mineOpen} today={today} /> : undefined}
+      mine={<><DriversWait />{!data.loading && data.members.some((m) => m.profile_id === me) && <MyWork data={data} me={me} mine={mineOpen} today={today} />}</>}
       overview={<ItOverview />} />
+  );
+}
+
+/** Drivers who cannot work because of the phone or the app, for the person who answers them. */
+function DriversWait() {
+  const holds = useAccess().duties.has('route_it');
+  const d = useSuccessLine(holds).data;
+  if (!holds || !d?.mine) return null;
+  return (
+    <Box title="Drivers who wait for you" icon={CarFront} padded={false}>
+      <p className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3 min-h-[44px] bg-accent-muted text-body"><span><b>{d.mine} driver{d.mine === 1 ? '' : 's'} cannot work: phone or app.</b> {d.mine_late ? `${d.mine_late} late.` : 'Answer in one day.'}</span><Link to="/driver-problems" className="btn-primary">Answer</Link></p>
+    </Box>
   );
 }
 

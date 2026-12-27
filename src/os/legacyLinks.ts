@@ -18,6 +18,10 @@ export function legacyPath(search: string, dept: string | null): string | null {
     case 'fines_today': return '/call-center/fines';
     case 'messages': return `/call-center/messages${q('m')}`;
     case 'transport': return `/call-center/transport${q('t')}`;
+    case 'driver_success': return `/call-center/driver-success${q('t')}`;
+    case 'driver_problems': return '/driver-problems';
+    case 'lost_trips': return '/call-center/lost-trips';
+    case 'applications': return `/fleet/applications${q('app')}`;
     case 'my_rides': return '/me/transport';
     case 'write': return '/call-center/write';
     case 'owner_news': return '/call-center/write?t=owners';

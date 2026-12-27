@@ -94,6 +94,9 @@ Use these paths when you link a page, like [This week](/recovery). Pages are gro
 - [Outreach](/call-center/outreach)
 - [Non-Insider](/non-insider)
 - [Messages](/call-center/messages): Everyone who waits for an answer from Kivu Ride, and the good answers to copy (the Call Center; a person from another department opens the questions asked to them).
+- [Driver success](/call-center/driver-success): Who to call today and why, the problems of drivers, new people, cars without a driver and the Monday messages (the person in charge of driver success, the head of the Call Center, Placide, Administration).
+- [Cancelled trips](/call-center/lost-trips): Trips cancelled after a driver said yes: call the client at once and write why (Call Center).
+- [Problems of drivers](/driver-problems): Drivers who cannot work until you solve something (Placide, the person in charge of IT problems, Administration).
 - [Transport](/call-center/transport): The motos of each shift, the lists for the riders, the ride requests, the riders and the team car (the person in charge of transport, the head of the Call Center, Administration; Joseph checks the riders' papers and Placide pays them there).
 - [Write to people](/call-center/write): Ready messages to drivers and business clients, and the weekly news to car owners (Simbi, the head of the Call Center, Administration; Placide opens only the car owners).
 - [Fines today](/call-center/fines): Every car checked for traffic fines every day (whoever follows the fines, Placide, the head of the Call Center, Administration).

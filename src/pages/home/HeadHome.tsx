@@ -23,6 +23,7 @@ import { useNewPeople } from '../../lib/firstDays';
 import { AskBox } from '../../components/callCenter/AskBox';
 import { useCommLine } from '../../lib/messages';
 import { useMyRides, useTransportLine } from '../../lib/transport';
+import { useSuccessLine } from '../../lib/success';
 import { GreenPanel, Need, NeedsYou, PanelRow, sentence, simpleButton, SimplePage, SimpleSection, SimpleTop } from '../../ui/simple';
 
 const hm = (x: string | number) => kFormat(x, 'en-GB', { hour: '2-digit', minute: '2-digit', hour12: false });
@@ -64,6 +65,7 @@ export default function HeadHome() {
   const flags = useFlags();
   const comm = useCommLine().data;
   const rides = useTransportLine().data;
+  const drivers = useSuccessLine().data;
   const pickup = useMyRides(!access.isMd).data;
   const appDays = useAppDays(shiftDay(today, -1), shiftDay(today, -1));
   const asks = useAsks();
@@ -116,6 +118,7 @@ export default function HeadHome() {
     }),
     ...(comm?.urgent ? [{ id: 'urgent', title: `${comm.urgent} urgent message${s(comm.urgent)}: danger or press`, note: 'You or Administration answer it', button: 'Answer', to: '/call-center/messages' }] : []),
     ...(comm?.late ? [{ id: 'msgs', title: `${comm.late} message${s(comm.late)} waiting too long`, note: 'Still open. Ask what is missing', button: 'Open', to: '/call-center/messages' }] : []),
+    ...(drivers?.late ? [{ id: 'dprob', title: `${drivers.late} problem${s(drivers.late)} of drivers without an answer`, note: 'The time to answer is over. Ask what is missing', button: 'Open', to: '/call-center/driver-success?t=problems' }] : []),
     ...(rides?.late ? [{ id: 'rides', title: `${rides.late} ride request${s(rides.late)} waiting more than one hour`, note: 'Answer it, or ask what is missing', button: 'Open', to: '/call-center/transport?t=requests' }] : []),
     ...(rides?.riders && rides.no_rider ? [{ id: 'norider', title: `${rides.no_rider} ride${s(rides.no_rider)} without a moto`, note: 'Between now and tomorrow night', button: 'Open', to: '/call-center/transport' }] : []),
     ...(pickup && (!pickup.me || (!pickup.me.alone && (!pickup.me.point || !pickup.me.phone))) ? [{ id: 'pickup', title: 'Write where the moto finds you', note: 'For your own shifts. It takes one minute', button: 'Write it', to: '/me/transport' }] : []),
@@ -204,7 +207,8 @@ export default function HeadHome() {
         )}
       </SimpleSection>
 
-      <SimpleSection title="Our drivers" right={<Link to="/call-center/driver-follow-up" className="link inline-flex items-center min-h-[44px]">Open</Link>}>
+      <SimpleSection title="Our drivers" right={<Link to={drivers?.may != null ? '/call-center/driver-success' : '/call-center/driver-follow-up'} className="link inline-flex items-center min-h-[44px]">Open</Link>}>
+        {drivers?.may != null && <p className="py-3 border-t border-line"><b>{drivers.may} of {drivers.drivers} may drive.</b> Yesterday {drivers.online8} {drivers.online8 === 1 ? 'was' : 'were'} online 8 hours, and {drivers.lost} trip{s(drivers.lost ?? 0)} {drivers.lost === 1 ? 'was' : 'were'} cancelled after a yes. {drivers.total ? `${drivers.total - (drivers.left ?? 0)} of ${drivers.total} calls made today.` : ''}</p>}
         <p className="py-3 border-y border-line">{appDays.data ? (low.length ? <><b>{low.length} of {appDays.data.filter((x) => !x.excused).length}</b> made less than half of their deposit through the app yesterday. {ruleFrom && ruleFrom < today ? `${low.filter((x) => x.call_reason).length} asked why.` : 'The rule has not started, so nobody is asked yet.'}</> : 'Every driver made enough through the app yesterday.') : 'Counting yesterday’s trips.'} {(flags.data ?? []).some((f) => f.step === 'placide' || f.step === 'approve') && <>{(flags.data ?? []).filter((f) => f.step === 'placide' || f.step === 'approve').length} with Placide.</>}</p>
       </SimpleSection>
 

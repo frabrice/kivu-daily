@@ -9,7 +9,7 @@ const LINK: Record<string, [string, string]> = {
   owners: ["Open the owners", "page=fleet_owners"], cars: ["Open the cars", "page=fleet_care"],
   fines: ["Open the fines", "page=fines_today"], driver_papers: ["Open the driver papers", "page=driver_papers"],
   messages: ["Open the messages", "page=messages"], write: ["Open the messages", "page=write"], owner_news: ["Open the owners' news", "page=owner_news"], news: ["Open the news", "page=news"],
-  home: ["Open Kivu Daily", ""], transport: ["Open transport", "page=transport"], riders: ["Check the papers", "page=transport&t=places"], riders_pay: ["Pay the riders", "page=transport&t=pay"], my_rides: ["Open your rides", "page=my_rides"],
+  home: ["Open Kivu Daily", ""], driver_problems: ["Answer", "page=driver_problems"], driver_success: ["Open driver success", "page=driver_success"], applications: ["See the applications", "page=applications"], transport: ["Open transport", "page=transport"], riders: ["Check the papers", "page=transport&t=places"], riders_pay: ["Pay the riders", "page=transport&t=pay"], my_rides: ["Open your rides", "page=my_rides"],
 };
 interface Facts {
   collected: number; collected_week: number; spent: number; owners_paid: number; no_receipt: number; called: number; cars: number; checked: number;

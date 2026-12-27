@@ -1,4 +1,4 @@
--- Undo of 20270106090000_driver_success.sql. Put the old website and functions back first.
+-- Undo of 20270107090000_driver_success.sql. Put the old website and functions back first.
 -- It deletes the calls, problems, applicant calls and lost-trip reasons written since.
 begin;
 delete from notification_rules where key in ('success_accident', 'success_problem_late', 'success_few_online', 'success_week', 'success_month');

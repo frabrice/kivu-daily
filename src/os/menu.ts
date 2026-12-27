@@ -31,7 +31,7 @@ const HEAD_MENU: Item[] = [
   { id: 'messages', label: 'Messages', icon: MessageCircle, pages: ['calls-messages', 'calls-write'] },
   { id: 'transport', label: 'Transport', icon: CarFront, pages: ['calls-transport'] },
   { id: 'calls', label: 'Calls & cases', first: 'calls-cases' },
-  { id: 'our-drivers', label: 'Our drivers', icon: Users2, pages: ['calls-driver-follow-up', 'calls-our-drivers', 'calls-on-shift'] },
+  { id: 'our-drivers', label: 'Our drivers', icon: Users2, pages: ['calls-driver-success', 'calls-driver-follow-up', 'calls-lost-trips', 'calls-our-drivers', 'calls-on-shift'] },
   { id: 'my-team', label: 'My team', icon: Contact, pages: ['calls-results', 'calls-meetings'] },
   { id: 'me', label: 'Tasks' },
 ];

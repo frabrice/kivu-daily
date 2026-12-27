@@ -52,8 +52,8 @@ export default function OnShiftPage({ embedded = false }: { embedded?: boolean }
       const online = s && started ? onlineMinutes(s.platform_driver_id, d.log, s.is_online, e.start, Math.min(d.now, e.end)) : 0;
       const length = started ? Math.round((Math.min(d.now, e.end) - e.start) / 60000) : 0;
       const reason = p.presence !== 'online' ? d.reasons.get(r.key) ?? null : null;
-      // A recorded reason explains the driver for this shift: no call needed.
-      return { r, e, s, p, online, length, started, reason, call: started && needsCall(p) && !reason };
+      // A recorded reason explains the driver for this shift: no call needed. Kept off for payment: Placide calls.
+      return { r, e, s, p, online, length, started, reason, call: started && needsCall(p) && !reason && !r.blocked };
     }).sort((x, y) => Number(y.call) - Number(x.call) || Number(!!x.reason) - Number(!!y.reason) || ORDER[x.p.presence] - ORDER[y.p.presence] || y.p.minutes - x.p.minutes || x.r.name.localeCompare(y.r.name));
   }, [d.roster, d.states, d.log, d.reasons, d.now, view]);
 

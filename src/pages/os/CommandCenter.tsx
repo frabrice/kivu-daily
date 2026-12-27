@@ -26,6 +26,7 @@ import { useOwnerPays } from '../../lib/fleetMoney';
 import { useFinesLine } from '../../lib/finesPapers';
 import { useCommLine } from '../../lib/messages';
 import { useTransportLine } from '../../lib/transport';
+import { useSuccessLine } from '../../lib/success';
 import { ago as waited } from '../../lib/messageRules';
 import { cardState, useCarCards } from '../../lib/carCards';
 import { fleetMeetingsDue } from '../fleetMoney/FleetMeetingsPage';
@@ -95,6 +96,7 @@ export default function CommandCenter() {
   const fines = useFinesLine().data;
   const comm = useCommLine().data;
   const rides = useTransportLine().data;
+  const drv = useSuccessLine().data;
   const commYes = (comm?.texts_wait ?? 0) + (comm?.answers_wait ?? 0);
   const owners = useOwnerPays().data;
   const fleetDue = fleetMeet ? fleetMeetingsDue(fleetMeet, true, today()) : [];
@@ -146,6 +148,7 @@ export default function CommandCenter() {
     ...(fines ? [{ name: 'Fines and papers', to: '/call-center/fines', line: `${fines.answered === fines.cars ? 'Every car checked today' : `${fines.answered} of ${fines.cars} cars checked today`}, ${fines.open} open fine${s(fines.open)}${fines.open ? ` (${rwf(fines.open_total)})` : ''}, ${fines.on_file} of ${fines.needed} papers here`, ok: fines.answered === fines.cars && !fines.open }] : []),
     ...(comm?.waiting != null ? [{ name: 'Messages', to: comm.texts_wait ? '/call-center/write' : comm.answers_wait ? '/call-center/messages?t=answers' : '/call-center/messages', line: `${commYes ? `${commYes} text${s(commYes)} for you to approve, ` : ''}${comm.waiting ? `${comm.waiting} ${comm.waiting === 1 ? 'person' : 'people'} waiting${comm.oldest ? `, oldest ${waited(comm.oldest, Date.now())}` : ''}` : 'nobody waiting'}, ${comm.heard} of ${comm.owners} owners heard from us`, ok: !comm.late && !comm.urgent && !commYes }] : []),
     ...(rides?.riders != null ? [{ name: 'Transport', to: '/call-center/transport', line: !rides.riders ? 'No moto rider yet' : `${rides.of ? `${rides.ok} of ${rides.of} brought to work on time` : 'no ride counted yet this week'}, the car was used ${rides.car_used} time${s(rides.car_used ?? 0)}${rides.late ? `, ${rides.late} request${s(rides.late)} late` : ''}`, ok: rides.riders > 0 && !rides.late && !rides.no_rider && !rides.late_moto }] : []),
+    ...(drv?.may != null ? [{ name: 'Drivers', to: '/call-center/driver-success', line: `${drv.may} of ${drv.drivers} may drive, ${drv.online8} online 8 hours yesterday. ${drv.lost} trip${s(drv.lost ?? 0)} lost after a yes`, ok: undefined }] : []),
     { name: 'Growth', to: '/?as=marketing_sales_bd', line: `${pulse.outreach} outreach call${s(pulse.outreach)} today` },
     { name: 'IT & Product', to: '/?as=it', line: it.data ? `${it.data.length} open, ${urgent || 'none'} urgent` : 'Loading', ok: it.data ? !urgent : undefined },
   ] : [];
