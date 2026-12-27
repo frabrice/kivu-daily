@@ -9,6 +9,8 @@
 4. Filming time and money for a boost are asked for and answered one by one.
 5. Numbers after 2 and 7 days. The best post is chosen on Sunday, for the week
    from Sunday to Saturday.
+6. Shows come back every week on their day, with cards to fill in. The first is
+   the Friday 5: five drivers, a report by Mr. Kivu.
 Undo: supabase/undo/studio.sql
 */
 begin;
@@ -30,6 +32,15 @@ alter table public.content_calendar
 update public.content_calendar set step = case status when 'posted' then 'posted' when 'scheduled' then 'ready' when 'drafted' then 'editing' else 'idea' end, step_at = coalesce(updated_at, now()), idea_by = created_by, medium = case when format in ('Photo', 'Carousel') then 'picture' else 'video' end;
 update public.content_calendar set post_date = null where step = 'idea' and post_date < (now() at time zone 'Africa/Kigali')::date;
 
+-- A show: the same video idea every week, with other cards. Its next episodes wait in the week by themselves.
+create table if not exists public.studio_shows (
+  id uuid primary key default gen_random_uuid(), name text not null unique check (length(trim(name)) between 2 and 50), byline text, about text, weekday int not null check (weekday between 0 and 6), post_time time not null default '18:00', start_on date not null,
+  cards_n int not null default 5 check (cards_n between 1 and 10), card_kind text not null default 'driver' check (card_kind in ('driver', 'free')), kind text not null default 'driver', purpose text not null default 'talk', one_thing text not null, sound text not null default 'voice_music', platforms text[] not null default array['Instagram', 'TikTok', 'WhatsApp status'],
+  opens text not null, closes text not null, active boolean not null default true, created_by uuid references public.profiles(id) on delete set null, created_at timestamptz not null default now()
+);
+alter table public.content_calendar add column if not exists show_id uuid references public.studio_shows(id) on delete set null, add column if not exists show_day date, add column if not exists cards jsonb not null default '[]', add column if not exists opens text, add column if not exists closes text;
+create unique index if not exists content_calendar_show_day on public.content_calendar (show_id, show_day) where show_id is not null;
+
 create table if not exists public.studio_settings (one boolean primary key default true check (one), score_from date not null default date '2027-01-17' check (extract(dow from score_from) = 0), per_week int not null default 4 check (per_week between 1 and 14));
 insert into public.studio_settings (one) values (true) on conflict do nothing;
 create table if not exists public.studio_notes (
@@ -49,7 +60,7 @@ create table if not exists public.studio_weeks (week_start date primary key chec
 do $$
 declare t text;
 begin
-  foreach t in array array['studio_settings', 'studio_notes', 'studio_versions', 'studio_films', 'studio_days', 'studio_weeks'] loop
+  foreach t in array array['studio_shows', 'studio_settings', 'studio_notes', 'studio_versions', 'studio_films', 'studio_days', 'studio_weeks'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('revoke all on public.%I from public, anon, authenticated', t);
     execute format('grant select on public.%I to authenticated', t);
@@ -123,8 +134,61 @@ begin
   return v_id;
 end $$;
 
+-- What the app knows about our drivers: trips done and stars given by clients. Fewer than three stars is no rating yet.
+create or replace function public.studio_driver_facts(p_id uuid) returns jsonb language sql stable security definer set search_path to 'public' as $$
+  select jsonb_build_object('trips', count(*) filter (where status = 'completed'), 'stars', case when count(rider_rating) filter (where rider_rating > 0) >= 3 then round(avg(rider_rating) filter (where rider_rating > 0), 1) end, 'stars_n', count(rider_rating) filter (where rider_rating > 0)) from platform_trips where kivu_driver_id = p_id
+$$;
+-- Trips and stars always come from the app, never from typing.
+create or replace function public.studio_true_cards(p jsonb) returns jsonb language sql stable security definer set search_path to 'public' as $$
+  select coalesce(jsonb_agg((x - 'trips' - 'stars' - 'stars_n') || case when x->>'driver_id' ~ '^[0-9a-f-]{36}$' then studio_driver_facts((x->>'driver_id')::uuid) else '{}' end order by o), '[]') from jsonb_array_elements(p) with ordinality e(x, o)
+$$;
+create or replace function public.studio_card_words(p jsonb) returns jsonb language sql immutable set search_path to 'public' as $$ select coalesce(jsonb_agg(jsonb_build_object('d', x->>'driver_id', 'n', x->>'name', 'c', x->>'car', 's', x->>'says', 'f', x->>'fun', 't', x->>'stamp') order by o), '[]') from jsonb_array_elements(p) with ordinality e(x, o) $$;
+create or replace function public.studio_all_agreed(p jsonb) returns boolean language sql immutable set search_path to 'public' as $$ select coalesce(bool_and(coalesce((x->>'agreed')::boolean, false)), false) from jsonb_array_elements(p) x $$;
+create or replace function public.studio_cards_written(p jsonb, p_n int) returns boolean language sql immutable set search_path to 'public' as $$ select count(*) >= p_n and coalesce(bool_and(coalesce(trim(x->>'name'), '') <> '' and coalesce(trim(x->>'says'), '') <> '' and coalesce(trim(x->>'fun'), '') <> ''), false) from jsonb_array_elements(p) x $$;
+
+-- Our drivers to choose from, and when each was last in a show.
+create or replace function public.studio_drivers() returns jsonb language plpgsql stable security definer set search_path to 'public' as $$
+begin
+  if not studio_lead() then raise exception 'Only the person in charge of social media chooses drivers'; end if;
+  return (select coalesce(jsonb_agg(jsonb_build_object('id', d.id, 'name', d.full_name, 'car', nullif(trim(concat_ws(' ', v.make, v.model)), ''), 'shown', (select max(c.show_day) from content_calendar c where c.show_id is not null and c.step <> 'dropped' and c.cards @> jsonb_build_array(jsonb_build_object('driver_id', d.id)))) || studio_driver_facts(d.id) order by d.full_name), '[]')
+    from drivers d left join vehicles v on v.id = d.vehicle_id where d.contract_status = 'active');
+end $$;
+
+create or replace function public.save_studio_show(p_id uuid, p jsonb) returns uuid language plpgsql security definer set search_path to 'public' as $$
+declare v_id uuid := p_id; v_n text := trim(coalesce(p->>'name', '')); s studio_shows;
+begin
+  if not studio_lead() then raise exception 'Only the person in charge of social media changes this'; end if;
+  if length(v_n) < 2 then raise exception 'Give the show a name'; end if;
+  if coalesce(trim(p->>'one_thing'), '') = '' or coalesce(trim(p->>'opens'), '') = '' or coalesce(trim(p->>'closes'), '') = '' then raise exception 'Write how it starts, how it ends, and what people must remember'; end if;
+  if exists (select 1 from studio_shows x where lower(x.name) = lower(v_n) and x.id is distinct from v_id) then raise exception 'There is a show with this name already'; end if;
+  if v_id is null then
+    insert into studio_shows (name, byline, about, weekday, post_time, start_on, cards_n, card_kind, kind, one_thing, opens, closes, created_by) values (v_n, nullif(trim(p->>'byline'), ''), nullif(trim(p->>'about'), ''), (p->>'weekday')::int, (p->>'post_time')::time, greatest((p->>'start_on')::date, kigali_today()), (p->>'cards_n')::int, p->>'card_kind', case p->>'card_kind' when 'driver' then 'driver' else 'question' end, trim(p->>'one_thing'), trim(p->>'opens'), trim(p->>'closes'), auth.uid()) returning id into v_id;
+  else
+    select * into s from studio_shows where id = v_id for update;
+    if s.id is null then raise exception 'This show is not here any more'; end if;
+    update studio_shows set name = v_n, byline = nullif(trim(p->>'byline'), ''), about = nullif(trim(p->>'about'), ''), weekday = (p->>'weekday')::int, post_time = (p->>'post_time')::time, start_on = (p->>'start_on')::date, cards_n = (p->>'cards_n')::int, one_thing = trim(p->>'one_thing'), opens = trim(p->>'opens'), closes = trim(p->>'closes'), active = coalesce((p->>'active')::boolean, active) where id = v_id;
+    -- Episodes nobody started leave, and come back as the show is now.
+    delete from tasks where id in (select task_id from content_calendar where show_id = v_id and step = 'script' and cards = '[]' and scenes = '[]') and not completed;
+    delete from content_calendar where show_id = v_id and step = 'script' and ask is null and cards = '[]' and scenes = '[]';
+  end if;
+  perform studio_fill_shows();
+  return v_id;
+end $$;
+-- The episodes of the next three weeks, once each. One that was put away does not come back.
+create or replace function public.studio_fill_shows() returns int language plpgsql security definer set search_path to 'public' as $$
+declare s record; v uuid; n int := 0; t date := kigali_today();
+begin
+  for s in select h.*, d::date as day from studio_shows h cross join generate_series(greatest(h.start_on, t), t + 21, interval '1 day') d where h.active and extract(dow from d) = h.weekday loop
+    insert into content_calendar (title, show_id, show_day, post_date, post_time, step, medium, kind, purpose, one_thing, sound, platforms, opens, closes, people_in, format, made_by, created_by)
+      values (s.name || ', ' || to_char(s.day, 'FMDD FMMonth'), s.id, s.day, s.day, s.post_time, 'script', 'video', s.kind, s.purpose, s.one_thing, s.sound, s.platforms, s.opens, s.closes, s.card_kind = 'driver', 'Reel', studio_holder(), studio_holder())
+      on conflict (show_id, show_day) where show_id is not null do nothing returning id into v;
+    if v is not null then n := n + 1; perform studio_task(v); v := null; end if;
+  end loop;
+  return n;
+end $$;
+
 create or replace function public.save_studio_post(p_id uuid, p jsonb) returns uuid language plpgsql security definer set search_path to 'public' as $$
-declare c content_calendar; v_id uuid := p_id; v_scenes jsonb := case when jsonb_typeof(p->'scenes') = 'array' then p->'scenes' end; v_script boolean;
+declare c content_calendar; v_id uuid := p_id; v_scenes jsonb := case when jsonb_typeof(p->'scenes') = 'array' then p->'scenes' end; v_script boolean; v_cards jsonb := case when jsonb_typeof(p->'cards') = 'array' then p->'cards' end;
 begin
   if not studio_lead() then raise exception 'Only the person in charge of social media changes this'; end if;
   if v_id is null then
@@ -137,6 +201,14 @@ begin
   if c.step in ('posted', 'dropped') then raise exception 'This post is finished'; end if;
   if jsonb_array_length(coalesce(v_scenes, '[]')) > 40 then raise exception 'At most 40 scenes'; end if;
   v_script := c.script_ok_at is not null or c.step = 'ready';
+  if v_cards is not null then
+    if c.show_id is null then raise exception 'Only a show has cards'; end if;
+    if jsonb_array_length(v_cards) > 10 or length(v_cards::text) > 20000 then raise exception 'These cards are too long'; end if;
+    v_cards := studio_true_cards(v_cards);
+    -- The words were approved. The photos and the driver's own yes come later.
+    if v_script and (studio_card_words(v_cards) is distinct from studio_card_words(c.cards) or c.step = 'ready' and v_cards is distinct from c.cards) then raise exception 'This is approved. Press "Change it again" first'; end if;
+  end if;
+  if v_script and ((p ? 'opens' and p->>'opens' is distinct from c.opens) or (p ? 'closes' and p->>'closes' is distinct from c.closes)) then raise exception 'This is approved. Press "Change it again" first'; end if;
   -- After a yes, what was approved stays as it was. Open it again to change it.
   if v_script and ((p ? 'kind' and p->>'kind' is distinct from c.kind) or (p ? 'purpose' and p->>'purpose' is distinct from c.purpose) or (p ? 'medium' and p->>'medium' is distinct from c.medium)
       or (v_scenes is not null and (select coalesce(jsonb_agg(x - 'done'), '[]') from jsonb_array_elements(v_scenes) x) is distinct from (select coalesce(jsonb_agg(x - 'done'), '[]') from jsonb_array_elements(c.scenes) x))) then
@@ -146,8 +218,9 @@ begin
     title = case when p ? 'title' then coalesce(nullif(trim(p->>'title'), ''), title) else title end, medium = coalesce(p->>'medium', medium), kind = case when p ? 'kind' then nullif(p->>'kind', '') else kind end, purpose = case when p ? 'purpose' then nullif(p->>'purpose', '') else purpose end,
     one_thing = case when p ? 'one_thing' then nullif(trim(p->>'one_thing'), '') else one_thing end, audience = case when p ? 'audience' then nullif(trim(p->>'audience'), '') else audience end, length_s = case when p ? 'length_s' then (p->>'length_s')::int else length_s end,
     sound = case when p ? 'sound' then nullif(p->>'sound', '') else sound end, language = case when p ? 'language' then nullif(p->>'language', '') else language end, platforms = case when jsonb_typeof(p->'platforms') = 'array' then array(select jsonb_array_elements_text(p->'platforms')) else platforms end,
+    cards = coalesce(v_cards, cards), opens = case when p ? 'opens' then nullif(trim(p->>'opens'), '') else opens end, closes = case when p ? 'closes' then nullif(trim(p->>'closes'), '') else closes end,
     scenes = coalesce(v_scenes, scenes), captions = case when p ? 'captions' then coalesce(p->'captions', '{}') else captions end, caption = case when p ? 'captions' then coalesce(nullif(p->'captions'->>'en', ''), nullif(p->'captions'->>'rw', ''), caption) else caption end,
-    cover = case when p ? 'cover' then nullif(p->>'cover', '') else cover end, files = case when jsonb_typeof(p->'files') = 'array' then p->'files' else files end, people_in = coalesce((p->>'people_in')::boolean, people_in), consent_ok = coalesce((p->>'consent_ok')::boolean, consent_ok),
+    cover = case when p ? 'cover' then nullif(p->>'cover', '') else cover end, files = case when jsonb_typeof(p->'files') = 'array' then p->'files' else files end, people_in = show_id is not null and jsonb_array_length(coalesce(v_cards, cards)) > 0 or coalesce((p->>'people_in')::boolean, people_in), consent_ok = case when show_id is not null then studio_all_agreed(coalesce(v_cards, cards)) else coalesce((p->>'consent_ok')::boolean, consent_ok) end,
     wait_note = case when p ? 'wait_note' then nullif(trim(p->>'wait_note'), '') else wait_note end, post_date = case when p ? 'post_date' then nullif(p->>'post_date', '')::date else post_date end, post_time = case when p ? 'post_time' then nullif(p->>'post_time', '')::time else post_time end,
     format = case coalesce(p->>'medium', medium) when 'picture' then 'Photo' else 'Reel' end
    where id = v_id;
@@ -194,6 +267,7 @@ begin
   if p_what = 'script' then
     if c.step <> 'script' then raise exception 'This is not a script now'; end if;
     if jsonb_array_length(c.scenes) = 0 then raise exception 'Write at least one scene'; end if;
+    if c.show_id is not null and not studio_cards_written(c.cards, (select cards_n from studio_shows where id = c.show_id)) then raise exception 'Fill in every card first'; end if;
     insert into studio_versions (post_id, n, scenes, by_id) values (p_id, coalesce((select max(n) from studio_versions where post_id = p_id), 0) + 1, c.scenes, auth.uid());
     v_note := 'A script to read, before filming';
   elsif p_what = 'post' then
@@ -202,6 +276,7 @@ begin
     if coalesce(trim(c.captions->>'rw'), '') = '' or coalesce(trim(c.captions->>'en'), '') = '' then raise exception 'Write the caption in Kinyarwanda and in English first'; end if;
     if c.post_date is null then raise exception 'Choose the day it goes out'; end if;
     if c.people_in and not c.consent_ok then raise exception 'Everyone in it must agree first'; end if;
+    if c.show_id is not null and exists (select 1 from jsonb_array_elements(c.cards) x where coalesce(x->>'photo', '') = '') then raise exception 'Add the photo of every card first'; end if;
     v_note := 'Ready to post on ' || to_char(c.post_date, 'FMDay FMDD FMMonth');
   elsif p_what = 'boost' then
     if c.step <> 'posted' then raise exception 'Only a posted one can be boosted'; end if;
@@ -380,10 +455,11 @@ create or replace function public.studio_tick() returns int language plpgsql sec
 declare v_now timestamp := now() at time zone 'Africa/Kigali'; t date := v_now::date; w date; c record; n int := 0; v_planned int;
 begin
   if coalesce(auth.role(), '') <> 'service_role' then raise exception 'Only the system runs this'; end if;
+  n := n + studio_fill_shows();
   -- Saturday at 18:00: is next week full?
   if extract(dow from t) = 6 and extract(hour from v_now) >= 18 then
     w := t + 1;
-    select count(*) into v_planned from content_calendar where post_date between w and w + 6 and step not in ('idea', 'dropped');
+    select count(*) into v_planned from content_calendar where post_date between w and w + 6 and step not in ('idea', 'dropped') and (show_id is null or cards <> '[]');
     insert into studio_weeks (week_start, planned) values (w, v_planned) on conflict do nothing;
     if found then n := n + 1; if v_planned < (select per_week from studio_settings) then insert into notification_events (rule_key, payload) values ('studio_week_empty', jsonb_build_object('week', w, 'planned', v_planned, 'of', (select per_week from studio_settings))); end if; end if;
   end if;
@@ -398,11 +474,11 @@ end $$;
 do $$
 declare f record;
 begin
-  for f in select p.oid::regprocedure::text sig, p.proname from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('studio_holder', 'studio_lead', 'studio_status', 'studio_task', 'send_idea', 'save_studio_post', 'move_studio_post', 'ask_studio', 'decide_studio', 'post_is_out', 'boost_is_on', 'save_post_numbers',
+  for f in select p.oid::regprocedure::text sig, p.proname from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('studio_holder', 'studio_lead', 'studio_status', 'studio_task', 'studio_driver_facts', 'studio_true_cards', 'studio_card_words', 'studio_all_agreed', 'studio_cards_written', 'studio_drivers', 'save_studio_show', 'studio_fill_shows', 'send_idea', 'save_studio_post', 'move_studio_post', 'ask_studio', 'decide_studio', 'post_is_out', 'boost_is_on', 'save_post_numbers',
       'add_studio_note', 'studio_note_done', 'ask_filming', 'decide_filming', 'cancel_filming', 'comments_answered', 'studio_alarm', 'studio_after', 'studio_lines', 'studio_score', 'cc_lines', 'cc_lines_driver', 'studio_tick') loop
     execute 'revoke all on function ' || f.sig || ' from public, anon, authenticated';
     if f.proname = 'studio_tick' then execute 'grant execute on function ' || f.sig || ' to service_role';
-    elsif f.proname not in ('studio_holder', 'studio_status', 'studio_task', 'studio_lines', 'cc_lines', 'cc_lines_driver') then execute 'grant execute on function ' || f.sig || ' to authenticated'; end if;
+    elsif f.proname not in ('studio_holder', 'studio_status', 'studio_task', 'studio_driver_facts', 'studio_true_cards', 'studio_card_words', 'studio_all_agreed', 'studio_cards_written', 'studio_fill_shows', 'studio_lines', 'cc_lines', 'cc_lines_driver') then execute 'grant execute on function ' || f.sig || ' to authenticated'; end if;
   end loop;
 end $$;
 
@@ -411,4 +487,7 @@ insert into notification_rules (key, label, description, schedule_label, audienc
   ('studio_late', 'Social media: an approved post did not go out', 'Two hours after its time.', 'Two hours after', array['resp:social_media', 'resp:route_call_center'], 4, 711, 'Growth', true, true, 'instant'),
   ('studio_week_empty', 'Social media: next week is not full', 'Fewer posts planned than we want.', 'Every Saturday at 18:00', array['md', 'resp:social_media', 'resp:route_call_center'], 4, 712, 'Growth', true, true, 'instant')
 on conflict (key) do nothing;
+
+insert into studio_shows (name, byline, about, weekday, start_on, one_thing, opens, closes) values ('The Friday 5', 'A report by Mr. Kivu', 'Five of our drivers, every Friday: the photo, the car, what Mr. Kivu says, and a fun fact.', 5, '2027-01-15', 'Our drivers are great people', 'Five drivers. One Friday. Welcome to the Friday 5, a report by Mr. Kivu.', 'Who is your number 1? Tell us in the comments. See you next Friday.') on conflict (name) do nothing;
+select studio_fill_shows();
 commit;

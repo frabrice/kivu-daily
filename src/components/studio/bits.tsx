@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Copy, Play } from 'lucide-react';
 import { isVideo, StudioData, StudioPost, useStudioUrl } from '../../lib/studio';
+import { started } from '../../lib/showRules';
 import { Kind, PURPOSE, Purpose, STEP } from '../../lib/studioRules';
 
 export const dayText = (d: string, o: Intl.DateTimeFormatOptions = { weekday: 'long', day: 'numeric', month: 'long' }) => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-GB', { ...o, timeZone: 'UTC' });
@@ -9,12 +10,12 @@ const DOT: Record<Purpose, string> = { known: '#2F6DA8', talk: '#C98A16', trust:
 /** The purpose, always with its word: the colour only helps the eye. */
 export const PurposeTag = ({ p }: { p: Purpose | null }) => (p ? <span className="inline-flex items-center gap-1.5"><i aria-hidden className="h-2.5 w-2.5 rounded-full shrink-0" style={{ background: DOT[p] }} />{PURPOSE[p].label}</span> : <span className="text-fg-muted">No purpose yet</span>);
 
-export const waits = (p: StudioPost) => (p.ask === 'script' ? 'Script waits for a yes' : p.ask === 'post' ? 'Waits for a yes' : p.ask === 'boost' ? 'Boost waits for a yes' : p.answer_yes === false && !['posted', 'ready'].includes(p.step) ? 'Change it' : STEP[p.step]);
+export const waits = (p: StudioPost) => (p.ask === 'script' ? 'Script waits for a yes' : p.ask === 'post' ? 'Waits for a yes' : p.ask === 'boost' ? 'Boost waits for a yes' : p.answer_yes === false && !['posted', 'ready'].includes(p.step) ? 'Change it' : p.step === 'script' && !started(p) ? 'Cards to fill in' : STEP[p.step]);
 const LOOK: Record<Kind, string> = { teaser: '#0B1420', how: '#2F5B7C', ride: '#2B4A2F', driver: '#5B4270', behind: '#4A4238', question: '#7A4E08', kigali: '#1F5C63', line: '#517A4F' };
 
 /** The face of a post: its picture, or its first big words on a colour of its type. */
-export function Cover({ p, className = '' }: { p: Pick<StudioPost, 'cover' | 'kind' | 'title' | 'scenes' | 'medium'>; className?: string }) {
-  const url = useStudioUrl(p.cover), film = !!p.cover && isVideo(p.cover);
+export function Cover({ p, className = '' }: { p: Pick<StudioPost, 'cover' | 'kind' | 'title' | 'scenes' | 'medium'> & Partial<Pick<StudioPost, 'cards'>>; className?: string }) {
+  const face = p.cover ?? p.cards?.find((c) => c.photo)?.photo ?? null, url = useStudioUrl(face), film = !!face && isVideo(face);
   const words = p.scenes.find((x) => x.words.trim())?.words.trim() || p.title || '';
   return (
     <span className={`relative block aspect-[4/5] overflow-hidden rounded-[14px] border border-line bg-inset ${className}`}>

@@ -311,7 +311,7 @@ One person is in charge of social media (Benitha now, in the Call Center). Go to
 **One video, one purpose.** Each post has a type and one purpose before anybody films: be known (views), make people talk (comments and shares), build trust (saves), get a ride (ride requests and new chats in one day, next to a normal day), find drivers (applications).
 
 ### Everyone
-- **Send an idea**: press "Send an idea", write one sentence, add a photo or a clip if you have one. Never a client's name or number. You are told when your idea is chosen.
+- **Send an idea** (also a fun fact about a driver for the Friday 5): press "Send an idea", write one sentence, add a photo or a clip if you have one. Never a client's name or number. You are told when your idea is chosen.
 - **Vote on Sunday** for the best post of the week that just ended (Sunday to Saturday), in "Results".
 - Agents do not post. Only the person in charge posts.
 
@@ -323,6 +323,7 @@ One person is in charge of social media (Benitha now, in the Call Center). Go to
 5. On its day, post it, press "I posted it" and paste the link.
 6. Write the numbers after 2 days and after 7 days, and one sentence about what you learned.
 - To change something approved, press "Change it again". It then needs a new yes.
+- **Shows** (Studio, "Shows"): a show comes back every week on its day, with cards to fill in. The first is **The Friday 5, a report by Mr. Kivu**: five drivers every Friday, from 15 January 2027. Its next episodes wait in the week by themselves. For each card, choose the driver, then write what Mr. Kivu says, a true fun fact and a stamp. The script writes itself. "Play it" shows the rhythm. After the yes for the script, add the photo of each driver and car, and tick that the driver said yes to be in it. Trips and stars come from the app and cannot be typed. Stars show after three ratings from clients. The list shows who was in the show before.
 - **Filming time**: "Ask for filming time", with the day, the hours, the place and if you need a car. Administration says yes or no each time.
 - **Boost**: ask with the amount. After a yes and when it is on, Placide gets a task to record the expense.
 - Every day: answer comments and messages, then press "All answered". A ride goes to the agent on shift, a complaint becomes a case.

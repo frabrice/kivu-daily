@@ -12,15 +12,16 @@ import { shiftDay } from '../../lib/fleet';
 
 const K = ['studio'];
 /** Adds one picture or clip. */
-export function AddFile({ folder, onDone, label }: { folder: string; onDone: (path: string, name: string) => void; label: string }) {
+export function AddFile({ folder, onDone, label, picture }: { folder: string; onDone: (path: string, name: string) => void; label: string; picture?: boolean }) {
   const ref = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   return (
     <div>
       <button type="button" disabled={busy} onClick={() => ref.current?.click()} className="min-h-[44px] px-4 rounded-[10px] border border-dashed border-line-strong inline-flex items-center gap-2 text-[15px] hover:bg-hover disabled:opacity-60"><Camera size={17} /> {busy ? 'Saving the file' : label}</button>
-      <input ref={ref} type="file" className="hidden" aria-label={label} accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime" onChange={async (e) => {
+      <input ref={ref} type="file" className="hidden" aria-label={label} accept={`image/jpeg,image/png,image/webp${picture ? '' : ',video/mp4,video/quicktime'}`} onChange={async (e) => {
         const f = e.target.files?.[0]; e.target.value = ''; if (!f) return;
+        if (picture && !f.type.startsWith('image/')) { setError('Choose a photo.'); return; }
         setBusy(true); setError('');
         try { onDone(await uploadStudio(folder, f), f.name); } catch (x) { setError((x as Error).message); }
         setBusy(false);
