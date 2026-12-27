@@ -222,13 +222,13 @@ export const itRules: Record<string, RuleDef> = {
     // deno-lint-ignore require-await
     kind: "event", sample: async () => null,
     // deno-lint-ignore require-await
-    build: async (p) => ({ subject: "The Kivu Ride app does not answer", heading: "The Kivu Ride app does not answer", alert: { tone: "danger", text: `No answer since ${esc(p.since ?? "a few minutes ago")}.` }, intro: "Kivu Daily asks the app for its trips every two minutes. Look at the server first.<br><br>What to tell clients: the app has a short problem, we can send you a car by phone.", inApp: `The Kivu Ride app does not answer since ${String(p.since ?? "")}`, cta: { label: "Open Kivu Daily", query: "page=it_health" } }),
+    build: async (p) => ({ subject: "The Kivu Ride app does not answer", heading: "The Kivu Ride app does not answer", alert: { tone: "danger", text: `No answer since ${esc(p.since ?? "a few minutes ago")}.` }, intro: "Kivu Daily asks the app for its trips every two minutes. Look at the server first.<br><br>What to tell clients: the app has a short problem, we can send you a car by phone.", inApp: `The Kivu Ride app does not answer since ${String(p.since ?? "")}`, cta: { label: "Open Kivu Daily", query: "page=it_desk" } }),
   },
   it_app_back: {
     // deno-lint-ignore require-await
     kind: "event", sample: async () => null,
     // deno-lint-ignore require-await
-    build: async (p) => ({ subject: "The Kivu Ride app answers again", heading: "The Kivu Ride app answers again", intro: `It stopped at ${esc(p.since ?? "")} and came back at ${esc(p.back ?? "")}.`, inApp: `The Kivu Ride app answers again since ${String(p.back ?? "")}`, cta: { label: "Open Kivu Daily", query: "page=it_health" } }),
+    build: async (p) => ({ subject: "The Kivu Ride app answers again", heading: "The Kivu Ride app answers again", intro: `It stopped at ${esc(p.since ?? "")} and came back at ${esc(p.back ?? "")}.`, inApp: `The Kivu Ride app answers again since ${String(p.back ?? "")}`, cta: { label: "Open Kivu Daily", query: "page=it_desk" } }),
   },
   it_release_shipped: {
     kind: "event",
