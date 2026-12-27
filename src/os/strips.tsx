@@ -1,11 +1,11 @@
-import { ComponentType } from 'react';
+import { ComponentType, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
   AlarmClock, AlertTriangle, BadgeCheck, CalendarClock, CalendarOff, Car, CheckCircle2, CircleDot, CircleSlash, Clock, FileWarning, Gavel,
   Hourglass, ListTodo, Moon, Package, PhoneCall, Target, Trophy, Truck, Users2, Wallet,
 } from 'lucide-react';
-import { supabase, Driver, DriverDeposit, Vehicle } from '../lib/supabase';
-import { computeDepositStanding, effectiveStage, pauseOn } from '../lib/fleet';
+import { supabase } from '../lib/supabase';
+import { computeDepositStanding, effectiveStage, pauseOn, useFleetData } from '../lib/fleet';
 import { addDays, today } from '../lib/performance';
 import { StatCard, StatGrid, rwf, rwfShort } from '../ui/kit';
 
@@ -19,20 +19,13 @@ export function withStrip(Page: ComponentType, Strip: ComponentType): ComponentT
   return Wrapped;
 }
 
+// The same copy the page under the strip uses, so both ask once.
 function useFleetCore() {
-  return useQuery({
-    queryKey: ['strip-fleet'], staleTime: 60_000,
-    queryFn: async () => {
-      const [d, v, dep, f, fp] = await Promise.all([
-        supabase.from('drivers').select('*, pauses:driver_pauses(*)'),
-        supabase.from('vehicles').select('id, plate_number, rura_license_expiry_date'),
-        supabase.from('driver_deposits').select('driver_id, amount, paid_date, created_at, status'),
-        supabase.from('driver_fines').select('id, amount, fine_date').not('driver_id', 'is', null),
-        supabase.from('driver_fine_payments').select('fine_id, amount'),
-      ]);
-      return { drivers: (d.data as Driver[]) ?? [], vehicles: (v.data as Vehicle[]) ?? [], deposits: (dep.data as DriverDeposit[]) ?? [], fines: (f.data as { id: string; amount: number; fine_date: string }[]) ?? [], finePays: (fp.data as { fine_id: string; amount: number }[]) ?? [] };
-    },
-  });
+  const f = useFleetData();
+  const data = useMemo(() => (f.loading ? null : {
+    drivers: f.drivers, vehicles: f.vehicles, deposits: f.deposits, fines: f.fines.filter((x) => x.driver_id), finePays: f.finePayments,
+  }), [f.loading, f.drivers, f.vehicles, f.deposits, f.fines, f.finePayments]);
+  return { data };
 }
 
 const Skeleton = ({ n = 4 }: { n?: number }) => <div className={`grid grid-cols-2 ${n === 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-4'} gap-3 mb-4`}>{Array.from({ length: n }, (_, i) => <div key={i} className="h-[92px] skeleton rounded-card" />)}</div>;

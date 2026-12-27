@@ -2,7 +2,7 @@ import { useEffect, useState, useMemo } from 'react';
 import { Plus, Flame } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { useAccess } from '../os/access';
-import { useTasks, tasksForDate, completionPct, computeStreak } from '../lib/hooks';
+import { useMyTasks, tasksForDate, completionPct, computeStreak, DAYS_SHOWN } from '../lib/hooks';
 import { todayStr, formatDateFull, formatDateLabel } from '../lib/utils';
 import { Task, supabase } from '../lib/supabase';
 import AddTaskModal from '../components/AddTaskModal';
@@ -16,7 +16,7 @@ export default function MDTasksPage() {
   const [addOpen, setAddOpen] = useState(false);
   const [reviewTask, setReviewTask] = useState<Task | null>(null);
   const [now, setNow] = useState(new Date());
-  const { tasks, reload } = useTasks(profile?.id);
+  const { tasks, history, reload } = useMyTasks(profile?.id);
 
   useEffect(() => {
     const t = setInterval(() => setNow(new Date()), 1000);
@@ -36,12 +36,13 @@ export default function MDTasksPage() {
   const deleteTask = async (task: Task) => {
     await supabase.from('tasks').delete().eq('id', task.id);
     reload();
+    reload();
   };
 
   const todayTasks = useMemo(() => tasksForDate(tasks, todayStr()), [tasks]);
   const todayPct = completionPct(todayTasks);
   const completedCount = todayTasks.filter((t) => t.completed).length;
-  const streak = computeStreak(tasks);
+  const streak = computeStreak(history);
 
   const timelineDates = useMemo(() => {
     const dates = new Set<string>();
@@ -89,7 +90,7 @@ export default function MDTasksPage() {
       </button>
 
       <div className="space-y-5">
-        {timelineDates.slice(0, 14).map((date) => {
+        {timelineDates.slice(0, DAYS_SHOWN).map((date) => {
           const dayTasks = tasksForDate(tasks, date);
           if (dayTasks.length === 0 && date !== todayStr()) return null;
           const pct = completionPct(dayTasks);

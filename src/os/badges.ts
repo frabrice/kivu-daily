@@ -38,6 +38,16 @@ export function useBadges(a: Access): Partial<Record<BadgeKey, number>> {
         // Budgets waiting for approval (MD and full plan access).
         a.plan === 'full' ? head(supabase.from('company_budgets').select('id', { count: 'exact', head: true }).eq('status', 'submitted')) : 0,
       ]);
+      return { pendingPauses, openIssues, pendingFinance, myOpenTasks, overdueDeposits: pendingDeposits, itInbox, itProposed, planBudgets };
+    },
+  });
+  // Papers and reviews read whole lists and change a few times a day:
+  // counted every 5 minutes, and when the window comes back after a minute.
+  const papers = useQuery({
+    queryKey: ['os-badges-papers', profile?.id, a.isMd, a.dept],
+    enabled: !!profile && (a.isMd || a.in('fleet', 'it', 'finance')),
+    refetchInterval: 5 * 60_000, staleTime: 60_000,
+    queryFn: async () => {
       // Contract papers missing: drivers (Fleet/IT/MD) and owners (Finance/MD).
       let missingContracts = 0, missingAgreements = 0;
       const wantDrivers = a.in('fleet', 'it'), wantOwners = a.in('finance');
@@ -58,7 +68,8 @@ export function useBadges(a: Access): Partial<Record<BadgeKey, number>> {
       // Driver Adjust (MD): entries others recorded, plus drivers not confirmed yet.
       let driverAdjust = 0;
       if (a.isMd) {
-        const [fines, finePays, drv, reviews] = await Promise.all([
+        const [deposits, fines, finePays, drv, reviews] = await Promise.all([
+          head(supabase.from('driver_deposits').select('id', { count: 'exact', head: true }).eq('status', 'pending')),
           head(supabase.from('driver_fines').select('id', { count: 'exact', head: true }).eq('status', 'pending')),
           head(supabase.from('driver_fine_payments').select('id', { count: 'exact', head: true }).eq('status', 'pending')),
           supabase.from('drivers').select('id, contract_status, balance_adjustments').neq('contract_status', 'ended'),
@@ -66,14 +77,14 @@ export function useBadges(a: Access): Partial<Record<BadgeKey, number>> {
         ]);
         const reviewed = new Set(((reviews.data ?? []) as { driver_id: string }[]).map((r) => r.driver_id));
         const list = (drv.data ?? []) as Pick<Driver, 'id' | 'balance_adjustments'>[];
-        driverAdjust = pendingDeposits + fines + finePays
+        driverAdjust = deposits + fines + finePays
           + list.reduce((t, d) => t + (d.balance_adjustments ?? []).filter((x) => x.status === 'pending').length, 0)
           + list.filter((d) => !reviewed.has(d.id)).length;
       }
       // Admin -> Missing (MD): cars, owners and drivers on contract with something missing.
       const missing = a.isMd ? computeMissing(await loadMissingData()).filter((r) => !r.ended).length : 0;
-      return { pendingPauses, openIssues, pendingFinance, myOpenTasks, overdueDeposits: pendingDeposits, missingContracts, missingAgreements, itInbox, itProposed, planBudgets, driverAdjust, missing };
+      return { missingContracts, missingAgreements, driverAdjust, missing };
     },
   });
-  return { myCases, unreadComments, carFollowups, ...(q.data ?? {}) };
+  return { myCases, unreadComments, carFollowups, ...(q.data ?? {}), ...(papers.data ?? {}) };
 }

@@ -1,11 +1,12 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useCallback } from 'react';
 import {
   supabase, FinanceAccount, FinanceTransaction, FinanceTransactionType, FinanceDirection,
   FinanceReconciliation, FinanceAdjustment, PayrollRun, PayrollEmployee, PayrollSettings, Driver, DriverDeposit, Vehicle, VehicleOwner, Profile, Document as Doc,
 } from './supabase';
 import { fetchAll } from './fetchAll';
 import { todayStr } from './utils';
-import { soon } from './soon';
+import { createFeed, useFeed } from './feed';
+import { linkTransactions } from './financeLinks';
 
 // Every dedicated Finance page (Revenue, Fleet Collections, Vehicle-Owner
 // Payments, Payroll, Suppliers, Transfers, Expense Claims, Accounts,
@@ -26,81 +27,79 @@ function syncSchedules(): Promise<void> {
   return syncing;
 }
 
+// One copy of the books for all Finance pages: moving from one page to the
+// next shows them at once, and reads them again behind the scenes.
+interface Books {
+  accounts: FinanceAccount[]; transactions: FinanceTransaction[]; reconciliations: FinanceReconciliation[];
+  payrollRuns: PayrollRun[]; payrollEmployees: PayrollEmployee[]; payrollSettings: PayrollSettings | null;
+  drivers: Driver[]; deposits: DriverDeposit[]; vehicles: Vehicle[]; owners: VehicleOwner[]; employees: Profile[];
+  documents: Doc[]; adjustments: FinanceAdjustment[];
+}
+const EMPTY_BOOKS: Books = {
+  accounts: [], transactions: [], reconciliations: [], payrollRuns: [], payrollEmployees: [], payrollSettings: null,
+  drivers: [], deposits: [], vehicles: [], owners: [], employees: [], documents: [], adjustments: [],
+};
+
+async function loadBooks(prev: Books | null): Promise<Books> {
+  // Weekly margin, owner payouts and monthly management fees are schedule-
+  // driven off each vehicle's operation_start_date, not tied to any single
+  // driver deposit - this brings the ledger current every time Finance
+  // opens the app, without needing a cron job. Awaited first so freshly
+  // generated rows show up in the same load.
+  await syncSchedules();
+
+  const all = await Promise.all([
+    supabase.from('finance_accounts').select('*').order('key'),
+    fetchAll<FinanceTransaction>(() => supabase.from('finance_transactions').select('*')
+      .order('transaction_date', { ascending: false })
+      .order('created_at', { ascending: false }).order('id')),
+    supabase.from('finance_reconciliations').select('*, account:finance_accounts(*), reconciler:profiles(*)').order('period', { ascending: false }),
+    supabase.from('payroll_runs').select('*, lines:payroll_lines(*, employee:payroll_employees(*))').order('period', { ascending: false }),
+    supabase.from('payroll_employees').select('*').order('full_name'),
+    supabase.from('payroll_settings').select('*').eq('id', true).maybeSingle(),
+    supabase.from('drivers').select('*, vehicle:vehicles!drivers_vehicle_id_fkey(*), pauses:driver_pauses(*)'),
+    fetchAll<DriverDeposit>(() => supabase.from('driver_deposits').select('*').order('id')),
+    supabase.from('vehicles').select('*, owner:vehicle_owners(*)'),
+    supabase.from('vehicle_owners').select('*').order('full_name'),
+    supabase.from('profiles').select('*').order('full_name'),
+    supabase.from('documents').select('*').order('created_at', { ascending: false }),
+    supabase.from('finance_adjustments').select('*').order('created_at', { ascending: false }),
+  ]);
+  // Never replace good figures with half a set because the connection dropped.
+  const bad = all.find((r) => r.error);
+  if (bad && prev) throw new Error(bad.error!.message);
+  const [acc, tx, rec, pr, pe, ps, d, dep, v, own, emp, docs, adj] = all;
+
+  const accounts = (acc.data as FinanceAccount[]) ?? [], drivers = (d.data as Driver[]) ?? [], vehicles = (v.data as Vehicle[]) ?? [];
+  const people = (emp.data as Profile[]) ?? [], documents = (docs.data as Doc[]) ?? [];
+  return {
+    accounts, drivers, vehicles, documents,
+    transactions: linkTransactions((tx.data as FinanceTransaction[]) ?? [], { accounts, vehicles, drivers, people, documents }),
+    reconciliations: (rec.data as FinanceReconciliation[]) ?? [],
+    payrollRuns: (pr.data as PayrollRun[]) ?? [],
+    payrollEmployees: (pe.data as PayrollEmployee[]) ?? [],
+    payrollSettings: (ps.data as PayrollSettings | null) ?? null,
+    deposits: (dep.data as DriverDeposit[]) ?? [],
+    owners: (own.data as VehicleOwner[]) ?? [],
+    employees: people.filter((x) => x.is_active),
+    adjustments: (adj.data as FinanceAdjustment[]) ?? [],
+  };
+}
+
+const books = createFeed<Books>({
+  name: 'finance', load: loadBooks, fresh: 5 * 60_000,
+  live: ['finance_transactions', 'finance_reconciliations', 'payroll_runs', 'payroll_lines', 'payroll_employees', 'payroll_settings',
+    'vehicle_owners', 'driver_deposits', 'finance_adjustments'],
+});
+
 export function useFinanceData() {
-  const [accounts, setAccounts] = useState<FinanceAccount[]>([]);
-  const [transactions, setTransactions] = useState<FinanceTransaction[]>([]);
-  const [reconciliations, setReconciliations] = useState<FinanceReconciliation[]>([]);
-  const [payrollRuns, setPayrollRuns] = useState<PayrollRun[]>([]);
-  const [payrollEmployees, setPayrollEmployees] = useState<PayrollEmployee[]>([]);
-  const [payrollSettings, setPayrollSettings] = useState<PayrollSettings | null>(null);
-  const [drivers, setDrivers] = useState<Driver[]>([]);
-  const [deposits, setDeposits] = useState<DriverDeposit[]>([]);
-  const [vehicles, setVehicles] = useState<Vehicle[]>([]);
-  const [owners, setOwners] = useState<VehicleOwner[]>([]);
-  const [employees, setEmployees] = useState<Profile[]>([]);
-  const [documents, setDocuments] = useState<Doc[]>([]);
-  const [adjustments, setAdjustments] = useState<FinanceAdjustment[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  const load = useCallback(async () => {
-    // Weekly margin, owner payouts and monthly management fees are schedule-
-    // driven off each vehicle's operation_start_date, not tied to any single
-    // driver deposit - this brings the ledger current every time Finance
-    // opens the app, without needing a cron job. Awaited first so freshly
-    // generated rows show up in the same load.
-    await syncSchedules();
-
-    const [acc, tx, rec, pr, pe, ps, d, dep, v, own, emp, docs, adj] = await Promise.all([
-      supabase.from('finance_accounts').select('*').order('key'),
-      fetchAll(() => supabase
-        .from('finance_transactions')
-        .select('*, account:finance_accounts(*), linked_vehicle:vehicles(*), linked_driver:drivers(*), preparer:profiles!finance_transactions_prepared_by_fkey(*), checker:profiles!finance_transactions_checked_by_fkey(*), approver:profiles!finance_transactions_approved_by_fkey(*), supporting_document:documents(*)')
-        .order('transaction_date', { ascending: false })
-        .order('created_at', { ascending: false }).order('id')),
-      supabase.from('finance_reconciliations').select('*, account:finance_accounts(*), reconciler:profiles(*)').order('period', { ascending: false }),
-      supabase.from('payroll_runs').select('*, lines:payroll_lines(*, employee:payroll_employees(*))').order('period', { ascending: false }),
-      supabase.from('payroll_employees').select('*').order('full_name'),
-      supabase.from('payroll_settings').select('*').eq('id', true).maybeSingle(),
-      supabase.from('drivers').select('*, vehicle:vehicles!drivers_vehicle_id_fkey(*), pauses:driver_pauses(*)'),
-      fetchAll(() => supabase.from('driver_deposits').select('*').order('id')),
-      supabase.from('vehicles').select('*, owner:vehicle_owners(*)'),
-      supabase.from('vehicle_owners').select('*').order('full_name'),
-      supabase.from('profiles').select('*').eq('is_active', true).order('full_name'),
-      supabase.from('documents').select('*').order('created_at', { ascending: false }),
-      supabase.from('finance_adjustments').select('*').order('created_at', { ascending: false }),
-    ]);
-    setAccounts((acc.data as FinanceAccount[]) ?? []);
-    setTransactions((tx.data as FinanceTransaction[]) ?? []);
-    setReconciliations((rec.data as FinanceReconciliation[]) ?? []);
-    setPayrollRuns((pr.data as PayrollRun[]) ?? []);
-    setPayrollEmployees((pe.data as PayrollEmployee[]) ?? []);
-    setPayrollSettings((ps.data as PayrollSettings | null) ?? null);
-    setDrivers((d.data as Driver[]) ?? []);
-    setDeposits((dep.data as DriverDeposit[]) ?? []);
-    setVehicles((v.data as Vehicle[]) ?? []);
-    setOwners((own.data as VehicleOwner[]) ?? []);
-    setEmployees((emp.data as Profile[]) ?? []);
-    setDocuments((docs.data as Doc[]) ?? []);
-    setAdjustments((adj.data as FinanceAdjustment[]) ?? []);
-    setLoading(false);
-  }, []);
-
-  useEffect(() => {
-    load();
-    const channel = supabase
-      .channel(`finance-feed-${Math.random().toString(36).slice(2)}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'finance_transactions' }, () => soon(load))
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'finance_reconciliations' }, () => soon(load))
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'payroll_runs' }, () => soon(load))
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'payroll_lines' }, () => soon(load))
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'payroll_employees' }, () => soon(load))
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'payroll_settings' }, () => soon(load))
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'vehicle_owners' }, () => soon(load))
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'driver_deposits' }, () => soon(load))
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'finance_adjustments' }, () => soon(load))
-      .subscribe();
-    return () => { supabase.removeChannel(channel); };
-  }, [load]);
+  const snap = useFeed(books);
+  const {
+    accounts, transactions, reconciliations, payrollRuns, payrollEmployees, payrollSettings,
+    drivers, deposits, vehicles, owners, employees, documents, adjustments,
+  } = snap ?? EMPTY_BOOKS;
+  const loading = !snap;
+  const load = books.reload;
 
   const accountBalance = useCallback(
     (accountId: string) => {

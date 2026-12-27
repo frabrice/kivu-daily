@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { createFeed, useFeed, useFeedError } from './feed';
 import { supabase, Driver, DriverDeposit, Vehicle, FinanceTransaction, CallTicket, PauseReason } from './supabase';
 import { computeDepositStanding, pauseOn, paidThroughDate, isoWeekday, DepositStanding, contractPayments, dailyRateOn, restDayOn } from '../../supabase/functions/_shared/depositRules';
 import { CallCenterShift } from './shifts';
@@ -47,13 +47,11 @@ async function all<T>(make: () => any): Promise<T[]> {
   return out;
 }
 
-export function usePerformanceData() {
-  const [data, setData] = useState<PerfData | null>(null);
-  const [error, setError] = useState('');
-
-  const load = useCallback(async () => {
-    setError('');
-    try {
+// Shared by the company home and the performance pages: going back to one of
+// them shows the last figures at once while they are read again.
+const perfFeed = createFeed<PerfData>({
+  name: 'performance', live: [], fresh: 5 * 60_000,
+  load: async () => {
       const [profiles, tasks, drivers, vehicles, deposits, fines, events, transactions, tickets, shifts, outreach, pendingPauses, pendingTx, emergencies, pendingDeposits] = await Promise.all([
         all<PerfProfile>(() => supabase.from('profiles').select('id, full_name, role, is_active, terminated_at, department:departments(slug, name)').order('full_name')),
         all<PerfTask>(() => supabase.from('tasks').select('id, user_id, title, date, completed, completed_at, due_time, is_carried_over, smart_key, smart_total, smart_done, auto_completed, priority, assigned_by, review_status').order('date')),
@@ -72,7 +70,7 @@ export function usePerformanceData() {
         supabase.from('driver_deposits').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
       ]);
       const pendingTxRows = (pendingTx.data as { amount: number }[]) ?? [];
-      setData({
+      return {
         profiles, tasks, drivers, vehicles, deposits, fines, events, transactions, tickets, shifts, outreach,
         waiting: {
           pauses: pendingPauses.count ?? 0,
@@ -82,14 +80,12 @@ export function usePerformanceData() {
           deposits: pendingDeposits.count ?? 0,
           reviews: tasks.filter((t) => t.completed && !t.review_status && t.assigned_by).length,
         },
-      });
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    }
-  }, []);
-
-  useEffect(() => { load(); }, [load]);
-  return { data, error, reload: load };
+      };
+  },
+});
+export function usePerformanceData() {
+  const data = useFeed(perfFeed), error = useFeedError(perfFeed);
+  return { data, error: data ? '' : error, reload: perfFeed.reload };
 }
 
 // ------------------------------------------------------------ periods

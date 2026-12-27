@@ -1,38 +1,84 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState } from 'react';
 import { supabase, Task, Profile } from './supabase';
 import { todayStr, dateStr, addDays } from './utils';
-import { soon } from './soon';
+import { fetchAll } from './fetchAll';
+import { feedsBy, useFeed } from './feed';
+import { kigaliToday } from './kigali';
 
+type DayDone = Pick<Task, 'date' | 'completed'>;
+const EMPTY: never[] = [];
+const nothing = async () => undefined;
+const ok = <T,>(r: { data: T | null; error: { message: string } | null }): T => {
+  if (r.error) throw new Error(r.error.message);
+  return r.data as T;
+};
+
+// Every task the person ever had, with all its details (the calendar).
+const allTasks = feedsBy<Task[]>((id) => ({
+  name: 'tasks-all', live: [`tasks:user_id=eq.${id}`],
+  load: async () => ok(await fetchAll<Task>(() => supabase.from('tasks').select('*').eq('user_id', id)
+    .order('date', { ascending: false }).order('created_at', { ascending: true }).order('id'))),
+}));
 export function useTasks(userId: string | undefined) {
-  const [tasks, setTasks] = useState<Task[]>([]);
-  const [loading, setLoading] = useState(true);
+  const feed = allTasks(userId);
+  const tasks = useFeed(feed);
+  return { tasks: tasks ?? (EMPTY as Task[]), loading: !tasks, reload: feed?.reload ?? nothing };
+}
 
-  const load = useCallback(async () => {
-    if (!userId) return;
-    const { data } = await supabase
-      .from('tasks')
-      .select('*')
-      .eq('user_id', userId)
-      .order('date', { ascending: false })
-      .order('created_at', { ascending: true });
-    setTasks((data as Task[]) ?? []);
-    setLoading(false);
-  }, [userId]);
+// Day and done or not, for every task: enough for streaks and charts.
+const readHistory = async (id: string) => ok(await fetchAll<DayDone>(() => supabase.from('tasks').select('date, completed').eq('user_id', id)
+  .order('date', { ascending: false }).order('id')));
 
-  useEffect(() => {
-    load();
-  }, [load]);
+const history = feedsBy<DayDone[]>((id) => ({ name: 'tasks-history', live: [`tasks:user_id=eq.${id}`], load: () => readHistory(id) }));
+export function useTaskHistory(userId: string | undefined) {
+  return useFeed(history(userId)) ?? (EMPTY as DayDone[]);
+}
 
-  useEffect(() => {
-    if (!userId) return;
-    const channel = supabase
-      .channel(`tasks-${userId}-${Math.random().toString(36).slice(2)}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'tasks', filter: `user_id=eq.${userId}` }, () => soon(load))
-      .subscribe();
-    return () => { supabase.removeChannel(channel); };
-  }, [userId, load]);
+/** The latest days that have tasks (today always counts), newest first. */
+export function latestDays(list: DayDone[], n: number): string[] {
+  return [...new Set([todayStr(), ...list.map((t) => t.date)])].sort().reverse().slice(0, n);
+}
 
-  return { tasks, loading, reload: load };
+// My tasks: full details for the days the page shows, and the short history.
+export const DAYS_SHOWN = 14;
+const FIRST_LOOK = 21;
+const myTasks = feedsBy<{ tasks: Task[]; history: DayDone[] }>((id) => ({
+  name: 'tasks-mine', live: [`tasks:user_id=eq.${id}`],
+  load: async () => {
+    const between = (from: string, before?: string) => fetchAll<Task>(() => {
+      const q = supabase.from('tasks').select('*').eq('user_id', id).gte('date', from);
+      return (before ? q.lt('date', before) : q).order('date', { ascending: false }).order('created_at', { ascending: true }).order('id');
+    });
+    const guess = dateStr(addDays(new Date(), -FIRST_LOOK));
+    const [recent, hist] = await Promise.all([between(guess), readHistory(id)]);
+    const tasks = ok(recent);
+    // Someone with few tasks: their 14 days go further back.
+    const first = latestDays(hist, DAYS_SHOWN).slice(-1)[0];
+    if (first < guess) tasks.push(...ok(await between(first, guess)));
+    return { tasks, history: hist };
+  },
+}));
+export function useMyTasks(userId: string | undefined) {
+  const feed = myTasks(userId);
+  const d = useFeed(feed);
+  return { tasks: d?.tasks ?? (EMPTY as Task[]), history: d?.history ?? (EMPTY as DayDone[]), loading: !d, reload: feed?.reload ?? nothing };
+}
+
+// The home pages: today's list and the short history.
+const LINE = 'id, user_id, title, date, completed, completed_at, priority, due_time, smart_key, smart_total, smart_done, created_at';
+const myDay = feedsBy<{ today: Task[]; history: DayDone[] }>((id) => ({
+  name: 'tasks-day', live: [`tasks:user_id=eq.${id}`],
+  load: async () => {
+    const [t, h] = await Promise.all([
+      supabase.from('tasks').select(LINE).eq('user_id', id).eq('date', kigaliToday()).order('created_at', { ascending: true }),
+      readHistory(id),
+    ]);
+    return { today: ok(t) as unknown as Task[], history: h };
+  },
+}));
+export function useMyDay(userId: string | undefined) {
+  const d = useFeed(myDay(userId));
+  return { tasks: d?.today ?? (EMPTY as Task[]), history: d?.history ?? (EMPTY as DayDone[]) };
 }
 
 export function useUnreadComments(profile: Profile | null) {
@@ -86,12 +132,12 @@ export function tasksForDate(tasks: Task[], date: string): Task[] {
   return tasks.filter((t) => t.date === date);
 }
 
-export function completionPct(tasks: Task[]): number {
+export function completionPct(tasks: Pick<Task, 'completed'>[]): number {
   if (tasks.length === 0) return 0;
   return (tasks.filter((t) => t.completed).length / tasks.length) * 100;
 }
 
-export function computeStreak(tasks: Task[]): number {
+export function computeStreak(tasks: DayDone[]): number {
   // streak: consecutive days (ending today or yesterday) with >=1 completed task
   const completedDates = new Set(
     tasks.filter((t) => t.completed).map((t) => t.date)
@@ -111,7 +157,7 @@ export function computeStreak(tasks: Task[]): number {
   return streak;
 }
 
-export function longestStreak(tasks: Task[]): number {
+export function longestStreak(tasks: DayDone[]): number {
   const completedDates = Array.from(new Set(tasks.filter((t) => t.completed).map((t) => t.date))).sort();
   if (completedDates.length === 0) return 0;
   let longest = 1;
@@ -130,7 +176,7 @@ export function longestStreak(tasks: Task[]): number {
   return longest;
 }
 
-export function dailyCompletionMap(tasks: Task[]): Record<string, { total: number; completed: number; pct: number }> {
+export function dailyCompletionMap(tasks: DayDone[]): Record<string, { total: number; completed: number; pct: number }> {
   const map: Record<string, { total: number; completed: number; pct: number }> = {};
   for (const t of tasks) {
     if (!map[t.date]) map[t.date] = { total: 0, completed: 0, pct: 0 };

@@ -89,6 +89,7 @@ async function fetchFleet(): Promise<FleetSnapshot> {
     contractEvents: (contractEvts.data as DriverContractEvent[]) ?? [], driverDocuments: (docs.data as DriverDocument[]) ?? [],
   };
 }
+onOtherPerson(() => { fleetStore.snap = null; fleetStore.at = 0; fleetStore.listeners.forEach((l) => l()); });
 function refreshFleet(force: boolean): Promise<void> {
   // A forced reload (after a save) waits for the one under way, then reads again.
   if (fleetStore.inflight) return force ? fleetStore.inflight.then(() => refreshFleet(true)) : fleetStore.inflight;
@@ -265,6 +266,7 @@ export const REST_DAYS: { key: DriverRestDay; label: string; short: string }[] =
 export * from '../../supabase/functions/_shared/depositRules';
 import { computeDepositStanding, daysUntilDate, contractPayments, workingCost, countWorkingDays, restDayOn } from '../../supabase/functions/_shared/depositRules';
 import type { DepositLike, DepositPeriod, DepositStanding } from '../../supabase/functions/_shared/depositRules';
+import { onOtherPerson } from './feed';
 
 export type DepositTier = 'red' | 'yellow' | 'green' | 'neutral';
 

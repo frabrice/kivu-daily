@@ -6,7 +6,7 @@ import TaskCard from '../components/TaskCard';
 import ProgressRing from '../components/ProgressRing';
 import { useAuth } from '../lib/auth';
 import { useAccess } from '../os/access';
-import { tasksForDate, completionPct, computeStreak } from '../lib/hooks';
+import { tasksForDate, completionPct, computeStreak, DAYS_SHOWN } from '../lib/hooks';
 import { supabase, Task } from '../lib/supabase';
 import { todayStr, greeting, formatDateFull, formatTime, formatDateLabel } from '../lib/utils';
 import MeetingsPage from './MeetingsPage';
@@ -16,6 +16,7 @@ import DocumentsPage from './DocumentsPage';
 
 interface GeneralPageProps {
   tasks: Task[];
+  history: Pick<Task, 'date' | 'completed'>[];
   reload: () => void;
 }
 
@@ -43,7 +44,7 @@ const TABS: { key: Tab; label: string; icon: typeof ListTodo }[] = [
 // postgres_changes callbacks ... after subscribe()") the moment the
 // second one subscribes, which crashes the whole page white since
 // nothing in the tree catches it.
-export default function GeneralPage({ tasks, reload }: GeneralPageProps) {
+export default function GeneralPage({ tasks, history, reload }: GeneralPageProps) {
   const [tab, setTab] = useState<Tab>('today');
 
   return (
@@ -60,7 +61,7 @@ export default function GeneralPage({ tasks, reload }: GeneralPageProps) {
         ))}
       </div>
 
-      {tab === 'today' && <TodayTab tasks={tasks} reload={reload} />}
+      {tab === 'today' && <TodayTab tasks={tasks} history={history} reload={reload} />}
       {tab === 'meetings' && <MeetingsPage />}
       {tab === 'comments' && <CommentsPage />}
       {tab === 'announcements' && <AnnouncementsPage />}
@@ -69,7 +70,7 @@ export default function GeneralPage({ tasks, reload }: GeneralPageProps) {
   );
 }
 
-function TodayTab({ tasks, reload }: GeneralPageProps) {
+function TodayTab({ tasks, history, reload }: GeneralPageProps) {
   const { profile } = useAuth();
   const access = useAccess();
   const [addOpen, setAddOpen] = useState(false);
@@ -93,12 +94,13 @@ function TodayTab({ tasks, reload }: GeneralPageProps) {
 
   const deleteTask = async (task: Task) => {
     await supabase.from('tasks').delete().eq('id', task.id);
+    reload();
   };
 
   const todayTasks = useMemo(() => tasksForDate(tasks, todayStr()), [tasks]);
   const todayPct = completionPct(todayTasks);
   const completedCount = todayTasks.filter((t) => t.completed).length;
-  const streak = computeStreak(tasks);
+  const streak = computeStreak(history);
 
   const timelineDates = useMemo(() => {
     const dates = new Set<string>();
@@ -156,7 +158,7 @@ function TodayTab({ tasks, reload }: GeneralPageProps) {
       </button>
 
       <div className="space-y-5">
-        {timelineDates.slice(0, 14).map((date) => {
+        {timelineDates.slice(0, DAYS_SHOWN).map((date) => {
           const dayTasks = tasksForDate(tasks, date);
           if (dayTasks.length === 0 && date !== todayStr()) return null;
           const pct = completionPct(dayTasks);

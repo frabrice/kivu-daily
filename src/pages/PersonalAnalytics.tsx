@@ -6,7 +6,7 @@ import { dateStr, addDays, startOfWeek, completionColor } from '../lib/utils';
 import { Flame, Trophy, CheckCircle2, ListTodo, TrendingUp, Calendar } from 'lucide-react';
 
 interface Props {
-  tasks: Task[];
+  tasks: Pick<Task, 'date' | 'completed'>[];
   profileName: string;
 }
 

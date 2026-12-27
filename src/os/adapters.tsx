@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
-import { useTasks } from '../lib/hooks';
-import { useCompanyData, buildEmployeeStats } from '../lib/company';
+import { useMyTasks, useTaskHistory, useTasks } from '../lib/hooks';
+import { useCompanyData, usePeople, buildEmployeeStats } from '../lib/company';
 import GeneralPage from '../pages/GeneralPage';
 import CalendarView from '../pages/CalendarView';
 import PersonalAnalytics from '../pages/PersonalAnalytics';
@@ -27,8 +27,8 @@ import { LEGACY_PATH, MODULES, visiblePages } from './registry';
 
 export function StaffTasks() {
   const { profile } = useAuth();
-  const { tasks, reload } = useTasks(profile?.id);
-  return <GeneralPage tasks={tasks} reload={reload} />;
+  const { tasks, history, reload } = useMyTasks(profile?.id);
+  return <GeneralPage tasks={tasks} history={history} reload={reload} />;
 }
 
 export function StaffCalendar() {
@@ -39,7 +39,7 @@ export function StaffCalendar() {
 
 export function StaffAnalytics() {
   const { profile } = useAuth();
-  const { tasks } = useTasks(profile?.id);
+  const tasks = useTaskHistory(profile?.id);
   return <PersonalAnalytics tasks={tasks} profileName={profile?.full_name ?? ''} />;
 }
 
@@ -73,7 +73,7 @@ export function PeopleSearch() {
 }
 
 export function ActivityLog() {
-  const { profiles } = useCompanyData();
+  const { profiles } = usePeople();
   return <ActivityLogPage profiles={profiles} />;
 }
 

@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronDown, LocateFixed, X } from 'lucide-react';
 import { useAuth } from '../../lib/auth';
-import { useCompanyData } from '../../lib/company';
+import { usePeople, useToReview } from '../../lib/company';
 import { useUnreadComments } from '../../lib/hooks';
 import { kFormat, kigaliHour } from '../../lib/kigali';
 import { hhmm } from '../../lib/meetings';
@@ -45,7 +45,8 @@ export default function CommandCenter() {
   const { theme } = useTheme();
   const { profile } = useAuth();
   const { data } = usePerformanceData();
-  const { profiles, allTasks, reload } = useCompanyData();
+  const { profiles } = usePeople();
+  const { reviews, reload } = useToReview(profile?.id);
   const unread = useUnreadComments(profile);
   const meetings = useTodayMeetings();
   const [review, setReview] = useState<Task | null>(null);
@@ -53,7 +54,6 @@ export default function CommandCenter() {
   const t = today();
   const week = sundayOf(t);
 
-  const reviews = allTasks.filter((x) => x.completed && !x.review_status && x.assigned_by === profile?.id).sort((a, b) => (b.completed_at ?? '').localeCompare(a.completed_at ?? ''));
 
   const pulse = useMemo(() => {
     if (!data) return null;

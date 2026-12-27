@@ -2,7 +2,7 @@ import { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Check, Clock, Flame, Headphones, ListTodo, LucideIcon, Sparkles, Zap } from 'lucide-react';
 import { useAuth } from '../../lib/auth';
-import { useTasks, computeStreak } from '../../lib/hooks';
+import { useMyDay, computeStreak } from '../../lib/hooks';
 import { formatDateFull, greeting } from '../../lib/utils';
 import { Access, useAccess } from '../../os/access';
 import { useBadges } from '../../os/badges';
@@ -63,7 +63,7 @@ export function YouToday() {
   const { profile } = useAuth();
   const access = useAccess();
   const badges = useBadges(access);
-  const { tasks } = useTasks(profile?.id);
+  const { tasks, history } = useMyDay(profile?.id);
   const t = today();
   const mine = tasks.filter((x) => x.date === t);
   const open = mine.filter((x) => !x.completed).sort((a, b) => (a.priority === 'high' ? 0 : 1) - (b.priority === 'high' ? 0 : 1) || (a.due_time ?? '99').localeCompare(b.due_time ?? '99'));
@@ -78,7 +78,7 @@ export function YouToday() {
         <p className="text-body mt-0.5">{first ? <>Start with <b>{first.title.charAt(0).toLowerCase() + first.title.slice(1)}</b>{first.due_time ? <> before <b>{first.due_time.slice(0, 5)}</b></> : null}.</> : mine.length ? 'Everything for today is done.' : 'Nothing on your list today.'}</p>
         <div className="flex flex-wrap gap-x-4 gap-y-1 mt-1.5 text-caption text-fg-muted">
           <Link to="/me/tasks" className="inline-flex items-center gap-1 hover:text-fg"><ListTodo size={12} /> {done}/{mine.length} tasks</Link>
-          <Link to="/me/analytics" className="inline-flex items-center gap-1 hover:text-fg"><Flame size={12} /> {computeStreak(tasks)}-day streak</Link>
+          <Link to="/me/analytics" className="inline-flex items-center gap-1 hover:text-fg"><Flame size={12} /> {computeStreak(history)}-day streak</Link>
           <Link to="/me/cases" className={`inline-flex items-center gap-1 hover:text-fg ${(badges.myCases ?? 0) ? 'text-attention' : ''}`}><Headphones size={12} /> {badges.myCases ?? 0} cases for you</Link>
         </div>
       </div>
@@ -107,7 +107,7 @@ export function TasksAndAreas() {
   const { profile } = useAuth();
   const access = useAccess();
   const badges = useBadges(access);
-  const { tasks } = useTasks(profile?.id);
+  const { tasks } = useMyDay(profile?.id);
   const t = today();
   const mine = tasks.filter((x) => x.date === t);
   const open = mine.filter((x) => !x.completed), done = mine.filter((x) => x.completed);
