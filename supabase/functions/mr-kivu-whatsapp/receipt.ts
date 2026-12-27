@@ -8,7 +8,7 @@ const hex = (h: string) => rgb(parseInt(h.slice(0, 2), 16) / 255, parseInt(h.sli
 
 export async function renderReceipt(r: ReceiptLines, brand: Brand): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
-  pdf.setTitle(`Kivu Ride receipt ${r.number}`);
+  pdf.setTitle(`Kivu Ride ${r.title} ${r.number}`);
   const page = pdf.addPage([420, 595]);
   const font = await pdf.embedFont(StandardFonts.Helvetica), bold = await pdf.embedFont(StandardFonts.HelveticaBold);
   const logo = await pdf.embedPng(LOGO_PNG);
@@ -23,13 +23,15 @@ export async function renderReceipt(r: ReceiptLines, brand: Brand): Promise<Uint
   page.drawImage(logo, { x: L, y: 562 - lh, width: 48, height: lh });
   page.drawText("KIVU RIDE", { x: 96, y: 540, size: 16, font: bold, color: hex(COLORS.navy) });
   page.drawText("Beyond Transport, Into the Future", { x: 96, y: 526, size: 8.5, font, color: hex(COLORS.muted) });
-  right("RECEIPT", 540, bold, 12, COLORS.green);
+  right(r.title, 540, bold, 12, COLORS.green);
   right(r.number, 526, font, 8.5, COLORS.muted);
 
   let y = 486;
   if (r.test) {
     page.drawRectangle({ x: L, y: y - 6, width: R - L, height: 22, color: rgb(1, 0.93, 0.8) });
-    page.drawText("TEST RIDE: not a real receipt, no money was paid", { x: L + 10, y: y + 1, size: 9.5, font: bold, color: rgb(0.6, 0.3, 0) });
+    let size = 9.5;
+    while (size > 6 && bold.widthOfTextAtSize(r.test, size) > R - L - 20) size -= 0.25;
+    page.drawText(r.test, { x: L + 10, y: y + 1, size, font: bold, color: rgb(0.6, 0.3, 0) });
     y -= 34;
   }
   for (const [label, value] of r.rows) {
