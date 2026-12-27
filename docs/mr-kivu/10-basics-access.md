@@ -144,6 +144,14 @@ Go to **Meetings** (g then e). Tabs: "Today & coming", "Book a meeting", "Histor
 
 "Today & coming" lists your meetings with the time, how many are expected, and who takes notes. Status is "Not started", "In progress", "Done" or "Cancelled". Click a meeting to open its room.
 
+**Where is my meeting?** The room stands in front of the meeting: "Room 204 · Daily meeting". "Room soon" means it is being booked. "Online" and other places are written the same way. Thirty minutes before, Kivu Daily tells everyone where to go.
+
+**Who books the rooms?** The person in charge of internal transport (Renette now), or the Call Center head when Renette rests. They book in the **Norrsken Kigali House** app first, then write the number in Kivu Daily: Meetings, then **Meeting rooms**. A regular meeting can keep its room for four weeks. Two meetings cannot have the same room at the same time. When a meeting changes its time or is cancelled, its room goes to "Give back these rooms".
+
+**The regular meetings** (from 28 December 2026): Call Center, Monday to Saturday at 15:00, Administration and the head, with one agent in turn, so each agent is met once a week. Cars and money, Monday to Friday at 09:00 with Placide, and the weekly review on Saturday at 09:00. IT, Tuesday, Thursday and Saturday at 20:00. The old weekly one-to-ones are stopped. The private one-on-one of each agent is once a month, without the head.
+
+**Another place or time:** open the meeting, then "Place and time".
+
 **In the meeting room** (the host, the note-taker or Administration run it):
 1. Click "Start meeting".
 2. Under "Who's here", mark each person "Present", "Late", "Absent" or "Excused". For late, absent or excused, type the reason in "Why?".
@@ -169,7 +177,7 @@ The status shows "Waiting for Administration", "Confirmed", "Declined" or "Cance
 
 **A meeting with anyone:**
 1. Go to Meetings → "Book a meeting" → "Meetings with anyone".
-2. Click "Schedule a meeting".
+2. Click "Schedule a meeting". Say where it is: a meeting room, online, or another place. A room is asked for you.
 3. Under "With whom?", search a name and add people.
 4. Fill "What is it about?" and "How long?".
 5. Choose a time from "When everyone is free (next 2 weeks)". You only see times when everyone is free.

@@ -60,7 +60,7 @@ Go to: **Fleet → Checks & repairs**.
 
 ## Meetings and results
 
-**Fleet → Meetings**: daily at 09:00 for ten minutes, the weekly review on Saturday, and a private one-on-one once a month. **Fleet → Results** shows the score of 100. Only Placide and Administration see these two pages.
+**Fleet → Meetings**: Monday to Friday at 09:00 for fifteen minutes, the weekly review on Saturday, and a private one-on-one once a month. **Fleet → Results** shows the score of 100. Only Placide and Administration see these two pages.
 
 ## Administration's part
 

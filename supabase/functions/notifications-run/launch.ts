@@ -7,7 +7,7 @@ import { ALL_DAYS, Built, Ctx, hm, RuleDef } from "./core.ts";
 const AREA: Record<string, string> = {
   fleet: "Fleet (Drivers, Cars, Deposits, Days off, Fines…)", finance: "Finance (Overview, the new Ledger, Confirmations, Owners…)",
   call_center: "Call Center (Live board, Calls & cases, Outreach, Script Book…)", it: "Product Hub (Issues, Products) and Fleet",
-  marketing_sales_bd: "Growth (Campaigns, Follow-ups)", social_media: "Growth (Content calendar)",
+  marketing_sales_bd: "Growth (Campaigns, Follow-ups)", social_media: "Growth (Studio)",
 };
 
 const ROWS: [string, string][] = [

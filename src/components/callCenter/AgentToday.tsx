@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { CarFront, ClipboardList, PhoneCall, Users2, Flag as FlagIcon, MessageCircle, Receipt } from 'lucide-react';
+import { CarFront, Clapperboard, ClipboardList, DoorOpen, Flag as FlagIcon, MessageCircle, PhoneCall, Receipt, Users2 } from 'lucide-react';
 import { useAuth } from '../../lib/auth';
 import { useAccess } from '../../os/access';
 import { kigaliToday } from '../../lib/kigali';
@@ -10,6 +10,9 @@ import { FlagStep, under, useAppDays, useCcSettings, useFlags } from '../../lib/
 import { useFinesLine } from '../../lib/finesPapers';
 import { useCommLine } from '../../lib/messages';
 import { useMyRides, useTransportLine } from '../../lib/transport';
+import { useRoomLine, useTeamMeeting } from '../../lib/rooms';
+import { whereText } from '../../lib/roomRules';
+import { studioTodo, useStudio } from '../../lib/studio';
 import { useLostTrips, useSuccessLine } from '../../lib/success';
 import { ago } from '../../lib/messageRules';
 import { thisWeek, useRotaDays } from '../../lib/rota';
@@ -38,9 +41,12 @@ export default function AgentToday() {
   const mine = (promises.data ?? []).filter((p) => p.owner_id === profile?.id && ['open', 'broken'].includes(promiseState(p)));
   // Agents only see their own meetings, so they can tell only whether they were met this week.
   const myTurn = !!profile && !!meetings.data && !!rota.data && !open.length && turnToday([profile.id], rota.data, meetings.data) === profile.id;
+  const meet = useTeamMeeting('call_center').data;
   return (
     <>
       <LostForMe />
+      <StudioForMe />
+      <RoomsForMe />
       <TransportForMe />
       <DriversForMe />
       <MessagesForMe />
@@ -48,7 +54,7 @@ export default function AgentToday() {
       <Box title="You and your team" icon={ClipboardList} padded={false} right={<Link to="/call-center/results" className="text-caption link inline-flex items-center gap-2">My results <ScorePill s={score} /></Link>}>
         <ul className="divide-y divide-line-muted text-body">
           {open.map((c) => <li key={c.id} className={`${row} bg-accent-muted`}><span><b>{KIND[c.kind].title} is open.</b> You fill in the form.</span><Link to={`/call-center/meetings?m=${c.id}`} className="btn-primary">Open the form</Link></li>)}
-          {myTurn && <li className={row}><span>You have not had your meeting with Administration and {people.headName || 'your head'} this week. It may be today at 15:00.</span><Link to="/call-center/meetings" className="link">Your meetings</Link></li>}
+          {myTurn && <li className={row}><span>You have not had your meeting with Administration and {people.headName || 'your head'} this week. It may be today at {meet?.moved ?? meet?.start ?? '15:00'}{meet ? `, ${whereText({ place: meet.place, room: meet.room, place_note: meet.note })}` : ''}.</span><Link to="/call-center/meetings" className="link">Your meetings</Link></li>}
           {low.length > 0 && <li className={row}><span><b>{low.length} driver{low.length === 1 ? '' : 's'} to ask:</b> little money through the app yesterday.</span><Link to="/call-center/driver-follow-up" className="link">Call them</Link></li>}
           {mine.map((p) => <li key={p.id} className={row}><span>You promised: {p.text}</span><Link to="/call-center/meetings" className="link">{promiseState(p) === 'broken' ? 'Late' : 'Open'}</Link></li>)}
           {!open.length && !myTurn && !low.length && !mine.length && <li className={`${row} text-fg-muted`}>No meeting, promise or driver call is waiting.</li>}
@@ -67,6 +73,39 @@ function LostForMe() {
   return (
     <Box title="Cancelled trips" icon={PhoneCall} padded={false}>
       <ul className="text-body"><li className={`${row} bg-accent-muted`}><span><b>{xs.length} trip{xs.length === 1 ? '' : 's'} cancelled after a driver said yes.</b> Call the client now: do they still need a car?</span><Link to="/call-center/lost-trips" className="btn-primary">Call</Link></li></ul>
+    </Box>
+  );
+}
+
+/** The next things of the Studio, for the person in charge of social media. */
+function StudioForMe() {
+  const holds = useAccess().duties.has('social_media');
+  const d = useStudio(holds).data;
+  if (!holds || !d) return null;
+  const t = studioTodo(d, kigaliToday()), items: [string, string, string, string, boolean][] = [
+    ...t.out.map((p): [string, string, string, string, boolean] => [`Post “${p.title}”.`, p.post_time ? `At ${p.post_time.slice(0, 5)}. It has a yes.` : 'It has a yes.', 'Open', `/growth/studio?p=${p.id}`, true]),
+    ...t.changes.map((p): [string, string, string, string, boolean] => [`Change “${p.title}”.`, p.answer ?? '', 'Open', `/growth/studio?p=${p.id}`, true]),
+    ...(t.numbers.length ? [[`Write the numbers of ${t.numbers.length} post${t.numbers.length === 1 ? '' : 's'}.`, '', 'Write', '/growth/studio', false] as [string, string, string, string, boolean]] : []),
+    ...(t.film.length ? [[`${t.film.length} video${t.film.length === 1 ? '' : 's'} to film.`, 'The script has a yes.', 'Open', '/growth/studio?t=scripts', false] as [string, string, string, string, boolean]] : []),
+    ...(!t.comments ? [['Comments and messages of today.', 'Press “All answered” when it is done.', 'Open', '/growth/studio', false] as [string, string, string, string, boolean]] : []),
+  ];
+  return (
+    <Box title="Social media" icon={Clapperboard} padded={false} right={<Link to="/growth/studio" className="text-caption link">The Studio</Link>}>
+      <ul className="divide-y divide-line-muted text-body">{items.length ? items.slice(0, 5).map(([b, note, button, to, now]) => <li key={b} className={`${row} ${now ? 'bg-accent-muted' : ''}`}><span><b>{b}</b> {note}</span><Link to={to} className={now ? 'btn-primary' : 'link'}>{button}</Link></li>) : <li className={`${row} text-fg-muted`}>Everything of today is done.</li>}</ul>
+    </Box>
+  );
+}
+
+/** Meetings without a room, for the person in charge of rooms. */
+function RoomsForMe() {
+  const r = useRoomLine(useAccess().duties.has('internal_transport')).data;
+  if (!r?.mine) return null;
+  return (
+    <Box title="Meeting rooms" icon={DoorOpen} padded={false}>
+      <ul className="divide-y divide-line-muted text-body">
+        <li className={`${row} ${r.missing ? 'bg-accent-muted' : ''}`}><span><b>{r.missing ? `${r.missing} meeting${r.missing === 1 ? ' needs' : 's need'} a room before tomorrow evening.` : 'Today and tomorrow have their rooms.'}</b>{r.week > r.missing ? ` ${r.week - r.missing} more in the next seven days.` : ''}</span><Link to="/meetings/rooms" className={r.missing ? 'btn-primary' : 'link'}>{r.missing ? 'Write the rooms' : 'Open'}</Link></li>
+        {r.returns > 0 && <li className={row}><span><b>{r.returns} room{r.returns === 1 ? '' : 's'} to give back.</b> The meeting changed.</span><Link to="/meetings/rooms" className="link">See which</Link></li>}
+      </ul>
     </Box>
   );
 }

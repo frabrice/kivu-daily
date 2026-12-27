@@ -4,6 +4,7 @@ import { CalendarClock, Play } from 'lucide-react';
 import { useAuth } from '../../lib/auth';
 import { supabase } from '../../lib/supabase';
 import { Occurrence, hhmm, kigaliToday } from '../../lib/meetings';
+import { withRoom } from '../../lib/roomRules';
 import { Label } from '../../ui/kit';
 
 // Its own small file so Home doesn't load the whole Meetings page.
@@ -60,9 +61,9 @@ export function TodayMeetingsCard() {
           return (
             <li key={o.id} className="flex flex-wrap items-center gap-3 py-2">
               <span className="font-mono text-body font-semibold w-14">{hhmm(o.scheduled_start)}</span>
-              <span className="flex-1 min-w-[160px] text-body">{o.title}</span>
+              <span className="flex-1 min-w-[160px] text-body">{withRoom(o)}</span>
               <Label tone={STATUS_TONE[o.status]}>{STATUS_LABEL[o.status]}</Label>
-              <Link to={`/meetings?m=${o.id}`} className={runs && o.status !== 'done' ? 'btn-primary h-8' : 'btn-secondary h-8'}>{runs && o.status === 'scheduled' ? <><Play size={13} /> Open to start</> : 'Open'}</Link>
+              <Link to={o.opens ?? `/meetings?m=${o.id}`} className={runs && o.status !== 'done' ? 'btn-primary h-8' : 'btn-secondary h-8'}>{runs && o.status === 'scheduled' ? <><Play size={13} /> Open to start</> : 'Open'}</Link>
             </li>
           );
         })}</ul>

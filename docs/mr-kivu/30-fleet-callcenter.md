@@ -303,3 +303,31 @@ Anyone in the Call Center or Fleet can press **"Flag a driver"** for a complaint
 - "[client] already has a trip booked … still running. Book another one anyway?" — check before "Book anyway".
 - "The app did not answer … do not book again yet." — Kivu Daily keeps checking.
 - "The client is already picked up, or the trip is over: it cannot be cancelled."
+
+## The Studio: social media (from 28 December 2026)
+
+One person is in charge of social media (Benitha now, in the Call Center). Go to: **Growth → Studio**. Everyone can read it.
+
+**One video, one purpose.** Each post has a type and one purpose before anybody films: be known (views), make people talk (comments and shares), build trust (saves), get a ride (ride requests and new chats in one day, next to a normal day), find drivers (applications).
+
+### Everyone
+- **Send an idea**: press "Send an idea", write one sentence, add a photo or a clip if you have one. Never a client's name or number. You are told when your idea is chosen.
+- **Vote on Sunday** for the best post of the week that just ended (Sunday to Saturday), in "Results".
+- Agents do not post. Only the person in charge posts.
+
+### The person in charge of social media
+1. "New post", or "Make it" on an idea. A video needs a script; a picture goes straight to finishing.
+2. The script: type, purpose, the one thing to remember, then scene by scene what we see, the big words and the voice. The page says if the voice fits the time. It warns about words we never use ("move", "moving"), promises and prices. What you write is saved by itself.
+3. "Ask Administration". After the yes, open the **filming view** on the phone: one scene fills the screen.
+4. Add the video or picture, the captions in Kinyarwanda and English, the day and the place it goes out. Everyone in it must agree; for a child, the parent. Ask again. Nothing can be posted without this yes.
+5. On its day, post it, press "I posted it" and paste the link.
+6. Write the numbers after 2 days and after 7 days, and one sentence about what you learned.
+- To change something approved, press "Change it again". It then needs a new yes.
+- **Filming time**: "Ask for filming time", with the day, the hours, the place and if you need a car. Administration says yes or no each time.
+- **Boost**: ask with the amount. After a yes and when it is on, Placide gets a task to record the expense.
+- Every day: answer comments and messages, then press "All answered". A ride goes to the agent on shift, a complaint becomes a case.
+- "Something serious happened" (an angry comment that spreads, an accident, a journalist) tells Administration and the head at once. Do not answer it before.
+- Four posts a week: two videos and two pictures. Next week must be full on Saturday at 18:00.
+
+### How this work is counted (from 17 January 2027)
+The week planned before it starts, posted on the promised day, every post with a type, a purpose and a yes, numbers after 2 and 7 days, and comments answered on working days. Views are shown, never counted.

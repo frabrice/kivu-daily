@@ -1,7 +1,7 @@
 import { lazy, LazyExoticComponent, ComponentType } from 'react';
 import { Bell, Undo2, Wrench, Briefcase, ClipboardList, Contact, Eye, HandCoins, UserCheck,
   Activity, AlertTriangle, ArrowLeftRight, BarChart3, BookOpen, Calendar, CalendarClock, CalendarOff, Car, CarFront, ClipboardCheck,
-  Route, Flag, Inbox, FileSignature, FileText, Gauge, Headphones, HelpCircle, Home, Image as ImageIcon, Landmark, LayoutDashboard, ListTodo, LucideIcon, Mail,
+  Route, Flag, Inbox, FileSignature, FileText, Gauge, Headphones, HelpCircle, Home, Image as Landmark, LayoutDashboard, ListTodo, LucideIcon, Mail,
   Megaphone, MessageSquare, Package, Paintbrush, PhoneCall, PhoneIncoming, Radio, Receipt, ReceiptText, Rocket, Search, Settings, Shield, ShieldCheck,
   Target, Timer, TrendingUp, Trophy, Truck, UserCog, Users2, Wallet, Building2, BookMarked, ScrollText, CalendarCheck, Gavel, Compass, Coins, Send, SlidersHorizontal,
   MonitorSmartphone, FileWarning, MapPin, Crown, Baby, KeyRound, Layers, Sparkles, Globe2, Clapperboard, Presentation,
@@ -13,6 +13,7 @@ import { seesFines, seesPapers } from '../lib/finesPapers';
 import { seesMessages, seesOwnerNews, writesMessages } from '../lib/messages';
 import { seesTransport } from '../lib/transport';
 import { answersProblems, seesSuccess } from '../lib/success';
+import { seesRooms } from '../lib/rooms';
 
 // The whole app in one table: every module (rail icon), every page in its
 // sidebar, its address, and who may see it. The shell, the router, the
@@ -98,6 +99,7 @@ export const MODULES: ModuleDef[] = [
     pages: [
       { id: 'my-tasks', path: '/me/tasks', label: 'My tasks', icon: ListTodo, component: A.StaffTasks, can: staff, badge: 'myOpenTasks', description: 'Your tasks for today, including the ones that update themselves.' },
       { id: 'md-tasks', path: '/me/tasks', label: 'Tasks', icon: ListTodo, component: L(() => import('../pages/MDTasksPage')), can: md, description: 'Your own tasks and tasks you gave the team.' },
+      { id: 'approvals', path: '/approvals', label: 'Approvals', icon: ShieldCheck, component: L(() => import('../pages/os/YesPage')), can: md, keywords: 'approve yes no waiting decision script post boost filming budget money', description: 'Everything that waits for your yes, in one place.' },
       { id: 'my-calendar', path: '/me/calendar', label: 'Calendar', icon: Calendar, component: A.StaffCalendar, can: staff },
       { id: 'week-close', path: '/me/week-close', label: 'Saturday close', icon: CalendarCheck, component: L(() => import('../pages/close/WeekClosePage')), keywords: 'reconciliation reconcile close week saturday drivers owners payments checklist', description: 'Every Saturday: check the week, settle what is missing and close it.' },
       { id: 'my-transport', path: '/me/transport', label: 'Transport', icon: CarFront, component: L(() => import('../pages/me/MyTransportPage')), keywords: 'ride request team car moto pickup shift transport ask book', description: 'Ask for a ride, see if it is confirmed, and see which moto takes you to your shift.' },
@@ -124,6 +126,7 @@ export const MODULES: ModuleDef[] = [
     id: 'meetings', label: 'Meetings', icon: CalendarCheck, base: '/meetings', shortcut: 'g e',
     pages: [
       { id: 'meetings', path: '/meetings', label: 'Meetings', icon: CalendarCheck, component: L(() => import('../pages/meetings/MeetingsPage')), keywords: 'meeting attendance notes one-to-one booking daily fleet it call center 19:00', description: 'Regular meetings, attendance, notes, numbers, actions — and one-to-one bookings.' },
+      { id: 'meeting-rooms', path: '/meetings/rooms', label: 'Meeting rooms', icon: CalendarCheck, component: L(() => import('../pages/meetings/RoomsPage')), can: seesRooms, keywords: 'room norrsken book number renette seats screen meeting', description: 'Which meetings need a room, the room of each meeting, and rooms to give back.' },
     ],
   },
   {
@@ -241,8 +244,7 @@ export const MODULES: ModuleDef[] = [
       { id: 'presentations', path: '/growth/presentations', label: 'Presentations', icon: Presentation, component: L(() => import('../pages/growth/PresentationsPage')), keywords: 'sales pitch deck slides pdf present full screen download hotels schools parents kids companies corporate events weddings car owners fleet investors', description: 'Sales presentations for every kind of client: play them full screen, read what to say, or download the PDF.' },
       { id: 'growth-campaigns', path: '/growth/campaigns', label: 'Campaigns', icon: Target, component: LS(() => import('../pages/marketing/CampaignsPage'), 'GrowthStrip'), can: (a) => a.in('marketing_sales_bd'), keywords: 'marketing sales crm contacts' },
       { id: 'growth-followups', path: '/growth/follow-ups', label: 'Follow-ups', icon: CalendarClock, component: LS(() => import('../pages/marketing/FollowUpsPage'), 'GrowthStrip'), can: (a) => a.in('marketing_sales_bd') },
-      { id: 'growth-posts', path: '/growth/posts', label: 'Posts & post of the week', icon: Clapperboard, component: L(() => import('../pages/growth/PostsPage')), keywords: 'social media video story vote boost post of the week register' },
-      { id: 'growth-content', path: '/growth/content', label: 'Content calendar', icon: ImageIcon, component: L(() => import('../pages/SocialMediaPage')), can: (a) => a.in('social_media'), keywords: 'social media posts' },
+      { id: 'growth-studio', path: '/growth/studio', label: 'Studio', icon: Clapperboard, component: L(() => import('../pages/growth/StudioPage')), keywords: 'benitha social media video script post idea story vote boost post of the week content calendar instagram tiktok filming brand', description: 'Every post from an idea to its numbers: the week, scripts, results and the brand box. Everyone can send ideas.' },
     ],
   },
   {
@@ -366,7 +368,7 @@ export const LEGACY_PATH: Record<string, string> = {
   fleet_fines: '/recovery/fines', fleet_leaderboard: '/recovery/leaderboard', fleet_branding: '/fleet/branding', driver_pauses: '/fleet/days-off',
   non_insider: '/non-insider', finance: '/finance', finance_dashboard: '/finance', finance_vehicle_owners: '/finance/owners',
   finance_newsletters: '/finance/newsletters', finance_ledger: '/finance/ledger', finance_deposit_confirmations: '/finance/confirmations', call_center: '/call-center', call_center_tickets: '/call-center/cases', call_analytics: '/call-center/analytics',
-  marketing: '/growth/campaigns', social: '/growth/content', it_hub: '/product/issues', performance: '/insights', departments: '/people',
+  marketing: '/growth/campaigns', social: '/growth/studio', it_hub: '/product/issues', performance: '/insights', departments: '/people',
   leaderboard: '/people/leaderboard', search: '/people/search', activity_log: '/people/activity', meetings: '/meetings',
   documents: '/docs/documents', announcements: '/docs/announcements', help: '/docs/help', admin: '/admin', settings: '/settings',
 };

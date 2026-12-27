@@ -18,6 +18,8 @@ import { useFlags } from '../../lib/driverFlags';
 import { useFinesLine } from '../../lib/finesPapers';
 import { useCommLine } from '../../lib/messages';
 import { useTransportLine } from '../../lib/transport';
+import { useTeamMeeting } from '../../lib/rooms';
+import { MeetNote } from '../meetings/MeetNote';
 import { useSuccessLine } from '../../lib/success';
 import { FLEET_AREA, inSentence, num, ScoreLine, useAsks, useCheckIns, useFleetScores } from '../../lib/checkIns';
 import Modal from '../../components/Modal';
@@ -56,6 +58,7 @@ export default function PlacideHome() {
   const line = useFinesLine().data;
   const comm = useCommLine().data;
   const rides = useTransportLine().data;
+  const meet = useTeamMeeting('fleet').data;
   const drv = useSuccessLine().data;
   const checkIns = useCheckIns(shiftDay(today, -35), 60_000, 'fleet');
   const scores = useFleetScores(2);
@@ -119,7 +122,7 @@ export default function PlacideHome() {
 
   const needs: Need[] = [
     ...(lastWeek && lastWeek.week_start < week ? [{ id: 'week', title: lastWeek.status === 'open' ? 'Close last week' : 'The new week is not open yet', note: lastWeek.status === 'open' ? 'Then the new one opens by itself, with every balance' : 'It opens by itself on Sunday from 05:00', button: 'Open', to: '/recovery/weeks' }] : []),
-    ...(due.includes('daily') || due.includes('weekly') || openMeeting ? [{ id: 'meet', title: due.includes('weekly') ? 'Weekly review with Administration, 45 minutes' : 'Meet Administration at 09:00, 10 minutes', note: 'The numbers are already filled in', button: openMeeting ? 'Open' : 'Start', to: openMeeting ? `/fleet/meetings?m=${openMeeting.id}` : '/fleet/meetings' }] : []),
+    ...(due.includes('daily') || due.includes('weekly') || openMeeting ? [{ id: 'meet', title: due.includes('weekly') ? 'Weekly review with Administration, 45 minutes' : 'Meet Administration, 15 minutes', note: MeetNote(meet), button: openMeeting ? 'Open' : 'Start', to: openMeeting ? `/fleet/meetings?m=${openMeeting.id}` : '/fleet/meetings' }] : []),
     ...by('stop').map((d): Need => ({ id: `stop-${d.id}`, title: `Stop ${plate(d.car)}: ${shortName(d.name)} owes ${rwf(d.owes)}`, note: d.last ? `Three unpaid days or a plan not kept. Last call ${dayText(kigaliDay(d.last.happened_at))}` : 'Three unpaid days, and nobody has called yet', button: 'Take the car', onClick: () => open(d, 'take') })),
     ...by('change').map((d): Need => ({ id: `change-${d.id}`, title: `Give ${plate(d.car)} to another driver`, note: `${shortName(d.name)} has not paid since the car stopped`, button: 'Hand over', onClick: () => setHanding(true) })),
     ...(toCall.length ? [{ id: 'call', title: `Call ${toCall.length} driver${s(toCall.length)} who did not pay yesterday`, note: list(toCall), button: 'Call', onClick: () => (toCall.length === 1 ? open(toCall[0]) : setPicking(true)) }] : []),

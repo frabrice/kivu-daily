@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, CalendarClock, CalendarPlus, Check, CheckCircle2, ClipboardList, Clock, History, Pencil, Play, Plus, Settings2, Square, UserPlus, Users2, X } from 'lucide-react';
 import { useAuth } from '../../lib/auth';
 import { supabase } from '../../lib/supabase';
@@ -16,6 +16,8 @@ import Modal from '../../components/Modal';
 import { ShouldVsDid } from '../../components/company/ShouldVsDid';
 import { BookTab } from './BookingTab';
 import { DeclineModal, isScheduled } from './ScheduleWithAnyone';
+import { PlaceModal } from './PlacePick';
+import { withRoom } from '../../lib/roomRules';
 
 // Meetings, run systematically: today's meetings from the regular series,
 // the meeting room (attendance, one note-taker, numbers, decisions,
@@ -72,7 +74,7 @@ function TodayTab({ data, days, open }: { data: MeetingsData; days: string[]; op
               return (
                 <button key={o.id} onClick={() => open(o.id)} className="w-full text-left card p-3 hover:border-line-strong flex flex-wrap items-center gap-3">
                   <span className="font-mono text-body font-semibold w-14">{hhmm(o.scheduled_start)}</span>
-                  <span className="flex-1 min-w-[200px]"><span className="text-body font-semibold">{o.title}</span><span className="block text-caption text-fg-muted">{att.length} expected · notes by {data.nameOf(o.note_taker_id).split(' ')[0]}{mine ? ' (you)' : ''}</span></span>
+                  <span className="flex-1 min-w-[200px]"><span className="text-body font-semibold">{withRoom(o)}</span><span className="block text-caption text-fg-muted">{att.length} expected · notes by {data.nameOf(o.note_taker_id).split(' ')[0]}{mine ? ' (you)' : ''}</span></span>
                   <Label tone={STATUS_TONE[o.status]}>{STATUS_LABEL[o.status]}</Label>
                   {o.status === 'done' && <span className="text-caption text-fg-muted">{att.filter((x) => x.status === 'present' || x.status === 'late').length}/{att.length} came</span>}
                 </button>
@@ -91,7 +93,8 @@ function MeetingRoom({ id, data, onBack }: { id: string; data: MeetingsData; onB
   const a = useAccess();
   const room = useMeetingRoom(id);
   const o = room.occ;
-  usePageTitle(o ? o.title : 'Meeting');
+  usePageTitle(o ? withRoom(o) : 'Meeting');
+  const [placing, setPlacing] = useState(false);
   const fleet = useFleetData();
   const freelance = useFreelance(30);
   const [notes, setNotes] = useState('');
@@ -138,17 +141,20 @@ function MeetingRoom({ id, data, onBack }: { id: string; data: MeetingsData; onB
   return (
     <div className="animate-fade-in">
       <button onClick={onBack} className="text-caption text-fg-muted hover:text-fg flex items-center gap-1 mb-2"><ArrowLeft size={12} /> Meetings</button>
-      <PageHeader icon={CalendarClock} title={o.title} labels={<><Label tone={STATUS_TONE[o.status]}>{STATUS_LABEL[o.status]}</Label>{late !== null && late > 2 && <Label tone="attention">started {late} min late</Label>}</>}
+      <PageHeader icon={CalendarClock} title={withRoom(o)} labels={<><Label tone={STATUS_TONE[o.status]}>{STATUS_LABEL[o.status]}</Label>{late !== null && late > 2 && <Label tone="attention">started {late} min late</Label>}</>}
         meta={<><span>{dayTitle(o.day)} · planned {hhmm(o.scheduled_start)} ({o.duration_min} min)</span><span>Started {clock(o.started_at)}{o.ended_at ? ` · ended ${clock(o.ended_at)}` : ''}</span><span>Notes: {data.nameOf(o.note_taker_id)}</span></>}
         actions={<>
           {isScheduled(o) && o.status === 'scheduled' && o.host_id !== profile?.id && o.expected.includes(profile?.id ?? '') && room.attendance.find((x) => x.profile_id === profile?.id)?.status !== 'excused'
             && <button onClick={() => setDeclining(true)} className="btn-ghost text-danger">I can't make it</button>}
           {isScheduled(o) && o.status === 'scheduled' && (o.host_id === profile?.id || a.isMd)
             && <button onClick={() => confirm('Cancel this meeting? Everyone invited is told.') && run(() => supabase.rpc('cancel_meeting', { p_occ: id }))} disabled={busy} className="btn-ghost text-danger">Cancel meeting</button>}
-          {canRun && o.status === 'scheduled' && <button onClick={() => run(() => supabase.rpc('start_meeting', { p_id: id }))} disabled={busy} className="btn-primary"><Play size={14} /> Start meeting</button>}
-          {canRun && o.status === 'running' && <button onClick={end} disabled={busy} className="btn-primary"><Square size={14} /> End meeting</button>}
+          {canRun && o.status === 'scheduled' && <button onClick={() => setPlacing(true)} className="btn-secondary">Place and time</button>}
+          {o.opens && o.status !== 'cancelled' && <Link to={o.opens} className="btn-primary">Open the form</Link>}
+          {canRun && !o.opens && o.status === 'scheduled' && <button onClick={() => run(() => supabase.rpc('start_meeting', { p_id: id }))} disabled={busy} className="btn-primary"><Play size={14} /> Start meeting</button>}
+          {canRun && !o.opens && o.status === 'running' && <button onClick={end} disabled={busy} className="btn-primary"><Square size={14} /> End meeting</button>}
         </>} />
       {error && <p className="mb-3 text-caption text-danger bg-danger-muted rounded-md px-3 py-2">{error}</p>}
+      {placing && <PlaceModal o={o} md={a.isMd} onClose={() => setPlacing(false)} onDone={() => { room.reload(); data.reload(); }} />}
       {declining && <DeclineModal o={o} onClose={() => setDeclining(false)} onDone={() => { room.reload(); data.reload(); }} />}
       {o.status === 'cancelled' && <p className="mb-3 text-small rounded-lg bg-inset px-3 py-2">This meeting was cancelled.</p>}
       {done && <p className="mb-3 text-small rounded-lg bg-success-muted px-3 py-2">Done{o.recap_sent_at ? ' — the recap was emailed to everyone expected' : ''}.{actions.length ? ` ${actions.length} action${actions.length === 1 ? '' : 's'} added to people's tasks.` : ''}</p>}

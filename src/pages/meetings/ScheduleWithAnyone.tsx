@@ -5,6 +5,8 @@ import { supabase } from '../../lib/supabase';
 import { MeetingsData, Occurrence, hhmm, kigaliToday } from '../../lib/meetings';
 import { Box, Label } from '../../ui/kit';
 import Modal from '../../components/Modal';
+import { withRoom } from '../../lib/roomRules';
+import { PlacePick, PlaceValue } from './PlacePick';
 import { kigaliDay as kDayFast, kFormat } from '../../lib/kigali';
 
 // Anyone books a meeting with anyone (migration 20261028110000): choose the
@@ -46,7 +48,7 @@ export function ScheduledMeetings({ data, open, onSchedule, onHours }: { data: M
         return (
           <li key={o.id} className="flex flex-wrap items-center gap-2 px-4 py-2.5 text-small">
             <span className="w-40 tabular-nums text-fg-muted">{o.day === today ? 'Today' : dayLabel(o.day).split(' ').slice(0, 3).join(' ')} · {hhmm(o.scheduled_start)}</span>
-            <span className="flex-1 min-w-[220px]"><b>{o.title}</b>
+            <span className="flex-1 min-w-[220px]"><b>{withRoom(o)}</b>
               <span className="block text-caption text-fg-muted">{host ? 'You organised' : `By ${data.nameOf(o.host_id).split(' ')[0]}`} · with {o.expected.filter((x) => x !== me).map((x) => data.nameOf(x).split(' ')[0]).join(', ')}{out.length ? ` · can't come: ${out.map((x) => data.nameOf(x).split(' ')[0]).join(', ')}` : ''}</span></span>
             {!host && mine?.status === 'excused' && <Label tone="neutral">You can't come</Label>}
             <button onClick={() => open(o.id)} className="btn-ghost text-caption">Open</button>
@@ -91,6 +93,7 @@ export function ScheduleModal({ data, onClose, onDone }: { data: MeetingsData; o
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [refresh, setRefresh] = useState(0);
+  const [where, setWhere] = useState<PlaceValue>({ place: '', note: '', seats: '', screen: false });
   const people = data.people.filter((p) => p.id !== profile?.id);
   const found = people.filter((p) => !ids.includes(p.id) && (!q.trim() || p.name.toLowerCase().includes(q.trim().toLowerCase())));
   const key = `${[...ids].sort().join(',')}|${minutes}|${refresh}`;
@@ -113,8 +116,11 @@ export function ScheduleModal({ data, onClose, onDone }: { data: MeetingsData; o
   const book = async () => {
     if (!title.trim()) { setError('Say what the meeting is about.'); return; }
     if (!chosen) { setError('Choose a time.'); return; }
+    if (!where.place) { setError('Say where the meeting is.'); return; }
+    if (where.place === 'outside' && !where.note.trim()) { setError('Write the place.'); return; }
     setBusy(true); setError('');
-    const { data: id, error: err } = await supabase.rpc('schedule_meeting', { p_people: ids, p_starts_at: chosen, p_minutes: minutes, p_title: title.trim(), p_agenda: agenda.trim() || null });
+    const { data: id, error: err } = await supabase.rpc('schedule_meeting', { p_people: ids, p_starts_at: chosen, p_minutes: minutes, p_title: title.trim(), p_agenda: agenda.trim() || null,
+      p_place: where.place, p_place_note: where.note.trim() || null, p_seats: where.seats ? Number(where.seats) : null, p_screen: where.screen });
     setBusy(false);
     if (err) {
       setError(err.message);
@@ -155,6 +161,7 @@ export function ScheduleModal({ data, onClose, onDone }: { data: MeetingsData; o
             )}
           </section>
         )}
+        <PlacePick v={where} onChange={setWhere} people={ids.length + 1} />
         <label className="block"><span className="text-caption text-fg-muted">Agenda (optional, one point per line)</span><textarea value={agenda} onChange={(e) => setAgenda(e.target.value)} rows={2} className="input resize-none" /></label>
         {chosen && <p className="text-small"><b>{dayLabel(kDay(chosen))} at {time(chosen)}</b> · {minutes} min · with {ids.map((x) => data.nameOf(x).split(' ')[0]).join(', ')} — they are invited and notified.</p>}
         {error && <p className="text-caption text-danger">{error}</p>}

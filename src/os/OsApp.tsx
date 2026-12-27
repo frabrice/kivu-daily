@@ -65,7 +65,7 @@ function OsRoutes() {
         <Shell access={access}>
           <Routes>
             {routes.map((p) => <Route key={p.path} path={p.path} element={<PageRoute Component={p.component} title={p.label} />} />)}
-            {[['/fleet/deposits', '/recovery'], ['/fleet/fines', '/recovery/fines'], ['/fleet/leaderboard', '/recovery/leaderboard'], ['/fleet/car-money', '/recovery/cars'], ['/fleet/fresh-start', '/recovery/weeks']].map(([from, to]) => (
+            {[['/fleet/deposits', '/recovery'], ['/fleet/fines', '/recovery/fines'], ['/fleet/leaderboard', '/recovery/leaderboard'], ['/fleet/car-money', '/recovery/cars'], ['/growth/posts', '/growth/studio'], ['/growth/content', '/growth/studio'], ['/fleet/fresh-start', '/recovery/weeks']].map(([from, to]) => (
               <Route key={from} path={from} element={<Navigate to={to} replace />} />
             ))}
             {canFleet && <Route path="/fleet/drivers/:id" element={<EntityRoute type="driver" />} />}

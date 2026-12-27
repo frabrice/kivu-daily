@@ -14,8 +14,8 @@ import { EmptyState, Label, PageHeader } from '../../ui/kit';
 interface Person { id: string; full_name: string; role: string; responsibility_label: string | null; email: string | null; department: { slug: string; name: string } | null }
 
 const DUTY: Record<string, { title: string; topics: string[] }> = {
-  social_media: { title: 'Social media', topics: ['Posts, photos and videos for our pages', 'Comments and messages on social media'] },
-  internal_transport: { title: 'Internal transport', topics: ['A ride for staff: the team car or a moto. Ask in Kivu Daily, under Transport', 'Who picks up and drops off each shift', 'A moto that did not come'] },
+  social_media: { title: 'Social media', topics: ['Posts, photos and videos for our pages', 'An idea for a post: send it in the Studio', 'Comments and messages on social media'] },
+  internal_transport: { title: 'Internal transport', topics: ['A ride for staff: the team car or a moto. Ask in Kivu Daily, under Transport', 'Who picks up and drops off each shift', 'A moto that did not come', 'A meeting room at Norrsken'] },
   communications: { title: 'Communications', topics: ['Questions you cannot answer', 'Administration email and WhatsApp', 'Messages to drivers', 'Weekly news to car owners'] },
   fines_tracker: { title: 'Fines & documentation', topics: ['A traffic fine on one of our cars', 'A car paper: yellow card, insurance, contrôle technique, RURA', 'A driver’s contract or termination letter'] },
   driver_success: { title: 'Driver success & quality', topics: ['Drivers who are offline, say no to trips or earn too little', 'People who want to drive with us', 'New drivers in their first two weeks', 'The device and branding'] },

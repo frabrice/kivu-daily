@@ -4,6 +4,7 @@ import { computeDepositStanding, isoWeekday, shiftDay } from './fleet';
 import type { Tone } from '../ui/kit';
 import { kigaliToday as kTodayFast, kFormat } from './kigali';
 import { soon } from './soon';
+import type { Place } from './roomRules';
 
 // Meetings (migration 20261026100000): regular meetings preset from a
 // series, run with attendance, one note-taker, numbers, decisions and
@@ -18,6 +19,7 @@ export interface Series {
 export interface Occurrence {
   id: string; series_id: string | null; kind: MeetingKind; title: string; day: string; scheduled_start: string | null; duration_min: number; started_at: string | null; ended_at: string | null;
   status: 'scheduled' | 'running' | 'done' | 'cancelled'; host_id: string | null; note_taker_id: string | null; with_profile: string | null; expected: string[]; agenda: string[];
+  place?: Place | null; place_note?: string | null; opens?: string | null; seats?: number | null; screen?: boolean; room?: string | null;
   metrics_kind: string | null; notes: string | null; metrics: Metric[] | Record<string, never>; recap_sent_at: string | null;
 }
 export interface Attendance { occurrence_id: string; profile_id: string; status: AttendanceStatus; reason: string | null; guest: boolean; marked_at: string | null }
