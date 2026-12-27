@@ -9,6 +9,7 @@ import { Box, Label } from '../../ui/kit';
 import { useAccess } from '../../os/access';
 import { useSuccessLine } from '../../lib/success';
 import { ItOverview } from '../it/ItOverviewPage';
+import BaptisteHome from './BaptisteHome';
 import { CircuitPulse } from './visuals';
 import { Action, Hero, HomeLayout, Theme, APP_THEME } from './shell';
 
@@ -28,6 +29,12 @@ const ACTIONS: Action[] = [
 // IT: we build the technology Kivu Ride runs on. The hero's trace is today's
 // trips per hour; the story is the next launch and what it still needs.
 export default function ItHome() {
+  const a = useAccess();
+  if (!a.loaded) return <div className="h-[580px] skeleton rounded-[24px]" />;
+  return a.isMd || a.duties.has('route_it') ? <BaptisteHome /> : <ItTeamHome />;
+}
+
+function ItTeamHome() {
   const { profile } = useAuth();
   const me = profile?.id ?? '';
   const data = useItData();

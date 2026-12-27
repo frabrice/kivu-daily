@@ -318,14 +318,14 @@ const LIST_KINDS: ListKind[] = [
   },
   {
     key: "it_triage", priority: "normal", due: "12:00",
-    link: link("/product/inbox", "Open the IT inbox"),
-    title: (n) => `Triage ${plural(n, "request")} in IT's inbox`, doneTitle: "IT inbox triaged",
-    intro: "Requests and ideas sent to IT: accept as an issue, merge, park or decline (IT & Product → Inbox).",
+    link: link("/", "Answer on your home"),
+    title: (n) => `Answer ${plural(n, "request")} to IT`, doneTitle: "Every request to IT is answered",
+    intro: "Requests and ideas sent to IT: solved, on it, later or not possible, with one line.",
     compute: async (ctx) => {
       const items = (await loadFlaggedStories(ctx)).filter((s) => s.status === "backlog")
         .map((s) => ({ id: s.id, label: (s.title?.trim() || "Request").slice(0, 90), detail: `from ${ctx.profiles.find((p) => p.id === s.created_by)?.full_name.trim().split(/\s+/)[0] ?? "someone"}` }));
-      const heads = await rows<{ profile_id: string }>(ctx.db.from("it_members").select("profile_id").eq("role", "head"));
-      return { assignments: heads.flatMap((h) => assign(h.profile_id, items)), open: setOf(items) };
+      const it = one(ctx, "route_it"); // the person in charge of IT, on their own home (MD, 27 Dec 2026)
+      return { assignments: it ? assign(it, items) : [], open: setOf(items) };
     },
   },
   {

@@ -119,6 +119,7 @@ Use these paths when you link a page, like [This week](/recovery). Pages are gro
 
 ## IT & Product
 - [Overview](/product): Milestones now, who is on what, what needs attention.
+- [What is live](/product/live): Say what is live, being built or not yet, one press for each job. (Administration and the person in charge of IT)
 - [All products](/product/products) (under Products): Every product: its features, how far each is, and the work on it.
 - [Kivu Rider](/product/products/rider) (under Products)
 - [Kivu Driver](/product/products/driver) (under Products)

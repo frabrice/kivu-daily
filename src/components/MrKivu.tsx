@@ -5,7 +5,7 @@ import { supabase } from '../lib/supabase';
 import { useAuth } from '../lib/auth';
 import MrKivuCard, { cardsForWire, Saved, splitCards } from './MrKivuCard';
 import { openWelcomeTour } from './welcomeTour/events';
-import { ASK_EVENT, AskDetail } from '../lib/mrKivuAsk';
+import { ASK_EVENT, AskDetail, OPEN_EVENT } from '../lib/mrKivuAsk';
 import MrKivuWhatsApp from './MrKivuWhatsApp';
 import './mrKivu.css';
 
@@ -95,6 +95,8 @@ export default function MrKivu({ pageLabel }: { pageLabel?: string }) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [open, wide]);
+
+  useEffect(() => { const on = () => setOpen(true); window.addEventListener(OPEN_EVENT, on); return () => window.removeEventListener(OPEN_EVENT, on); }, []);
 
   // Select any text on a page: a chip offers to ask him about it.
   useEffect(() => {

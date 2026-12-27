@@ -390,7 +390,7 @@ Deno.serve(async (req: Request) => {
 
     // ---- Sunday's new week, and garage days nobody is charged for (MD, 25 Dec 2026) ----
     // ---- The motos of the shift plan, and who is not home yet (MD, 27 Dec 2026) ----
-    for (const job of ["open_next_week_by_itself", "excuse_garage_days", "transport_tick", "success_tick", "rooms_tick", "studio_tick"]) {
+    for (const job of ["open_next_week_by_itself", "excuse_garage_days", "transport_tick", "success_tick", "rooms_tick", "studio_tick", "it_tick"]) {
       const { error } = await db.rpc(job);
       if (error) summary.errors.push(`${job}: ${error.message}`);
     }

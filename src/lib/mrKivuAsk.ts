@@ -10,6 +10,10 @@ export function askMrKivu(detail: AskDetail) {
   window.dispatchEvent(new CustomEvent<AskDetail>(ASK_EVENT, { detail }));
 }
 
+/** Opens his panel, with no question yet. */
+export const OPEN_EVENT = 'mrkivu:open';
+export const openMrKivu = () => window.dispatchEvent(new Event(OPEN_EVENT));
+
 export const TASK_QUESTION =
   'How do I get this task done, step by step, in Kivu Daily? And how do I do it well and get the most out of it?';
 

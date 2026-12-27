@@ -211,6 +211,25 @@ async function health(ctx: Ctx, force: boolean): Promise<Built[]> {
 
 export const itRules: Record<string, RuleDef> = {
   it_health_daily: { kind: "scheduled", days: [1, 2, 3, 4, 5, 6, 7], at: hm(8), build: (ctx, force) => health(ctx, force) },
+  // The page of the person in charge of IT (MD, 27 Dec 2026).
+  it_stuck: {
+    // deno-lint-ignore require-await
+    kind: "event", sample: async () => null,
+    // deno-lint-ignore require-await
+    build: async (p) => ({ subject: `${esc(p.who ?? "IT")} needs you`, heading: "Something is in the way of IT", intro: `${esc(p.who ?? "IT")} writes: ${esc(p.text ?? "")}`, inApp: `${String(p.who ?? "IT")} needs you: ${String(p.text ?? "").slice(0, 160)}`, cta: { label: "Answer", query: "page=it_desk_md" } }),
+  },
+  it_app_down: {
+    // deno-lint-ignore require-await
+    kind: "event", sample: async () => null,
+    // deno-lint-ignore require-await
+    build: async (p) => ({ subject: "The Kivu Ride app does not answer", heading: "The Kivu Ride app does not answer", alert: { tone: "danger", text: `No answer since ${esc(p.since ?? "a few minutes ago")}.` }, intro: "Kivu Daily asks the app for its trips every two minutes. Look at the server first.<br><br>What to tell clients: the app has a short problem, we can send you a car by phone.", inApp: `The Kivu Ride app does not answer since ${String(p.since ?? "")}`, cta: { label: "Open Kivu Daily", query: "page=it_health" } }),
+  },
+  it_app_back: {
+    // deno-lint-ignore require-await
+    kind: "event", sample: async () => null,
+    // deno-lint-ignore require-await
+    build: async (p) => ({ subject: "The Kivu Ride app answers again", heading: "The Kivu Ride app answers again", intro: `It stopped at ${esc(p.since ?? "")} and came back at ${esc(p.back ?? "")}.`, inApp: `The Kivu Ride app answers again since ${String(p.back ?? "")}`, cta: { label: "Open Kivu Daily", query: "page=it_health" } }),
+  },
   it_release_shipped: {
     kind: "event",
     sample: async (ctx) => {

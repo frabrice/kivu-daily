@@ -38,6 +38,8 @@ export function legacyPath(search: string, dept: string | null): string | null {
     case 'fleet_expenses': return '/fleet/expenses';
     case 'fleet_owners': return '/fleet/owners';
     case 'fleet_care': return '/fleet/care';
+    case 'it_desk': return dept === 'it' ? '/' : '/me/tasks';
+    case 'it_desk_md': return '/?as=it';
     case 'whats_new': return '/docs/whats-new';
     case 'it_checkin': return '/product/team?checkin=1';
     case 'it_inbox': return '/product/inbox';

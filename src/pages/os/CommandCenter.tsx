@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useTheme } from '../../lib/theme';
 import { Link } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
 import { ChevronDown, LocateFixed, X } from 'lucide-react';
 import { useAuth } from '../../lib/auth';
 import { usePeople, useToReview } from '../../lib/company';
@@ -11,7 +10,7 @@ import { hhmm } from '../../lib/meetings';
 import { usePerformanceData, collected, driverRows, kDay, periodOf, today } from '../../lib/performance';
 import { sundayOf } from '../../lib/recovery';
 import { shortName } from '../../lib/names';
-import { supabase, Task } from '../../lib/supabase';
+import { Task } from '../../lib/supabase';
 import { rwf, rwfShort } from '../../ui/kit';
 import { Need, sentence } from '../../ui/simple';
 import { ago, CAR_STATE, CarState, LiveCar, useLiveCars } from '../../lib/liveMap';
@@ -26,6 +25,7 @@ import { useOwnerPays } from '../../lib/fleetMoney';
 import { useFinesLine } from '../../lib/finesPapers';
 import { useCommLine } from '../../lib/messages';
 import { useTransportLine } from '../../lib/transport';
+import { useItDesk } from '../../lib/itDesk';
 import { useSuccessLine } from '../../lib/success';
 import { ago as waited } from '../../lib/messageRules';
 import { cardState, useCarCards } from '../../lib/carCards';
@@ -76,11 +76,6 @@ export default function CommandCenter() {
     };
   }, [data, t, week]);
 
-  const it = useQuery({
-    queryKey: ['md-orbit-it'], refetchInterval: 5 * 60_000,
-    queryFn: async () => ((await supabase.from('it_issues').select('status, priority').not('status', 'in', '(done,wont_do)')).data as { status: string; priority: string }[] | null) ?? [],
-  });
-  const urgent = (it.data ?? []).filter((x) => x.priority === 'p0').length;
 
   // The Call Center: today's meetings, what the head asks for, cars to take, the score.
   const cc = useCallCenterPeople();
@@ -101,6 +96,7 @@ export default function CommandCenter() {
   const comm = useCommLine().data;
   const rides = useTransportLine().data;
   const drv = useSuccessLine().data;
+  const desk = useItDesk().data;
   const commYes = (comm?.texts_wait ?? 0) + (comm?.answers_wait ?? 0);
   const owners = useOwnerPays().data;
   const fleetDue = fleetMeet ? fleetMeetingsDue(fleetMeet, true, today()) : [];
@@ -135,6 +131,8 @@ export default function CommandCenter() {
     bankLate && { id: 'bank', title: 'Check the bank, 5 minutes', note: 'Write what each account shows today', button: 'Check', to: '/finance/bank-check' },
     asks.length > 0 && { id: 'asks', title: `Answer ${asks.length} request${s(asks.length)} from the Call Center`, note: asks[asks.length - 1].text, button: 'Answer', to: '/?as=call_center' },
     ...newPeople.slice(0, 2).map((p) => ({ id: `new-${p.profile_id}`, title: p.until && p.until <= today() ? `Decide: is ${cc.name(p.profile_id)} ready?` : `${cc.name(p.profile_id)} is new and needs help`, note: firstDaysLine(p), button: 'Open', to: `/call-center/results?p=${p.profile_id}` })),
+    ...(desk?.said ?? []).filter((x) => x.kind === 'stuck' && !x.answered_at).map((x) => ({ id: `it-${x.id}`, title: `${desk!.name ?? 'IT'} needs you`, note: x.body, button: 'Answer', to: '/?as=it' })),
+    ...(desk?.first ?? []).filter((x) => x.state === 'ready').map((x) => ({ id: `ready-${x.id}`, title: `Is it live? ${x.title}`, note: `${desk!.name ?? 'IT'} says it works`, button: 'Look', to: '/?as=it' })),
     toMeet.length > 0 && { id: 'meet', title: `Meet ${toMeet.join(' and ')} today`, note: MeetNote(ccMeet, 'Call Center. The forms are ready'), button: 'Start', to: '/call-center/meetings' },
     w.deposits > 0 && { id: 'deposits', title: `Confirm ${w.deposits} deposit${s(w.deposits)}`, note: 'Money drivers say they paid', button: 'Check', to: '/finance/confirmations' },
     w.finance > 0 && { id: 'finance', title: `Approve ${w.finance} finance entr${w.finance === 1 ? 'y' : 'ies'}`, note: `${rwf(w.financeAmount)} in all`, button: 'Check', to: '/finance/ledger' },
@@ -142,6 +140,7 @@ export default function CommandCenter() {
     reviews.length > 0 && { id: 'reviews', title: `Check ${reviews.length} finished task${s(reviews.length)}`, note: `${newest.title}${newestBy ? `, by ${shortName(newestBy.full_name)}` : ''}`, button: 'Review', onClick: () => setReview(newest) },
     unread > 0 && { id: 'comments', title: `Read ${unread} new comment${s(unread)}`, note: 'On your tasks and the team’s', button: 'Read', to: '/me/comments' },
     meetings.toBook.length > 0 && { id: 'book', title: `Book ${meetings.toBook.map((x) => x.name).join(', ')}`, button: 'Book', to: '/meetings?tab=book' },
+    (desk?.live_left ?? 0) > 0 && { id: 'live', title: `Say what is live: ${desk!.live_left} old job${s(desk!.live_left)} of IT`, note: 'One press for each', button: 'Open', to: '/product/live' },
   ].filter(Boolean) as Need[] : [];
 
   const next = meetings.list?.find((m) => m.status === 'running') ?? meetings.list?.find((m) => m.status === 'scheduled');
@@ -160,7 +159,7 @@ export default function CommandCenter() {
     ...(roomLine ? [{ name: 'Meeting rooms', to: '/meetings/rooms', line: roomLine.missing ? `${roomLine.missing} meeting${s(roomLine.missing)} without a room before tomorrow evening` : 'Today and tomorrow have their rooms', ok: !roomLine.late }] : []),
     ...(wait.studio ? [{ name: 'Social media', to: '/growth/studio', line: studioWeek.length ? `${studioWeek.length} of 4 posts planned this week, ${studioWeek.filter((p) => p.step === 'posted').length} out` : 'Nothing is planned this week', ok: studioWeek.length >= 4 }] : []),
     { name: 'Growth', to: '/?as=marketing_sales_bd', line: `${pulse.outreach} outreach call${s(pulse.outreach)} today` },
-    { name: 'IT & Product', to: '/?as=it', line: it.data ? `${it.data.length} open, ${urgent || 'none'} urgent` : 'Loading', ok: it.data ? !urgent : undefined },
+    { name: 'IT & Product', to: '/?as=it', line: desk ? `${desk.app?.down ? 'The app does not answer. ' : ''}${desk.week} save${s(desk.week)} of code in 7 days, ${desk.requests.length || 'no'} request${s(desk.requests.length)} waiting` : 'Loading', ok: desk ? !desk.app?.down && !desk.requests.length : undefined },
   ] : [];
 
   const live = useLiveCars();

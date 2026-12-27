@@ -208,11 +208,25 @@ Emails: open "Settings" → "Email Notifications" to switch on or off "Add today
 
 ## What is in IT & Product?
 
-Only the IT department (and Administration) can open this area. It holds: "Overview", "All products" (Kivu Rider, Kivu Driver, Kivu Prestige, Kivu Kids, Kivu Owner, Tahura Africa, Platform, Kivu Explore, Mr. Kivu), "Issues", "Milestones", "Inbox", "Team", "Roadmap", "App UIs", "Weekly review" and "Health".
+Only the IT department (and Administration) can open this area. It holds: "Overview", "What is live", "All products" (Kivu Rider, Kivu Driver, Kivu Prestige, Kivu Kids, Kivu Owner, Tahura Africa, Platform, Kivu Explore, Mr. Kivu), "Issues", "Milestones", "Inbox", "Team", "Roadmap", "App UIs", "Weekly review" and "Health".
 
 **App UIs** shows the Kivu Ride app designs live inside a phone. Pick a flow on the left or use "Find a screen". Tap through the screens like the real app. Buttons: back, first screen, restart, previous and next screen, copy a link, and present (press P). Arrow keys move between screens. Fares, drivers and owners there are samples.
 
-**Not in IT?** Use "+" → "Request to IT". Fill "What do you need?", "Who does it affect?" and "Details", then "Send to IT". It goes to IT's Inbox. The head of IT decides what happens, and you are told when it is done.
+**Not in IT?** Use "+" → "Request to IT". Fill "What do you need?", "Who does it affect?" and "Details", then "Send to IT". It goes to the person in charge of IT, who answers with one line. You read the answer in your notifications.
+
+## How does the home of the person in charge of IT work?
+
+It is made so that nobody has to write reports. The hills are the work itself: one hill for each day, as high as the number of saves in GitHub. Mr. Kivu walks on them. Press a hill and Mr. Kivu goes there; press Mr. Kivu to talk. Some words are in Pidgin.
+
+- **Who dey wait for you**: cases from the Call Center, drivers whose phone or app does not work, requests from colleagues and refunds. Press "Answer" or "Open".
+- **Do these first**: three things at most. Press "E don work" when one is finished. Administration then presses "It is live" or "Not yet" with one line.
+- **Wetin you don build**: read from GitHub by itself.
+- **Tell am for one line**: anything GitHub cannot see. "I need Administration" tells Administration at once.
+- **Your mail**: the newest unread mail.
+
+If the Kivu Ride app does not answer for 12 minutes, the person in charge of IT, the head of the Call Center and Administration are told, and told again when it is back.
+
+**IT & Product → What is live** (Administration and the person in charge of IT): one press for each job: "Live", "Being built" or "Not yet".
 
 ## What is the Missing page?
 
