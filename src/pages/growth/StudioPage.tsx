@@ -14,12 +14,13 @@ import { Loading, NotLoaded } from '../../components/fleetMoney/parts';
 import { CopyButton, Cover, dayText, PurposeTag, thumb, waits, who } from '../../components/studio/bits';
 import { AlarmForm, FilmingForm, IdeaForm, NewPost, NumbersForm } from '../../components/studio/forms';
 import Shows from '../../components/studio/Shows';
+import Videos from '../../components/studio/Videos';
 import { started } from '../../lib/showRules';
 import PostPage from '../../components/studio/PostPage';
 import { Need, NeedsYou, simpleButton, SimplePage, SimpleSection } from '../../ui/simple';
 
-type Tab = 'week' | 'shows' | 'ideas' | 'scripts' | 'results' | 'brand';
-const TABS: [Tab, string][] = [['week', 'Week'], ['shows', 'Shows'], ['ideas', 'Ideas'], ['scripts', 'In the making'], ['results', 'Results'], ['brand', 'Brand box']];
+type Tab = 'week' | 'videos' | 'shows' | 'ideas' | 'scripts' | 'results' | 'brand';
+const TABS: [Tab, string][] = [['week', 'Week'], ['videos', 'Videos'], ['shows', 'Shows'], ['ideas', 'Ideas'], ['scripts', 'In the making'], ['results', 'Results'], ['brand', 'Brand box']];
 const s = (n: number) => (n === 1 ? '' : 's');
 const ul = 'divide-y divide-line border-b border-line';
 const sundayOf = (d: string) => shiftDay(d, -new Date(`${d}T12:00:00Z`).getUTCDay());
@@ -46,7 +47,7 @@ export default function StudioPage() {
   const todo = studioTodo(d, today);
   const wk = sundayOf(today), mine = d.posts.filter((p) => !['idea', 'dropped'].includes(p.step) && started(p) && (dayOf(p) ?? '') >= wk && (dayOf(p) ?? '') <= shiftDay(wk, 6));
   const outN = mine.filter((p) => p.step === 'posted').length, ideas = d.posts.filter((p) => p.step === 'idea');
-  const title = tab === 'ideas' ? (ideas.length ? `${ideas.length} idea${s(ideas.length)} from the team.` : 'What would people in Kigali love?') : tab === 'shows' ? 'What people wait for, every week.' : tab === 'scripts' ? 'From the script to the last cut.' : tab === 'results' ? 'What works, and what we learned.' : tab === 'brand' ? 'Everything that makes it ours.'
+  const title = tab === 'ideas' ? (ideas.length ? `${ideas.length} idea${s(ideas.length)} from the team.` : 'What would people in Kigali love?') : tab === 'videos' ? 'Every video, and where it is posted.' : tab === 'shows' ? 'What people wait for, every week.' : tab === 'scripts' ? 'From the script to the last cut.' : tab === 'results' ? 'What works, and what we learned.' : tab === 'brand' ? 'Everything that makes it ours.'
     : mine.length ? `${mine.length} post${s(mine.length)} this week, ${outN ? `${outN} already out` : 'none out yet'}.` : 'Nothing is planned this week.';
   return (
     <SimplePage over={lead ? 'Social media' : `Social media, led by ${name}`} title={title}>
@@ -59,6 +60,7 @@ export default function StudioPage() {
       {said && <p role="status" className="-mt-8 text-success font-medium">{said}</p>}
       <nav aria-label="The Studio" className="-mt-6 flex gap-1 overflow-x-auto border-b border-line">{TABS.map(([k, l]) => <button key={k} type="button" aria-current={tab === k ? 'page' : undefined} onClick={() => setParams(k === 'week' ? {} : { t: k }, { replace: true })} className={`min-h-[44px] px-4 whitespace-nowrap border-b-2 -mb-px ${tab === k ? 'border-accent font-semibold' : 'border-transparent text-fg-muted hover:text-fg'}`}>{l}</button>)}</nav>
       {tab === 'week' && <Week d={d} lead={lead} open={open} todo={todo} name={name} onNew={(day) => { setNewDay(day); setForm('new'); }} />}
+      {tab === 'videos' && <Videos lead={lead} />}
       {tab === 'shows' && <Shows d={d} lead={lead} open={open} />}
       {tab === 'ideas' && <Ideas d={d} lead={lead} open={open} ideas={ideas} />}
       {tab === 'scripts' && <Making d={d} open={open} />}
