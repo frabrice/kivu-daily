@@ -59,13 +59,10 @@ def car(file, doors, plate, alpha=False):
 if __name__ == '__main__':
     street = car('street.webp', [[(502, 368), (664, 383), (673, 471), (511, 456)]], [(1324, 468), (1411, 430), (1411, 475), (1326, 514)])
     finish(street, 'street', 2200, sat=.88, lift=.03)
-    finish(street.crop((840, 230, 1900, 1422)), 'door', 1060, sat=.88, lift=.03)
     cut = car('car.png', [[(329, 317), (486, 333), (497, 412), (340, 396)]], [(1177, 415), (1261, 378), (1261, 424), (1177, 463)], alpha=True)
     cut.resize((1600, round(1600 * cut.height / cut.width)), Image.LANCZOS).save(OUT + 'brand/car.png', optimize=True)
     front = car('front.webp', [[(227, 467), (397, 474), (403, 548), (233, 541)], [(1174, 427), (1352, 398), (1354, 476), (1176, 505)]], [(672, 626), (878, 617), (880, 668), (674, 677)])
     finish(front, 'front', 2200, sat=.86, lift=.03)
-    a = np.array(Image.open(SRC + 'silver.jpg').convert('RGB')); erase(a, [(748, 128), (777, 128), (777, 174), (748, 174)], 1.0, light=True)
-    finish(two(Image.fromarray(a).crop((48, 0, 1080, 607))), 'silver', 1900, sat=1.04, lift=.1)
     finish(two(Image.open(SRC + 'cabin.jpg').convert('RGB')), 'cabin', 1800, sat=1.02, lift=.06)
     a = np.array(Image.open(SRC + 'seat.jpg').convert('RGB')); a[10:58, 758:858] = np.linspace(a[10:58, 752:757].mean(1), a[10:58, 859:864].mean(1), 100, axis=1) + rng.normal(0, 1, (48, 100, 1))
     finish(two(Image.fromarray(a)), 'seat', 1800, sat=1.02, lift=.04)

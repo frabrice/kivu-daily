@@ -18,6 +18,10 @@ export const brand = (logo = 'logo-dark') => `<div class="brand"><img src="${IMG
 export const phone = (id, h = 800, st = '') => `<div class="phone" style="height:${h}px;width:${Math.round((h - 26) * 0.4187 + 26)}px;${st}"><img src="${IMG}app/${id}.jpg" alt=""></div>`;
 export const li = (ic, t, d = '') => `<div class="li">${ic ? icon(ic) : ''}<div><h3>${t}</h3>${d ? `<p>${d}</p>` : ''}</div></div>`;
 export const bg = (n, veil, pos = 'center') => `<img class="bgp" src="${photo(n)}" style="object-position:${pos}" alt=""><div class="veil" style="background:${veil}"></div>`;
+/** A whole car, never cropped: the photo at the top right, melting into the slide's own colour. rgb: '11,22,38'. */
+export const scene = (n, w, rgb, top = 0) => { const h = Math.round(w * 1238 / 2200), x = 1920 - w; return `<img class="bgp sc" src="${photo(n)}" style="inset:auto;left:${x}px;top:${top}px;width:${w}px;height:${h}px" alt=""><div class="veil" style="background:linear-gradient(90deg,rgb(${rgb}) ${x}px,rgba(${rgb},.55) ${x + 80}px,rgba(${rgb},0) ${x + 190}px),linear-gradient(180deg,rgba(${rgb},0) ${top + h - 210}px,rgba(${rgb},.6) ${top + h - 90}px,rgb(${rgb}) ${top + h - 4}px)${top ? `,linear-gradient(180deg,rgb(${rgb}) ${top}px,rgba(${rgb},0) ${top + 130}px)` : ''}"></div>`; };
+/** The cut-out car standing on its own soft shadow. */
+export const car = (w, st) => `<div style="position:absolute;z-index:2;width:${w}px;${st}"><div style="position:absolute;left:7%;right:5%;bottom:-1%;height:13%;border-radius:50%;background:radial-gradient(closest-side,rgba(12,18,28,.42),rgba(12,18,28,0))"></div><img src="${IMG}brand/car.png" alt="" style="position:relative;display:block;width:100%"></div>`;
 /** The hills of the logo, as big rings. */
 export const arcs = (cx, cy, radii, w, colors, st = '') => `<svg class="arcs" style="left:0;top:0;${st}" width="1920" height="1080">${radii.map((r, i) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${colors[i % colors.length]}" stroke-width="${w}"/>`).join('')}</svg>`;
 export const sample = (t = 'App design, sample data.') => `<p class="note">${t}</p>`;

@@ -54,7 +54,7 @@ await pool(DECKS.filter((d) => !only.length || only.includes(d.id)), 4, async (d
   for (let i = 0; i < n; i++) {
     if (!(await p.evaluate(`(() => { const s = document.querySelectorAll('.slide')[${i}]; if (!s.querySelector('.bgp')) return false; for (const e of s.children) if (!e.matches('.bgp,.veil')) e.style.visibility = 'hidden'; return true; })()`))) continue;
     const flat = (await p.shot({ quality: 86, captureBeyondViewport: true, clip: { x: 0, y: i * 1080, width: 1920, height: 1080, scale: 2 } })).toString('base64');
-    await p.evaluate(`(async () => { const s = document.querySelectorAll('.slide')[${i}], m = s.querySelector('.bgp'); m.style.objectPosition = 'center'; m.src = 'data:image/jpeg;base64,${flat}'; await m.decode(); s.querySelector('.veil')?.remove(); for (const e of s.children) e.style.visibility = ''; })()`);
+    await p.evaluate(`(async () => { const s = document.querySelectorAll('.slide')[${i}], m = s.querySelector('.bgp'); m.style.cssText = ''; m.src = 'data:image/jpeg;base64,${flat}'; await m.decode(); s.querySelector('.veil')?.remove(); for (const e of s.children) e.style.visibility = ''; })()`);
   }
   writeFileSync(`${dir}/${d.file}`, await p.pdf({}));
   await p.close();
