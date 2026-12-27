@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ClipboardList, Flag as FlagIcon, MessageCircle, Receipt } from 'lucide-react';
+import { CarFront, ClipboardList, Flag as FlagIcon, MessageCircle, Receipt } from 'lucide-react';
 import { useAuth } from '../../lib/auth';
 import { useAccess } from '../../os/access';
 import { kigaliToday } from '../../lib/kigali';
@@ -9,6 +9,7 @@ import { KIND, promiseState, turnToday, useAsks, useCheckIns, usePromises, useSc
 import { FlagStep, under, useAppDays, useCcSettings, useFlags } from '../../lib/driverFlags';
 import { useFinesLine } from '../../lib/finesPapers';
 import { useCommLine } from '../../lib/messages';
+import { useMyRides, useTransportLine } from '../../lib/transport';
 import { ago } from '../../lib/messageRules';
 import { thisWeek, useRotaDays } from '../../lib/rota';
 import { Box, rwf } from '../../ui/kit';
@@ -38,6 +39,7 @@ export default function AgentToday() {
   const myTurn = !!profile && !!meetings.data && !!rota.data && !open.length && turnToday([profile.id], rota.data, meetings.data) === profile.id;
   return (
     <>
+      <TransportForMe />
       <MessagesForMe />
       <FinesForMe />
       <Box title="You and your team" icon={ClipboardList} padded={false} right={<Link to="/call-center/results" className="text-caption link inline-flex items-center gap-2">My results <ScorePill s={score} /></Link>}>
@@ -68,6 +70,34 @@ function MessagesForMe() {
         {holds && <li className={`${row} ${n ? 'bg-accent-muted' : ''}`}><span><b>{n ? `${n} ${n === 1 ? 'person waits' : 'people wait'} for an answer.` : 'Nobody is waiting.'}</b>{n > 0 && m.oldest ? ` The oldest since ${ago(m.oldest, Date.now())}.` : ''}{m.late ? ` ${m.late} late.` : ''}</span><Link to="/call-center/messages" className={n ? 'btn-primary' : 'link'}>{n ? 'Answer' : 'Open'}</Link></li>}
         {holds && <li className={row}><span><b>{heard} of {owners} owners</b> got the weekly news.{ready > 0 ? ` ${ready} ready to send.` : heard < owners ? ' The others wait for the money check.' : ''}</span><Link to="/call-center/write?t=owners" className={ready > 0 ? 'btn-primary' : 'link'}>{ready > 0 ? 'Send' : 'Open'}</Link></li>}
         {holds && (m.returned ?? 0) > 0 && <li className={row}><span><b>{m.returned} text{m.returned === 1 ? '' : 's'} sent back to you.</b> Change and send again.</span><Link to="/call-center/write" className="link">Open</Link></li>}
+      </ul>
+    </Box>
+  );
+}
+
+/** My pickup place when it is missing; the rides to plan, for the person in charge of transport. */
+function TransportForMe() {
+  const a = useAccess(), holds = a.duties.has('internal_transport');
+  const me = useMyRides().data;
+  const t = useTransportLine(holds || a.duties.has('fines_tracker')).data;
+  const place = !!me && (!me.me || (!me.me.alone && (!me.me.point || !me.me.phone)));
+  const items: [string, string, string, string][] = [];
+  if (place) items.push(['Write where the moto finds you.', 'It takes one minute, and only the rider and the people in charge see it.', 'Write it', '/me/transport']);
+  if (t?.riders_check) items.push([`Check the papers of ${t.riders_check} moto rider${t.riders_check === 1 ? '' : 's'}.`, 'No ride before your yes.', 'Check', '/call-center/transport?t=places']);
+  if (holds && t) {
+    if (t.waiting) items.push([`${t.waiting} ride request${t.waiting === 1 ? '' : 's'} to answer.`, t.late ? `${t.late} late.` : 'In one hour.', 'Answer', '/call-center/transport?t=requests']);
+    if (!t.riders) items.push(['Add the moto riders.', 'Two riders and one spare. Then the rides fill in by themselves.', 'Add', '/call-center/transport?t=places']);
+    else if (t.no_rider) items.push([`${t.no_rider} ride${t.no_rider === 1 ? ' has' : 's have'} no rider yet.`, 'Before tomorrow night.', 'Plan', '/call-center/transport']);
+    if (t.to_send) items.push([`Send tomorrow’s list to ${t.to_send} rider${t.to_send === 1 ? '' : 's'}.`, 'Then wait for the yes.', 'Send', '/call-center/transport?t=lists']);
+    if (t.week_to_send) items.push(['Send last week’s rides for payment.', '', 'Send', '/call-center/transport?t=pay']);
+    if (!t.car_set) items.push(['Choose the team car.', 'And who may drive it.', 'Choose', '/call-center/transport']);
+  }
+  if (!items.length && !holds) return null;
+  return (
+    <Box title="Transport" icon={CarFront} padded={false}>
+      <ul className="divide-y divide-line-muted text-body">
+        {items.map(([b, note, button, to], i) => <li key={b} className={`${row} ${i === 0 ? 'bg-accent-muted' : ''}`}><span><b>{b}</b> {note}</span><Link to={to} className={i === 0 ? 'btn-primary' : 'link'}>{button}</Link></li>)}
+        {holds && t && <li className={row}><span>{t.of ? <><b>{t.ok} of {t.of}</b> brought to work on time this week.</> : 'No moto ride counted yet this week.'}</span><Link to="/call-center/transport" className="link">Open</Link></li>}
       </ul>
     </Box>
   );

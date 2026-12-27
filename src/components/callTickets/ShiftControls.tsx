@@ -6,6 +6,7 @@ import { CallCenterShift, CallCountKey, durationLabel, INCOMING_TYPES, OUTGOING_
 import { STATUS_META } from '../../lib/callTickets';
 import { shiftEnds, shortName, useMyRota } from '../../lib/rota';
 import { kigaliDay, kigaliToday } from '../../lib/kigali';
+import { Link } from 'react-router-dom';
 import Modal from '../Modal';
 
 // Shown instead of the app until a Call Center agent says why they are here:
@@ -71,6 +72,7 @@ export function StartShiftScreen({ onStarted, onRoleWork }: { onStarted: () => v
         <div className="pt-4 border-t border-line-muted space-y-1.5">
           <button onClick={onRoleWork} disabled={busy} className="btn-secondary w-full justify-center"><Briefcase size={14} /> Work on my role, not on shift</button>
           <p className="text-micro text-fg-subtle text-center">For work outside your shift, from anywhere. It is not counted as a shift.</p>
+          <Link to="/me/transport" className="min-h-[44px] w-full inline-flex items-center justify-center text-body link">See my shifts and motos</Link>
         </div>
         <button onClick={signOut} className="text-caption text-fg-subtle hover:underline w-full">Not you? Sign out</button>
       </div>

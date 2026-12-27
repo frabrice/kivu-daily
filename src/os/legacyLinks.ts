@@ -17,6 +17,8 @@ export function legacyPath(search: string, dept: string | null): string | null {
     case 'recovery_fines': return '/recovery/fines';
     case 'fines_today': return '/call-center/fines';
     case 'messages': return `/call-center/messages${q('m')}`;
+    case 'transport': return `/call-center/transport${q('t')}`;
+    case 'my_rides': return '/me/transport';
     case 'write': return '/call-center/write';
     case 'owner_news': return '/call-center/write?t=owners';
     case 'news': return '/docs/announcements';

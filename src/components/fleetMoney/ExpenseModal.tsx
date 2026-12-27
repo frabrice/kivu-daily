@@ -16,8 +16,8 @@ import SupplierModal from './SupplierModal';
 const LAST = 'kivu-last-pay-account';
 
 /** One expense, in under a minute: what, who, which car, how much, the receipt, and who bears it. */
-export default function ExpenseModal({ expense, vehicle, repair, service: firstService, supplier: firstSupplier, onClose }: {
-  expense?: Expense; vehicle?: string; repair?: string; service?: ServiceKey; supplier?: string | null; onClose: () => void;
+export default function ExpenseModal({ expense, vehicle, repair, service: firstService, supplier: firstSupplier, start, onSaved, onClose }: {
+  expense?: Expense; vehicle?: string; repair?: string; service?: ServiceKey; supplier?: string | null; start?: { paidTo: string; amount: number; what: string; office?: boolean }; onSaved?: (id: string) => Promise<void>; onClose: () => void;
 }) {
   const a = useAccess();
   const approver = moneyYes(a);
@@ -29,10 +29,10 @@ export default function ExpenseModal({ expense, vehicle, repair, service: firstS
   const limit = Number(useFleetSettings().data?.expense_limit ?? 50000);
   const [service, setService] = useState<ServiceKey | ''>(expense?.service ?? firstService ?? '');
   const [supplier, setSupplier] = useState(expense?.supplier_id ?? firstSupplier ?? '');
-  const [paidTo, setPaidTo] = useState(expense?.paid_to ?? '');
-  const [car, setCar] = useState(expense ? expense.vehicle_id ?? 'office' : vehicle ?? '');
-  const [what, setWhat] = useState(expense?.what ?? '');
-  const [amount, setAmount] = useState(expense ? String(Math.round(expense.amount)) : '');
+  const [paidTo, setPaidTo] = useState(expense?.paid_to ?? start?.paidTo ?? '');
+  const [car, setCar] = useState(expense ? expense.vehicle_id ?? 'office' : vehicle ?? (start?.office ? 'office' : ''));
+  const [what, setWhat] = useState(expense?.what ?? start?.what ?? '');
+  const [amount, setAmount] = useState(expense ? String(Math.round(expense.amount)) : start ? String(Math.round(start.amount)) : '');
   const [day, setDay] = useState(expense?.spent_on ?? today);
   const [account, setAccountRaw] = useState(expense?.account_id ?? localStorage.getItem(LAST) ?? '');
   const [receipt, setReceipt] = useState<string[]>([]);
@@ -64,9 +64,10 @@ export default function ExpenseModal({ expense, vehicle, repair, service: firstS
   const save = async () => {
     setBusy(true); setError('');
     const p = { service, supplier_id: supplier || null, paid_to: supplier ? null : paidTo, vehicle_id: car === 'office' ? null : car, what, amount: n, spent_on: asks ? today : day, account_id: account || null, bears, driver_id: bears === 'driver' ? driver : null, receipt_path: receipt[0] ?? null, repair_id: repair ?? null };
-    const { error: e } = expense ? await supabase.rpc('correct_expense', { p_id: expense.id, p, p_note: note }) : await supabase.rpc('record_expense', { p });
+    const { data: id, error: e } = expense ? await supabase.rpc('correct_expense', { p_id: expense.id, p, p_note: note }) : await supabase.rpc('record_expense', { p });
     setBusy(false);
     if (e) { setError(errorText(e, 'The expense was not saved. Try again.')); return; }
+    if (onSaved && !expense) await onSaved(id as string);
     await refresh(); onClose();
   };
 

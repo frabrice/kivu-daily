@@ -22,6 +22,7 @@ import MrKivu from '../../components/MrKivu';
 import WelcomeTour from '../../components/welcomeTour/WelcomeTour';
 import { useMyFirstDays } from '../../lib/firstDays';
 import NewsBar from '../../components/messages/NewsBar';
+import RideBar from '../../components/transport/RideBar';
 import PageBoundary from '../PageBoundary';
 import { withChunkReload } from '../../lib/chunkReload';
 
@@ -78,7 +79,8 @@ export default function Shell({ access, children }: { access: Access; children: 
   useEffect(() => { setRoleWorkState(readRoleWork(profile?.id)); }, [profile?.id]);
   const chooseRoleWork = (on: boolean) => { setRoleWork(on && profile ? profile.id : null); setRoleWorkState(on); };
   const offShift = isCallCenter && !shiftLoading && !shift && !viewing;
-  const needsShift = offShift && !roleWork;
+  // Your own motos open without a shift: people look at them from home.
+  const needsShift = offShift && !roleWork && loc.pathname !== '/me/transport';
   // A new colleague finishes Mr. Kivu's first-day tour before anything else
   // opens (their details and Help stay open). No answer from the network: not locked.
   const firstDays = useMyFirstDays(profile?.id, isCallCenter && !viewing);
@@ -188,6 +190,7 @@ export default function Shell({ access, children }: { access: Access; children: 
                   <PanelLeftOpen size={14} /> Show the {current.label} pages
                 </button>
               )}
+              {!inTour && <RideBar />}
               {!inTour && !needsShift && <NewsBar />}
               <PageBoundary resetKey={loc.pathname}>
                 <Suspense fallback={<PageSkeleton />}>

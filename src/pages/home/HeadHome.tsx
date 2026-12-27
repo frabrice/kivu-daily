@@ -22,6 +22,7 @@ import { NewPeople } from '../../components/firstDays/FirstDays';
 import { useNewPeople } from '../../lib/firstDays';
 import { AskBox } from '../../components/callCenter/AskBox';
 import { useCommLine } from '../../lib/messages';
+import { useMyRides, useTransportLine } from '../../lib/transport';
 import { GreenPanel, Need, NeedsYou, PanelRow, sentence, simpleButton, SimplePage, SimpleSection, SimpleTop } from '../../ui/simple';
 
 const hm = (x: string | number) => kFormat(x, 'en-GB', { hour: '2-digit', minute: '2-digit', hour12: false });
@@ -62,6 +63,8 @@ export default function HeadHome() {
   const scores = useScores(null, 2);
   const flags = useFlags();
   const comm = useCommLine().data;
+  const rides = useTransportLine().data;
+  const pickup = useMyRides(!access.isMd).data;
   const appDays = useAppDays(shiftDay(today, -1), shiftDay(today, -1));
   const asks = useAsks();
   const newPeople = useNewPeople(true);
@@ -113,6 +116,9 @@ export default function HeadHome() {
     }),
     ...(comm?.urgent ? [{ id: 'urgent', title: `${comm.urgent} urgent message${s(comm.urgent)}: danger or press`, note: 'You or Administration answer it', button: 'Answer', to: '/call-center/messages' }] : []),
     ...(comm?.late ? [{ id: 'msgs', title: `${comm.late} message${s(comm.late)} waiting too long`, note: 'Still open. Ask what is missing', button: 'Open', to: '/call-center/messages' }] : []),
+    ...(rides?.late ? [{ id: 'rides', title: `${rides.late} ride request${s(rides.late)} waiting more than one hour`, note: 'Answer it, or ask what is missing', button: 'Open', to: '/call-center/transport?t=requests' }] : []),
+    ...(rides?.riders && rides.no_rider ? [{ id: 'norider', title: `${rides.no_rider} ride${s(rides.no_rider)} without a moto`, note: 'Between now and tomorrow night', button: 'Open', to: '/call-center/transport' }] : []),
+    ...(pickup && (!pickup.me || (!pickup.me.alone && (!pickup.me.point || !pickup.me.phone))) ? [{ id: 'pickup', title: 'Write where the moto finds you', note: 'For your own shifts. It takes one minute', button: 'Write it', to: '/me/transport' }] : []),
     ...(comm?.texts_wait && !access.isMd ? [{ id: 'texts', title: `${comm.texts_wait} text${s(comm.texts_wait)} to approve`, note: 'Messages to drivers and clients', button: 'Read', to: '/call-center/write' }] : []),
     ...(comm?.news_wait ? [{ id: 'news', title: 'News for the team waits for your yes', note: 'Everyone sees it after that', button: 'Read', to: '/docs/announcements' }] : []),
     ...(waiting.length ? [{ id: 'cases', title: `${waiting.length} caller${s(waiting.length)} still wait${waiting.length === 1 ? 's' : ''} for a reply`, note: `Waiting longest: ${oldest.caller_name.trim() || oldest.caller_phone}, ${CATEGORY_LABEL[oldest.category].toLowerCase()}`, button: 'Open', to: '/call-center/cases' }] : []),

@@ -123,3 +123,30 @@ Go to: **Call Center → Write to people → Car owners**. Each Monday every own
 
 ### How the work of the person in charge of messages is counted (from 10 January 2027)
 Five parts of 20 points: shifts on time, calls saved, people answered in time, weekly news sent to each owner, promises kept. Writing down many questions never lowers it.
+
+## Transport of the team (from 27 December 2026)
+
+One person is in charge of transport (Renette now, in the Call Center).
+
+### Anyone: I need a ride for work
+Go to: **My work → Transport** → **"Ask for a ride"**. Write where, when, how long and why. The person in charge answers in one hour, between 07:00 and 20:00. The answer shows on the same page: waiting, confirmed, refused with the reason, and who drives.
+- The order when two people need the car: danger first, then a customer, car or driver who waits, then a meeting with a fixed time, then errands.
+- **Danger or accident:** choose it and take the car at once. Do not wait for an answer. In danger call 112 first. Administration, the head of the Call Center and everyone on shift are told.
+- Out of Kigali or overnight also needs Administration's yes. A ride of Administration needs no yes.
+- With the team car, write the kilometres before you leave and when the car is back. Rides of the team never take a car that works for clients.
+
+### Call Center agents: the moto to work and home
+Go to: **My work → Transport**. It also opens without starting a shift. Each shift shows when the moto comes, the rider's name and phone.
+- First write where the moto finds you: a place near your home that is easy to find, never your address. Or choose "Always alone".
+- The buttons show on top of every page at the right time: **"Picked up"**, **"I am at work"**, **"I am home"**, and **"No moto"** from 10 minutes after the pickup time. "No moto" tells the person in charge and the agents on shift, who send another rider or the team car.
+- A late start does not count against you when no moto came and you pressed "No moto" in time. If the moto came and you were not ready, it counts.
+- After a late shift, press "I am home". After one hour without it, the agent on shift calls you. No answer: the head of the Call Center and Administration are told.
+- To go alone one day, press "Change" next to that shift.
+
+### The person in charge of transport
+Go to: **Call Center → Transport**. The rides make themselves from the shift plan. **Lists**: before 18:00, send each rider the list of tomorrow with "Send in WhatsApp", then press "said yes" or "Cannot come" (the rides then go to another rider). **Requests**: answer each one. **Riders**: add a rider, change a travel time. **Payment**: each week, send the rides for payment.
+- A rider drives only after the licence, the insurance and the helmet are checked by the person who follows papers (Joseph now).
+- Riders have a fixed price for a week, less the rides they missed. Placide writes the price and pays. The person in charge of transport never handles money.
+
+### How this work is counted (from 17 January 2027)
+Five parts of 20 points: own shifts on time, calls saved, colleagues brought to work on time, ride requests answered in one hour, promises kept.

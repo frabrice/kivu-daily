@@ -152,7 +152,7 @@ create or replace function public.my_rides() returns jsonb language sql stable s
     'me', (select jsonb_build_object('point', point, 'phone', phone, 'alone', alone) from moto_people where agent_id = auth.uid()),
     'ready', exists (select 1 from moto_riders where active and checked_at is not null), 'holder', person_short(transport_holder()),
     'rides', (select coalesce(jsonb_agg(jsonb_build_object('id', m.id, 'day', m.day, 'slot', m.slot, 'way', m.way, 'change', m.at_change, 'at', m.pickup_at, 'alone', m.alone, 'car', m.by_car,
-        'rider', case when r.id is not null then jsonb_build_object('name', r.name, 'phone', r.phone, 'plate', r.plate) end, 'picked_at', m.picked_at, 'arrived_at', m.arrived_at, 'home_at', m.home_at, 'no_moto_at', m.no_moto_at, 'not_ready_at', m.not_ready_at) order by m.pickup_at), '[]')
+        'rider', case when r.id is not null then jsonb_build_object('name', r.name, 'phone', r.phone, 'plate', r.plate) end, 'picked_at', m.picked_at, 'arrived_at', coalesce(m.arrived_at, case when m.way = 'in' then (select min(s.started_at) from call_center_shifts s where s.agent_id = m.agent_id and s.started_at between m.at_change - interval '2 hours' and m.at_change + interval '7 hours') end), 'home_at', m.home_at, 'no_moto_at', m.no_moto_at, 'not_ready_at', m.not_ready_at) order by m.pickup_at), '[]')
       from moto_rides m left join moto_riders r on r.id = m.rider_id where m.agent_id = auth.uid() and m.at_change > now() - interval '10 hours' and m.day <= kigali_today() + 13)) end
 $$;
 

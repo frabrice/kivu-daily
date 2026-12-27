@@ -1,4 +1,4 @@
-import { CalendarCheck, Contact, MessageCircle, UserRound, Users2, Wallet } from 'lucide-react';
+import { CalendarCheck, CarFront, Contact, MessageCircle, UserRound, Users2, Wallet } from 'lucide-react';
 import { Access } from './access';
 import { ModuleDef, moduleOfPath, PageDef, visibleModules, visiblePages } from './registry';
 
@@ -28,6 +28,7 @@ const HEAD_MENU: Item[] = [
   { id: 'home', label: 'My role' },
   { id: 'shift-plan', label: 'Shift plan', icon: CalendarCheck, pages: ['calls-rota'] },
   { id: 'messages', label: 'Messages', icon: MessageCircle, pages: ['calls-messages', 'calls-write'] },
+  { id: 'transport', label: 'Transport', icon: CarFront, pages: ['calls-transport'] },
   { id: 'calls', label: 'Calls & cases', first: 'calls-cases' },
   { id: 'our-drivers', label: 'Our drivers', icon: Users2, pages: ['calls-driver-follow-up', 'calls-our-drivers', 'calls-on-shift'] },
   { id: 'my-team', label: 'My team', icon: Contact, pages: ['calls-results', 'calls-meetings'] },

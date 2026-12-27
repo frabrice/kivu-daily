@@ -10,6 +10,7 @@ Use these paths when you link a page, like [This week](/recovery). Pages are gro
 - [My tasks](/me/tasks): Your tasks for today, including the ones that update themselves.
 - [Calendar](/me/calendar)
 - [Saturday close](/me/week-close): Every Saturday: check the week, settle what is missing and close it.
+- [Transport](/me/transport): Ask for a ride for work, see if it is confirmed and who drives. Call Center agents also see the moto of each shift and write where the moto finds them (everyone).
 - [My contract & pay](/me/employment): Your job, your contract to download and sign, and your salary month by month.
 - [Notifications](/me/notifications): Everything Kivu Daily tells you, with the details and what to do.
 - [Cases for me](/me/cases): Callers the Call Center handed to you.
@@ -93,6 +94,7 @@ Use these paths when you link a page, like [This week](/recovery). Pages are gro
 - [Outreach](/call-center/outreach)
 - [Non-Insider](/non-insider)
 - [Messages](/call-center/messages): Everyone who waits for an answer from Kivu Ride, and the good answers to copy (the Call Center; a person from another department opens the questions asked to them).
+- [Transport](/call-center/transport): The motos of each shift, the lists for the riders, the ride requests, the riders and the team car (the person in charge of transport, the head of the Call Center, Administration; Joseph checks the riders' papers and Placide pays them there).
 - [Write to people](/call-center/write): Ready messages to drivers and business clients, and the weekly news to car owners (Simbi, the head of the Call Center, Administration; Placide opens only the car owners).
 - [Fines today](/call-center/fines): Every car checked for traffic fines every day (whoever follows the fines, Placide, the head of the Call Center, Administration).
 - [Car and driver papers](/call-center/papers): Yellow card, insurance, contrôle technique and RURA of every car, and the contract and termination letter of every driver.

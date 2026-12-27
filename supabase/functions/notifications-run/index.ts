@@ -22,6 +22,7 @@ import { meetingRules } from "./meetings.ts";
 import { teamDayRules } from "./teamDay.ts";
 import { fleetMoneyRules } from "./fleetMoney.ts";
 import { messageRules, sendMessages } from "./messages.ts";
+import { transportRules } from "./transport.ts";
 import { syncSmartTasks } from "./smartTasks.ts";
 import { BundledPart, composeUrgentNudge, composeYourDay, DigestLine } from "./yourDay.ts";
 
@@ -40,7 +41,7 @@ const COMPOSED: Record<string, ScheduledRule> = {
   your_day: { kind: "scheduled", days: ALL_DAYS, at: hm(7), build: async () => [] },
   urgent_nudge: { kind: "scheduled", days: ALL_DAYS, at: hm(16), build: async () => [] },
 };
-const RULES: Record<string, RuleDef> = { ...driverRules, ...fleetMoneyRules, ...financeRules, ...companyRules, ...operationsRules, ...workspaceRules, ...ticketRules, ...shiftRules, ...fineRules, ...messageRules, ...reminderRules, ...moneyRules, ...outreachRules, ...announceRules, ...launchRules, ...itRules, ...planRules, ...meetingRules, ...teamDayRules, ...COMPOSED };
+const RULES: Record<string, RuleDef> = { ...driverRules, ...fleetMoneyRules, ...financeRules, ...companyRules, ...operationsRules, ...workspaceRules, ...ticketRules, ...shiftRules, ...fineRules, ...messageRules, ...transportRules, ...reminderRules, ...moneyRules, ...outreachRules, ...announceRules, ...launchRules, ...itRules, ...planRules, ...meetingRules, ...teamDayRules, ...COMPOSED };
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -386,7 +387,8 @@ Deno.serve(async (req: Request) => {
     if (appError) summary.errors.push(`open_app_money_flags: ${appError.message}`);
 
     // ---- Sunday's new week, and garage days nobody is charged for (MD, 25 Dec 2026) ----
-    for (const job of ["open_next_week_by_itself", "excuse_garage_days"]) {
+    // ---- The motos of the shift plan, and who is not home yet (MD, 27 Dec 2026) ----
+    for (const job of ["open_next_week_by_itself", "excuse_garage_days", "transport_tick"]) {
       const { error } = await db.rpc(job);
       if (error) summary.errors.push(`${job}: ${error.message}`);
     }

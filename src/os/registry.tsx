@@ -11,6 +11,7 @@ import { Access } from './access';
 import { withChunkReload } from '../lib/chunkReload';
 import { seesFines, seesPapers } from '../lib/finesPapers';
 import { seesMessages, seesOwnerNews, writesMessages } from '../lib/messages';
+import { seesTransport } from '../lib/transport';
 
 // The whole app in one table: every module (rail icon), every page in its
 // sidebar, its address, and who may see it. The shell, the router, the
@@ -98,6 +99,7 @@ export const MODULES: ModuleDef[] = [
       { id: 'md-tasks', path: '/me/tasks', label: 'Tasks', icon: ListTodo, component: L(() => import('../pages/MDTasksPage')), can: md, description: 'Your own tasks and tasks you gave the team.' },
       { id: 'my-calendar', path: '/me/calendar', label: 'Calendar', icon: Calendar, component: A.StaffCalendar, can: staff },
       { id: 'week-close', path: '/me/week-close', label: 'Saturday close', icon: CalendarCheck, component: L(() => import('../pages/close/WeekClosePage')), keywords: 'reconciliation reconcile close week saturday drivers owners payments checklist', description: 'Every Saturday: check the week, settle what is missing and close it.' },
+      { id: 'my-transport', path: '/me/transport', label: 'Transport', icon: CarFront, component: L(() => import('../pages/me/MyTransportPage')), keywords: 'ride request team car moto pickup shift transport ask book', description: 'Ask for a ride, see if it is confirmed, and see which moto takes you to your shift.' },
       { id: 'my-employment', path: '/me/employment', label: 'My contract & pay', icon: Briefcase, component: L(() => import('../pages/me/MyEmploymentPage')), keywords: 'salary pay contract probation payslip employment sign upload insurance', description: 'Your job, your contract to download and sign, and your salary month by month.' },
       { id: 'my-notifications', path: '/me/notifications', label: 'Notifications', icon: Bell, component: L(() => import('../pages/NotificationsPage')), keywords: 'alerts inbox updates reminders', description: 'Everything Kivu Daily tells you, with the details and what to do.' },
       { id: 'my-cases', path: '/me/cases', label: 'Cases for me', icon: Headphones, component: A.MyCases, badge: 'myCases', keywords: 'from call center tickets', description: 'Callers the Call Center handed to you.' },
@@ -215,6 +217,7 @@ export const MODULES: ModuleDef[] = [
       { id: 'calls-outreach', path: '/call-center/outreach', label: 'Outreach', icon: Megaphone, component: L(() => import('../pages/callCenter/OutreachPage')), can: (a) => a.in('call_center') , keywords: 'non-insider rounds calls log' },
       { id: 'calls-non-insider', path: '/non-insider', label: 'Non-Insider', icon: CarFront, component: L(() => import('../pages/nonInsider/NonInsiderPage')), can: (a) => a.dept === 'call_center', keywords: 'platform drivers cars partners' },
       { id: 'calls-messages', path: '/call-center/messages', label: 'Messages', icon: MessageCircle, component: L(() => import('../pages/callCenter/MessagesPage')), can: seesMessages, keywords: 'whatsapp email question answer waiting reply good answers mr kivu simbi communications', description: 'Everyone who waits for an answer, and the good answers to use.' },
+      { id: 'calls-transport', path: '/call-center/transport', label: 'Transport', icon: CarFront, component: L(() => import('../pages/callCenter/TransportPage')), can: seesTransport, keywords: 'moto rider pickup team car ride request renette internal transport shift home', description: 'The motos of each shift, the rides people ask for, and the team car.' },
       { id: 'calls-write', path: '/call-center/write', label: 'Write to people', icon: Megaphone, component: L(() => import('../pages/callCenter/WritePage')), can: (a) => writesMessages(a) || seesOwnerNews(a), keywords: 'sms email newsletter drivers owners clients weekly news ready message send', description: 'Ready messages to drivers and clients, and the weekly news to car owners.' },
       { id: 'calls-fines', path: '/call-center/fines', label: 'Fines today', icon: Receipt, component: L(() => import('../pages/callCenter/FinesTodayPage')), can: seesFines, keywords: 'traffic fines police check every car cleared new daily', description: 'Every car checked for fines every day: new ones, cleared ones, and who pays.' },
       { id: 'calls-papers', path: '/call-center/papers', label: 'Car and driver papers', icon: FileSignature, component: L(() => import('../pages/callCenter/PapersPage')), can: seesPapers, keywords: 'yellow card insurance inspection controle technique rura authorisation contract termination letter tax number documents', description: 'Yellow card, insurance, contrôle technique and RURA of every car, and the contract and letter of every driver.' },

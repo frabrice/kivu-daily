@@ -17,6 +17,7 @@ import { dayText, noReceipt, ownersOf, SERVICE, useExpenses, useOldDebts, useOwn
 import { useFlags } from '../../lib/driverFlags';
 import { useFinesLine } from '../../lib/finesPapers';
 import { useCommLine } from '../../lib/messages';
+import { useTransportLine } from '../../lib/transport';
 import { FLEET_AREA, inSentence, num, ScoreLine, useAsks, useCheckIns, useFleetScores } from '../../lib/checkIns';
 import Modal from '../../components/Modal';
 import LogCallDrawer from '../../components/fleet/LogCallDrawer';
@@ -53,6 +54,7 @@ export default function PlacideHome() {
   const flags = useFlags();
   const line = useFinesLine().data;
   const comm = useCommLine().data;
+  const rides = useTransportLine().data;
   const checkIns = useCheckIns(shiftDay(today, -35), 60_000, 'fleet');
   const scores = useFleetScores(2);
   const asks = useAsks();
@@ -131,6 +133,8 @@ export default function PlacideHome() {
     ...(line?.to_confirm ? [{ id: 'dpapers', title: `Confirm ${line.to_confirm} driver paper${s(line.to_confirm)}`, note: 'Contracts and termination letters: check the names and dates', button: 'Confirm', to: '/call-center/papers?t=drivers' }] : []),
     ...(line?.returned && !a.isMd ? [{ id: 'dback', title: `${line.returned} driver paper${s(line.returned)} sent back to you`, note: 'Correct it and add it again', button: 'Open', to: '/call-center/papers?t=drivers' }] : []),
     ...(yes.length ? [{ id: 'yes', title: `Administration said yes: pay ${yes.length} expense${s(yes.length)}`, note: yes.map((e) => `${SERVICE[e.service]} ${rwf(e.amount)}`).slice(0, 2).join(', '), button: 'Pay', to: '/fleet/expenses' }] : []),
+    ...(rides?.to_pay ? [{ id: 'motos', title: `Pay the moto riders: ${rides.to_pay} week${s(rides.to_pay)}`, note: 'The rides are counted and the missed ones taken off', button: 'Pay', to: '/call-center/transport?t=pay' }] : []),
+    ...(rides?.no_price ? [{ id: 'mprice', title: `Agree the weekly price with ${rides.no_price} moto rider${s(rides.no_price)}`, note: 'Then write it, so each week can be paid', button: 'Write it', to: '/call-center/transport?t=places' }] : []),
     ...(bare.length ? [{ id: 'bare', title: `${bare.length} receipt${s(bare.length)} missing`, note: bare.map((e) => `${SERVICE[e.service]} ${rwf(e.amount)}`).slice(0, 2).join(', '), button: 'Add', to: '/fleet/expenses' }] : []),
     ...(ended.length ? [{ id: 'papers', title: `Car papers: ${ended.map((p) => p.plate).slice(0, 3).join(', ')}${ended.length > 3 ? ` and ${ended.length - 3} more` : ''}`, note: 'Ended or ending now. A car with no insurance must not drive', button: 'Open', to: '/fleet/care' }] : []),
     ...(lateRepairs.length ? [{ id: 'repairs', title: `${lateRepairs.length} car${s(lateRepairs.length)} should be back from the garage`, note: lateRepairs.map((r) => plate(r.vehicle_id)).join(', '), button: 'Open', to: '/fleet/care' }] : []),
