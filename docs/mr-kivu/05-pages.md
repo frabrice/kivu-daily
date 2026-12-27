@@ -110,7 +110,7 @@ Use these paths when you link a page, like [This week](/recovery). Pages are gro
 - [Call analytics](/call-center/analytics) (under Performance)
 
 ## Growth
-- [Presentations](/growth/presentations): Sales presentations (PDF) for every kind of client: car owners, fleet partners, companies, events, schools, parents and hotels. Play one full screen, read what to say on each slide, or download the PDF. Every team member can open and present them.
+- [Presentations](/growth/presentations): Presentations for clients (car owners, fleet partners, companies, events, schools, parents, hotels, sites that want to connect), for drivers (joining with an own car, branding) and for our own team (welcome, driver training, calls, drivers' daily payment, fines and papers, staff transport, our words, our brand). Play one full screen, read what to say on each slide, or download the PDF. The driver ones are also in Kinyarwanda. The ones with a lock are only for the team, and each person sees the ones for their work.
 - [Campaigns](/growth/campaigns)
 - [Follow-ups](/growth/follow-ups)
 - [Posts & post of the week](/growth/posts)

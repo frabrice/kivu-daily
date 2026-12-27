@@ -50,7 +50,9 @@ export async function launch() {
       close: () => send('Target.closeTarget', { targetId }),
     };
   }
-  const close = async () => { try { await send('Browser.close'); } catch { /* already gone */ } await new Promise((r) => { if (proc.exitCode !== null) r(); else proc.once('exit', r); }); try { rmSync(dir, { recursive: true, force: true, maxRetries: 5 }); } catch { /* temp folder */ } };
+  // The answer to Browser.close can be lost when Chrome goes first: never wait for it without a limit.
+  const gone = new Promise((r) => proc.once('exit', r));
+  const close = async () => { send('Browser.close').catch(() => 0); const t = setTimeout(() => proc.kill(), 5000); await gone; clearTimeout(t); ws.close(); try { rmSync(dir, { recursive: true, force: true, maxRetries: 5 }); } catch { /* temp folder */ } };
   return { page, close };
 }
 

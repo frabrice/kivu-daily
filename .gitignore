@@ -23,3 +23,8 @@ dist-ssr
 .env
 
 supabase/.temp
+
+# The team's own presentations: never in the code, which is public
+.team-presentations/
+scripts/presentations/decks-4.mjs
+scripts/presentations/rw-4.mjs

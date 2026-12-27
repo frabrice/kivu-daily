@@ -1,0 +1,122 @@
+<!doctype html><html lang="rw"><head><meta charset="utf-8"><title>90% ni ibyawe · Kivu Ride</title>
+<link href="../fonts/fonts.css" rel="stylesheet">
+<style>*{margin:0;padding:0;box-sizing:border-box}
+:root{--navy:#14233A;--deep:#0B1626;--green:#517A4F;--lime:#9DCB99;--pale:#EDF3EC}
+html{background:#05080d}
+body{font-family:'Archivo','Segoe UI',sans-serif;-webkit-font-smoothing:antialiased;font-variant-numeric:lining-nums}
+@page{size:1920px 1080px;margin:0}
+.slide{position:relative;width:1920px;height:1080px;overflow:hidden;break-after:page;background:var(--bg);color:var(--ink);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.slide:last-of-type{break-after:auto}
+.slide.alt{background:var(--bg2);color:var(--ink2);--mut:var(--mut2);--line:var(--line2);--acc:var(--acc2)}
+.slide.photo{color:#fff;--mut:rgba(255,255,255,.82);--line:rgba(255,255,255,.3);--acc:var(--pacc)}
+.in{position:absolute;inset:0;padding:110px 120px 120px;display:flex;flex-direction:column;z-index:3}
+.bgp{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
+.veil{position:absolute;inset:0;z-index:1}
+.half{position:absolute;top:0;bottom:0;object-fit:cover;height:1080px}
+.arcs{position:absolute;z-index:1;overflow:visible}
+h1{font-weight:750;font-stretch:112%;font-size:132px;line-height:.98;letter-spacing:-.022em;text-wrap:balance}
+h2{font-weight:700;font-stretch:108%;font-size:82px;line-height:1.04;letter-spacing:-.018em;text-wrap:balance}
+h3{font-weight:700;font-size:36px;line-height:1.18;letter-spacing:-.005em}
+p{font-size:31px;line-height:1.45;color:var(--mut);text-wrap:pretty}
+.big{font-size:38px;line-height:1.4}
+.ser h1,.ser h2,em{font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-stretch:100%;letter-spacing:-.012em}
+em{font-style:italic;color:var(--acc);font-size:1.08em}
+.ser h1{font-size:164px;line-height:.93}.ser h2{font-size:104px;line-height:1}
+.brand{display:flex;align-items:center;gap:22px}.brand img{height:66px}
+.brand b{display:block;font-size:34px;font-weight:700;letter-spacing:0;line-height:1.1}
+.brand span{display:block;font-size:21px;color:var(--mut);margin-top:4px}
+.foot{position:absolute;left:120px;right:120px;bottom:44px;display:flex;align-items:center;gap:14px;font-size:20px;color:var(--mut);z-index:4}
+.foot img{height:28px}.foot i{font-style:normal;margin-left:auto;font-variant-numeric:tabular-nums}
+.row{display:flex;gap:44px}.col{display:flex;flex-direction:column}.f1{flex:1;min-width:0}.mta{margin-top:auto}.ac{align-items:center}.ae{align-items:flex-end}
+.g2{display:grid;grid-template-columns:1fr 1fr}.g3{display:grid;grid-template-columns:repeat(3,1fr)}.g4{display:grid;grid-template-columns:repeat(4,1fr)}
+.phone{position:relative;flex:none;border-radius:58px;background:#0A0F17;padding:11px;border:2px solid rgba(255,255,255,.16)}
+.phone>img,.phone>.scr{display:block;width:100%;height:100%;border-radius:47px;object-fit:cover;object-position:top}
+.note{font-size:20px;line-height:1.35;color:var(--mut)}
+.ic{width:52px;height:52px;stroke:var(--acc);stroke-width:1.6;fill:none;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.rule{border-top:2px solid var(--line)}
+.li{display:flex;gap:24px;align-items:flex-start;padding:24px 0;border-top:2px solid var(--line)}
+.li h3+p{margin-top:6px}
+.li p{font-size:28px}
+.num{font-size:150px;font-weight:800;font-stretch:118%;letter-spacing:-.04em;line-height:.9}
+.tag{display:inline-block;font-size:23px;font-weight:650;padding:9px 20px;border-radius:99px;background:var(--acc);color:var(--on)}
+.tag.o{background:none;color:var(--ink);border:2px solid var(--line)}
+.slide.alt .tag.o{color:var(--ink2)}
+.card{background:var(--card);border-radius:28px;padding:40px}
+.slide.alt .card{background:var(--card2)}
+/* chat */
+.chat{background:#EFEAE2;color:#111B21;display:flex;flex-direction:column;overflow:hidden}
+.chat .top{background:#14233A;color:#fff;padding:24px 28px 20px;display:flex;align-items:center;gap:16px;font-size:25px;font-weight:650}
+.chat .top img{height:44px;background:#fff;border-radius:50%;padding:8px;width:44px;object-fit:contain}
+.chat .top small{display:block;font-size:18px;font-weight:450;opacity:.75;margin-top:2px}
+.msgs{padding:24px 22px;display:flex;flex-direction:column;gap:14px;flex:1}
+.m{max-width:86%;background:#fff;border-radius:6px 20px 20px 20px;padding:14px 18px;font-size:23px;line-height:1.36;white-space:pre-line}
+.m.u{align-self:flex-end;background:#D9FDD3;border-radius:20px 6px 20px 20px}
+.m b{font-weight:700}
+.btns{display:flex;flex-direction:column;gap:7px;max-width:86%}
+.btns span{background:#fff;border-radius:14px;text-align:center;font-size:21px;font-weight:600;color:#1C6E55;padding:10px}
+.cta6{font-size:300px;font-weight:850;font-stretch:122%;letter-spacing:-.05em;line-height:.8}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:16px 36px;font-size:29px}.kv span{color:var(--mut)}.kv b{font-weight:650}
+a{color:inherit;text-decoration:none}
+table{border-collapse:collapse;width:100%}td,th{text-align:left}
+/* on screen: one slide at a time, scaled to the window */
+@media screen{
+ html.live,html.live body{height:100%;overflow:hidden}
+ .live #stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0}
+ .live .slide{position:absolute;inset:0;visibility:hidden;opacity:0;transition:opacity .35s}
+ .live .slide.on{visibility:visible;opacity:1}
+ .live .slide.on .in>*{animation:up .7s cubic-bezier(.2,.75,.25,1) both}
+ .live .slide.on .in>*:nth-child(2){animation-delay:.09s}.live .slide.on .in>*:nth-child(3){animation-delay:.18s}.live .slide.on .in>*:nth-child(n+4){animation-delay:.26s}
+ .live .slide.on .bgp:not(.sc){animation:zoom 9s ease-out both}
+ @keyframes up{from{opacity:0;transform:translateY(34px)}}
+ @keyframes zoom{from{transform:scale(1.06)}}
+}
+@media (prefers-reduced-motion:reduce){.live .slide,.live .slide *{animation:none!important;transition:none!important}}
+.nofoot .foot img{visibility:hidden}.nofoot .foot{color:transparent}.nofoot .foot i{color:var(--mut)}
+.day .foot{color:#14233A}
+.wi .foot i{color:#fff}
+
+:root{--bg:#fff;--ink:#14233A;--mut:#54606F;--line:#DDE4DB;--acc:#517A4F;--on:#fff;--bg2:#517A4F;--ink2:#fff;--mut2:rgba(255,255,255,.86);--line2:rgba(255,255,255,.32);--acc2:#fff;--pacc:#fff}
+em{font-family:inherit;font-style:normal;font-weight:inherit;font-size:1em}h1{font-size:140px}h2{font-size:80px}
+.chain{position:relative;display:grid;grid-template-columns:repeat(5,1fr)}.chain:before{content:'';position:absolute;left:0;right:0;top:75px;height:10px;background:var(--line)}
+.ln{position:relative;padding-right:26px}.ln i{display:flex;align-items:center;justify-content:center;width:160px;height:160px;border-radius:50%;background:var(--bg);border:10px solid var(--line);margin-bottom:40px}.ln .ic{width:64px;height:64px;stroke:var(--mut)}
+.ln h3{font-size:50px;font-weight:750}.ln p{font-size:32px;line-height:1.3;margin-top:12px}.ln.on i{background:var(--acc);border-color:var(--acc)}.ln.on .ic{stroke:#fff}.ln.on h3{color:var(--acc)}.ln.on p{color:var(--ink);font-weight:560}
+.li h3{font-size:42px}.li p{font-size:32px;line-height:1.36}
+.alt .ln.on p{color:#fff}.alt .ln p{color:rgba(255,255,255,.8)}.alt .chain:before{background:var(--line)}.alt .ln i{background:#517A4F}.alt .ln.on i{background:#fff;border-color:#fff}.alt .ln.on .ic{stroke:#517A4F}
+.sw{display:grid;grid-template-columns:1fr 1fr;gap:0 90px}.sw>div{border-top:2px solid var(--line);padding:24px 0;font-size:37px;line-height:1.28}.sw .no{color:var(--mut);text-decoration:line-through;text-decoration-thickness:2px;text-decoration-color:#B4443A}.sw .yes{font-weight:620}.sw .hd{border:0;padding:0 0 18px;font-size:26px;color:var(--mut);text-decoration:none}
+.bd{background:#fff;color:#14233A;border-radius:26px;box-shadow:0 24px 70px rgba(20,35,58,.16),0 0 0 2px #E4EAE2;overflow:hidden}.bd .t{background:#14233A;color:#fff;font-size:28px;font-weight:650;padding:24px 34px}
+.bd .r{display:flex;align-items:center;gap:20px;padding:23px 34px;border-top:2px solid #EBEFE9;font-size:28px}.bd .r b{font-weight:640}.bd .r small{display:block;font-size:22px;color:#54606F;margin-top:3px}
+.pl{margin-left:auto;flex:none;font-size:22px;font-weight:650;padding:7px 18px;border-radius:99px;background:#EDF3EC;color:#3D613C}.pl.w{background:#FBEBCF;color:#7A5210}.pl.b{background:#F8DEDA;color:#94342A}
+.qz>div{display:flex;align-items:center;gap:60px;border-top:2px solid var(--line);padding:42px 0}.qz b{width:120px;font-size:130px;font-weight:850;line-height:.9;color:var(--acc)}.qz p{font-size:50px;line-height:1.22;color:var(--ink);font-weight:560;letter-spacing:-.01em;max-width:1400px}
+.tl{display:grid;gap:0 72px}.tl h3{font-size:50px;margin:36px 0 14px;letter-spacing:-.015em}.tl p{font-size:35px;line-height:1.36}</style></head><body><main id="stage">
+<section class="slide " aria-label="Itangiriro"><div style="position:absolute;z-index:2;width:900px;right:70px;top:60px"><div style="position:absolute;left:7%;right:5%;bottom:-1%;height:13%;border-radius:50%;background:radial-gradient(closest-side,rgba(12,18,28,.42),rgba(12,18,28,0))"></div><img src="../img/brand/car.png" alt="" style="position:relative;display:block;width:100%"></div><div class="in" style="padding-bottom:96px"><div class="brand"><img src="../img/brand/logo.png" alt=""><div><b>Kivu Ride</b><span>Beyond Transport, Into the Future</span></div></div><h1 class="mta" style="font-size:176px">Imodoka yawe.<br><em>Uburyo bwacu.</em></h1><p class="big" style="margin-top:34px">Ku bashoferi bafite imodoka yabo y’amashanyarazi.</p></div></section>
+<section class="slide alt" aria-label="90% ni ibyawe"><div class="in"><div style="font-size:620px;font-weight:850;font-stretch:120%;letter-spacing:-.06em;line-height:.78;margin:auto 0 0 -20px">90%</div><h2 style="margin:70px 0 auto">bya buri rugendo ni ibyawe. Twe dufata 10%.</h2></div><div class="foot"><img src="../img/brand/logo-dark.png" alt="">Kivu Ride<i>2</i></div></section>
+<section class="slide " aria-label="Uko amafaranga agabanywa"><svg class="arcs" style="right:120px;top:180px" width="720" height="720"><circle cx="360" cy="360" r="280" fill="none" stroke="#517A4F" stroke-width="130"/><circle cx="360" cy="360" r="280" fill="none" stroke="#14233A" stroke-width="130" stroke-dasharray="175.93 1759.3" transform="rotate(-108 360 360)"/></svg><div class="in" style="padding-right:980px"><h2 style="margin-top:auto">Dufate urugendo rw’amafaranga 10,000.</h2><div style="margin:44px 0 auto"><div class="num" style="color:var(--acc);font-size:170px">9,000</div><h3 style="margin:12px 0 44px">ni ayawe</h3><div class="num" style="font-size:96px">1,000</div><h3 style="margin-top:12px">yishyura abagufasha inyuma</h3></div><p class="note">Ni urugero rw’uko agabanywa, si ayo umushoferi yinjiza.</p></div><div class="foot"><img src="../img/brand/logo.png" alt="">Kivu Ride<i>3</i></div></section>
+<section class="slide " aria-label="Icyo 10% ikora"><div class="in"><h2 style="max-width:1500px">Ibigukorera igihe utwaye</h2><div style="margin:auto 0"><div class="g3" style="gap:0 70px"><div class="li" style="padding:22px 0"><svg class="ic" viewBox="0 0 24 24" style=""><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></svg><div><h3>Abagenzi basaba muri app</h3><p>Ubibona kuri telefoni yawe.</p></div></div><div class="li" style="padding:22px 0"><svg class="ic" viewBox="0 0 24 24" style=""><path d="M3 11h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5Zm0 0a9 9 0 1 1 18 0m0 0v5a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3Z"/><path d="M21 16v2a4 4 0 0 1-4 4h-5"/></svg><div><h3>Abagenzi bahamagara 6023</h3><p>Abakozi bacu barabasabira, wowe ukakira urugendo.</p></div></div><div class="li" style="padding:22px 0"><svg class="ic" viewBox="0 0 24 24" style=""><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg><div><h3>Abagenzi bandika kuri WhatsApp</h3><p>Mr. Kivu arabasabira, mu ndimi eshatu.</p></div></div></div><div class="g3" style="gap:0 70px;margin-top:40px"><div class="li" style="padding:22px 0"><svg class="ic" viewBox="0 0 24 24" style=""><circle cx="12" cy="12" r="10"/><path d="m4.93 4.93 4.24 4.24"/><path d="m14.83 9.17 4.24-4.24"/><path d="m14.83 14.83 4.24 4.24"/><path d="m9.17 14.83-4.24 4.24"/><circle cx="12" cy="12" r="4"/></svg><div><h3>Hari umuntu ukwitaba</h3><p>Ikintu cyibagiranye, ikibazo cya app, urugendo rugoye: duhamagare.</p></div></div><div class="li" style="padding:22px 0"><svg class="ic" viewBox="0 0 24 24" style=""><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg><div><h3>Buri rugendo rurandikwa</h3><p>Nde, hehe n’angahe. Nta mpaka ku giciro.</p></div></div><div class="li" style="padding:22px 0"><svg class="ic" viewBox="0 0 24 24" style=""><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></svg><div><h3>Turaguhugura</h3><p>App, umugenzi, na serivisi ituma abantu bagaruka.</p></div></div></div></div></div><div class="foot"><img src="../img/brand/logo.png" alt="">Kivu Ride<i>4</i></div></section>
+<section class="slide " aria-label="Uruhererekane"><div class="in"><h2 style="max-width:1500px">Buri rugendo ni uruhererekane. <em>Ni wowe umugenzi yibuka.</em></h2><div style="margin:auto 0"><div class="chain"><div class="ln "><i><svg class="ic" viewBox="0 0 24 24" style=""><path d="M18 11V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v0"/><path d="M14 10V4a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg></i><h3>Gusaba</h3><p>App, 6023 cyangwa WhatsApp</p></div><div class="ln "><i><svg class="ic" viewBox="0 0 24 24" style=""><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></i><h3>Kwemera</h3><p>Abashoferi bari hafi barabibona</p></div><div class="ln on"><i><svg class="ic" viewBox="0 0 24 24" style=""><path d="m21 8-2 2-1.5-3.7A2 2 0 0 0 15.646 5H8.4a2 2 0 0 0-1.903 1.257L5 10 3 8"/><path d="M7 14h.01"/><path d="M17 14h.01"/><rect width="18" height="8" x="3" y="10" rx="2"/><path d="M5 18v2"/><path d="M19 18v2"/></svg></i><h3>Kuhagera</h3><p>Wowe, ku gihe, mu modoka isukuye</p></div><div class="ln on"><i><svg class="ic" viewBox="0 0 24 24" style=""><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg></i><h3>Urugendo</h3><p>Ureba kode, ugatwara witonze</p></div><div class="ln "><i><svg class="ic" viewBox="0 0 24 24" style=""><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/><path d="M14.05 2a9 9 0 0 1 8 7.94"/><path d="M14.05 6A5 5 0 0 1 18 10"/></svg></i><h3>Nyuma</h3><p>Turahamagara, tugakemura, tukiga</p></div></div></div></div><div class="foot"><img src="../img/brand/logo.png" alt="">Kivu Ride<i>5</i></div></section>
+<section class="slide alt" aria-label="Icyo dusaba"><div class="in"><h2 style="max-width:1500px">Ntitwakira umushoferi wese.</h2><p class="big" style="margin-top:20px;max-width:1300px">Abagenzi bagarurwa na serivisi nziza. Ni yo mpamvu tuyirinda.</p><div style="margin:auto 0"><div class="g2" style="gap:0 100px"><div class="li" style="padding:22px 0"><svg class="ic" viewBox="0 0 24 24" style=""><path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"/><path d="m9 12 2 2 4-4"/></svg><div><h3>Uruhushya rwo gutwara n’indangamuntu bifite agaciro</h3></div></div><div class="li" style="padding:22px 0"><svg class="ic" viewBox="0 0 24 24" style=""><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg><div><h3>Imodoka y’amashanyarazi, imeze neza</h3></div></div><div class="li" style="padding:22px 0"><svg class="ic" viewBox="0 0 24 24" style=""><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="m9 15 2 2 4-4"/></svg><div><h3>Ubwishingizi n’ibyangombwa byuzuye</h3></div></div><div class="li" style="padding:22px 0"><svg class="ic" viewBox="0 0 24 24" style=""><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/><path d="M5 3v4"/><path d="M19 17v4"/><path d="M3 5h4"/><path d="M17 19h4"/></svg><div><h3>Imodoka isukuye, imyambaro myiza, nta tabi</h3></div></div><div class="li" style="padding:22px 0"><svg class="ic" viewBox="0 0 24 24" style=""><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg><div><h3>Ni wowe wenyine ukoresha konti yawe</h3></div></div><div class="li" style="padding:22px 0"><svg class="ic" viewBox="0 0 24 24" style=""><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M12 5 9.04 7.96a2.17 2.17 0 0 0 0 3.08v0c.82.82 2.13.85 3 .07l2.07-1.9a2.82 2.82 0 0 1 3.79 0l2.96 2.66"/><path d="m18 15-2-2"/><path d="m15 18-2-2"/></svg><div><h3>Kubaha buri mugenzi, buri gihe</h3></div></div></div></div></div><div class="foot"><img src="../img/brand/logo-dark.png" alt="">Kivu Ride<i>6</i></div></section>
+<section class="slide " aria-label="Uko dutangira"><div class="in"><h2 style="max-width:1500px">Kuva uyu munsi kugeza ku rugendo rwa mbere</h2><div style="margin:auto 0"><div style="display:grid;grid-template-columns:repeat(4,1fr)"><div style="padding-right:44px"><div style="font-size:72px;font-weight:800;letter-spacing:-.03em;color:var(--acc);white-space:nowrap">1</div><div style="height:12px;margin:26px -44px 34px 0;background:var(--line)"></div><h3 style="font-size:44px">Kuganira</h3><p style="font-size:34px;line-height:1.36;margin-top:14px">Turaguhamagara, tukakumva, tugasubiza ibibazo byawe.</p></div><div style="padding-right:44px"><div style="font-size:72px;font-weight:800;letter-spacing:-.03em;color:var(--acc);white-space:nowrap">2</div><div style="height:12px;margin:26px -44px 34px 0;background:var(--line)"></div><h3 style="font-size:44px">Kugenzura</h3><p style="font-size:34px;line-height:1.36;margin-top:14px">Ibyangombwa n’imodoka, rimwe, neza.</p></div><div style="padding-right:44px"><div style="font-size:72px;font-weight:800;letter-spacing:-.03em;color:var(--acc);white-space:nowrap">3</div><div style="height:12px;margin:26px -44px 34px 0;background:var(--line)"></div><h3 style="font-size:44px">Kwiga</h3><p style="font-size:34px;line-height:1.36;margin-top:14px">App, kode y’urugendo n’uko twakira abagenzi.</p></div><div style="padding-right:44px"><div style="font-size:72px;font-weight:800;letter-spacing:-.03em;color:var(--acc);white-space:nowrap">4</div><div style="height:12px;margin:26px 0px 34px 0;background:var(--acc)"></div><h3 style="font-size:44px">Gutwara</h3><p style="font-size:34px;line-height:1.36;margin-top:14px">Ujya kuri app. Turaguhamagara mu minsi ya mbere tukumva uko bigenda.</p></div></div></div></div><div class="foot"><img src="../img/brand/logo.png" alt="">Kivu Ride<i>7</i></div></section>
+<section class="slide " aria-label="Ibisubizo by'ukuri"><div class="in"><h2 style="max-width:1500px">Tubaze ibikomeye</h2><div style="margin:auto 0"><div class="g2" style="gap:0 100px"><div style="border-top:2px solid var(--line);padding:28px 0 34px"><h3>Nzajya ninjiza angahe?</h3><p style="font-size:29px;margin-top:8px">Biterwa n’amasaha ukora, aho ukorera n’ingendo zawe. Ntituzahimba umubare ngo tugushimishe.</p></div><div style="border-top:2px solid var(--line);padding:28px 0 34px"><h3>Umugenzi yishyura ate?</h3><p style="font-size:29px;margin-top:8px">Mu ntoki cyangwa kuri Mobile Money. Iyo yishyuye mu ntoki urayabika, 10% yacu ikabarwa.</p></div><div style="border-top:2px solid var(--line);padding:28px 0 34px"><h3>Ni njye uhitamo amasaha?</h3><p style="font-size:29px;margin-top:8px">Yego. Imodoka ni iyawe. Ujya kuri app igihe ushaka gukora.</p></div><div style="border-top:2px solid var(--line);padding:28px 0 34px"><h3>Mumfasha kumenyekana?</h3><p style="font-size:29px;margin-top:8px">Yego. Ushobora gushyira ibirango ku modoka, ukongeraho telefoni yacu. Tubaze ibyerekeye ibirango.</p></div></div></div></div><div class="foot"><img src="../img/brand/logo.png" alt="">Kivu Ride<i>8</i></div></section>
+<section class="slide " aria-label="Igikurikira"><div style="position:absolute;z-index:2;width:860px;right:60px;top:70px"><div style="position:absolute;left:7%;right:5%;bottom:-1%;height:13%;border-radius:50%;background:radial-gradient(closest-side,rgba(12,18,28,.42),rgba(12,18,28,0))"></div><img src="../img/brand/car.png" alt="" style="position:relative;display:block;width:100%"></div><div class="in" style="padding-bottom:86px"><div class="brand"><img src="../img/brand/logo.png" alt=""><div><b>Kivu Ride</b><span>Beyond Transport, Into the Future</span></div></div><h1 style="margin-top:auto;max-width:1700px;font-size:112px">Zana imodoka. <em>Zana ibyangombwa.</em></h1><p class="big" style="margin:28px 0 52px;max-width:1000px">Tubirebera hamwe, ugataha ufite igisubizo gisobanutse.</p><div class="kv"><span>Hamagara</span><b><a href="tel:6023">6023</a></b><span>WhatsApp</span><b><a href="https://wa.me/250799526948">0799 526 948</a></b><span>Imeyili</span><b><a href="mailto:administration@kivuride.com">administration@kivuride.com</a></b><span>Kudusura</span><b>Norrsken Kigali House, Kiyovu</b></div></div></section>
+</main><script>// One slide at a time inside the Presentations page. ?print shows them all, for the PDF.
+(function () {
+  if (location.search.indexOf('print') > -1) return;
+  var root = document.documentElement, stage = document.getElementById('stage'), all = [].slice.call(document.querySelectorAll('.slide')), at = -1;
+  root.classList.add('live');
+  function fit() { var s = Math.min(innerWidth / 1920, innerHeight / 1080); stage.style.transform = 'translate(' + (innerWidth - 1920 * s) / 2 + 'px,' + (innerHeight - 1080 * s) / 2 + 'px) scale(' + s + ')'; }
+  function tell(m) { m.kind = 'kd-deck'; if (parent !== window) parent.postMessage(m, location.origin); }
+  function go(n) { n = Math.max(0, Math.min(all.length - 1, n)); if (n === at) return; if (all[at]) all[at].classList.remove('on'); at = n; all[n].classList.add('on'); tell({ type: 'slide', n: n }); }
+  addEventListener('resize', fit); fit();
+  addEventListener('message', function (e) { if (e.origin === location.origin && e.data && e.data.kind === 'kd-deck-go') go(e.data.n); });
+  addEventListener('keydown', function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', ' ', 'Home', 'End', 'Escape', 'f', 'F'].indexOf(e.key) < 0) return;
+    e.preventDefault();
+    if (parent !== window) return tell({ type: 'key', key: e.key });
+    if (e.key === 'Home') go(0); else if (e.key === 'End') go(all.length - 1); else if (/Right|Down| /.test(e.key)) go(at + 1); else if (/Left|Up/.test(e.key)) go(at - 1);
+  });
+  addEventListener('click', function (e) { if (e.target.closest('a')) return; var d = e.clientX < innerWidth * 0.25 ? -1 : 1; if (parent !== window) tell({ type: 'step', d: d }); else go(at + d); });
+  var idle; // full screen: the mouse arrow goes away when it rests
+  addEventListener('mousemove', function () { root.style.cursor = ''; clearTimeout(idle); if (/full/.test(location.search + location.hash)) idle = setTimeout(function () { root.style.cursor = 'none'; }, 2500); tell({ type: 'move' }); });
+  go(parseInt(location.hash.slice(1), 10) - 1 || 0);
+})();
+</script></body></html>

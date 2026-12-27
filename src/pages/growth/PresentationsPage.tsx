@@ -1,22 +1,41 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Check, ChevronLeft, ChevronRight, Clock, Download, Layers, Link2, Maximize2, MessageSquareQuote, Play, Presentation as PresentationIcon, Search, Target, AlertTriangle, Users2, X } from 'lucide-react';
+import { ArrowLeft, Check, ChevronLeft, ChevronRight, Clock, Download, Layers, Link2, Maximize2, MessageSquareQuote, Play, Presentation as PresentationIcon, Search, Target, AlertTriangle, Users2, X, Lock, Languages, Mic } from 'lucide-react';
 import { Box, EmptyState, Label, PageHeader } from '../../ui/kit';
+import { supabase } from '../../lib/supabase';
 
 // Growth → Presentations. The sales presentations, built by
 // scripts/presentations/build.mjs into public/presentations/: each one is a page
 // of slides (played here, inline or full screen), a PDF and a picture per slide.
-// The words live in scripts/presentations/decks-1.mjs and decks-2.mjs.
+// The words live in scripts/presentations/decks-1.mjs to decks-3.mjs.
+// The team's own presentations are not on the site: the list and the files come
+// from the private team-presentations bucket, and the database only gives each
+// person the ones they can open. A twin in Kinyarwanda says which one it is `of`.
 
 interface Slide { name: string; say: string; text: string }
 interface Deck {
   id: string; title: string; audience: string; group: string; description: string; goal: string; minutes: number; keywords: string; color: string;
   file: string; size: number; check: string | null; slides: Slide[];
+  by?: string | null; of?: string | null; version?: string; team?: boolean;
 }
 interface Manifest { version: string; presentations: Deck[] }
 
 const BASE = `${import.meta.env.BASE_URL}presentations/`;
+const TEAM = 'team-presentations';
+const store = () => supabase.storage.from(TEAM);
+// A team presentation, fetched once with this person's own access and played from memory.
+const pages = new Map<string, Promise<string>>();
+const teamPage = (d: Deck) => {
+  const k = `${d.id}@${d.version}`;
+  if (!pages.has(k)) pages.set(k, (async () => {
+    const { data, error } = await store().download(`${d.id}/index.html`, { cacheNonce: d.version });
+    if (error || !data) { pages.delete(k); throw error ?? new Error('empty'); }
+    const html = (await data.text()).split('{{SITE}}/').join(new URL(BASE, window.location.origin).href);
+    return URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+  })());
+  return pages.get(k)!;
+};
 const NEXT = ['ArrowRight', 'ArrowDown', 'PageDown', ' '];
 const PREV = ['ArrowLeft', 'ArrowUp', 'PageUp'];
 const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/’/g, "'");
@@ -41,7 +60,17 @@ function Player({ deck, version, n, full, onStep, onKey, onMove }: {
     return () => window.removeEventListener('message', h);
   }, []);
   // The address must not change with the slide, or the frame would load again.
-  const [src] = useState(`${BASE}${deck.id}/index.html?v=${encodeURIComponent(version)}${full ? '&full' : ''}#${n + 1}`);
+  const [src, setSrc] = useState(deck.team ? null : `${BASE}${deck.id}/index.html?v=${encodeURIComponent(version)}${full ? '&full' : ''}#${n + 1}`);
+  const [failed, setFailed] = useState(false);
+  const first = useRef(n);
+  useEffect(() => {
+    if (!deck.team) return;
+    let gone = false;
+    teamPage(deck).then((u) => { if (!gone) setSrc(`${u}#${first.current + 1}${full ? '&full' : ''}`); }, () => { if (!gone) setFailed(true); });
+    return () => { gone = true; };
+  }, [deck, full]);
+  if (failed) return <div className="h-full flex items-center justify-center text-white text-body p-6 text-center">This presentation could not be opened. Check your internet connection, then open the page again.</div>;
+  if (!src) return <div className="h-full skeleton" />;
   return <iframe ref={ref} src={src} title={deck.title} onLoad={() => { go(); if (full) ref.current?.contentWindow?.focus(); }} className="block w-full h-full border-0" allow="fullscreen" />;
 }
 
@@ -72,21 +101,54 @@ function FullScreen({ deck, version, n, step, go, onClose, host }: { deck: Deck;
 }
 
 const pdf = (d: Deck, v: string) => `${BASE}${d.id}/${d.file}?v=${encodeURIComponent(v)}`;
-const pic = (d: Deck, i: number, v: string) => `${BASE}${d.id}/${i + 1}.jpg?v=${encodeURIComponent(v)}`;
+const path = (d: Deck, i: number) => `${d.id}/${i + 1}.jpg`;
 
 export default function PresentationsPage() {
   const [m, setM] = useState<Manifest | null>(null);
   const [err, setErr] = useState(false);
+  const [signed, setSigned] = useState<Record<string, string>>({}); // short-lived addresses of the team's pictures
+  const [noFile, setNoFile] = useState(false);
   const [params, setParams] = useSearchParams();
   const [query, setQuery] = useState('');
   const [group, setGroup] = useState('All');
   const [copied, setCopied] = useState(false);
   const [host, setHost] = useState<HTMLElement | null>(null); // the full screen layer, while it is open
 
-  useEffect(() => { fetch(`${BASE}manifest.json`, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : Promise.reject())).then(setM).catch(() => setErr(true)); }, []);
+  const sign = useCallback(async (paths: string[]) => {
+    if (!paths.length) return;
+    const { data } = await store().createSignedUrls(paths, 8 * 3600);
+    if (data) setSigned((s) => ({ ...s, ...Object.fromEntries(data.flatMap((x) => (x.path && x.signedUrl ? [[x.path, x.signedUrl] as [string, string]] : []))) }));
+  }, []);
+  useEffect(() => {
+    let gone = false;
+    (async () => {
+      const [site, team] = await Promise.all([
+        fetch(`${BASE}manifest.json`, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() as Promise<Manifest> : null)).catch(() => null),
+        supabase.from('team_presentations').select('info').order('sort'),
+      ]);
+      if (gone) return;
+      const ours = ((team.data ?? []) as { info: Deck }[]).map((x) => ({ ...x.info, team: true }));
+      if (!site && !ours.length) { setErr(true); return; }
+      setM({ version: site?.version ?? '', presentations: [...(site?.presentations ?? []), ...ours] });
+      sign(ours.map((d) => path(d, 0)));
+    })();
+    return () => { gone = true; };
+  }, [sign]);
 
   const deck = m?.presentations.find((d) => d.id === params.get('p')) ?? null;
   const n = deck ? Math.max(0, Math.min(deck.slides.length - 1, (Number(params.get('s')) || 1) - 1)) : 0;
+  useEffect(() => { if (deck?.team) sign(deck.slides.map((_, i) => path(deck, i))); }, [deck, sign]);
+  const pic = (d: Deck, i: number, v: string) => (d.team ? signed[path(d, i)] : `${BASE}${d.id}/${i + 1}.jpg?v=${encodeURIComponent(v)}`);
+  // The PDF of a team presentation gets an address that works for one minute.
+  const save = async (d: Deck) => {
+    setNoFile(false);
+    const { data } = await store().createSignedUrl(`${d.id}/${d.file}`, 60, { download: d.file });
+    if (data?.signedUrl) window.location.assign(data.signedUrl); else setNoFile(true);
+  };
+  const pdfButton = (d: Deck, words: string) => (d.team
+    ? <button className="btn-secondary" onClick={() => save(d)}><Download size={14} /> {words}</button>
+    : <a className="btn-secondary" href={pdf(d, m!.version)} download={d.file}><Download size={14} /> {words}</a>);
+  const twin = (d: Deck) => m?.presentations.find((x) => (d.of ? x.id === d.of : x.of === d.id));
   const open = useCallback((id: string | null, slide = 0, replace = false) => setParams(id ? { p: id, s: String(slide + 1) } : {}, { replace }), [setParams]);
   const go = useCallback((i: number) => { if (deck) open(deck.id, Math.max(0, Math.min(deck.slides.length - 1, i)), true); }, [deck, open]);
   const step = useCallback((d: number) => go(n + d), [go, n]);
@@ -128,7 +190,7 @@ export default function PresentationsPage() {
 
   const words = norm(query).split(/\s+/).filter(Boolean);
   const groups = useMemo(() => ['All', ...new Set(m?.presentations.map((d) => d.group) ?? [])], [m]);
-  const found = useMemo(() => (m?.presentations ?? []).filter((d) => group === 'All' || d.group === group).map((d) => {
+  const found = useMemo(() => (m?.presentations ?? []).filter((d) => !d.of && (group === 'All' || d.group === group)).map((d) => {
     const about = norm([d.title, d.audience, d.group, d.description, d.keywords].join(' '));
     const all = `${about} ${norm(d.slides.map((s) => `${s.name} ${s.text}`).join(' '))}`;
     if (!words.every((w) => all.includes(w))) return null;
@@ -153,10 +215,12 @@ export default function PresentationsPage() {
         <button className="inline-flex items-center gap-1.5 text-body text-fg-muted hover:text-fg mb-3" onClick={() => open(null)}><ArrowLeft size={15} /> All presentations</button>
         <PageHeader icon={PresentationIcon} title={deck.title} subtitle={deck.audience}
           actions={<>
-            <button className="btn-secondary" onClick={() => copy(deck)}>{copied ? <Check size={14} /> : <Link2 size={14} />} {copied ? 'Link copied' : 'Copy PDF link'}</button>
-            <a className="btn-secondary" href={pdf(deck, m.version)} download={deck.file}><Download size={14} /> Download PDF</a>
+            {twin(deck) && <button className="btn-secondary" onClick={() => open(twin(deck)!.id, Math.min(n, twin(deck)!.slides.length - 1), true)}><Languages size={14} /> {deck.of ? 'English' : 'Kinyarwanda'}</button>}
+            {!deck.team && <button className="btn-secondary" onClick={() => copy(deck)}>{copied ? <Check size={14} /> : <Link2 size={14} />} {copied ? 'Link copied' : 'Copy PDF link'}</button>}
+            {pdfButton(deck, 'Download PDF')}
             <button className="btn-primary" onClick={() => present(deck.id, n)}><Maximize2 size={14} /> Full screen</button>
           </>} />
+        {noFile && <p className="text-body mb-3" role="alert">The PDF could not be downloaded. Check your internet connection and try again.</p>}
         <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_320px] gap-4">
           <div className="min-w-0">
             <div className="aspect-video rounded-card overflow-hidden border border-line bg-black">
@@ -174,7 +238,8 @@ export default function PresentationsPage() {
           <div className="space-y-4">
             <Box title="About this presentation">
               <p className="text-body text-fg-muted leading-relaxed">{deck.description}</p>
-              <div className="flex flex-wrap gap-1.5 mt-3"><Label icon={Layers}>{deck.slides.length} slides</Label><Label icon={Clock}>About {deck.minutes} min</Label><Label>{(deck.size / 1e6).toFixed(1)} MB</Label></div>
+              <div className="flex flex-wrap gap-1.5 mt-3"><Label icon={Layers}>{deck.slides.length} slides</Label><Label icon={Clock}>About {deck.minutes} min</Label><Label>{(deck.size / 1e6).toFixed(1)} MB</Label>{deck.by && <Label icon={Mic}>Presented by: {deck.by}</Label>}</div>
+              {deck.team && <p className="text-body mt-3 flex gap-2"><Lock size={15} className="shrink-0 mt-0.5" /> Only for the team. Do not send this PDF outside Kivu Ride.</p>}
             </Box>
             <Box title="What you want at the end" icon={Target}><p className="text-body text-fg-muted leading-relaxed">{deck.goal}</p></Box>
             {deck.check && <Box title="Before you present" icon={AlertTriangle}><p className="text-body text-fg-muted leading-relaxed">{deck.check}</p></Box>}
@@ -196,7 +261,8 @@ export default function PresentationsPage() {
 
   return (
     <div className="animate-fade-in">
-      <PageHeader icon={PresentationIcon} title="Presentations" subtitle="One for every kind of client. Play it full screen in the meeting, or send the PDF after." />
+      <PageHeader icon={PresentationIcon} title="Presentations" subtitle="For clients, drivers and our own team. Play it full screen in the meeting. The ones with a lock stay inside Kivu Ride." />
+      {noFile && <p className="text-body mb-3" role="alert">The PDF could not be downloaded. Check your internet connection and try again.</p>}
       <div className="flex flex-wrap items-center gap-2 mb-4">
         <label className="relative block w-full sm:w-[340px]">
           <span className="sr-only">Search presentations</span>
@@ -214,12 +280,13 @@ export default function PresentationsPage() {
             <button onClick={() => open(d.id)} className="block w-full" aria-label={`Open ${d.title}`}><img src={pic(d, 0, m.version)} alt="" className="aspect-video w-full object-cover" /></button>
             <div className="p-4 flex flex-col flex-1">
               <button onClick={() => open(d.id)} className="text-left text-h3 font-semibold leading-snug hover:underline">{d.title}</button>
-              <p className="text-caption text-fg-muted mt-1 flex items-center gap-1.5"><Users2 size={13} className="shrink-0" /> {d.audience}</p>
+              <p className="text-caption text-fg-muted mt-1 flex items-center gap-1.5">{d.team ? <Lock size={13} className="shrink-0" /> : <Users2 size={13} className="shrink-0" />} {d.audience}</p>
               <p className="text-body text-fg-muted mt-2.5 leading-relaxed">{d.description}</p>
               {hits.length > 0 && <div className="flex flex-wrap gap-1.5 mt-3">{hits.map(({ i, s }) => <button key={i} onClick={() => open(d.id, i)} className="text-caption rounded-md border border-line px-2 py-1 hover:bg-hover">Slide {i + 1}: {s.name}</button>)}</div>}
               <div className="flex flex-wrap items-center gap-2 mt-auto pt-4">
                 <button className="btn-primary" onClick={() => present(d.id, 0)}><Play size={14} /> Present</button>
-                <a className="btn-secondary" href={pdf(d, m.version)} download={d.file}><Download size={14} /> PDF</a>
+                {pdfButton(d, 'PDF')}
+                {twin(d) && <button className="btn-secondary" onClick={() => open(twin(d)!.id)}><Languages size={14} /> Kinyarwanda</button>}
                 <span className="ml-auto text-caption text-fg-subtle">{d.slides.length} slides, about {d.minutes} min</span>
               </div>
             </div>

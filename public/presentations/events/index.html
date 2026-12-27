@@ -105,7 +105,7 @@ Où le chauffeur doit-il venir vous chercher ?</div><div class="m u">📍 La sal
   });
   addEventListener('click', function (e) { if (e.target.closest('a')) return; var d = e.clientX < innerWidth * 0.25 ? -1 : 1; if (parent !== window) tell({ type: 'step', d: d }); else go(at + d); });
   var idle; // full screen: the mouse arrow goes away when it rests
-  addEventListener('mousemove', function () { root.style.cursor = ''; clearTimeout(idle); if (location.search.indexOf('full') > -1) idle = setTimeout(function () { root.style.cursor = 'none'; }, 2500); tell({ type: 'move' }); });
+  addEventListener('mousemove', function () { root.style.cursor = ''; clearTimeout(idle); if (/full/.test(location.search + location.hash)) idle = setTimeout(function () { root.style.cursor = 'none'; }, 2500); tell({ type: 'move' }); });
   go(parseInt(location.hash.slice(1), 10) - 1 || 0);
 })();
 </script></body></html>

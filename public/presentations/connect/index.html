@@ -1,0 +1,127 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>One Click Away · Kivu Ride</title>
+<link href="../fonts/fonts.css" rel="stylesheet">
+<style>*{margin:0;padding:0;box-sizing:border-box}
+:root{--navy:#14233A;--deep:#0B1626;--green:#517A4F;--lime:#9DCB99;--pale:#EDF3EC}
+html{background:#05080d}
+body{font-family:'Archivo','Segoe UI',sans-serif;-webkit-font-smoothing:antialiased;font-variant-numeric:lining-nums}
+@page{size:1920px 1080px;margin:0}
+.slide{position:relative;width:1920px;height:1080px;overflow:hidden;break-after:page;background:var(--bg);color:var(--ink);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.slide:last-of-type{break-after:auto}
+.slide.alt{background:var(--bg2);color:var(--ink2);--mut:var(--mut2);--line:var(--line2);--acc:var(--acc2)}
+.slide.photo{color:#fff;--mut:rgba(255,255,255,.82);--line:rgba(255,255,255,.3);--acc:var(--pacc)}
+.in{position:absolute;inset:0;padding:110px 120px 120px;display:flex;flex-direction:column;z-index:3}
+.bgp{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
+.veil{position:absolute;inset:0;z-index:1}
+.half{position:absolute;top:0;bottom:0;object-fit:cover;height:1080px}
+.arcs{position:absolute;z-index:1;overflow:visible}
+h1{font-weight:750;font-stretch:112%;font-size:132px;line-height:.98;letter-spacing:-.022em;text-wrap:balance}
+h2{font-weight:700;font-stretch:108%;font-size:82px;line-height:1.04;letter-spacing:-.018em;text-wrap:balance}
+h3{font-weight:700;font-size:36px;line-height:1.18;letter-spacing:-.005em}
+p{font-size:31px;line-height:1.45;color:var(--mut);text-wrap:pretty}
+.big{font-size:38px;line-height:1.4}
+.ser h1,.ser h2,em{font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-stretch:100%;letter-spacing:-.012em}
+em{font-style:italic;color:var(--acc);font-size:1.08em}
+.ser h1{font-size:164px;line-height:.93}.ser h2{font-size:104px;line-height:1}
+.brand{display:flex;align-items:center;gap:22px}.brand img{height:66px}
+.brand b{display:block;font-size:34px;font-weight:700;letter-spacing:0;line-height:1.1}
+.brand span{display:block;font-size:21px;color:var(--mut);margin-top:4px}
+.foot{position:absolute;left:120px;right:120px;bottom:44px;display:flex;align-items:center;gap:14px;font-size:20px;color:var(--mut);z-index:4}
+.foot img{height:28px}.foot i{font-style:normal;margin-left:auto;font-variant-numeric:tabular-nums}
+.row{display:flex;gap:44px}.col{display:flex;flex-direction:column}.f1{flex:1;min-width:0}.mta{margin-top:auto}.ac{align-items:center}.ae{align-items:flex-end}
+.g2{display:grid;grid-template-columns:1fr 1fr}.g3{display:grid;grid-template-columns:repeat(3,1fr)}.g4{display:grid;grid-template-columns:repeat(4,1fr)}
+.phone{position:relative;flex:none;border-radius:58px;background:#0A0F17;padding:11px;border:2px solid rgba(255,255,255,.16)}
+.phone>img,.phone>.scr{display:block;width:100%;height:100%;border-radius:47px;object-fit:cover;object-position:top}
+.note{font-size:20px;line-height:1.35;color:var(--mut)}
+.ic{width:52px;height:52px;stroke:var(--acc);stroke-width:1.6;fill:none;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.rule{border-top:2px solid var(--line)}
+.li{display:flex;gap:24px;align-items:flex-start;padding:24px 0;border-top:2px solid var(--line)}
+.li h3+p{margin-top:6px}
+.li p{font-size:28px}
+.num{font-size:150px;font-weight:800;font-stretch:118%;letter-spacing:-.04em;line-height:.9}
+.tag{display:inline-block;font-size:23px;font-weight:650;padding:9px 20px;border-radius:99px;background:var(--acc);color:var(--on)}
+.tag.o{background:none;color:var(--ink);border:2px solid var(--line)}
+.slide.alt .tag.o{color:var(--ink2)}
+.card{background:var(--card);border-radius:28px;padding:40px}
+.slide.alt .card{background:var(--card2)}
+/* chat */
+.chat{background:#EFEAE2;color:#111B21;display:flex;flex-direction:column;overflow:hidden}
+.chat .top{background:#14233A;color:#fff;padding:24px 28px 20px;display:flex;align-items:center;gap:16px;font-size:25px;font-weight:650}
+.chat .top img{height:44px;background:#fff;border-radius:50%;padding:8px;width:44px;object-fit:contain}
+.chat .top small{display:block;font-size:18px;font-weight:450;opacity:.75;margin-top:2px}
+.msgs{padding:24px 22px;display:flex;flex-direction:column;gap:14px;flex:1}
+.m{max-width:86%;background:#fff;border-radius:6px 20px 20px 20px;padding:14px 18px;font-size:23px;line-height:1.36;white-space:pre-line}
+.m.u{align-self:flex-end;background:#D9FDD3;border-radius:20px 6px 20px 20px}
+.m b{font-weight:700}
+.btns{display:flex;flex-direction:column;gap:7px;max-width:86%}
+.btns span{background:#fff;border-radius:14px;text-align:center;font-size:21px;font-weight:600;color:#1C6E55;padding:10px}
+.cta6{font-size:300px;font-weight:850;font-stretch:122%;letter-spacing:-.05em;line-height:.8}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:16px 36px;font-size:29px}.kv span{color:var(--mut)}.kv b{font-weight:650}
+a{color:inherit;text-decoration:none}
+table{border-collapse:collapse;width:100%}td,th{text-align:left}
+/* on screen: one slide at a time, scaled to the window */
+@media screen{
+ html.live,html.live body{height:100%;overflow:hidden}
+ .live #stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0}
+ .live .slide{position:absolute;inset:0;visibility:hidden;opacity:0;transition:opacity .35s}
+ .live .slide.on{visibility:visible;opacity:1}
+ .live .slide.on .in>*{animation:up .7s cubic-bezier(.2,.75,.25,1) both}
+ .live .slide.on .in>*:nth-child(2){animation-delay:.09s}.live .slide.on .in>*:nth-child(3){animation-delay:.18s}.live .slide.on .in>*:nth-child(n+4){animation-delay:.26s}
+ .live .slide.on .bgp:not(.sc){animation:zoom 9s ease-out both}
+ @keyframes up{from{opacity:0;transform:translateY(34px)}}
+ @keyframes zoom{from{transform:scale(1.06)}}
+}
+@media (prefers-reduced-motion:reduce){.live .slide,.live .slide *{animation:none!important;transition:none!important}}
+.nofoot .foot img{visibility:hidden}.nofoot .foot{color:transparent}.nofoot .foot i{color:var(--mut)}
+.day .foot{color:#14233A}
+.wi .foot i{color:#fff}
+
+:root{--bg:#fff;--ink:#14233A;--mut:#54606F;--line:#DDE4DB;--acc:#517A4F;--on:#fff;--bg2:#517A4F;--ink2:#fff;--mut2:rgba(255,255,255,.86);--line2:rgba(255,255,255,.32);--acc2:#fff;--pacc:#fff}
+em{font-family:inherit;font-style:normal;font-weight:inherit;font-size:1em}h1{font-size:140px}h2{font-size:80px}
+.chain{position:relative;display:grid;grid-template-columns:repeat(5,1fr)}.chain:before{content:'';position:absolute;left:0;right:0;top:75px;height:10px;background:var(--line)}
+.ln{position:relative;padding-right:26px}.ln i{display:flex;align-items:center;justify-content:center;width:160px;height:160px;border-radius:50%;background:var(--bg);border:10px solid var(--line);margin-bottom:40px}.ln .ic{width:64px;height:64px;stroke:var(--mut)}
+.ln h3{font-size:50px;font-weight:750}.ln p{font-size:32px;line-height:1.3;margin-top:12px}.ln.on i{background:var(--acc);border-color:var(--acc)}.ln.on .ic{stroke:#fff}.ln.on h3{color:var(--acc)}.ln.on p{color:var(--ink);font-weight:560}
+.li h3{font-size:42px}.li p{font-size:32px;line-height:1.36}
+.alt .ln.on p{color:#fff}.alt .ln p{color:rgba(255,255,255,.8)}.alt .chain:before{background:var(--line)}.alt .ln i{background:#517A4F}.alt .ln.on i{background:#fff;border-color:#fff}.alt .ln.on .ic{stroke:#517A4F}
+.sw{display:grid;grid-template-columns:1fr 1fr;gap:0 90px}.sw>div{border-top:2px solid var(--line);padding:24px 0;font-size:37px;line-height:1.28}.sw .no{color:var(--mut);text-decoration:line-through;text-decoration-thickness:2px;text-decoration-color:#B4443A}.sw .yes{font-weight:620}.sw .hd{border:0;padding:0 0 18px;font-size:26px;color:var(--mut);text-decoration:none}
+.bd{background:#fff;color:#14233A;border-radius:26px;box-shadow:0 24px 70px rgba(20,35,58,.16),0 0 0 2px #E4EAE2;overflow:hidden}.bd .t{background:#14233A;color:#fff;font-size:28px;font-weight:650;padding:24px 34px}
+.bd .r{display:flex;align-items:center;gap:20px;padding:23px 34px;border-top:2px solid #EBEFE9;font-size:28px}.bd .r b{font-weight:640}.bd .r small{display:block;font-size:22px;color:#54606F;margin-top:3px}
+.pl{margin-left:auto;flex:none;font-size:22px;font-weight:650;padding:7px 18px;border-radius:99px;background:#EDF3EC;color:#3D613C}.pl.w{background:#FBEBCF;color:#7A5210}.pl.b{background:#F8DEDA;color:#94342A}
+.qz>div{display:flex;align-items:center;gap:60px;border-top:2px solid var(--line);padding:42px 0}.qz b{width:120px;font-size:130px;font-weight:850;line-height:.9;color:var(--acc)}.qz p{font-size:50px;line-height:1.22;color:var(--ink);font-weight:560;letter-spacing:-.01em;max-width:1400px}
+.tl{display:grid;gap:0 72px}.tl h3{font-size:50px;margin:36px 0 14px;letter-spacing:-.015em}.tl p{font-size:35px;line-height:1.36}</style></head><body><main id="stage">
+<section class="slide " aria-label="Cover"><svg class="arcs" style="left:0;top:0;" width="1920" height="1080"><circle cx="1920" cy="1080" r="300" fill="none" stroke="#517A4F" stroke-width="100"/><circle cx="1920" cy="1080" r="470" fill="none" stroke="#A9C2A7" stroke-width="100"/><circle cx="1920" cy="1080" r="640" fill="none" stroke="#D3E0D1" stroke-width="100"/><circle cx="1920" cy="1080" r="810" fill="none" stroke="#EDF3EC" stroke-width="100"/></svg><div class="in" style="padding-bottom:96px"><div class="brand"><img src="../img/brand/logo.png" alt=""><div><b>Kivu Ride</b><span>Beyond Transport, Into the Future</span></div></div><h1 class="mta" style="font-size:170px;max-width:1500px">Room booked.<br><em>Car booked.</em></h1><p class="big" style="margin-top:34px;max-width:1000px">Kivu Ride inside your own booking system.</p></div></section>
+<section class="slide alt" aria-label="Today"><div class="in"><h1 style="margin:auto 0 0;max-width:1560px">The guest asks. Reception calls. Somebody writes it down. Somebody calls again.</h1><p class="big" style="margin:40px 0 auto;max-width:1160px">Every step is a place where a ride can be forgotten.</p></div><div class="foot"><img src="../img/brand/logo-dark.png" alt="">Kivu Ride<i>2</i></div></section>
+<section class="slide " aria-label="One message"><div class="in"><div class="row ac" style="height:100%;gap:100px"><div class="f1"><h2>Your system asks once.</h2><div style="margin-top:36px"><div class="li" style="padding:22px 0"><svg class="ic" viewBox="0 0 24 24" style=""><rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><line x1="16" x2="16" y1="14" y2="18"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/></svg><div><h3>See the price first</h3><p>The distance, the time and the estimated fare.</p></div></div><div class="li" style="padding:22px 0"><svg class="ic" viewBox="0 0 24 24" style=""><path d="M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.5"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h5"/><path d="M17.5 17.5 16 16.3V14"/><circle cx="16" cy="16" r="6"/></svg><div><h3>Now or later</h3><p>Book at once, or for the morning flight.</p></div></div><div class="li" style="padding:22px 0"><svg class="ic" viewBox="0 0 24 24" style=""><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/></svg><div><h3>Your own reference</h3><p>It comes back with every answer, so your records match.</p></div></div></div></div><div style="width:800px;flex:none"><div class="bd" style="background:#14233A;color:#fff;box-shadow:none"><div class="t" style="border-bottom:2px solid rgba(255,255,255,.16)">Your system asks for a car</div><pre style="font:500 27px/1.62 Consolas,monospace;padding:34px;white-space:pre-wrap;color:#D6E3D5">client_name      Aline U.
+client_phone     0788 000 000
+pickup           Kigali Heights
+destination      Kigali Airport
+vehicle_type     comfort
+pickup_time      tomorrow, 05:30
+your_reference   ROOM-204</pre></div><p class="note" style="margin-top:22px">An example, simplified.</p></div></div></div><div class="foot"><img src="../img/brand/logo.png" alt="">Kivu Ride<i>3</i></div></section>
+<section class="slide " aria-label="It keeps telling you"><div class="in"><h2 style="max-width:1500px">Then our system tells yours.</h2><p class="big" style="margin-top:20px;max-width:1300px">And if no driver is found, or the ride is cancelled, you are told that too.</p><div style="margin:auto 0"><div style="display:grid;grid-template-columns:repeat(5,1fr)"><div style="padding-right:44px"><div style="font-size:60px;font-weight:800;letter-spacing:-.03em;color:var(--acc);white-space:nowrap">Accepted</div><div style="height:12px;margin:26px -44px 34px 0;background:var(--line)"></div><h3 style="font-size:38px">A driver said yes</h3><p style="font-size:31px;line-height:1.36;margin-top:14px">With the name, the phone and the plate.</p></div><div style="padding-right:44px"><div style="font-size:60px;font-weight:800;letter-spacing:-.03em;color:var(--acc);white-space:nowrap">On the way</div><div style="height:12px;margin:26px -44px 34px 0;background:var(--line)"></div><h3 style="font-size:38px">Coming to pick up</h3><p style="font-size:31px;line-height:1.36;margin-top:14px">Reception can see it.</p></div><div style="padding-right:44px"><div style="font-size:60px;font-weight:800;letter-spacing:-.03em;color:var(--acc);white-space:nowrap">Arrived</div><div style="height:12px;margin:26px -44px 34px 0;background:var(--line)"></div><h3 style="font-size:38px">At the door</h3><p style="font-size:31px;line-height:1.36;margin-top:14px">The guest can be told.</p></div><div style="padding-right:44px"><div style="font-size:60px;font-weight:800;letter-spacing:-.03em;color:var(--acc);white-space:nowrap">Started</div><div style="height:12px;margin:26px -44px 34px 0;background:var(--line)"></div><h3 style="font-size:38px">The guest is on board</h3><p style="font-size:31px;line-height:1.36;margin-top:14px">After the trip code is checked.</p></div><div style="padding-right:44px"><div style="font-size:60px;font-weight:800;letter-spacing:-.03em;color:var(--acc);white-space:nowrap">Finished</div><div style="height:12px;margin:26px 0px 34px 0;background:var(--acc)"></div><h3 style="font-size:38px">At the destination</h3><p style="font-size:31px;line-height:1.36;margin-top:14px">With the final fare.</p></div></div></div></div><div class="foot"><img src="../img/brand/logo.png" alt="">Kivu Ride<i>4</i></div></section>
+<section class="slide " aria-label="The guest"><div class="in"><div class="row ac" style="height:100%;gap:100px"><div class="f1"><h2>Your guest feels only one thing: <em>it was arranged.</em></h2><div style="margin-top:36px"><div class="li" style="padding:22px 0"><svg class="ic" viewBox="0 0 24 24" style=""><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></svg><div><h3>No app to download</h3></div></div><div class="li" style="padding:22px 0"><svg class="ic" viewBox="0 0 24 24" style=""><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg><div><h3>Confirmation, driver and receipt by email</h3><p>When you send us the guest’s email.</p></div></div><div class="li" style="padding:22px 0"><svg class="ic" viewBox="0 0 24 24" style=""><path d="M3 11h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5Zm0 0a9 9 0 1 1 18 0m0 0v5a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3Z"/><path d="M21 16v2a4 4 0 0 1-4 4h-5"/></svg><div><h3>A real person on 6023</h3><p>For anything a screen cannot solve.</p></div></div></div></div><div style="width:560px;flex:none"><div style="display:flex;justify-content:center"><div class="phone" style="height:820px;width:358px;"><img src="../img/app/PrestigeGuestLive.jpg" alt=""></div></div><p class="note" style="text-align:center;margin-top:14px">App design, sample data.</p></div></div></div><div class="foot"><img src="../img/brand/logo.png" alt="">Kivu Ride<i>5</i></div></section>
+<section class="slide alt" aria-label="Practise first"><div class="in"><h2 style="max-width:1500px">Try it a hundred times before a real car comes.</h2><div style="margin:auto 0"><div class="tl" style="grid-template-columns:repeat(3,1fr)"><div><svg class="ic" viewBox="0 0 24 24" style="width:88px;height:88px"><path d="M2 18v3c0 .6.4 1 1 1h4v-3h3v-3h2l1.4-1.4a6.5 6.5 0 1 0-4-4Z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/></svg><h3>A practice key</h3><p>Your team starts without touching real rides.</p></div><div><svg class="ic" viewBox="0 0 24 24" style="width:88px;height:88px"><polygon points="5 3 19 12 5 21 5 3"/></svg><h3>A test driver</h3><p>Plays the whole ride, step by step.</p></div><div><svg class="ic" viewBox="0 0 24 24" style="width:88px;height:88px"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg><h3>Then a real key</h3><p>We look at it together first. It can be stopped at any time.</p></div></div></div></div><div class="foot"><img src="../img/brand/logo-dark.png" alt="">Kivu Ride<i>6</i></div></section>
+<section class="slide " aria-label="The chain"><div class="in"><h2 style="max-width:1500px">You connect to a chain, <em>not only to a computer.</em></h2><div style="margin:auto 0"><div class="chain"><div class="ln on"><i><svg class="ic" viewBox="0 0 24 24" style=""><path d="M18 11V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v0"/><path d="M14 10V4a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg></i><h3>Ask</h3><p>Your system, in one message</p></div><div class="ln "><i><svg class="ic" viewBox="0 0 24 24" style=""><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></i><h3>Answer</h3><p>The nearest drivers get the request</p></div><div class="ln "><i><svg class="ic" viewBox="0 0 24 24" style=""><path d="m21 8-2 2-1.5-3.7A2 2 0 0 0 15.646 5H8.4a2 2 0 0 0-1.903 1.257L5 10 3 8"/><path d="M7 14h.01"/><path d="M17 14h.01"/><rect width="18" height="8" x="3" y="10" rx="2"/><path d="M5 18v2"/><path d="M19 18v2"/></svg></i><h3>Arrive</h3><p>A trained driver, a clean electric car</p></div><div class="ln "><i><svg class="ic" viewBox="0 0 24 24" style=""><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg></i><h3>Ride</h3><p>Right rider, right place, calm road</p></div><div class="ln on"><i><svg class="ic" viewBox="0 0 24 24" style=""><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/><path d="M14.05 2a9 9 0 0 1 8 7.94"/><path d="M14.05 6A5 5 0 0 1 18 10"/></svg></i><h3>After</h3><p>Every ride on record, with your reference</p></div></div></div></div><div class="foot"><img src="../img/brand/logo.png" alt="">Kivu Ride<i>7</i></div></section>
+<section class="slide " aria-label="Next step"><div style="position:absolute;z-index:2;width:860px;right:60px;top:70px"><div style="position:absolute;left:7%;right:5%;bottom:-1%;height:13%;border-radius:50%;background:radial-gradient(closest-side,rgba(12,18,28,.42),rgba(12,18,28,0))"></div><img src="../img/brand/car.png" alt="" style="position:relative;display:block;width:100%"></div><div class="in" style="padding-bottom:86px"><div class="brand"><img src="../img/brand/logo.png" alt=""><div><b>Kivu Ride</b><span>Beyond Transport, Into the Future</span></div></div><h1 style="margin-top:auto;max-width:1700px;font-size:112px">Give us one name.</h1><p class="big" style="margin:28px 0 52px;max-width:1000px">Your technical person talks to ours, and starts with a practice key.</p><div class="kv"><span>Call</span><b><a href="tel:6023">6023</a></b><span>WhatsApp the team</span><b><a href="https://wa.me/250799526948">0799 526 948</a></b><span>Email</span><b><a href="mailto:administration@kivuride.com">administration@kivuride.com</a></b><span>Visit</span><b>Norrsken Kigali House, Kiyovu</b></div></div></section>
+</main><script>// One slide at a time inside the Presentations page. ?print shows them all, for the PDF.
+(function () {
+  if (location.search.indexOf('print') > -1) return;
+  var root = document.documentElement, stage = document.getElementById('stage'), all = [].slice.call(document.querySelectorAll('.slide')), at = -1;
+  root.classList.add('live');
+  function fit() { var s = Math.min(innerWidth / 1920, innerHeight / 1080); stage.style.transform = 'translate(' + (innerWidth - 1920 * s) / 2 + 'px,' + (innerHeight - 1080 * s) / 2 + 'px) scale(' + s + ')'; }
+  function tell(m) { m.kind = 'kd-deck'; if (parent !== window) parent.postMessage(m, location.origin); }
+  function go(n) { n = Math.max(0, Math.min(all.length - 1, n)); if (n === at) return; if (all[at]) all[at].classList.remove('on'); at = n; all[n].classList.add('on'); tell({ type: 'slide', n: n }); }
+  addEventListener('resize', fit); fit();
+  addEventListener('message', function (e) { if (e.origin === location.origin && e.data && e.data.kind === 'kd-deck-go') go(e.data.n); });
+  addEventListener('keydown', function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', ' ', 'Home', 'End', 'Escape', 'f', 'F'].indexOf(e.key) < 0) return;
+    e.preventDefault();
+    if (parent !== window) return tell({ type: 'key', key: e.key });
+    if (e.key === 'Home') go(0); else if (e.key === 'End') go(all.length - 1); else if (/Right|Down| /.test(e.key)) go(at + 1); else if (/Left|Up/.test(e.key)) go(at - 1);
+  });
+  addEventListener('click', function (e) { if (e.target.closest('a')) return; var d = e.clientX < innerWidth * 0.25 ? -1 : 1; if (parent !== window) tell({ type: 'step', d: d }); else go(at + d); });
+  var idle; // full screen: the mouse arrow goes away when it rests
+  addEventListener('mousemove', function () { root.style.cursor = ''; clearTimeout(idle); if (location.search.indexOf('full') > -1) idle = setTimeout(function () { root.style.cursor = 'none'; }, 2500); tell({ type: 'move' }); });
+  go(parseInt(location.hash.slice(1), 10) - 1 || 0);
+})();
+</script></body></html>

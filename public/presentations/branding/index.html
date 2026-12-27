@@ -1,0 +1,119 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Be Seen · Kivu Ride</title>
+<link href="../fonts/fonts.css" rel="stylesheet">
+<style>*{margin:0;padding:0;box-sizing:border-box}
+:root{--navy:#14233A;--deep:#0B1626;--green:#517A4F;--lime:#9DCB99;--pale:#EDF3EC}
+html{background:#05080d}
+body{font-family:'Archivo','Segoe UI',sans-serif;-webkit-font-smoothing:antialiased;font-variant-numeric:lining-nums}
+@page{size:1920px 1080px;margin:0}
+.slide{position:relative;width:1920px;height:1080px;overflow:hidden;break-after:page;background:var(--bg);color:var(--ink);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.slide:last-of-type{break-after:auto}
+.slide.alt{background:var(--bg2);color:var(--ink2);--mut:var(--mut2);--line:var(--line2);--acc:var(--acc2)}
+.slide.photo{color:#fff;--mut:rgba(255,255,255,.82);--line:rgba(255,255,255,.3);--acc:var(--pacc)}
+.in{position:absolute;inset:0;padding:110px 120px 120px;display:flex;flex-direction:column;z-index:3}
+.bgp{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
+.veil{position:absolute;inset:0;z-index:1}
+.half{position:absolute;top:0;bottom:0;object-fit:cover;height:1080px}
+.arcs{position:absolute;z-index:1;overflow:visible}
+h1{font-weight:750;font-stretch:112%;font-size:132px;line-height:.98;letter-spacing:-.022em;text-wrap:balance}
+h2{font-weight:700;font-stretch:108%;font-size:82px;line-height:1.04;letter-spacing:-.018em;text-wrap:balance}
+h3{font-weight:700;font-size:36px;line-height:1.18;letter-spacing:-.005em}
+p{font-size:31px;line-height:1.45;color:var(--mut);text-wrap:pretty}
+.big{font-size:38px;line-height:1.4}
+.ser h1,.ser h2,em{font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-stretch:100%;letter-spacing:-.012em}
+em{font-style:italic;color:var(--acc);font-size:1.08em}
+.ser h1{font-size:164px;line-height:.93}.ser h2{font-size:104px;line-height:1}
+.brand{display:flex;align-items:center;gap:22px}.brand img{height:66px}
+.brand b{display:block;font-size:34px;font-weight:700;letter-spacing:0;line-height:1.1}
+.brand span{display:block;font-size:21px;color:var(--mut);margin-top:4px}
+.foot{position:absolute;left:120px;right:120px;bottom:44px;display:flex;align-items:center;gap:14px;font-size:20px;color:var(--mut);z-index:4}
+.foot img{height:28px}.foot i{font-style:normal;margin-left:auto;font-variant-numeric:tabular-nums}
+.row{display:flex;gap:44px}.col{display:flex;flex-direction:column}.f1{flex:1;min-width:0}.mta{margin-top:auto}.ac{align-items:center}.ae{align-items:flex-end}
+.g2{display:grid;grid-template-columns:1fr 1fr}.g3{display:grid;grid-template-columns:repeat(3,1fr)}.g4{display:grid;grid-template-columns:repeat(4,1fr)}
+.phone{position:relative;flex:none;border-radius:58px;background:#0A0F17;padding:11px;border:2px solid rgba(255,255,255,.16)}
+.phone>img,.phone>.scr{display:block;width:100%;height:100%;border-radius:47px;object-fit:cover;object-position:top}
+.note{font-size:20px;line-height:1.35;color:var(--mut)}
+.ic{width:52px;height:52px;stroke:var(--acc);stroke-width:1.6;fill:none;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.rule{border-top:2px solid var(--line)}
+.li{display:flex;gap:24px;align-items:flex-start;padding:24px 0;border-top:2px solid var(--line)}
+.li h3+p{margin-top:6px}
+.li p{font-size:28px}
+.num{font-size:150px;font-weight:800;font-stretch:118%;letter-spacing:-.04em;line-height:.9}
+.tag{display:inline-block;font-size:23px;font-weight:650;padding:9px 20px;border-radius:99px;background:var(--acc);color:var(--on)}
+.tag.o{background:none;color:var(--ink);border:2px solid var(--line)}
+.slide.alt .tag.o{color:var(--ink2)}
+.card{background:var(--card);border-radius:28px;padding:40px}
+.slide.alt .card{background:var(--card2)}
+/* chat */
+.chat{background:#EFEAE2;color:#111B21;display:flex;flex-direction:column;overflow:hidden}
+.chat .top{background:#14233A;color:#fff;padding:24px 28px 20px;display:flex;align-items:center;gap:16px;font-size:25px;font-weight:650}
+.chat .top img{height:44px;background:#fff;border-radius:50%;padding:8px;width:44px;object-fit:contain}
+.chat .top small{display:block;font-size:18px;font-weight:450;opacity:.75;margin-top:2px}
+.msgs{padding:24px 22px;display:flex;flex-direction:column;gap:14px;flex:1}
+.m{max-width:86%;background:#fff;border-radius:6px 20px 20px 20px;padding:14px 18px;font-size:23px;line-height:1.36;white-space:pre-line}
+.m.u{align-self:flex-end;background:#D9FDD3;border-radius:20px 6px 20px 20px}
+.m b{font-weight:700}
+.btns{display:flex;flex-direction:column;gap:7px;max-width:86%}
+.btns span{background:#fff;border-radius:14px;text-align:center;font-size:21px;font-weight:600;color:#1C6E55;padding:10px}
+.cta6{font-size:300px;font-weight:850;font-stretch:122%;letter-spacing:-.05em;line-height:.8}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:16px 36px;font-size:29px}.kv span{color:var(--mut)}.kv b{font-weight:650}
+a{color:inherit;text-decoration:none}
+table{border-collapse:collapse;width:100%}td,th{text-align:left}
+/* on screen: one slide at a time, scaled to the window */
+@media screen{
+ html.live,html.live body{height:100%;overflow:hidden}
+ .live #stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0}
+ .live .slide{position:absolute;inset:0;visibility:hidden;opacity:0;transition:opacity .35s}
+ .live .slide.on{visibility:visible;opacity:1}
+ .live .slide.on .in>*{animation:up .7s cubic-bezier(.2,.75,.25,1) both}
+ .live .slide.on .in>*:nth-child(2){animation-delay:.09s}.live .slide.on .in>*:nth-child(3){animation-delay:.18s}.live .slide.on .in>*:nth-child(n+4){animation-delay:.26s}
+ .live .slide.on .bgp:not(.sc){animation:zoom 9s ease-out both}
+ @keyframes up{from{opacity:0;transform:translateY(34px)}}
+ @keyframes zoom{from{transform:scale(1.06)}}
+}
+@media (prefers-reduced-motion:reduce){.live .slide,.live .slide *{animation:none!important;transition:none!important}}
+.nofoot .foot img{visibility:hidden}.nofoot .foot{color:transparent}.nofoot .foot i{color:var(--mut)}
+.day .foot{color:#14233A}
+.wi .foot i{color:#fff}
+
+:root{--bg:#fff;--ink:#14233A;--mut:#54606F;--line:#DDE4DB;--acc:#517A4F;--on:#fff;--bg2:#517A4F;--ink2:#fff;--mut2:rgba(255,255,255,.86);--line2:rgba(255,255,255,.32);--acc2:#fff;--pacc:#fff}
+em{font-family:inherit;font-style:normal;font-weight:inherit;font-size:1em}h1{font-size:140px}h2{font-size:80px}
+.chain{position:relative;display:grid;grid-template-columns:repeat(5,1fr)}.chain:before{content:'';position:absolute;left:0;right:0;top:75px;height:10px;background:var(--line)}
+.ln{position:relative;padding-right:26px}.ln i{display:flex;align-items:center;justify-content:center;width:160px;height:160px;border-radius:50%;background:var(--bg);border:10px solid var(--line);margin-bottom:40px}.ln .ic{width:64px;height:64px;stroke:var(--mut)}
+.ln h3{font-size:50px;font-weight:750}.ln p{font-size:32px;line-height:1.3;margin-top:12px}.ln.on i{background:var(--acc);border-color:var(--acc)}.ln.on .ic{stroke:#fff}.ln.on h3{color:var(--acc)}.ln.on p{color:var(--ink);font-weight:560}
+.li h3{font-size:42px}.li p{font-size:32px;line-height:1.36}
+.alt .ln.on p{color:#fff}.alt .ln p{color:rgba(255,255,255,.8)}.alt .chain:before{background:var(--line)}.alt .ln i{background:#517A4F}.alt .ln.on i{background:#fff;border-color:#fff}.alt .ln.on .ic{stroke:#517A4F}
+.sw{display:grid;grid-template-columns:1fr 1fr;gap:0 90px}.sw>div{border-top:2px solid var(--line);padding:24px 0;font-size:37px;line-height:1.28}.sw .no{color:var(--mut);text-decoration:line-through;text-decoration-thickness:2px;text-decoration-color:#B4443A}.sw .yes{font-weight:620}.sw .hd{border:0;padding:0 0 18px;font-size:26px;color:var(--mut);text-decoration:none}
+.bd{background:#fff;color:#14233A;border-radius:26px;box-shadow:0 24px 70px rgba(20,35,58,.16),0 0 0 2px #E4EAE2;overflow:hidden}.bd .t{background:#14233A;color:#fff;font-size:28px;font-weight:650;padding:24px 34px}
+.bd .r{display:flex;align-items:center;gap:20px;padding:23px 34px;border-top:2px solid #EBEFE9;font-size:28px}.bd .r b{font-weight:640}.bd .r small{display:block;font-size:22px;color:#54606F;margin-top:3px}
+.pl{margin-left:auto;flex:none;font-size:22px;font-weight:650;padding:7px 18px;border-radius:99px;background:#EDF3EC;color:#3D613C}.pl.w{background:#FBEBCF;color:#7A5210}.pl.b{background:#F8DEDA;color:#94342A}
+.qz>div{display:flex;align-items:center;gap:60px;border-top:2px solid var(--line);padding:42px 0}.qz b{width:120px;font-size:130px;font-weight:850;line-height:.9;color:var(--acc)}.qz p{font-size:50px;line-height:1.22;color:var(--ink);font-weight:560;letter-spacing:-.01em;max-width:1400px}
+.tl{display:grid;gap:0 72px}.tl h3{font-size:50px;margin:36px 0 14px;letter-spacing:-.015em}.tl p{font-size:35px;line-height:1.36}</style></head><body><main id="stage">
+<section class="slide " aria-label="Cover"><div style="position:absolute;z-index:2;width:1000px;right:60px;top:110px"><div style="position:absolute;left:7%;right:5%;bottom:-1%;height:13%;border-radius:50%;background:radial-gradient(closest-side,rgba(12,18,28,.42),rgba(12,18,28,0))"></div><img src="../img/brand/car.png" alt="" style="position:relative;display:block;width:100%"></div><div class="in" style="padding-bottom:96px"><div class="brand"><img src="../img/brand/logo.png" alt=""><div><b>Kivu Ride</b><span>Beyond Transport, Into the Future</span></div></div><h1 class="mta" style="font-size:200px">Which one<br><em>is yours?</em></h1></div></section>
+<section class="slide alt" aria-label="A plain car"><div class="in"><h1 style="margin:auto 0 auto;max-width:1560px">A rider at the gate looks at ten cars. <span style="white-space:nowrap">Yours should</span> answer first.</h1></div><div class="foot"><img src="../img/brand/logo-dark.png" alt="">Kivu Ride<i>2</i></div></section>
+<section class="slide " aria-label="What changes"><div style="position:absolute;z-index:2;width:820px;right:60px;top:330px"><div style="position:absolute;left:7%;right:5%;bottom:-1%;height:13%;border-radius:50%;background:radial-gradient(closest-side,rgba(12,18,28,.42),rgba(12,18,28,0))"></div><img src="../img/brand/car.png" alt="" style="position:relative;display:block;width:100%"></div><div class="in" style="padding-right:1000px"><h2 style="margin-top:auto;font-size:72px">Same car. Different entrance.</h2><div style="margin:36px 0 auto"><div class="li" style="padding:22px 0"><svg class="ic" viewBox="0 0 24 24" style=""><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg><div><h3>Riders recognise you</h3><p>They see the logo before they read the plate.</p></div></div><div class="li" style="padding:22px 0"><svg class="ic" viewBox="0 0 24 24" style=""><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg><div><h3>Riders trust faster</h3><p>A name on the door says somebody is responsible.</p></div></div><div class="li" style="padding:22px 0"><svg class="ic" viewBox="0 0 24 24" style=""><path d="m3 8 4-4 4 4"/><path d="M7 4v16"/><path d="M11 12h4"/><path d="M11 16h7"/><path d="M11 20h10"/></svg><div><h3>The app sees you first</h3><p>Branded cars with our device get priority in the app.</p></div></div></div></div><div class="foot"><img src="../img/brand/logo.png" alt="">Kivu Ride<i>3</i></div></section>
+<section class="slide " aria-label="The price"><div class="in"><h2 style="max-width:1500px">Two choices. One price each.</h2><div style="margin:auto 0"><div class="row" style="gap:0"><div class="f1" style="padding-right:90px"><div class="num" style="font-size:150px;color:var(--acc)">20,000</div><h3 style="font-size:46px;margin-top:26px">RWF for the branding</h3><p style="margin-top:12px">Kivu Ride on your car, done properly.</p></div><div class="f1" style="padding-left:90px;border-left:2px solid var(--line)"><div class="num" style="font-size:150px;color:var(--acc)">120,000</div><h3 style="font-size:46px;margin-top:26px">RWF for our device</h3><p style="margin-top:12px">The phone for your work, kept for your trips.</p></div></div><div style="background:#EDF3EC;border-radius:24px;padding:36px 44px;margin-top:70px"><h3 style="font-size:40px">Take both, and your car gets priority in the app.</h3></div></div></div><div class="foot"><img src="../img/brand/logo.png" alt="">Kivu Ride<i>4</i></div></section>
+<section class="slide alt" aria-label="How it is done"><div class="in"><h2 style="max-width:1500px">One call. One payment. One visit.</h2><div style="margin:auto 0"><div style="display:grid;grid-template-columns:repeat(3,1fr)"><div style="padding-right:44px"><div style="font-size:72px;font-weight:800;letter-spacing:-.03em;color:var(--acc);white-space:nowrap">Call</div><div style="height:12px;margin:26px -44px 34px 0;background:var(--line)"></div><h3 style="font-size:44px">We agree the day</h3><p style="font-size:34px;line-height:1.36;margin-top:14px">You choose branding, device or both.</p></div><div style="padding-right:44px"><div style="font-size:72px;font-weight:800;letter-spacing:-.03em;color:var(--acc);white-space:nowrap">Pay</div><div style="height:12px;margin:26px -44px 34px 0;background:var(--line)"></div><h3 style="font-size:44px">Official accounts only</h3><p style="font-size:34px;line-height:1.36;margin-top:14px">Mobile Money or bank. Never cash to a person.</p></div><div style="padding-right:44px"><div style="font-size:72px;font-weight:800;letter-spacing:-.03em;color:var(--acc);white-space:nowrap">Visit</div><div style="height:12px;margin:26px 0px 34px 0;background:var(--acc)"></div><h3 style="font-size:44px">We do the work</h3><p style="font-size:34px;line-height:1.36;margin-top:14px">You leave with a car people recognise.</p></div></div></div></div><div class="foot"><img src="../img/brand/logo-dark.png" alt="">Kivu Ride<i>5</i></div></section>
+<section class="slide " aria-label="Next step"><div style="position:absolute;z-index:2;width:860px;right:60px;top:70px"><div style="position:absolute;left:7%;right:5%;bottom:-1%;height:13%;border-radius:50%;background:radial-gradient(closest-side,rgba(12,18,28,.42),rgba(12,18,28,0))"></div><img src="../img/brand/car.png" alt="" style="position:relative;display:block;width:100%"></div><div class="in" style="padding-bottom:86px"><div class="brand"><img src="../img/brand/logo.png" alt=""><div><b>Kivu Ride</b><span>Beyond Transport, Into the Future</span></div></div><h1 style="margin-top:auto;max-width:1700px;font-size:112px">Which day <em>suits you?</em></h1><p class="big" style="margin:28px 0 52px;max-width:1000px">Tell us today, and we write your name on the list.</p><div class="kv"><span>Call</span><b><a href="tel:6023">6023</a></b><span>WhatsApp the team</span><b><a href="https://wa.me/250799526948">0799 526 948</a></b><span>Email</span><b><a href="mailto:administration@kivuride.com">administration@kivuride.com</a></b><span>Visit</span><b>Norrsken Kigali House, Kiyovu</b></div></div></section>
+</main><script>// One slide at a time inside the Presentations page. ?print shows them all, for the PDF.
+(function () {
+  if (location.search.indexOf('print') > -1) return;
+  var root = document.documentElement, stage = document.getElementById('stage'), all = [].slice.call(document.querySelectorAll('.slide')), at = -1;
+  root.classList.add('live');
+  function fit() { var s = Math.min(innerWidth / 1920, innerHeight / 1080); stage.style.transform = 'translate(' + (innerWidth - 1920 * s) / 2 + 'px,' + (innerHeight - 1080 * s) / 2 + 'px) scale(' + s + ')'; }
+  function tell(m) { m.kind = 'kd-deck'; if (parent !== window) parent.postMessage(m, location.origin); }
+  function go(n) { n = Math.max(0, Math.min(all.length - 1, n)); if (n === at) return; if (all[at]) all[at].classList.remove('on'); at = n; all[n].classList.add('on'); tell({ type: 'slide', n: n }); }
+  addEventListener('resize', fit); fit();
+  addEventListener('message', function (e) { if (e.origin === location.origin && e.data && e.data.kind === 'kd-deck-go') go(e.data.n); });
+  addEventListener('keydown', function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', ' ', 'Home', 'End', 'Escape', 'f', 'F'].indexOf(e.key) < 0) return;
+    e.preventDefault();
+    if (parent !== window) return tell({ type: 'key', key: e.key });
+    if (e.key === 'Home') go(0); else if (e.key === 'End') go(all.length - 1); else if (/Right|Down| /.test(e.key)) go(at + 1); else if (/Left|Up/.test(e.key)) go(at - 1);
+  });
+  addEventListener('click', function (e) { if (e.target.closest('a')) return; var d = e.clientX < innerWidth * 0.25 ? -1 : 1; if (parent !== window) tell({ type: 'step', d: d }); else go(at + d); });
+  var idle; // full screen: the mouse arrow goes away when it rests
+  addEventListener('mousemove', function () { root.style.cursor = ''; clearTimeout(idle); if (/full/.test(location.search + location.hash)) idle = setTimeout(function () { root.style.cursor = 'none'; }, 2500); tell({ type: 'move' }); });
+  go(parseInt(location.hash.slice(1), 10) - 1 || 0);
+})();
+</script></body></html>
